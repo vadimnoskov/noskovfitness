@@ -12,7 +12,7 @@ type Picture = {
   allTime: (Curve[number] & { from: { date: string; name?: string; id: string } | null })[];
   byYear: { year: string; curve: Curve; points: number; area: number | null }[]; commonMinutes: number[];
   repeats: { workoutId: string; name: string; rx: boolean; times: number; first: { date: string; sec: number }; best: { date: string; sec: number }; last: { date: string; sec: number }; lastVsFirst: number; bestVsFirst: number }[];
-  grid: Grid; weaknesses?: Weak; starter?: StarterInfo;
+  grid: Grid; weaknesses?: Weak; starter?: StarterInfo; levels?: Levels | null;
   conditioning: { level: number | null; fromData: number | null; recentN: number; recentDays: number; prior: number | null; best: { from: string; to: string; n: number } | null; perWeek8: number; perWeekUsual: number };
   readiness: { recent: number | null; recentN: number; checkIns: number; checkIn: { pairs: number; correlation: number | null; used: boolean; today: number | null; suggests: number | null } };
   model: { family: string; basis: 'source' | 'derived' | 'assumed' | 'machine'; rule: string }[];
@@ -56,6 +56,7 @@ function Body({ athleteId, lengthUnit, weightUnit }: { athleteId: string; length
       {!p.hasDims ? <p className="kopen">Runs and rows are counted without measurements. Enter all six measurements above to count the other movements.</p> : null}
       {p.conditioning ? <Condition p={p} athleteId={athleteId} /> : null}
       {p.grid ? <GridSection g={p.grid} /> : null}
+      {p.levels !== undefined ? <LevelsSection l={p.levels} athleteId={athleteId} chosen={p.weaknesses?.chosen ?? []} /> : null}
       {p.starter ? <StarterSection s={p.starter} athleteId={athleteId} /> : null}
       {p.weaknesses ? <WeaknessSection w={p.weaknesses} athleteId={athleteId} /> : null}
       {p.coverage.counted ? <CurveSection p={p} /> : null}
@@ -421,6 +422,80 @@ function StarterSection({ s, athleteId }: { s: StarterInfo; athleteId: string })
           <label>Date <input type="date" value={screenDate} onChange={(e) => setScreenDate(e.target.value)} /></label>
           <button type="submit" className="btn" disabled={act.isPending || !Object.keys(marks).length}>Save the check</button>
         </form>
+      ) : null}
+      {msg ? <p className="small" role="status">{msg}</p> : null}
+    </details>
+  );
+}
+
+type WL = { workout: string; level?: number; under20?: boolean; date: string; value: number; source?: string };
+type Levels = {
+  fitness: { level?: number; categories: { key: string; name: string; level?: number; open: boolean; results: WL[]; missing: string[] }[] };
+  imbalances: { key: string; name: string; note?: string; status: 'major' | 'minor' | 'balanced' | 'not enough'; spread?: number; lowest?: string; missing: string[];
+    members: { name: string; level?: number; under20?: boolean; from?: string; date?: string; source?: string }[] }[];
+  workouts: WL[]; tables: number; suggest: { key: string; name: string; why: string }[];
+};
+const lvText = (w: { level?: number; under20?: boolean }) => (w.under20 ? 'under 20' : String(w.level));
+const STATUS: Record<string, string> = { major: 'Major imbalance', minor: 'Minor imbalance', balanced: 'Balanced', 'not enough': 'Not enough results' };
+
+/** Levels (percentile of everyone's best results), Fitness Level and imbalances, from the coach's percentile tables. */
+function LevelsSection({ l, athleteId, chosen }: { l: Levels | null; athleteId: string; chosen: string[] }) {
+  const me = useMe();
+  const qc = useQueryClient();
+  const act = usePeopleAction();
+  const set = useSetWeaknesses();
+  const [msg, setMsg] = useState<string | null>(null);
+  const coach = !!me?.user.isCoach || (isCoaching(me) && athleteId !== me?.user.id);
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setMsg(`Reading ${f.name}…`);
+    act.mutate({ action: 'savePercentiles', data: { tsv: await f.text() } }, {
+      onSuccess: (r) => { const x = r as { tables: number; workouts: number }; setMsg(`Loaded ${x.workouts} workouts (${x.tables} tables).`); qc.invalidateQueries({ queryKey: getGetAthletePictureQueryKey({ athleteId }) }); },
+      onError: (e) => setMsg((e as { data?: { error?: string } }).data?.error ?? 'Could not read that file.'),
+    });
+  };
+  if (!l) {
+    return me?.user.isCoach ? (
+      <details className="card"><summary><b>Levels and imbalances</b> <span className="small">(needs the percentile tables)</span></summary>
+        <p className="small">Upload the percentile tables file (btwb_percentiles.tsv, in Drive → 05 Workout and results data). It stays in the app's database.</p>
+        <input type="file" accept=".tsv,.txt,text/plain,text/tab-separated-values" disabled={act.isPending} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+        {msg ? <p className="small" role="status">{msg}</p> : null}
+      </details>
+    ) : null;
+  }
+  const open = l.fitness.categories.filter((c) => c.open).length;
+  const flagged = l.imbalances.filter((g) => g.status === 'major' || g.status === 'minor');
+  return (
+    <details className="card" open>
+      <summary><b>Levels</b> <span className="small">{l.fitness.level !== undefined ? `Fitness Level ${l.fitness.level}` : `${open} of 8 categories open`}{flagged.length ? ` · ${flagged.length} imbalance${flagged.length > 1 ? 's' : ''}` : ''}</span></summary>
+      <p className="small">A level is where your best prescribed result of the last year falls among everyone's best results on that workout: 75 means better than 75% of them. A category opens with 2 results; Fitness Level is the average of all 8 categories. Levels under 20 aren't estimated. A lift's best set from any lifting workout counts (a set of 5 against 5-rep maxes); a working set reads lower than a true max. (The method and tables are from BTWB; they compare with adults.)</p>
+      <table className="equip small"><thead><tr><th>Category</th><th>Level</th><th>From</th></tr></thead><tbody>
+        {l.fitness.categories.map((c) => (
+          <tr key={c.key}><td>{c.name}</td><td>{c.open ? <b>{c.level}</b> : `${c.results.length} of 2`}</td>
+            <td>{c.results.map((r) => `${r.workout.replace(' : 1 Rep Max', ' 1RM').replace(' : 3 Rep Max', ' 3RM').replace(' : 5 Rep Max', ' 5RM')} ${lvText(r)}`).join(', ') || '—'}
+              {c.missing.length && !c.open ? <div className="small">Log one of: {c.missing.slice(0, 4).join(', ')}</div> : null}</td></tr>))}
+      </tbody></table>
+      <h3 className="sec">Imbalances</h3>
+      <p className="small">Levels compared inside each group, best result of the last year each: 10+ levels apart is a major imbalance, 5–9 minor. A big gap points to strength, mobility or technique holding the lower one back.</p>
+      {l.imbalances.map((g) => (
+        <div key={g.key} className={`imb ${g.status.replace(' ', '-')}`}>
+          <b>{g.name}</b> <span className="small">{STATUS[g.status]}{g.spread !== undefined ? ` (${g.spread} levels${g.lowest ? `; lowest: ${g.lowest.toLowerCase()}` : ''})` : ''}</span>
+          <ul className="bars">{g.members.map((m) => (
+            <li key={m.name}><span className="lbl">{m.name}</span>
+              <span className="trk"><span className="fill" style={{ width: m.from ? `${m.level ?? 10}%` : 0 }} /></span>
+              <span className="small">{m.from ? lvText(m) : 'missing'}</span>
+              {m.from ? <span className="small src">{m.source ? `best set in ${m.source}` : m.from}, {m.date}</span> : null}</li>))}</ul>
+          {g.note && g.status !== 'not enough' ? <p className="small">{g.note}</p> : null}
+          {g.missing.length ? <p className="small">Missing results for: {g.missing.join(', ')}.</p> : null}
+        </div>
+      ))}
+      {coach && l.suggest.length ? (
+        <div className="kopen">{l.suggest.map((s) => (
+          <p key={s.key} className="small"><b>{s.name}</b>: {s.why}. <button type="button" className="btn sm" disabled={set.isPending || chosen.includes(s.key)}
+            onClick={() => set.mutate({ data: { athleteId, keys: [...chosen, s.key] } }, { onSuccess: () => qc.invalidateQueries({ queryKey: getGetAthletePictureQueryKey({ athleteId }) }) })}>Add to weakness work</button></p>))}</div>
+      ) : null}
+      {me?.user.isCoach ? (
+        <label className="small" style={{ display: 'block', marginTop: 8 }}>Replace the percentile tables: <input type="file" accept=".tsv,.txt,text/plain" disabled={act.isPending} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
       ) : null}
       {msg ? <p className="small" role="status">{msg}</p> : null}
     </details>
