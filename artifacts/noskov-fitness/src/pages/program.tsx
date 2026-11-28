@@ -1,7 +1,8 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Link, useSearch } from 'wouter';
 import { WarmUpEditor, type DayWarmUp } from '@/components/WarmUp';
-import { useFitnessAction, useSearchWorkouts, getSearchWorkoutsQueryKey } from '@workspace/api-client-react';
+import { useFitnessAction } from '@workspace/api-client-react';
+import { WorkoutFinder } from '@/components/WorkoutFinder';
 import { movementLine, structureLabel, workoutTitle, type ScoreBreakdown, type Workout } from '@workspace/fitness-core';
 import type { PlannedDay as BasePlannedDay } from '@/lib/data';
 import { addDays, weekStart, longDate, short, DOW } from '@/lib/dates';
@@ -10,7 +11,7 @@ import { usePage, PageStatus, ActionForm } from '@/lib/api';
 import { ProgramPicker } from '@/lib/program';
 import { AsWritten } from '@/pages/today';
 
-type PlannedDay = BasePlannedDay & { repeat?: { everyDays: number; until: string | null } | null; warmUp: DayWarmUp };
+type PlannedDay = BasePlannedDay & { repeat?: { everyDays: number; until: string | null; times: number | null } | null; warmUp: DayWarmUp };
 type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null } };
 type Profile = { id: string; name: string };
 
@@ -152,17 +153,7 @@ function ScoreBars({ s }: { s?: ScoreBreakdown }) {
 
 /** Search the whole library and put any workout on this day (the no-repeat rule doesn't apply to your own choices). */
 function PickAny({ d, run }: { d: PlannedDay; run: ReturnType<typeof useRun>['run'] }) {
-  const [q, setQ] = useState('');
-  const s = useSearchWorkouts({ q }, { query: { enabled: q.trim().length >= 2, queryKey: getSearchWorkoutsQueryKey({ q }) } });
-  const list = (s.data as { workouts?: { workout: Workout; times: number }[] } | undefined)?.workouts ?? [];
-  return (
-    <div className="pick">
-      <label>Pick any workout<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Fran, Murph, deadlift…" /></label>
-      <ul>{list.map(({ workout, times }) => (
-        <li key={workout.id}><button type="button" onClick={() => run('swap', { id: d.id, workoutId: workout.id })}><b>{workoutTitle(workout)}</b><span className="small">{structureLabel(workout.structure)}{times ? ` · done ${times}×` : ''}</span></button></li>
-      ))}</ul>
-    </div>
-  );
+  return <div className="pick"><WorkoutFinder label="Pick any workout" pickLabel="Put this workout on this day" onPick={(w) => run('swap', { id: d.id, workoutId: w.id })} /></div>;
 }
 
 function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
@@ -178,7 +169,7 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
       <div className="pday-top">
         <span className={`status ${d.status}`}>{d.status}</span>
         {d.origin.by === 'coach' ? <span className="small">your choice</span> : null}
-        {d.repeat ? <span className="small" title="Repeats on a schedule you set">↻ {d.repeat.everyDays}d</span> : null}
+        {d.repeat ? <span className="small" title="Repeats on a schedule you set">↻ {d.repeat.everyDays}d{d.repeat.times ? ` ×${d.repeat.times}` : ''}</span> : null}
       </div>
       <Chips mods={d.tags.modalityPattern} load={d.tags.load} volume={d.tags.volume} priority={d.tags.priority} />
       <h3>{isBm ? <span className="bm">★ </span> : null}{title}</h3>
@@ -231,11 +222,13 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
           ) : null}
           <ActionForm action="setRepeat" className="row wrap">
             <input type="hidden" name="workoutId" value={d.workoutId} />
-            <label>Repeat every <input type="number" name="everyDays" min={0} max={365} defaultValue={d.repeat?.everyDays ?? ''} placeholder="days" /> days</label>
-            <label>until <input type="date" name="until" defaultValue={d.repeat?.until ?? ''} /></label>
+            <input type="hidden" name="today" value={localToday()} />
+            <label>Repeat in <input type="number" name="everyDays" min={0} max={365} defaultValue={d.repeat?.everyDays ?? ''} placeholder="days" /> days,</label>
+            <label><input type="number" name="times" min={0} max={52} defaultValue={d.repeat?.times ?? 1} style={{ width: '4em' }} /> time(s)</label>
+            <label>or until <input type="date" name="until" defaultValue={d.repeat?.until ?? ''} /></label>
             <button className="btn sm">Save</button>
           </ActionForm>
-          <p className="small">An exception to the no-repeat rule for this workout only (e.g. a 6-week test block). 0 removes it.</p>
+          <p className="small">Plans this workout again that many days after it was last done, an exception to the no-repeat rule for this workout only. Once by default (a re-test in a couple of months); more times for a test block. 0 days removes it; 0 times repeats until the end date.</p>
           <div className="row">
             <ActionForm action="skip"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="mode" value="push" /><button className="btn sm" title="Move this and all later open days to the next training day">Push forward</button></ActionForm>
             <ActionForm action="skip"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="mode" value="drop" /><button className="btn sm">Skip (rest)</button></ActionForm>

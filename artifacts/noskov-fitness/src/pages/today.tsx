@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearch, useLocation } from 'wouter';
-import { useGetToday, getGetTodayQueryKey, useGetCoachingNote, getGetCoachingNoteQueryKey, useSetPlanNote, useSearchWorkouts, getSearchWorkoutsQueryKey, useSetAthleteVersion, useSaveCheckIn, usePeopleAction } from '@workspace/api-client-react';
+import { useGetToday, getGetTodayQueryKey, useGetCoachingNote, getGetCoachingNoteQueryKey, useSetPlanNote, useSetAthleteVersion, useSaveCheckIn, usePeopleAction } from '@workspace/api-client-react';
 import { parseBtwbRow, structureLabel, movementLine, workoutTitle, nameOf, keyOf, scoreText, type Workout, type WorkoutTags, type Stimulus } from '@workspace/fitness-core';
+import { WorkoutFinder } from '@/components/WorkoutFinder';
 import { useMe, localToday, isCoaching, type Person } from '@/lib/session';
 import { addDays, longDate } from '@/lib/dates';
 import { Chips } from '@/components/Chips';
@@ -250,8 +251,6 @@ export default function Today() {
   const q = useGetToday(params, { query: { enabled: !!me, queryKey: getGetTodayQueryKey(params), retry: false } });
   const [logging, setLogging] = useState<string | null>(null);
   const [saved, setSaved] = useState<Record<string, Comparison>>({});
-  const [other, setOther] = useState('');
-  const search = useSearchWorkouts({ q: other }, { query: { enabled: other.trim().length >= 2, queryKey: getSearchWorkoutsQueryKey({ q: other }) } });
   const [picked, setPicked] = useState<Workout | null>(null);
 
   if (!me || !athlete) return <p className="empty">Loading…</p>;
@@ -300,17 +299,12 @@ export default function Today() {
             <summary>Log a different workout</summary>
             {picked ? (
               <WorkoutCard workout={picked} sex={athlete.sex}>
-                <LogForm workout={picked} athlete={athlete} date={date} onSaved={() => { setPicked(null); setOther(''); }} />
+                <LogForm workout={picked} athlete={athlete} date={date} onSaved={() => setPicked(null)} />
                 <button className="btn ghost" type="button" onClick={() => setPicked(null)}>Choose another</button>
               </WorkoutCard>
             ) : (
               <>
-                <label>Find a workout<input type="search" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Fran, Murph, back squat…" /></label>
-                <ul className="picks">
-                  {((search.data as { workouts?: { workout: Workout; times: number }[] } | undefined)?.workouts ?? []).map(({ workout, times }) => (
-                    <li key={workout.id}><button type="button" onClick={() => setPicked(workout)}><b>{workoutTitle(workout)}</b><span className="small">{structureLabel(workout.structure)}{times ? ` · done ${times}×` : ''}</span></button></li>
-                  ))}
-                </ul>
+                <WorkoutFinder onPick={setPicked} />
               </>
             )}
           </details>

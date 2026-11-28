@@ -24,8 +24,8 @@ export interface Candidate {
   benchmark?: { category: string; retestEveryDays: number; label?: string } | null;
   /** Typical minutes (median result or structure); undefined when unknown. */
   minutes?: number;
-  /** Coach exception: may repeat every N days (until a date), overriding the general no-repeat rule. */
-  repeat?: { everyDays: number; until?: string } | null;
+  /** Coach exception: may repeat every N days (until a date; `times` = how many more times), overriding the no-repeat rule. */
+  repeat?: { everyDays: number; until?: string; times?: number; since?: string } | null;
 }
 
 /**
@@ -84,10 +84,13 @@ export function unfamiliarSkills(c: Candidate, input: Pick<PlanInput, 'usualVolu
   return out;
 }
 
+/** A coach-set repeat still in force on this date: before its end date and with repeats left. */
+export const repeatActive = (c: Candidate, date: string) => !!c.repeat && (!c.repeat.until || date <= c.repeat.until) && (c.repeat.times === undefined || c.repeat.times > 0);
+
 /** A coach-set repeat that is active on this date and due (never done, or at least everyDays since last time). */
 export function repeatDue(c: Candidate, date: string, last: string | undefined): boolean {
-  if (!c.repeat || (c.repeat.until && date > c.repeat.until)) return false;
-  return !last || days(last, date) >= c.repeat.everyDays;
+  if (!repeatActive(c, date)) return false;
+  return !last || days(last, date) >= c.repeat!.everyDays;
 }
 
 /** A day already in the picture: done in history or planned. */
@@ -211,8 +214,8 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
   }
   const rules: string[] = [];
   const lw = input.lastWorkoutDate.get(c.id);
-  const repeating = c.repeat && (!c.repeat.until || date <= c.repeat.until);
-  if (repeating) rules.push(`coach repeat: every ${c.repeat!.everyDays} days`);
+  const repeating = repeatActive(c, date);
+  if (repeating) rules.push(`coach repeat: every ${c.repeat!.everyDays} days${c.repeat!.times !== undefined ? `, ${c.repeat!.times} more time${c.repeat!.times === 1 ? '' : 's'}` : ''}`);
   else if (c.benchmark && benchmarkDue(c, date, input)) rules.push(`${isLiftTest(c) ? 'lift test' : 'benchmark'} due again (every ${c.benchmark.retestEveryDays} days)`);
   else rules.push(lw ? `not done in the last ${policy.rules.noRepeatWorkoutDays} days (last ${lw})` : `not done before (the no-repeat window is ${policy.rules.noRepeatWorkoutDays} days)`);
   if (c.minutes) rules.push(c.minutes > (policy.rules.longMinutes ?? 40)
@@ -374,7 +377,7 @@ export function blocked(c: Candidate, date: string, input: PlanInput, window: Pa
   if (missing.length && missing.every((m) => FAMILY_BY_ID[m.movement.family]?.modality === 'M')) return 'amounts not read from the text';
   const lw = input.lastWorkoutDate.get(c.id);
   const due = benchmarkDue(c, date, input);
-  const repeating = c.repeat && (!c.repeat.until || date <= c.repeat.until);
+  const repeating = repeatActive(c, date);
   if (repeating && !repeatDue(c, date, lw)) return 'repeat not due yet';
   if (lw && days(lw, date) < rules.noRepeatWorkoutDays && !due && !repeating) return 'done recently';
   if (c.minutes && c.minutes > rules.maxMinutes) return 'too long';
@@ -432,13 +435,15 @@ export function plan(input: PlanInput): Proposal[] {
   const longMin = input.policy.rules.longMinutes ?? 40;
   const isLong = (id: string) => (minutesById.get(id) ?? 0) > longMin;
   const lastLong = input.lastLongDate ?? timeline.filter((d) => d.workoutIds.some(isLong)).at(-1)?.date;
-  const local: PlanInput = { ...input, lastWorkoutDate: lastW, lastMovementDate: lastM, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
+  // Repeats left are counted down as this plan uses them (a copy: the caller's candidates stay as they are).
+  const candidates = input.candidates.map((c) => (c.repeat?.times !== undefined ? { ...c, repeat: { ...c.repeat } } : c));
+  const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastMovementDate: lastM, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
   for (const date of [...input.dates].sort()) {
     const window = timeline.filter((d) => d.date < date && days(d.date, date) <= input.policy.windowDays);
     const prevDay = timeline.filter((d) => d.date < date).at(-1);
     const yesterday = prevDay && days(prevDay.date, date) === 1 ? prevDay : undefined;
     const tomorrow = timeline.find((d) => days(date, d.date) === 1);
-    const ranked = input.candidates
+    const ranked = candidates
       .filter((c) => !blocked(c, date, local, window, yesterday, tomorrow))
       .map((c) => ({ c, s: score(c, date, local, window, yesterday, tomorrow) }))
       .sort((a, b) => b.s.total - a.s.total || a.c.id.localeCompare(b.c.id));
@@ -447,6 +452,7 @@ export function plan(input: PlanInput): Proposal[] {
     const eq = checkEquipment(best.c.workout, input.equipmentFor(date), input.policy.rules.groupSize);
     out.push({ date, candidateId: best.c.id, score: { ...best.s, why: explain(best.c, date, local, window, yesterday, tomorrow) }, warnings: [...eq.crowded, ...eq.warnings],
       alternatives: ranked.slice(1, 1 + (input.alternatives ?? 4)).map((r) => ({ candidateId: r.c.id, score: r.s })) });
+    if (best.c.repeat?.times !== undefined && repeatDue(best.c, date, lastW.get(best.c.id))) best.c.repeat.times--;
     timeline.push(toPastDay(date, [best.c]));
     lastW.set(best.c.id, date);
     if (isLong(best.c.id)) local.lastLongDate = date;

@@ -179,21 +179,56 @@ export async function getHistory(athleteId: string, opts: { q?: string; offset?:
 }
 
 export async function getWorkoutDetail(workoutId: string, athleteId: string) {
-  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text FROM workouts WHERE id = ${workoutId}`;
+  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text, repeat_every_days, repeat_times, repeat_until::text AS repeat_until,
+    (SELECT max(source_date)::text FROM workout_sources s WHERE s.workout_id = workouts.id) AS published FROM workouts WHERE id = ${workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
   const results = await myResults(athleteId, sql`r.workout_id = ${workoutId}`);
-  return { workout: workoutOf({ ...w, structure: withCap(w.structure, w.original_text) }), tags: w.tags, originalText: w.original_text, results };
+  return { workout: workoutOf({ ...w, structure: withCap(w.structure, w.original_text) }), tags: w.tags, originalText: w.original_text, results,
+    published: w.published ?? null, repeat: w.repeat_every_days ? { everyDays: w.repeat_every_days, times: w.repeat_times ?? null, until: w.repeat_until ?? null } : null };
 }
 
-export async function searchWorkouts(q: string) {
-  const term = q.trim();
-  if (term.length < 2) return { workouts: [] };
+export interface SearchFilters { kind?: string; domain?: string; modality?: string; done?: string; offset?: number }
+
+/** A published date written as 250819, 2025-08-19 or 8/19/2025. */
+function dateTerm(t: string): string | undefined {
+  let m: RegExpMatchArray | null;
+  if ((m = t.match(/^(\d\d)(\d\d)(\d\d)$/))) return `20${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/))) return t;
+  if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${m[1]!.padStart(2, '0')}-${m[2]!.padStart(2, '0')}`;
+  return undefined;
+}
+
+/**
+ * Find any workout: every word must appear in the name, the written text or a movement name ("echo bike 50 seconds");
+ * a date finds the workout published that day. Filters: structure, time domain, which modalities, done by anyone or not.
+ */
+export async function searchWorkouts(q: string, f: SearchFilters = {}) {
+  const terms = q.trim().toLowerCase().split(/\s+/).filter((t) => t.length >= 2).slice(0, 6);
+  const dates = terms.map(dateTerm).filter((d): d is string => !!d);
+  const words = terms.filter((t) => !dateTerm(t));
+  const filtered = !!(f.kind || f.domain || f.modality || f.done);
+  if (!words.length && !dates.length && !filtered) return { workouts: [], total: 0 };
+  const mods = f.modality ? [...f.modality] : [];
+  const where = [
+    ...words.map((t) => sql`(w.name ILIKE ${'%' + t + '%'} OR w.original_text ILIKE ${'%' + t + '%'}
+      OR EXISTS (SELECT 1 FROM workout_movements wm JOIN movements mv ON mv.key = wm.movement_key WHERE wm.workout_id = w.id AND mv.name ILIKE ${'%' + t + '%'}))`),
+    ...(dates.length ? [sql`EXISTS (SELECT 1 FROM workout_sources s WHERE s.workout_id = w.id AND s.source_date IN ${sql(dates)})`] : []),
+    ...(f.kind ? [sql`w.structure->>'kind' = ${f.kind}`] : []),
+    ...(f.domain ? [sql`w.tags->>'timeDomain' = ${f.domain}`] : []),
+    // Exactly these modalities (e.g. M = machine and running only).
+    ...(mods.length ? [sql`(SELECT coalesce(array_agg(DISTINCT x ORDER BY x), '{}') FROM jsonb_array_elements_text(w.tags->'modalityPattern') x) = ${mods.sort()}::text[]`] : []),
+    ...(f.done === 'yes' ? [sql`EXISTS (SELECT 1 FROM results r2 WHERE r2.workout_id = w.id)`] : f.done === 'no' ? [sql`NOT EXISTS (SELECT 1 FROM results r2 WHERE r2.workout_id = w.id)`] : []),
+  ];
+  const cond = where.reduce((a, c) => sql`${a} AND ${c}`, sql`jsonb_array_length(w.movements) > 0`);
+  const [{ total }] = await sql`SELECT count(*)::int AS total FROM workouts w WHERE ${cond}`;
   const rows = await sql`
-    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, count(r.id)::int AS times
-    FROM workouts w LEFT JOIN results r ON r.workout_id = w.id
-    WHERE w.name ILIKE ${'%' + term + '%'} OR w.original_text ILIKE ${'%' + term + '%'}
-    GROUP BY w.id ORDER BY (w.benchmark IS NOT NULL) DESC, count(r.id) DESC, w.name LIMIT 20`;
-  return { workouts: rows.map((r) => ({ workout: workoutOf(r), times: r.times })) };
+    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.original_text,
+      (SELECT count(*)::int FROM results r WHERE r.workout_id = w.id) AS times,
+      (SELECT max(date)::text FROM results r WHERE r.workout_id = w.id) AS last_done,
+      (SELECT max(source_date)::text FROM workout_sources s WHERE s.workout_id = w.id) AS published
+    FROM workouts w WHERE ${cond}
+    ORDER BY (w.benchmark IS NOT NULL) DESC, times DESC, published DESC NULLS LAST, w.name LIMIT 25 OFFSET ${Math.max(0, Math.min(5000, f.offset ?? 0))}`;
+  return { total, workouts: rows.map((r) => ({ workout: workoutOf(r), times: r.times, lastDone: r.last_done, published: r.published, text: r.original_text ?? null })) };
 }
 
 // ---------- logging ----------

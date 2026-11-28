@@ -422,8 +422,18 @@ export const GetWorkoutDetailResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Find a library workout to log (when not doing the planned one)
  */
+export const searchWorkoutsQueryOffsetMin = 0;
+export const searchWorkoutsQueryOffsetMax = 5000;
+
+
+
 export const SearchWorkoutsQueryParams = zod.object({
-  "q": zod.coerce.string()
+  "q": zod.coerce.string(),
+  "kind": zod.enum(['', 'for-time', 'amrap', 'emom', 'intervals', 'tabata', 'sets', 'max']).optional(),
+  "domain": zod.enum(['', 'heavy', 'short', 'medium', 'long', 'endurance']).optional(),
+  "modality": zod.enum(['', 'M', 'G', 'W', 'MG', 'MW', 'GW', 'MGW']).optional(),
+  "done": zod.enum(['', 'yes', 'no']).optional(),
+  "offset": zod.coerce.number().int().min(searchWorkoutsQueryOffsetMin).max(searchWorkoutsQueryOffsetMax).optional()
 })
 
 export const SearchWorkoutsResponse = zod.record(zod.string(), zod.unknown())

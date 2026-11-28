@@ -271,3 +271,5 @@ ul.screen { list-style: none; padding-left: 0; }
 ul.screen li { padding: 4px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
 ul.screen label { margin-right: 6px; white-space: nowrap; }
 ul.screen .marks { display: flex; gap: 14px; margin-top: 2px; }
+.finder .filters select { min-height: 36px; font-size: 13px; max-width: 48%; }
+.finder .picks button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }

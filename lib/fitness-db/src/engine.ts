@@ -29,7 +29,7 @@ export async function getEquipmentProfiles(groupId: string): Promise<EquipmentPr
 /** Every workout in the library that the engine may propose. */
 export async function loadCandidates(): Promise<Candidate[]> {
   const rows = await sql`
-    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until,
+    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_since::text AS repeat_since,
       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (r.score->>'timeSec')::numeric) FROM results r WHERE r.workout_id = w.id AND r.score ? 'timeSec') AS med
     FROM workouts w
     WHERE (w.programmable OR w.repeat_every_days IS NOT NULL) AND jsonb_array_length(w.movements) > 0 AND w.score_type <> 'none'
@@ -38,7 +38,8 @@ export async function loadCandidates(): Promise<Candidate[]> {
     const workout: Workout = { id: r.id, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
     return {
       id: r.id, workout, tags: r.tags as WorkoutTags, benchmark: r.benchmark, minutes: workMinutes(workout, r.med ? Number(r.med) : undefined),
-      repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, ...(r.repeat_until ? { until: r.repeat_until } : {}) } : null,
+      repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, ...(r.repeat_until ? { until: r.repeat_until } : {}),
+        ...(r.repeat_times ? { times: r.repeat_times, since: r.repeat_since ?? undefined } : {}) } : null,
     };
   });
 }
@@ -148,9 +149,30 @@ export async function planRange(groupId: string, from: string, to: string, opts:
   const dates = [...new Set([...trainingDatesBetween(from, to, group.training_days), ...proposedDates, ...(opts.extraDates ?? [])])].filter((d) => !fixed.has(d)).sort();
   const defaultProfile = profiles.find((p) => p.id === group.default_equipment_id) ?? profiles[0]!;
   const profileFor = (date: string) => profiles.find((p) => p.id === locByDate.get(date)) ?? defaultProfile;
-  const [{ weaknessCells, usualVolumes }, publishedNext] = await Promise.all([groupPicture(groupId, from), loadPublishedNext()]);
-  const proposals = plan({ dates, history, candidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 });
+  const [{ weaknessCells, usualVolumes }, publishedNext, timedCandidates] = await Promise.all([groupPicture(groupId, from), loadPublishedNext(), repeatsLeft(groupId, candidates, from, to)]);
+  const proposals = plan({ dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 });
   return { proposals, policy, dates, profileFor, candidates };
+}
+
+/**
+ * A repeat set for a number of times counts what this program already did or has planned since the coach set it
+ * (results and planned days outside the range being re-planned); `times` becomes how many are left.
+ */
+async function repeatsLeft(groupId: string, candidates: Candidate[], from: string, to: string): Promise<Candidate[]> {
+  const timed = candidates.filter((c) => c.repeat?.times !== undefined);
+  if (!timed.length) return candidates;
+  const ids = timed.map((c) => c.id);
+  const rows = await sql`
+    SELECT workout_id, date FROM results WHERE workout_id IN ${sql(ids)} AND athlete_id IN (SELECT athlete_id FROM group_members WHERE group_id = ${groupId})
+    UNION
+    SELECT main_workout_id, date FROM program_days WHERE group_id = ${groupId} AND main_workout_id IN ${sql(ids)} AND status IN ('proposed','approved','done')
+      AND NOT (status = 'proposed' AND date BETWEEN ${from} AND ${to})`;
+  const left = new Map(timed.map((c) => {
+    const since = c.repeat!.since ?? '0000-00-00';
+    const used = new Set(rows.filter((r) => r.workout_id === c.id && String(r.date instanceof Date ? r.date.toISOString() : r.date).slice(0, 10) > since).map((r) => String(r.date instanceof Date ? r.date.toISOString() : r.date).slice(0, 10))).size;
+    return [c.id, Math.max(0, c.repeat!.times! - used)];
+  }));
+  return candidates.map((c) => (left.has(c.id) ? { ...c, repeat: { ...c.repeat!, times: left.get(c.id)! } } : c));
 }
 
 /**

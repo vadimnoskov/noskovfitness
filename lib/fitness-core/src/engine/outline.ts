@@ -56,5 +56,6 @@ export function slotFit(slot: Slot, tags: WorkoutTags, structureKind?: string): 
   const mods = [...new Set(tags.modalityPattern)];
   if (slot.kind === 'heavy') return heavy ? 1 : 0;
   if (heavy || !mods.every((m) => m === 'M')) return mods.includes('M') && !heavy ? 0.3 : 0;
-  return structureKind === 'intervals' || structureKind === 'tabata' || tags.timeDomain === 'short' || tags.timeDomain === 'medium' ? 1 : 0.7;
+  // Every-minute machine work (e.g. bike 50 s, rest 10 s …) is interval training too.
+  return structureKind === 'intervals' || structureKind === 'tabata' || structureKind === 'emom' || tags.timeDomain === 'short' || tags.timeDomain === 'medium' ? 1 : 0.7;
 }

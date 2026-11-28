@@ -9,6 +9,7 @@
 import { gunzipSync } from 'node:zlib';
 import { styleProfile, contentSignature, deriveTags, movementModality, keyOf, nameOf, benchmarkOf, FAMILY_BY_ID, FEMALE_RX, withCap, type Workout, type MovementRef } from '@workspace/fitness-core';
 import { sql } from './client';
+import { rereadIntervalWorkouts } from './reread';
 
 interface Entry {
   key: string; name?: string; open?: string; text: string; dates: string[]; compareTo: string[]; flags: string[]; clean: boolean;
@@ -137,6 +138,7 @@ export async function importLibrary(gz: Uint8Array): Promise<LibraryReport> {
   }
   const uniqueLinks = [...new Map(links.map((l) => [`${l.workout_id}|${l.source_date}`, l])).values()];
   for (const p of chunk(uniqueLinks, 1000)) await sql`INSERT INTO workout_sources ${sql(p)} ON CONFLICT DO NOTHING`;
+  await rereadIntervalWorkouts(); // the bundled library predates the interval reader
   return { builtAt, entries: entries.length, inserted, linked, alreadyImported, refreshed, replaced: replaced.length, ...(await libraryCounts()) };
 }
 
