@@ -258,5 +258,63 @@ athleteId?: string;
 
 export type SearchWorkoutsParams = {
 q: string;
+kind?: SearchWorkoutsKind;
+domain?: SearchWorkoutsDomain;
+modality?: SearchWorkoutsModality;
+done?: SearchWorkoutsDone;
+/**
+ * @minimum 0
+ * @maximum 5000
+ */
+offset?: number;
 };
+
+export type SearchWorkoutsKind = typeof SearchWorkoutsKind[keyof typeof SearchWorkoutsKind];
+
+
+export const SearchWorkoutsKind = {
+  '': '',
+  'for-time': 'for-time',
+  amrap: 'amrap',
+  emom: 'emom',
+  intervals: 'intervals',
+  tabata: 'tabata',
+  sets: 'sets',
+  max: 'max',
+} as const;
+
+export type SearchWorkoutsDomain = typeof SearchWorkoutsDomain[keyof typeof SearchWorkoutsDomain];
+
+
+export const SearchWorkoutsDomain = {
+  '': '',
+  heavy: 'heavy',
+  short: 'short',
+  medium: 'medium',
+  long: 'long',
+  endurance: 'endurance',
+} as const;
+
+export type SearchWorkoutsModality = typeof SearchWorkoutsModality[keyof typeof SearchWorkoutsModality];
+
+
+export const SearchWorkoutsModality = {
+  '': '',
+  M: 'M',
+  G: 'G',
+  W: 'W',
+  MG: 'MG',
+  MW: 'MW',
+  GW: 'GW',
+  MGW: 'MGW',
+} as const;
+
+export type SearchWorkoutsDone = typeof SearchWorkoutsDone[keyof typeof SearchWorkoutsDone];
+
+
+export const SearchWorkoutsDone = {
+  '': '',
+  yes: 'yes',
+  no: 'no',
+} as const;
 

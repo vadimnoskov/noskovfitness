@@ -305,6 +305,17 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
 
   const movements: MovementPrescription[] = [];
   const unknown: string[] = [];
+  // Timed intervals ("Echo bike for 50 seconds, rest 10 seconds" / "… for 40 seconds, rest 20 seconds" …): when each
+  // work + rest adds up to the same period, it is an every-N-seconds clock, each period's work in turn.
+  const iv = readIntervals(lines);
+  let header2 = header;
+  if (iv && header.structure.kind === 'for-time') {
+    const rounds = header.structure.rounds ?? 1;
+    const minutes = header.structure.capMin ?? Math.round((rounds * iv.items.length * iv.period) / 60);
+    header2 = { structure: { kind: 'emom', minutes, ...(iv.period !== 60 ? { everySec: iv.period } : {}) }, scoreType: 'none' };
+    for (const it of iv.items) movements.push(...it.parsed.map((p) => ({ ...p, seconds: it.workSec, note: `rest ${it.restSec} s` })));
+    lines = [];
+  }
   for (const raw of lines) {
     const l = stripMinutePrefix(raw);
     if (IGNORE_LINE.test(l) || /:$/.test(l) && !/\d/.test(l)) continue;
@@ -334,14 +345,39 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
   let scoreType = header.scoreType;
   if (!h) scoreType = /post loads?/i.test(post) ? 'load' : /post rounds/i.test(post) ? 'rounds-reps' : /post (total )?reps/i.test(post) ? 'reps' : 'time';
   if (header.structure.kind === 'emom') scoreType = /post loads?/i.test(post) ? 'load' : /post (total )?reps/i.test(post) ? 'reps' : 'none';
+  if (header2 !== header) {
+    // Timed work is scored by what was done in it: distance or calories on a machine (the Post line says which), else reps.
+    const allM = movements.length > 0 && movements.every((m) => FAMILY_BY_ID[m.movement.family]?.modality === 'M');
+    scoreType = /post (?:total )?(?:calories|cals?)/i.test(post) ? 'calories' : /post (?:total )?(?:distance|meters|metres|miles)/i.test(post) ? 'distance'
+      : /post (?:total )?reps/i.test(post) ? 'reps' : allM ? 'distance' : 'reps';
+  }
 
   const bm = name ? benchmarkOf(name) : undefined;
   const workout: Workout = {
-    id: '', name: bm?.name ?? name ?? undefined, structure: withCap(header.structure, text), movements, scoreType,
+    id: '', name: bm?.name ?? name ?? undefined, structure: withCap(header2.structure, text), movements, scoreType,
     source: 'published', originalText: text,
   };
   const clean = flags.length === 0;
   return { date, restDay, name: workout.name, ...(openId ? { open: openId } : {}), workout, text, compareTo, flags, clean, ...(unknown.length ? { unknown } : {}) };
+}
+
+const IV_LINE = /^(.+?) for (\d+) (seconds?|secs?|minutes?|mins?),? (?:then )?rest(?: for)? (\d+) (seconds?|secs?|minutes?|mins?)\.?$/i;
+const sec = (n: string, u: string) => Number(n) * (/^min/i.test(u) ? 60 : 1);
+/** All movement lines of the form "<movement> for N seconds, rest M seconds", with the same work + rest each time. */
+export function readIntervals(lines: string[]): { period: number; items: { workSec: number; restSec: number; parsed: MovementPrescription[] }[] } | undefined {
+  // Sentences ("There is no rest between rounds.") are notes, not movement lines.
+  const body = lines.filter((l) => !IGNORE_LINE.test(l) && !(/\.$/.test(l) && !IV_LINE.test(words2num(l)) && l.split(/\s+/).length > 3));
+  if (body.length < 2) return undefined;
+  const items = [];
+  for (const l of body) {
+    const m = words2num(l).match(IV_LINE);
+    if (!m) return undefined;
+    const parsed = parseLine(normalizeLine(m[1]!), 'male');
+    if (!parsed.length) return undefined;
+    items.push({ workSec: sec(m[2]!, m[3]!), restSec: sec(m[4]!, m[5]!), parsed });
+  }
+  const period = items[0]!.workSec + items[0]!.restSec;
+  return items.every((i) => i.workSec + i.restSec === period) ? { period, items } : undefined;
 }
 
 /** Same workout regardless of its name or source: structure + movements + reps + the men's load. */

@@ -13,14 +13,14 @@ export interface PlannedDay {
   volume: { athleteId: string; name: string; warnings: string[] }[];
   /** A planner rule this day breaks where it now sits (e.g. after Push forward or a move); null when fine. */
   ruleIssue: string | null;
-  repeat: { everyDays: number; until: string | null } | null;
+  repeat: { everyDays: number; until: string | null; times: number | null } | null;
   warmUp: DayWarmUp;
 }
 
 export async function getPlannedDays(groupId: string, from: string, to: string): Promise<PlannedDay[]> {
   const rows = await sql`
     SELECT d.id, d.date::text AS date, d.seq, d.status, d.equipment_profile_id, d.origin, d.alternatives, d.warnings,
-           w.id AS wid, w.name, w.benchmark, w.structure, w.movements, w.score_type, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until,
+           w.id AS wid, w.name, w.benchmark, w.structure, w.movements, w.score_type, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times,
            d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${groupId} AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
@@ -44,7 +44,7 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     id: r.id, date: r.date, seq: r.seq, status: r.status, equipmentId: r.equipment_profile_id, workoutId: r.wid, name: r.name, benchmark: r.benchmark,
     workout, tags: r.tags, origin: r.origin,
     warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: light.has(r.date) }),
-    repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, until: r.repeat_until } : null,
+    repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, until: r.repeat_until, times: r.repeat_times ?? null } : null,
     warnings: r.warnings,
     ruleIssue: issues.get(r.id) ?? null,
     volume: r.status === 'proposed' || r.status === 'approved'

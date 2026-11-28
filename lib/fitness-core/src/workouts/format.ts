@@ -29,7 +29,9 @@ export function movementLine(m: MovementPrescription, sex: 'male' | 'female' = '
   const name = nameOf(m.movement);
   const qty = m.calories ? `${m.calories} cal ` : m.reps ? `${m.reps} ` : '';
   const dist = m.distanceM ? (m.distanceM >= 1000 ? ` ${+(m.distanceM / 1000).toFixed(2)} km` : m.distanceM === 1609 ? ' 1 mi' : ` ${Math.round(m.distanceM)} m`) : '';
-  return `${qty}${name}${dist}${loadText(m, sex)}`.trim();
+  const time = m.seconds && !m.reps && !m.calories && !m.distanceM ? ` ${m.seconds >= 60 && m.seconds % 60 === 0 ? `${m.seconds / 60} min` : `${m.seconds} s`}` : '';
+  const rest = time && m.note?.startsWith('rest ') ? `, ${m.note}` : '';
+  return `${qty}${name}${dist}${time}${loadText(m, sex)}${rest}`.trim();
 }
 
 /** Compact one-line title, e.g. "AMRAP 20 min: Pull-up / Push-up / Air Squat". */
@@ -55,6 +57,6 @@ export function scoreText(r: Pick<Result, 'score' | 'completed'>): string {
   if (s.rounds !== undefined) return `${s.rounds} rds${s.reps ? ` + ${s.reps}` : ''}`;
   if (s.loads?.length) return s.loads.length > 1 ? `${Math.max(...s.loads)} lb top (${s.loads.join(', ')})` : `${s.loads[0]} lb`;
   if (s.reps !== undefined) return `${s.reps} reps`;
-  if (s.distanceM !== undefined) return `${s.distanceM} m`;
+  if (s.distanceM !== undefined) return s.distanceM >= 1000 ? `${+(s.distanceM / 1000).toFixed(2)} km (${+(s.distanceM / 1609.34).toFixed(2)} mi)` : `${s.distanceM} m`;
   return 'done';
 }

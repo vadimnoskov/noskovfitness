@@ -3,6 +3,7 @@ import { pushForward, checkEquipment, withCap, type SlotDay, type Workout } from
 import { GROUP_ID as FAMILY } from './data';
 
 const done = () => {};
+const DAY = /^\d{4}-\d\d-\d\d$/;
 const str = (f: FormData, k: string) => String(f.get(k) ?? '');
 /** The program the action is for (set and checked by the route). */
 const G = (f: FormData) => str(f, 'group') || FAMILY;
@@ -154,6 +155,13 @@ export async function setRepeat(f: FormData) {
   const every = Number(str(f, 'everyDays'));
   const until = str(f, 'until');
   if (!Number.isFinite(every) || every < 0 || every > 365) return;
-  await sql`UPDATE workouts SET repeat_every_days = ${every > 0 ? Math.round(every) : null},
-    repeat_until = ${every > 0 && /^\d{4}-\d\d-\d\d$/.test(until) ? until : null} WHERE id = ${str(f, 'workoutId')}`;
+  // How many times (default once, so re-tests never crowd the calendar); 0 or empty with an end date = until then.
+  const timesRaw = str(f, 'times');
+  const times = timesRaw === '' ? (DAY.test(until) ? null : 1) : Math.round(Number(timesRaw));
+  if (times !== null && !(times >= 0 && times <= 52)) return;
+  const on = every > 0;
+  await sql`UPDATE workouts SET repeat_every_days = ${on ? Math.round(every) : null},
+    repeat_until = ${on && DAY.test(until) ? until : null},
+    repeat_times = ${on && times ? times : null}, repeat_since = ${on ? str(f, 'today') || new Date().toISOString().slice(0, 10) : null}
+    WHERE id = ${str(f, 'workoutId')}`;
 }

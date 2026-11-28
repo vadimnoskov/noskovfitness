@@ -5,7 +5,20 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SearchWorkoutsDomain } from './searchWorkoutsDomain';
+import type { SearchWorkoutsDone } from './searchWorkoutsDone';
+import type { SearchWorkoutsKind } from './searchWorkoutsKind';
+import type { SearchWorkoutsModality } from './searchWorkoutsModality';
 
 export type SearchWorkoutsParams = {
 q: string;
+kind?: SearchWorkoutsKind;
+domain?: SearchWorkoutsDomain;
+modality?: SearchWorkoutsModality;
+done?: SearchWorkoutsDone;
+/**
+ * @minimum 0
+ * @maximum 5000
+ */
+offset?: number;
 };

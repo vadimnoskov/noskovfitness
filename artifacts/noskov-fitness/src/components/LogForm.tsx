@@ -42,6 +42,8 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
   const canCap = type === 'time';
   const cap = workout.structure.kind === 'for-time' ? workout.structure.capMin : undefined;
 
+  /** The monitor's distance in metres (bikes and rowers show m, km or miles). */
+  const toMeters = (v: number | undefined, u: string) => (v === undefined ? undefined : Math.round(v * (u === 'mi' ? 1609.34 : u === 'km' ? 1000 : 1)));
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
@@ -52,7 +54,7 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
       timeSec: min * 60 + sec || undefined,
       rounds: n(f.get('rounds')), reps: n(f.get('reps')),
       loads: sets.map((_, k) => n(f.get(`set${k}`))).filter((x): x is number => x !== undefined),
-      distanceM: n(f.get('distance')), calories: n(f.get('calories')),
+      distanceM: toMeters(n(f.get('distance')), String(f.get('dunit') ?? 'm')), calories: n(f.get('calories')),
     };
     const loads = weighted.flatMap(({ i, rx: r, all }) => all.map((index) => ({ index, value: n(f.get(`load${i}`)) ?? r!.value, unit: r!.unit })));
     m.mutate({ data: {
@@ -99,7 +101,8 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
         </div>
       ) : null}
       {type === 'reps' ? <label>Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" required /></label> : null}
-      {type === 'distance' ? <label>Distance<span className="unit"><input name="distance" inputMode="decimal" required />m</span></label> : null}
+      {type === 'distance' ? <label>Distance<span className="unit"><input name="distance" inputMode="decimal" required />
+        <select name="dunit" defaultValue="m" aria-label="Distance unit"><option value="m">m</option><option value="km">km</option><option value="mi">mi</option></select></span></label> : null}
       {type === 'calories' ? <label>Calories<input name="calories" inputMode="numeric" pattern="[0-9]*" required /></label> : null}
       {type === 'none' ? <p className="small">No score for this one: saving marks it done.</p> : null}
 

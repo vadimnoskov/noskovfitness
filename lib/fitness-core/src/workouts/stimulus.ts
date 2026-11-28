@@ -40,6 +40,13 @@ function intentOf(tags: WorkoutTags | undefined, w: Workout): string {
   if (td !== 'heavy' && (w.structure.kind === 'sets' || w.structure.kind === 'max')) return 'Sets of a bodyweight movement: quality reps with full range, rest between sets as needed, end a set when the form breaks. Not a heavy day unless the movement is weighted.';
   if (td === 'heavy') return 'Heavy day, strength: 3–5 warm-up sets building up, then working sets of 1–5 reps at about 80–85% of your max or more. Rest as long as you need, 2–5 minutes. End the set when the form breaks.';
   if (w.structure.kind === 'intervals' || w.structure.kind === 'tabata') return 'Intervals: every work piece hard and about the same pace; the rest is part of the workout, so keep it as written.';
+  // Timed efforts on a clock ("bike 50 s, rest the rest of the minute" …): pace by the length of each effort.
+  const timed = w.structure.kind === 'emom' && w.movements.length > 0 && w.movements.every((m) => m.seconds && !m.reps && !m.calories && !m.distanceM);
+  if (timed) {
+    const secs = [...new Set(w.movements.map((m) => m.seconds!))].sort((a, b) => b - a);
+    const range = secs.length > 1 ? `${secs.at(-1)}–${secs[0]} s` : `${secs[0]} s`;
+    return `Intervals: hard efforts of ${range}, resting the rest of each ${(w.structure as { everySec?: number }).everySec ?? 60}-second period. Pace each effort by its length: the shorter it is, the harder you go${secs.length > 1 ? ', so push the pace as the efforts get shorter' : ''}. The rest is part of the workout; keep it as written. Score the total (L1: interval training; efforts of 10–30 s draw mostly on the phosphagen pathway, 30–120 s on the glycolytic).`;
+  }
   switch (td) {
     case 'short': return 'Sprint, under 4 minutes: close to all-out from the start, very few breaks. Expect it to hurt; that is the point.';
     case 'medium': return 'Hard and fast, 4–12 minutes: a pace you can barely hold, with short, planned breaks before you need them.';

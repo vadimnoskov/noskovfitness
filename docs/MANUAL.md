@@ -124,11 +124,13 @@ What it's for: the day's workout and everything a person needs to do it.
 
 ### 3.3 Logging a result
 
-- Score types: time (or capped with reps at the cap), rounds + reps, per-set loads, reps, distance.
+- Score types: time (or capped with reps at the cap), rounds + reps, per-set loads, reps, distance (in m, km or miles, as the monitor shows it).
+- **Find a workout** (Today → Log a different workout, and Program → More… → Pick any workout): every word must match the name, the written text or a movement ("echo bike seconds"); a published date (250819, 2025-08-19 or 8/19/2025) finds that day's workout. Filters: type (for time, AMRAP, every minute / intervals, rounds with rest, Tabata, lifting sets, max), length (heavy to endurance), movements (e.g. machine or run only), done here before or never. Each result shows its first movements, how often it was done here and when, and when it was published; **More** shows the next 25.
 - Mark Rx or scaled; for scaled, note the weights used.
 - A time over the time cap is rejected; enter reps at the cap instead.
 - After saving, Today shows how it compares with last time and your best.
 - **Write in a workout (journal)** (coach, on Today under "Log a different workout"): a workout that isn't in the app, with its result, on any date, for the athlete shown, e.g. from a paper journal. Write it as on a whiteboard, one movement per line with its reps, distance or load ("5 rounds for time of:", "10 strict pull-ups", "Row, 500 m", "12 dumbbell thrusters, 35 lbs"; a lift as its sets, "5 Back Squats 185 lbs"). The result can be "12:34", "6 rounds + 4 reps", "185 lbs" or "7 reps". **Read as** shows what the app understood before saving; the same workout and date can't be saved twice.
+- **Timed intervals**: a workout written as "Echo bike for 50 seconds, rest 10 seconds" / "… for 40 seconds, rest 20 seconds" … is read as an every-minute clock (every N seconds when the work and rest add up to N), each effort with its seconds, scored by total distance on machines (calories when the post says so) or reps. It counts as the week's interval day, and Today's stimulus says to pace each effort by its length. Workouts whose periods differ are left as written.
 - **As written**: when some amounts of a workout weren't read from its text (a bare "Air Bike" line), Today and Program show the workout exactly as written. The planner never proposes a workout whose machine or running pieces have no amount at all, and avoids the others.
 - Results logged in the app can be deleted by whoever entered them; imported history can't be changed.
 
@@ -179,7 +181,7 @@ What it's for: the weeks ahead.
 - **Propose**: Chalkboard fills the open training days with proposals. Each proposal shows a short why (the gaps it fills, freshness, "benchmark due", rule notes) and up to four alternatives.
 - **Approve** a day, or pick an alternative, or any workout from the library.
 - **Drag** a workout to another date (it swaps with an open day there).
-- **More…** on a day: Move, Location (the equipment check runs again; the workout stays if it fits, otherwise alternatives are refreshed), Time cap, Repeat (the workout comes back every N days, until a date), Warm-up (write one or pick a saved one), Push / Skip, Never propose.
+- **More…** on a day: Move, Location (the equipment check runs again; the workout stays if it fits, otherwise alternatives are refreshed), Time cap, Repeat (the workout comes back N days after it was last done, once by default or a set number of times, or every N days until a date; the same control is on each workout's page as **Plan again**), Warm-up (write one or pick a saved one), Push / Skip, Never propose.
 - **Skip → drop**: only that day is skipped; the rest of the plan keeps its dates.
 - **Skip → push forward**: that day's workout and every later proposed or approved workout move one training day later, in order. The day you pushed from is left empty and the plan ends one training day later. Nothing is re-planned; instead every day is re-checked where it now sits (see below).
 - **+ Add** fills a rest day; the planner checks the days before and after it.
@@ -318,6 +320,7 @@ Without `ANTHROPIC_API_KEY`, coaching notes fall back to built-in ones and Ask a
 
 | Date | Change |
 |---|---|
+| 2026-11-29 | Timed intervals ("bike 50 s, rest 10 s" …) read as an every-minute clock scored by distance; the Echo bike workout of 2025-08-19 fixed; Find a workout with several words, published dates and filters; Repeat / Plan again limited to a number of times (once by default); distance logged in m, km or mi. |
 | 2026-11-28 | Starter tests for new athletes: heavy 5s, max sets, three conditioning tests and the movement check on the first training days; beginner half volume for 2 weeks and no single-rep max for 4; last result and quarterly re-test on Fitness. |
 | 2026-11-28 | Coaches of a program (e.g. Olga for her clients) get Athletes, Program, Calendar, Analysis and Settings for their programs, and can log, write in and set weights, weaknesses and conditioning for their athletes. |
 | 2026-11-28 | Journal entries on Today (coach); "As written" shown when amounts weren't read, bare machine pieces never proposed; small-room location limit; Ask reads the selected program, the workout text and the coach's date. |

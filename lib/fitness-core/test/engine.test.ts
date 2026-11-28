@@ -201,6 +201,18 @@ describe('coach-set repeats', () => {
     // After the end date the normal rule applies again.
     expect(blocked(row, '2027-01-05', { ...base, dates: [], candidates: [], lastWorkoutDate: new Map([['kbdu', '2026-12-20']]) }, [])).toBe('done recently');
   });
+
+  it('a repeat set for a number of times stops once used (a re-test does not crowd the calendar)', () => {
+    const once = { ...C.find((c) => c.id === 'kbdu')!, repeat: { everyDays: 7, times: 1 } };
+    const others = C.filter((c) => c.id !== 'kbdu');
+    const base = { history: [], policy: DEFAULT_POLICY, equipmentFor: () => garage, lastMovementDate: new Map() };
+    const dates = ['2026-12-05', '2026-12-13', '2026-12-21', '2026-12-29'];
+    const p = plan({ ...base, dates, candidates: [once, ...others], lastWorkoutDate: new Map([['kbdu', '2026-11-20']]) });
+    expect(p.filter((x) => x.candidateId === 'kbdu').map((x) => x.date)).toEqual(['2026-12-05']);
+    expect(once.repeat.times).toBe(1); // the caller's candidate is not changed
+    // No repeats left: the normal no-repeat rule applies.
+    expect(blocked({ ...once, repeat: { everyDays: 7, times: 0 } }, '2026-12-13', { ...base, dates: [], candidates: [], lastWorkoutDate: new Map([['kbdu', '2026-12-05']]) }, [])).toBe('done recently');
+  });
 });
 
 describe('inserting a day between planned days', () => {

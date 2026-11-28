@@ -410,7 +410,7 @@ router.get('/fitness/workout', wrap(async (req, res) => {
 router.get('/fitness/workout-search', wrap(async (req) => {
   const p = SearchWorkoutsQueryParams.safeParse(req.query);
   if (!p.success) throw new logging.InputError('Type a workout name.');
-  return logging.searchWorkouts(p.data.q.slice(0, 80));
+  return logging.searchWorkouts(p.data.q.slice(0, 80), { kind: p.data.kind || undefined, domain: p.data.domain || undefined, modality: p.data.modality || undefined, done: p.data.done || undefined, offset: p.data.offset ?? 0 });
 }));
 
 router.post('/fitness/results', wrap(async (req, res) => {

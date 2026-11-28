@@ -6,7 +6,7 @@ import { useMe, localToday } from '@/lib/session';
 import { WorkoutCard } from '@/pages/today';
 import { LogForm } from '@/components/LogForm';
 import { ResultItem, type ResultRow } from '@/components/ResultItem';
-import { PageStatus } from '@/lib/api';
+import { PageStatus, ActionForm } from '@/lib/api';
 
 /** Best = fastest completed time, most rounds+reps, heaviest load, most reps; Rx results first. */
 function bestId(rows: ResultRow[], type: string): string | undefined {
@@ -27,7 +27,7 @@ export default function WorkoutPage() {
   const q = useGetWorkoutDetail(params, { query: { enabled: !!me && !!id, queryKey: getGetWorkoutDetailQueryKey(params) } });
   const [logging, setLogging] = useState(false);
   if (!me || !athlete) return <p className="empty">Loading…</p>;
-  const data = q.data as { workout: Workout; tags: WorkoutTags; results: ResultRow[] } | undefined;
+  const data = q.data as { workout: Workout; tags: WorkoutTags; results: ResultRow[]; published: string | null; repeat: { everyDays: number; times: number | null; until: string | null } | null } | undefined;
   if (!data) return <div className="phone-page"><PageStatus q={q} /></div>;
   const best = bestId(data.results, data.workout.scoreType);
   return (
@@ -36,9 +36,28 @@ export default function WorkoutPage() {
         {logging ? <LogForm workout={data.workout} athlete={athlete} date={localToday()} onSaved={() => setLogging(false)} />
           : <button className="btn primary big" type="button" onClick={() => setLogging(true)}>Log this workout today</button>}
       </WorkoutCard>
+      {data.published ? <p className="small">Published {data.published}.</p> : null}
+      {me.user.isCoach ? <PlanAgain workoutId={data.workout.id} repeat={data.repeat} /> : null}
       <h2 className="sec">{athlete.id === me.user.id ? 'My results' : `${athlete.name}'s results`} ({data.results.length})</h2>
       {data.results.length === 0 ? <p className="empty">Not done yet.</p> : null}
       <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} showWorkout={false} best={r.id === best} />)}</ul>
     </div>
+  );
+}
+
+/** Coach: plan this workout again (a re-test) that many days after it was last done; once by default. */
+function PlanAgain({ workoutId, repeat }: { workoutId: string; repeat: { everyDays: number; times: number | null; until: string | null } | null }) {
+  return (
+    <details className="card">
+      <summary><b>Plan again</b> {repeat ? <span className="small">(every {repeat.everyDays} days{repeat.times ? `, ${repeat.times} time${repeat.times === 1 ? '' : 's'}` : repeat.until ? ` until ${repeat.until}` : ''})</span> : null}</summary>
+      <ActionForm action="setRepeat" className="row wrap">
+        <input type="hidden" name="workoutId" value={workoutId} />
+        <input type="hidden" name="today" value={localToday()} />
+        <label>In <input type="number" name="everyDays" min={0} max={365} defaultValue={repeat?.everyDays ?? 60} style={{ width: '5em' }} /> days</label>
+        <label><input type="number" name="times" min={0} max={52} defaultValue={repeat?.times ?? 1} style={{ width: '4em' }} /> time(s)</label>
+        <button className="btn sm">Save</button>
+      </ActionForm>
+      <p className="small">The planner puts it on a training day about that many days after it was last done (a re-test), then goes back to its normal rule of not repeating workouts. 0 days removes it. Applies to every program this workout could be planned in.</p>
+    </details>
   );
 }
