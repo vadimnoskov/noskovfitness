@@ -136,7 +136,10 @@ function CurveSection({ p }: { p: Picture }) {
   const yMax = Math.ceil(max / 50) * 50;
   const lx = (t: number) => L + (Math.log(t) / Math.log(60)) * (W - L - R);
   const ly = (v: number) => T + (1 - v / yMax) * (H - T - B);
-  const path = (c: Curve) => c.filter((x) => x.power !== null).map((x, i) => `${i ? 'L' : 'M'}${lx(x.minutes).toFixed(1)},${ly(x.power!).toFixed(1)}`).join(' ');
+  // Smoothed through the measured points (monotone: never overshoots them); the area under the all-time curve is shaded.
+  const path = (c: Curve) => smoothPath(c.filter((x) => x.power !== null).map((x) => [lx(x.minutes), ly(x.power!)] as [number, number]));
+  const allPts = p.allTime.filter((x) => x.power !== null);
+  const area = allPts.length > 1 ? `${path(p.allTime)} L${lx(allPts.at(-1)!.minutes).toFixed(1)},${ly(0).toFixed(1)} L${lx(allPts[0]!.minutes).toFixed(1)},${ly(0).toFixed(1)} Z` : '';
   const last = (c: Curve) => [...c].reverse().find((x) => x.power !== null);
   const ticks = [1, 2, 4, 8, 12, 20, 30, 60];
   const pct = p.coverage.timed ? Math.round((p.coverage.counted / p.coverage.timed) * 100) : 0;
@@ -155,6 +158,7 @@ function CurveSection({ p }: { p: Picture }) {
         {ticks.map((t) => <text key={t} x={lx(t)} y={H - B + 16} textAnchor="middle" fontSize="11" fill="#666">{t}</text>)}
         <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="#666">minutes (log scale)</text>
         <text x={12} y={T + 4} fontSize="11" fill="#666" transform={`rotate(-90 12 ${T + 4})`} textAnchor="end">ft-lb/s</text>
+        {area ? <path d={area} fill={INK} opacity={0.07} /> : null}
         {older.map((y) => <path key={y.year} d={path(y.curve)} fill="none" stroke={OLD} strokeWidth="1.5" />)}
         {recent.map((y, i) => <path key={y.year} d={path(y.curve)} fill="none" stroke={SERIES[i]} strokeWidth="2" />)}
         <path d={path(p.allTime)} fill="none" stroke={INK} strokeWidth="2" strokeDasharray="5 4" />
@@ -176,7 +180,63 @@ function CurveSection({ p }: { p: Picture }) {
         ))}</tbody>
       </table>
       <p className="small">The area compares years only over the durations every year reached, so it is like for like. A year with few results counted can look weaker than it was.</p>
+      <HealthChart years={p.byYear} common={p.commonMinutes} />
     </section>
+  );
+}
+
+/** A monotone cubic path through points sorted by x (Fritsch–Carlson): smooth, and it never overshoots a point. */
+function smoothPath(pts: [number, number][]): string {
+  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const n = pts.length, d: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1]![1] - pts[i]![1]) / (pts[i + 1]![0] - pts[i]![0]));
+  m.push(d[0]!);
+  for (let i = 1; i < n - 1; i++) m.push(d[i - 1]! * d[i]! <= 0 ? 0 : (d[i - 1]! + d[i]!) / 2);
+  m.push(d[n - 2]!);
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i]! / d[i]!, b = m[i + 1]! / d[i]!, s = a * a + b * b;
+    if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]!; m[i + 1] = t * b * d[i]!; }
+  }
+  let out = `M${pts[0]![0].toFixed(1)},${pts[0]![1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i]!, [x1, y1] = pts[i + 1]!, h = (x1 - x0) / 3;
+    out += ` C${(x0 + h).toFixed(1)},${(y0 + m[i]! * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - m[i + 1]! * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  return out;
+}
+
+/** Health (L1: fitness that holds up over the years): each year's area under its curve, over the durations every year reached. */
+function HealthChart({ years, common }: { years: Picture['byYear']; common: number[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const pts = years.filter((y) => y.area !== null);
+  if (pts.length < 2 || common.length < 2) return null;
+  const w = 640, h = 200, l = 52, r = 20, t = 16, b = 32;
+  const max = Math.max(...pts.map((y) => y.area!)), yMax = Math.ceil(max / 100) * 100 || 1;
+  // Placed by year, so a year without results shows as a gap in the axis, not hidden.
+  const y0 = Number(pts[0]!.year), y1 = Number(pts.at(-1)!.year);
+  const x = (i: number) => l + ((Number(pts[i]!.year) - y0) / Math.max(1, y1 - y0)) * (w - l - r);
+  const thisYear = String(new Date().getFullYear());
+  const y = (v: number) => t + (1 - v / yMax) * (h - t - b);
+  const sel = hover !== null ? pts[hover]! : null;
+  return (
+    <>
+      <h3 className="sec">Health: fitness over the years</h3>
+      <p className="small">Each year's area under its curve over {common[0]}–{common[common.length - 1]} min (the durations every year reached). Health is this holding up, or rising, as the years go by (L1, What Is Fitness? Part 2).</p>
+      <svg viewBox={`0 0 ${w} ${h}`} className="chart" role="img" aria-label="Area under the power curve by year" onMouseLeave={() => setHover(null)}>
+        {[0, 0.5, 1].map((f) => <g key={f}><line x1={l} x2={w - r} y1={y(yMax * f)} y2={y(yMax * f)} stroke="#e6e6e6" /><text x={l - 6} y={y(yMax * f) + 4} textAnchor="end" fontSize="11" fill="#666">{Math.round(yMax * f)}</text></g>)}
+        {pts.map((p, i) => <text key={p.year} x={x(i)} y={h - b + 16} textAnchor="middle" fontSize="11" fill="#666">{pts.length > 12 && i % 2 ? '' : p.year}</text>)}
+        {/* A year with no results breaks the line instead of being drawn through. */}
+        <path d={pts.map((p, i) => `${i && Number(p.year) - Number(pts[i - 1]!.year) === 1 ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.area!).toFixed(1)}`).join(' ')} fill="none" stroke={SERIES[0]} strokeWidth="2" />
+        {pts.map((p, i) => (
+          <g key={p.year} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0}>
+            <rect x={x(i) - 14} y={t} width={28} height={h - t - b} fill="transparent" />
+            <circle cx={x(i)} cy={y(p.area!)} r={hover === i ? 5 : 4} fill={SERIES[0]} stroke="#fff" strokeWidth="2" />
+          </g>
+        ))}
+      </svg>
+      <p className="small" aria-live="polite" style={{ minHeight: '1.4em' }}>{sel ? <>{sel.year}{sel.year === thisYear ? ' (so far)' : ''}: area <b>{sel.area}</b> from {sel.points} results.</> : 'Hover or tab to a year. The numbers are in the table above.'}</p>
+    </>
   );
 }
 
