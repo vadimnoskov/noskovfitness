@@ -19,21 +19,22 @@ function LoadSettings({ people }: { people: Member[] }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setSaved(null);
-    m.mutate({ athleteId: p.id, data: Object.fromEntries(KINDS.map(([k]) => [k, Number(f.get(k)) || 100])) }, { onSuccess: () => setSaved(p.id) });
+    m.mutate({ athleteId: p.id, data: Object.fromEntries(KINDS.filter(([k]) => String(f.get(k) ?? '').trim() !== '').map(([k]) => [k, Number(f.get(k))])) }, { onSuccess: () => setSaved(p.id) });
   };
   return (
     <section className="panel">
       <h2>Usual weights</h2>
-      <p className="small">Each person's own Rx, as a percent of the standard Rx for their sex. 100% = full Rx. The app rounds to weights that exist where you train that day, shows it to them as their Rx, and you can still change any single day on Today.</p>
+      <p className="small">Each person's own Rx, as a percent of the standard Rx for their sex. Leave a box empty and the app learns it from what they actually used in their recent results (their Fitness page shows what it learned); type a number, 100 = full Rx, to set it yourself. The app rounds to weights that exist where you train that day, shows it to them as their Rx, and you can still change any single day on Today.</p>
       {people.map((p) => (
         <form key={`${p.id}|${JSON.stringify(p.loadProfile)}`} className="loads" onSubmit={onSubmit(p)}>
           <b>{p.name}</b>
           {KINDS.map(([k, label]) => {
-            const pct = Math.round((p.loadProfile?.[k] ?? 1) * 100);
+            const set = p.loadProfile?.[k];
+            const pct = set !== undefined ? Math.round(set * 100) : undefined;
             const std = EXAMPLE[k]![p.sex === 'female' ? 1 : 0];
             return (
-              <label key={k}>{label}<span className="unit"><input name={k} type="number" inputMode="numeric" min={10} max={150} step={5} defaultValue={pct} />%</span>
-                <span className="small">e.g. standard {std} lb → about {Math.max(5, Math.round((std * pct) / 100 / 5) * 5)} lb (rounded to a real weight)</span></label>
+              <label key={k}>{label}<span className="unit"><input name={k} type="number" inputMode="numeric" min={10} max={150} step={5} defaultValue={pct ?? ''} placeholder="learned" />%</span>
+                <span className="small">{pct !== undefined ? `e.g. standard ${std} lb → about ${Math.max(5, Math.round((std * pct) / 100 / 5) * 5)} lb (rounded to a real weight)` : 'learned from results'}</span></label>
             );
           })}
           <button className="btn" type="submit" disabled={m.isPending}>Save {p.name}'s weights</button>

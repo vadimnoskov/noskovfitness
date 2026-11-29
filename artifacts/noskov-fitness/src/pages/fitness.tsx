@@ -12,7 +12,7 @@ type Picture = {
   allTime: (Curve[number] & { from: { date: string; name?: string; id: string } | null })[];
   byYear: { year: string; curve: Curve; points: number; area: number | null }[]; commonMinutes: number[];
   repeats: { workoutId: string; name: string; rx: boolean; times: number; first: { date: string; sec: number }; best: { date: string; sec: number }; last: { date: string; sec: number }; lastVsFirst: number; bestVsFirst: number }[];
-  grid: Grid; weaknesses?: Weak; starter?: StarterInfo; levels?: Levels | null;
+  grid: Grid; weaknesses?: Weak; starter?: StarterInfo; levels?: Levels | null; weights?: Weights;
   conditioning: { level: number | null; fromData: number | null; recentN: number; recentDays: number; prior: number | null; best: { from: string; to: string; n: number } | null; perWeek8: number; perWeekUsual: number };
   readiness: { recent: number | null; recentN: number; checkIns: number; checkIn: { pairs: number; correlation: number | null; used: boolean; today: number | null; suggests: number | null } };
   model: { family: string; basis: 'source' | 'derived' | 'assumed' | 'machine'; rule: string }[];
@@ -56,6 +56,7 @@ function Body({ athleteId, lengthUnit, weightUnit }: { athleteId: string; length
       {!p.hasDims ? <p className="kopen">Runs and rows are counted without measurements. Enter all six measurements above to count the other movements.</p> : null}
       {p.conditioning ? <Condition p={p} athleteId={athleteId} /> : null}
       {p.grid ? <GridSection g={p.grid} /> : null}
+      {p.weights ? <WeightsSection w={p.weights} /> : null}
       {p.levels !== undefined ? <LevelsSection l={p.levels} athleteId={athleteId} chosen={p.weaknesses?.chosen ?? []} /> : null}
       {p.starter ? <StarterSection s={p.starter} athleteId={athleteId} /> : null}
       {p.weaknesses ? <WeaknessSection w={p.weaknesses} athleteId={athleteId} /> : null}
@@ -498,6 +499,36 @@ function LevelsSection({ l, athleteId, chosen }: { l: Levels | null; athleteId: 
         <label className="small" style={{ display: 'block', marginTop: 8 }}>Replace the percentile tables: <input type="file" accept=".tsv,.txt,text/plain" disabled={act.isPending} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
       ) : null}
       {msg ? <p className="small" role="status">{msg}</p> : null}
+    </details>
+  );
+}
+
+type LF = { factor: number; n: number; from: string; to: string; name: string };
+type Weights = { coach: Record<string, number> | null; learned: { byFamily: Record<string, LF>; byKind: Record<string, LF> } };
+const KIND_LABEL: Record<string, string> = { barbell: 'Barbell', dumbbell: 'Dumbbell', kettlebell: 'Kettlebell', medball: 'Medicine ball' };
+
+/** What the person's weights have learned from their results, and which ones the coach set. */
+function WeightsSection({ w }: { w: Weights }) {
+  const kinds = ['barbell', 'dumbbell', 'kettlebell', 'medball'];
+  const fams = Object.entries(w.learned.byFamily).sort((a, b) => b[1].n - a[1].n);
+  const pct = (f: number) => `${Math.round(f * 100)}%`;
+  return (
+    <details className="card">
+      <summary><b>Weights</b> <span className="small">(learned from results)</span></summary>
+      <p className="small">Each person's version of a workout uses the weights they actually used lately: the middle of their last 6 months of conditioning results, as a share of the standard Rx for their sex (heavy days and max lifts don't count; at least 3 results). Each new result moves it. A movement with its own results uses those; otherwise its implement. The coach's setting on Account wins.</p>
+      <table className="equip small"><thead><tr><th>Implement</th><th>Used</th><th>Basis</th></tr></thead><tbody>
+        {kinds.map((k) => {
+          const c = w.coach?.[k], l = w.learned.byKind[k];
+          return <tr key={k}><td>{KIND_LABEL[k]}</td><td>{c !== undefined ? <b>{pct(c)}</b> : l ? pct(l.factor) : '100%'}</td>
+            <td>{c !== undefined ? `set by the coach${l ? ` (results say ${pct(l.factor)})` : ''}` : l ? `${l.n} results, ${l.from} to ${l.to}` : 'standard Rx (fewer than 3 results)'}</td></tr>;
+        })}
+      </tbody></table>
+      {fams.length ? (
+        <>
+          <p className="small"><b>By movement</b> (used when the coach hasn't set the implement):</p>
+          <ul className="small">{fams.map(([f, l]) => <li key={f}>{l.name}: {pct(l.factor)} of Rx ({l.n} results, last {l.to})</li>)}</ul>
+        </>
+      ) : null}
     </details>
   );
 }

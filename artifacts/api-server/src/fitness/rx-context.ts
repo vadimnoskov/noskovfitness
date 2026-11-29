@@ -3,7 +3,7 @@
  * minute, since Today asks for it once per planned workout.
  */
 import { sql } from '@workspace/fitness-db';
-import { paceFactor, powerPoints, conditioning, movementWeaknesses, weaknessList, type Workout, type WeaknessItem } from '@workspace/fitness-core';
+import { paceFactor, powerPoints, conditioning, movementWeaknesses, weaknessList, learnLoads, type Workout, type WeaknessItem, type LearnedLoads } from '@workspace/fitness-core';
 
 const cache = new Map<string, { at: number; v: { pace: number; paceN: number; level: number | null } }>();
 
@@ -43,3 +43,17 @@ export async function weaknessContext(athleteId: string): Promise<WeaknessItem[]
   return v;
 }
 export const forgetWeaknesses = (athleteId: string) => wcache.delete(athleteId);
+
+/** What a person's recent results teach about their weights (fitness-core learn.ts). Cached a minute; cleared on a new result. */
+const lcache = new Map<string, { at: number; v: LearnedLoads }>();
+export async function learnedContext(athleteId: string, sex: 'male' | 'female'): Promise<LearnedLoads> {
+  const hit = lcache.get(athleteId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.v;
+  const rows = await sql`SELECT r.date::text AS date, r.performed, r.tags->>'timeDomain' AS td, w.structure, w.movements, w.score_type, w.name
+    FROM results r LEFT JOIN workouts w ON w.id = r.workout_id WHERE r.athlete_id = ${athleteId} AND r.date > current_date - 200`;
+  const v = learnLoads(rows.map((r) => ({ date: r.date as string, performed: r.performed as Workout, timeDomain: (r.td as string | null) ?? undefined,
+    ...(r.movements ? { standard: { id: '', name: r.name ?? undefined, structure: r.structure, movements: r.movements, scoreType: r.score_type } as Workout } : {}) })), sex, new Date().toISOString().slice(0, 10));
+  lcache.set(athleteId, { at: Date.now(), v });
+  return v;
+}
+export const forgetLearned = (athleteId: string) => lcache.delete(athleteId);
