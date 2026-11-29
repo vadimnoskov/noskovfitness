@@ -79,7 +79,7 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
  * Propose workouts for every open training day in [from, to]. Existing proposed days in the range are replaced;
  * approved and done days are kept and taken into account.
  */
-export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[] } = {}) {
+export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; monoOnly?: boolean } = {}) {
   const { proposals, policy, dates, profileFor } = await planRange(groupId, from, to, opts);
   await sql.begin(async (tx) => {
     await tx`DELETE FROM program_days WHERE group_id = ${groupId} AND status = 'proposed' AND date BETWEEN ${from} AND ${to}`;
@@ -136,9 +136,11 @@ export async function loadPublishedNext(): Promise<Map<string, Set<string>>> {
   return map;
 }
 
-export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy } = {}) {
+/** `monoOnly`: only monostructural workouts (a run, row, bike, ski or swim), e.g. an extra weekend day. */
+export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
   const [saved, group, profiles, library] = await Promise.all([getPolicy(groupId), getGroup(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
-  const candidates = await trackCandidates(library, group.track ?? 'full');
+  const onTrack = await trackCandidates(library, group.track ?? 'full');
+  const candidates = opts.monoOnly ? onTrack.filter((c) => c.tags.modalityPattern.length > 0 && c.tags.modalityPattern.every((m) => m === 'M')) : onTrack;
   const policy = opts.policy ?? saved;
   // Workout history reaches back a year so "not repeated within N days" sees older repeats.
   const { history, lastWorkout, lastMovement } = await loadPicture(groupId, addDays(from, -Math.max(policy.windowDays, policy.rules.noRepeatWorkoutDays)), { from, to });

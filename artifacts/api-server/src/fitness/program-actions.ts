@@ -94,7 +94,8 @@ export async function skip(f: FormData) {
 export async function insert(f: FormData) {
   const date = str(f, 'date');
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
-  await proposeRange(G(f), date, date, { extraDates: [date] });
+  // "Machine or run only": an extra day (e.g. a weekend run or row) gets a monostructural workout.
+  await proposeRange(G(f), date, date, { extraDates: [date], monoOnly: str(f, 'mono') === '1' });
   done();
 }
 
