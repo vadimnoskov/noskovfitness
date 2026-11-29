@@ -71,7 +71,8 @@ export type Structure =
   | { kind: 'max'; what: 'load' | 'reps' | 'distance'; minutes?: number }
   | { kind: 'skill-practice'; minutes: number };
 
-export interface Load { male?: number; female?: number; unit: Units; perImplement?: boolean; percentOf?: { movementKey: string; pct: number } }
+/** `upTo`: the Rx or the heaviest that exists at the location, whichever is lighter (the dumbbell track's 50/35). */
+export interface Load { male?: number; female?: number; unit: Units; perImplement?: boolean; percentOf?: { movementKey: string; pct: number }; upTo?: boolean }
 
 export interface MovementPrescription {
   movement: MovementRef;

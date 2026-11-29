@@ -10,13 +10,19 @@ const PLACEHOLDER = 'db:';
 
 export async function trackCandidates(candidates: Candidate[], track: Track): Promise<Candidate[]> {
   if (track !== 'dumbbell') return candidates;
-  const saved = new Map((await sql`SELECT id, signature FROM workouts WHERE signature LIKE 'db:%'`).map((r) => [(r.signature as string).slice(3), r.id as string]));
+  const rows = await sql`SELECT id, signature, movements FROM workouts WHERE signature LIKE 'db:%'`;
+  const saved = new Map(rows.map((r) => [(r.signature as string).slice(3), { id: r.id as string, movements: r.movements }]));
   const out: Candidate[] = [];
   for (const c of candidates) {
     if (dumbbellReady(c.workout)) { out.push(c); continue; }
     const d = toDumbbell(c.workout);
     if (!d) continue;
-    const id = saved.get(c.id) ?? `${PLACEHOLDER}${c.id}`;
+    const s = saved.get(c.id);
+    // A saved dumbbell version follows the current conversion (e.g. "or the heaviest pair here").
+    if (s && JSON.stringify(s.movements) !== JSON.stringify(d.movements)) {
+      await sql`UPDATE workouts SET movements = ${sql.json(d.movements as never)}, tags = ${sql.json(deriveTags(d) as never)} WHERE id = ${s.id}`;
+    }
+    const id = s?.id ?? `${PLACEHOLDER}${c.id}`;
     // A dumbbell version is its own workout: not the benchmark itself, and no repeat schedule of its own yet.
     out.push({ ...c, id, workout: { ...d, id }, tags: deriveTags(d), benchmark: null, repeat: null });
   }

@@ -64,9 +64,13 @@ export function personalize(
     const avail = imp && kind !== 'other' && kind !== 'barbell' ? availableWeights(location, imp, rx.unit) : undefined;
     // The standard Rx for this sex (an estimate is rounded to a real weight); only departures from it are personal.
     const standardMine = rx.estimated ? snap(rx.value, kind, rx.unit, avail) : rx.value;
-    const target = override?.[i] ?? (factor === 1 ? standardMine : snap(rx.value * factor, kind, rx.unit, avail));
+    // "Rx or the heaviest here" (dumbbell track): never more than the location's heaviest.
+    const upTo = m.load?.upTo && avail?.length ? Math.max(...avail) : Infinity;
+    const wanted = Math.min(rx.value * factor, upTo);
+    const target = override?.[i] ?? (factor === 1 && wanted === rx.value ? standardMine : snap(wanted, kind, rx.unit, avail));
     const value = Math.round(target * 10) / 10;
-    const why = override?.[i] !== undefined ? 'coach, for this day' : lf.source === 'coach' ? 'coach setting'
+    const why = override?.[i] !== undefined ? 'coach, for this day' : wanted === upTo && upTo < rx.value * factor ? 'the heaviest pair here'
+      : lf.source === 'coach' ? 'coach setting'
       : lf.basis ? `what you used lately: ${Math.round(lf.factor * 100)}% of Rx on ${lf.basis.n} recent ${lf.basis.name === nameOf(m.movement) ? lf.basis.name.toLowerCase() : `${lf.basis.name.toLowerCase()} movement`} results` : undefined;
     if (value !== standardMine) changes.push({ index: i, from: standardMine, to: value, unit: rx.unit, ...(why ? { why } : {}) });
     return { ...m, load: { ...m.load!, unit: rx.unit, [athlete.sex]: value } };
