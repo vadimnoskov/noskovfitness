@@ -273,3 +273,10 @@ ul.screen label { margin-right: 6px; white-space: nowrap; }
 ul.screen .marks { display: flex; gap: 14px; margin-top: 2px; }
 .finder .filters select { min-height: 36px; font-size: 13px; max-width: 48%; }
 .finder .picks button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.imb { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.imb.major b:first-child { color: var(--acc); }
+.imb .bars { list-style: none; padding: 0; margin: 4px 0; }
+.imb .bars li { display: grid; grid-template-columns: 9em 1fr 4.5em; gap: 8px; align-items: center; font-size: 13px; }
+.imb .trk { background: var(--panel); height: 10px; border-radius: 5px; overflow: hidden; }
+.imb .fill { display: block; height: 100%; background: var(--ink); opacity: .55; }
+.imb .bars li .src { grid-column: 1 / -1; margin: -2px 0 4px; opacity: .8; }
