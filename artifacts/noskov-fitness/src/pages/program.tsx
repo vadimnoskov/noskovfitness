@@ -100,7 +100,10 @@ export default function ProgramPage() {
                   {!here.length ? (
                     <div className="pw-rest">
                       <span className="small">Rest{skipped.length ? ' (skipped)' : ''}</span>
-                      {date >= today ? <button className="btn sm" type="button" disabled={pending} onClick={() => run('insert', { date })}>+ Add</button> : null}
+                      {date >= today ? <>
+                        <button className="btn sm" type="button" disabled={pending} onClick={() => run('insert', { date })}>+ Add</button>
+                        <button className="btn ghost sm" type="button" disabled={pending} title="A run, row, bike or other single machine piece" onClick={() => run('insert', { date, mono: '1' })}>+ Run/row</button>
+                      </> : null}
                     </div>
                   ) : null}
                 </div>

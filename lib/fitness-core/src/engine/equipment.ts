@@ -110,7 +110,10 @@ export function checkEquipment(w: Workout, profile: EquipmentProfile, groupSize:
     if (lb && !m.load?.percentOf) {
       const need = m.load!.unit === 'kg' ? lb * KG : lb;
       const max = imp === 'barbell' ? maxBarbellLb(profile) : imp === 'dumbbell' || imp === 'kettlebell' || imp === 'medball' ? heaviest(profile, imp) : Infinity;
-      if (need > max + 0.5) problems.push(`${nameOf(m.movement)} ${Math.round(need)} lb > heaviest available ${Math.round(max)} lb`);
+      // The dumbbell track's Rx is "50/35 or the heaviest pair here": a lighter heaviest pair is fine, with a note.
+      if (m.load?.upTo && need > max + 0.5 && max > 0 && Number.isFinite(max)) warnings.push(`${nameOf(m.movement)}: heaviest here ${fmt(max)} (Rx ${fmt(need)})`);
+      else if (need > max + 0.5) problems.push(`${nameOf(m.movement)} ${Math.round(need)} lb > heaviest available ${Math.round(max)} lb`);
+      else if (m.load?.upTo) { /* any pair up to the Rx will do */ }
       else if (imp === 'dumbbell' || imp === 'kettlebell' || imp === 'medball') {
         // Only weights that exist here: within a step of the prescription the person's version snaps to it; further off, it's not this workout.
         const have = weightsLb(profile, imp);

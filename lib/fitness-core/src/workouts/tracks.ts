@@ -36,7 +36,8 @@ export function dumbbellMovement(m: MovementPrescription, heavy: boolean): Movem
   return {
     ...rest,
     movement: { ...m.movement, implement: 'dumbbell', count: single ? 'single' : m.movement.count === 'alternating' ? 'alternating' : 'double' },
-    ...(heavy ? {} : { load: { ...DB_RX } }),
+    // 50/35 per hand, or the heaviest pair the location has when that is lighter (coach, 2026-11-29).
+    ...(heavy ? {} : { load: { ...DB_RX, upTo: true } }),
   };
 }
 
