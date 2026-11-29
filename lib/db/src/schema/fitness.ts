@@ -23,6 +23,8 @@ export const athletes = pgTable('athletes', {
   weaknesses: jsonb('weaknesses').notNull().default(sql`'[]'::jsonb`),
   /** Starter tests: { from, beginner, screen: { movementKey: 'good' | 'needs-work' | 'not-here' }, screenDate }. */
   starter: jsonb('starter'),
+  /** The athlete's own track inside a shared program ('full' | 'dumbbell'); null = the program's track. */
+  track: text('track'),
 }, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`)]);
 
 export const groups = pgTable('groups', {
@@ -31,6 +33,8 @@ export const groups = pgTable('groups', {
   defaultEquipmentId: text('default_equipment_id'),
   /** The program's coach (the head coach coaches every program). Null = the head coach. */
   coachId: text('coach_id'),
+  /** The program's track: 'full' (workouts as written) or 'dumbbell' (minimal equipment; Phase 8). */
+  track: text('track').notNull().default('full'),
 });
 export const groupMembers = pgTable('group_members', {
   groupId: text('group_id').notNull().references(() => groups.id, { onDelete: 'cascade' }),

@@ -5,7 +5,7 @@
 import { volumeWarningsFor } from './volume';
 import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
-import { stimulusFor, individualRx, starterDay, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
+import { stimulusFor, individualRx, starterDay, toDumbbell, DB_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
 import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
@@ -28,11 +28,11 @@ export async function canActFor(user: User, athleteId: string) {
 
 /** A person, their standing load setting, and the equipment at a program day's location. */
 async function personFor(athleteId: string) {
-  const [a] = await sql`SELECT id, name, sex, units, load_profile, birth_year, starter FROM athletes WHERE id = ${athleteId}`;
+  const [a] = await sql`SELECT id, name, sex, units, load_profile, birth_year, starter, track FROM athletes WHERE id = ${athleteId}`;
   if (!a) throw new InputError('Unknown athlete.');
   const learned = await learnedContext(a.id as string, a.sex as 'male' | 'female');
   return { learned, id: a.id as string, name: a.name as string, sex: a.sex as 'male' | 'female', units: a.units as 'lb' | 'kg', loadProfile: (a.load_profile as LoadProfile | null) ?? null, birthYear: (a.birth_year as number | null) ?? null,
-    starter: (a.starter as { from?: string; beginner?: boolean } | null) ?? null };
+    starter: (a.starter as { from?: string; beginner?: boolean } | null) ?? null, track: (a.track as Track | null) ?? null };
 }
 
 /** The person's own version (their Rx) of a program day's workout: profile + location + the coach's override for that day. */
@@ -47,7 +47,10 @@ export async function versionFor(dayId: string, athleteId: string) {
       AND EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = d.group_id AND gm.athlete_id = ${athleteId})`;
   if (!d) throw new InputError('Program day not found.');
   const person = await personFor(athleteId);
-  const standard = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text });
+  const written = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text });
+  // A person on the dumbbell track inside a full-equipment program does the dumbbell version, when there is one.
+  const dbVersion = person.track === 'dumbbell' ? toDumbbell(written) : undefined;
+  const standard = dbVersion ? { ...dbVersion, id: written.id } : written;
   const location: EquipmentProfile | undefined = d.eid ? { id: d.eid, name: d.ename, items: d.items } : undefined;
   const override = Array.isArray(d.override) && d.override.length
     ? Object.fromEntries((d.override as { index: number; to: number }[]).map((o) => [o.index, o.to])) : undefined;
@@ -61,8 +64,9 @@ export async function versionFor(dayId: string, athleteId: string) {
   // A beginner's first weeks (starter tests): half volume, no single-rep max.
   const beginnerDay = person.starter?.beginner ? starterDay(person.starter.from, dayStr) : undefined;
   const rx = d.rx_standard ? { workout: v.workout, changes: [], suggestions: [], predicted: undefined } : individualRx(v.workout, d.tags, ctx.pace, ctx.level, age, beginnerDay);
+  const trackChange = dbVersion ? [{ kind: 'track' as const, text: `dumbbell track: barbell and kettlebell movements as their dumbbell versions (Rx ${DB_RX.male}/${DB_RX.female} lb per hand)` }] : [];
   return { day: d, person, standard, version: rx.workout, changes: v.changes, override: !!override, location: location?.name,
-    rx: { changes: rx.changes, suggestions: rx.suggestions, predicted: rx.predicted, standard: !!d.rx_standard, teenMax, pace: ctx.pace, paceN: ctx.paceN, level: ctx.level } };
+    rx: { changes: [...trackChange, ...rx.changes], suggestions: rx.suggestions, predicted: rx.predicted, standard: !!d.rx_standard, teenMax, pace: ctx.pace, paceN: ctx.paceN, level: ctx.level } };
 }
 
 /** The planned workout(s) for a date, as this person's own version, plus what they already logged that day. */
@@ -281,7 +285,7 @@ export function cleanScore(type: ScoreType, s: LogInput['score'], completed: boo
 
 export async function logResult(user: User, input: LogInput) {
   if (!await canActFor(user, input.athleteId)) throw new InputError('You can only log your own results.', 403);
-  const [athlete] = await sql`SELECT id, sex, units FROM athletes WHERE id = ${input.athleteId}`;
+  const [athlete] = await sql`SELECT id, sex, units, track FROM athletes WHERE id = ${input.athleteId}`;
   if (!athlete) throw new InputError('Unknown athlete.');
   const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark FROM workouts WHERE id = ${input.workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
@@ -289,7 +293,10 @@ export async function logResult(user: User, input: LogInput) {
     const [d] = await sql`SELECT id FROM program_days WHERE id = ${input.dayId}`;
     if (!d) throw new InputError('Program day not found.');
   }
-  const workout = workoutOf(w);
+  const written = workoutOf(w);
+  // On the dumbbell track (the athlete's own), what was done is the dumbbell version.
+  const dbv = athlete.track === 'dumbbell' ? toDumbbell(written) : undefined;
+  const workout = dbv ? { ...dbv, id: written.id } : written;
   const sex = athlete.sex as 'male' | 'female';
   // What was actually done: the prescription with this athlete's loads (Rx for their sex, or the scaled loads entered).
   const movements: MovementPrescription[] = workout.movements.map((m, i) => {

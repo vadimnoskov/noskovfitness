@@ -23,7 +23,7 @@ export const WINDOW_MAX: Record<Exclude<TimeDomain, 'heavy'>, number> = { short:
 const WINDOW_MIN: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 1, medium: 4, long: 12, endurance: 20 };
 export const rampFactor = (level: number | null | undefined) => (level === null || level === undefined || level >= 1 ? 1 : Math.max(0.6, 0.6 + 0.4 * Math.max(0, level)));
 
-export interface RxChange { kind: 'load' | 'volume' | 'ramp' | 'teen' | 'beginner'; text: string }
+export interface RxChange { kind: 'load' | 'volume' | 'ramp' | 'teen' | 'beginner' | 'track'; text: string }
 export interface IndividualRx {
   workout: Workout;
   changes: RxChange[];
