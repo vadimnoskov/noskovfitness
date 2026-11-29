@@ -12,7 +12,7 @@ type Picture = {
   allTime: (Curve[number] & { from: { date: string; name?: string; id: string } | null })[];
   byYear: { year: string; curve: Curve; points: number; area: number | null }[]; commonMinutes: number[];
   repeats: { workoutId: string; name: string; rx: boolean; times: number; first: { date: string; sec: number }; best: { date: string; sec: number }; last: { date: string; sec: number }; lastVsFirst: number; bestVsFirst: number }[];
-  grid: Grid; weaknesses?: Weak; starter?: StarterInfo; levels?: Levels | null; weights?: Weights;
+  grid: Grid; weaknesses?: Weak; starter?: StarterInfo; levels?: Levels | null; weights?: Weights; skills?: SkillRow[];
   conditioning: { level: number | null; fromData: number | null; recentN: number; recentDays: number; prior: number | null; best: { from: string; to: string; n: number } | null; perWeek8: number; perWeekUsual: number };
   readiness: { recent: number | null; recentN: number; checkIns: number; checkIn: { pairs: number; correlation: number | null; used: boolean; today: number | null; suggests: number | null } };
   model: { family: string; basis: 'source' | 'derived' | 'assumed' | 'machine'; rule: string }[];
@@ -58,6 +58,7 @@ function Body({ athleteId, lengthUnit, weightUnit }: { athleteId: string; length
       {p.grid ? <GridSection g={p.grid} /> : null}
       {p.weights ? <WeightsSection w={p.weights} /> : null}
       {p.levels !== undefined ? <LevelsSection l={p.levels} athleteId={athleteId} chosen={p.weaknesses?.chosen ?? []} /> : null}
+      {p.skills ? <SkillsSection rows={p.skills} athleteId={athleteId} /> : null}
       {p.starter ? <StarterSection s={p.starter} athleteId={athleteId} /> : null}
       {p.weaknesses ? <WeaknessSection w={p.weaknesses} athleteId={athleteId} /> : null}
       {p.coverage.counted ? <CurveSection p={p} /> : null}
@@ -590,5 +591,59 @@ function WeightsSection({ w }: { w: Weights }) {
         </>
       ) : null}
     </details>
+  );
+}
+
+type SkillRow = { key: string; name: string; by: 'training' | 'practice' | 'both'; rated: boolean; evidence?: string;
+  lines: { line?: string; test?: string; why?: string; last?: { date: string; text: string }; due: boolean; dueOn?: string }[];
+  reading?: { recent: number; best: number; pct: number; band: [number, number] }; rating?: { rating: number; date: string; note?: string } };
+const BY: Record<string, string> = { training: 'by training', practice: 'by practice', both: 'training and practice' };
+const shortName = (n: string) => n.replace(' : 1 Rep Max', ' 1RM').replace(' : 5 Rep Max', ' 5RM').replace(' : Max Set', ', max set').replace(' : Max Distance', ', max distance');
+
+/** The ten general physical skills: each person's tests (by location and ability), what results say, the coach's ratings. */
+function SkillsSection({ rows, athleteId }: { rows: SkillRow[]; athleteId: string }) {
+  const me = useMe();
+  const qc = useQueryClient();
+  const act = usePeopleAction();
+  const [msg, setMsg] = useState<string | null>(null);
+  const coach = !!me?.user.isCoach || (isCoaching(me) && athleteId !== me?.user.id);
+  const due = rows.flatMap((r) => r.lines).filter((l) => l.test && l.due).length;
+  const rate = (skill: string, rating: number, note: string) => act.mutate({ action: 'rateSkill', data: { athleteId, skill, rating: String(rating), note, date: localToday() } }, {
+    onSuccess: () => { setMsg('Saved.'); qc.invalidateQueries({ queryKey: getGetAthletePictureQueryKey({ athleteId }) }); },
+    onError: (e) => setMsg((e as { data?: { error?: string } }).data?.error ?? 'Could not save.'),
+  });
+  return (
+    <details className="card">
+      <summary><b>Ten skills</b> <span className="small">({due ? `${due} test${due > 1 ? 's' : ''} due` : 'nothing due'})</span></summary>
+      <p className="small">The ten general physical skills (L1). Each has tests in the coach's order of preference; this person gets the first one their location and what they can already do allow, re-tested every 3 months. Endurance, stamina and speed also show what the results say: the best power in a duration band over the last 12 months, as a share of the person's best ever (an estimate; the bands are the app's choice). Practice skills (and flexibility) are the coach's rating, 1–5: type the test or a note, then press the rating.</p>
+      {rows.map((r) => (
+        <div key={r.key} className="skill">
+          <b>{r.name}</b> <span className="small">({BY[r.by]})</span>
+          {r.lines.map((l, i) => (
+            <div key={i} className="small">{l.line ? `${l.line}: ` : 'Test: '}
+              {l.test ? <>{shortName(l.test)} · {l.last ? `${l.last.text} (${l.last.date})` : 'not done yet'} · {l.due ? <b>due</b> : `next ${l.dueOn}`}</> : 'no test possible here'}
+              {l.why ? <span className="why"> ({l.why})</span> : null}</div>
+          ))}
+          {r.reading ? <div className="small">Results ({r.reading.band[0]}–{r.reading.band[1]} min): {r.reading.pct}% of best ever ({r.reading.recent} vs {r.reading.best} ft-lb/s)</div> : null}
+          {r.evidence ? <div className="small">{r.evidence}</div> : null}
+          {r.rated ? (
+            <div className="small">Coach's rating: {r.rating ? <b>{r.rating.rating} / 5</b> : 'not rated'}{r.rating ? ` (${r.rating.date}${r.rating.note ? `; ${r.rating.note}` : ''})` : ''}
+              {coach ? <RateSkill skill={r.key} current={r.rating?.rating} note={r.rating?.note ?? ''} onSave={rate} pending={act.isPending} /> : null}</div>
+          ) : null}
+        </div>
+      ))}
+      {msg ? <p className="small" role="status">{msg}</p> : null}
+    </details>
+  );
+}
+
+function RateSkill({ skill, current, note, onSave, pending }: { skill: string; current?: number; note: string; onSave: (skill: string, rating: number, note: string) => void; pending: boolean }) {
+  const [n, setN] = useState(note);
+  return (
+    <span className="rate"> {[1, 2, 3, 4, 5].map((x) => (
+      <button key={x} type="button" className={`btn sm${current === x ? ' primary' : ''}`} disabled={pending} onClick={() => onSave(skill, x, n)} aria-label={`Rate ${x} of 5`}>{x}</button>))}
+      <input type="text" value={n} onChange={(e) => setN(e.target.value)} placeholder="test or note (optional)" maxLength={300} aria-label="Note" />
+      {current ? <button type="button" className="btn ghost sm" disabled={pending} onClick={() => onSave(skill, 0, '')}>Clear</button> : null}
+    </span>
   );
 }

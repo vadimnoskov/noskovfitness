@@ -280,3 +280,7 @@ ul.screen .marks { display: flex; gap: 14px; margin-top: 2px; }
 .imb .trk { background: var(--panel); height: 10px; border-radius: 5px; overflow: hidden; }
 .imb .fill { display: block; height: 100%; background: var(--ink); opacity: .55; }
 .imb .bars li .src { grid-column: 1 / -1; margin: -2px 0 4px; opacity: .8; }
+.skill { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.skill .why { opacity: .75; }
+.skill .rate { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 6px; }
+.skill .rate input { min-width: 12em; }
