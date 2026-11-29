@@ -12,7 +12,7 @@ import { ResultItem, type ResultRow } from '@/components/ResultItem';
 import { PageStatus } from '@/lib/api';
 import { WarmUpBox, NoteText, type DayWarmUp } from '@/components/WarmUp';
 
-type Change = { index: number; from?: number; to: number; unit: string };
+type Change = { index: number; from?: number; to: number; unit: string; why?: string };
 type Past = { id: string; date: string; score: Record<string, number>; rx: boolean; completed: boolean; notes: string | null };
 type Planned = { dayId: string; status: string; workout: Workout; standard: Workout; changes: Change[]; override: boolean; location?: string; tags: WorkoutTags;
   totalReps?: number; previous: Past[]; previousCount: number; best: Past | null; coaching: string[]; warmUp: DayWarmUp; volumeWarnings?: string[]; stimulus?: Stimulus;
@@ -118,7 +118,7 @@ function PersonalNote({ p, name }: { p: Planned; name: string }) {
   if (p.workout.version?.kind !== 'personal' || !p.changes.length) return null;
   const seen = new Set<string>();
   const lines = p.changes.filter((c) => { const k = keyOf(p.workout.movements[c.index]!.movement) + c.to; return seen.has(k) ? false : (seen.add(k), true); }).map((c) => {
-    return `${nameOf(p.workout.movements[c.index]!.movement)} ${c.to} ${c.unit}${c.from !== undefined ? ` (standard Rx ${c.from} ${c.unit})` : ''}`;
+    return `${nameOf(p.workout.movements[c.index]!.movement)} ${c.to} ${c.unit}${c.from !== undefined ? ` (standard Rx ${c.from} ${c.unit}${c.why ? `; ${c.why}` : ''})` : ''}`;
   });
   return <p className="mine">{name === 'Your' ? 'Your' : `${name}'s`} Rx{p.override ? ' for today' : ''}: {lines.join(' · ')}</p>;
 }

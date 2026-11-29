@@ -91,8 +91,11 @@ export async function setPassword(athleteId: string, password: string, keepToken
   await sql`DELETE FROM sessions WHERE athlete_id = ${athleteId} ${keepToken ? sql`AND token_hash <> ${tokenHash(keepToken)}` : sql``}`;
 }
 
-/** Save a person's standing load setting (fractions of the standard Rx; 1 = full Rx entries are dropped). */
+/**
+ * Save the coach's standing weights (fractions of the standard Rx; 1 = full Rx, kept: it is a choice too). An implement
+ * left out follows what the person used lately (learned from results).
+ */
 export async function setLoadProfile(athleteId: string, profile: LoadProfile) {
-  const clean = Object.fromEntries(Object.entries(profile).filter(([, v]) => typeof v === 'number' && v !== 1));
+  const clean = Object.fromEntries(Object.entries(profile).filter(([, v]) => typeof v === 'number' && v > 0));
   await sql`UPDATE athletes SET load_profile = ${Object.keys(clean).length ? sql.json(clean) : null} WHERE id = ${athleteId}`;
 }

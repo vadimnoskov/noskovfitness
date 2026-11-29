@@ -4,7 +4,7 @@
  */
 import { sql } from '@workspace/fitness-db';
 import { conditioning, readiness, powerPoints, weaknessGrid, type TimeDomain, type Modality, parseBtwbWeights, DIM_KINDS, DIM_LABELS, WORK_MODEL, DOUBLE_UNDER_IN, powerCurve, curveArea, dimsAt, powerChange, CURVE_MINUTES, movementWeaknesses, weaknessList, detectedWhy, SKILL_MOVEMENTS, type Workout } from '@workspace/fitness-core';
-import { forgetWeaknesses } from './rx-context';
+import { forgetWeaknesses, learnedContext } from './rx-context';
 import { getStarter } from './starter';
 import { levelsFor } from './levels';
 import { InputError } from './logging';
@@ -100,7 +100,7 @@ export async function setWeaknesses(user: User, input: { athleteId: string; keys
 export async function getAthletePicture(user: User, athleteId: string) {
   await allowed(user, athleteId);
   const [[athlete], dims, results] = await Promise.all([
-    sql`SELECT id, name, sex, units, conditioning_prior, weaknesses FROM athletes WHERE id = ${athleteId}`,
+    sql`SELECT id, name, sex, units, conditioning_prior, weaknesses, load_profile FROM athletes WHERE id = ${athleteId}`,
     sql`SELECT kind, date::text AS date, value::float8 AS value, unit FROM measurements WHERE athlete_id = ${athleteId}`,
     sql`SELECT r.id, r.date::text AS date, r.workout_id, r.performed, r.score, r.completed, r.as_prescribed, r.tags, coalesce(w.name, r.performed->>'name', '') AS name,
           md5(r.performed::text) AS sig
@@ -156,6 +156,7 @@ export async function getAthletePicture(user: User, athleteId: string) {
     ],
     paces, grid, conditioning: cond, readiness: { ...ready, checkIns: checks.length },
     starter: await getStarter(athleteId, today),
+    weights: { coach: athlete.load_profile ?? null, learned: await learnedContext(athleteId, athlete.sex) },
     levels: await levelsFor(results, athlete.sex, athlete.units === 'kg' ? 'kg' : 'lb', (Array.isArray(athlete.weaknesses) ? athlete.weaknesses : []) as string[], today),
     weaknesses: weaknessesOf(results, (Array.isArray(athlete.weaknesses) ? athlete.weaknesses : []) as string[], today),
   };

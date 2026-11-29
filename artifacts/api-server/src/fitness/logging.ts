@@ -3,7 +3,7 @@
  * a result stores exactly what this person did (including scaled loads) in `performed`.
  */
 import { volumeWarningsFor } from './volume';
-import { rxContext, forgetRxContext, weaknessContext } from './rx-context';
+import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
@@ -30,7 +30,8 @@ export async function canActFor(user: User, athleteId: string) {
 async function personFor(athleteId: string) {
   const [a] = await sql`SELECT id, name, sex, units, load_profile, birth_year, starter FROM athletes WHERE id = ${athleteId}`;
   if (!a) throw new InputError('Unknown athlete.');
-  return { id: a.id as string, name: a.name as string, sex: a.sex as 'male' | 'female', units: a.units as 'lb' | 'kg', loadProfile: (a.load_profile as LoadProfile | null) ?? null, birthYear: (a.birth_year as number | null) ?? null,
+  const learned = await learnedContext(a.id as string, a.sex as 'male' | 'female');
+  return { learned, id: a.id as string, name: a.name as string, sex: a.sex as 'male' | 'female', units: a.units as 'lb' | 'kg', loadProfile: (a.load_profile as LoadProfile | null) ?? null, birthYear: (a.birth_year as number | null) ?? null,
     starter: (a.starter as { from?: string; beginner?: boolean } | null) ?? null };
 }
 
@@ -312,6 +313,8 @@ export async function logResult(user: User, input: LogInput) {
     VALUES (${input.athleteId}, ${input.date}, ${input.dayId ?? null}, ${input.workoutId}, ${sql.json(performed as never)}, ${input.asPrescribed},
             ${input.completed}, ${sql.json(score as never)}, ${sql.json(tags as never)}, ${notes}, 'app', ${user.id})
     RETURNING id`;
+  // Every result updates what the person's profile has learned (weights, pace, conditioning).
+  forgetLearned(input.athleteId); forgetRxContext(input.athleteId);
   const earlier = await previousOn(input.workoutId, input.athleteId, input.date);
   const comparison = compareResult(workout.scoreType, { date: input.date, score, rx: input.asPrescribed, completed: input.completed }, earlier);
   return { ok: true, id: row!.id as string, comparison };

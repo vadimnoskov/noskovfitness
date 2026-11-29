@@ -5,6 +5,8 @@
  */
 import { FAMILY_BY_ID, type Implement } from '../movements/catalog';
 import type { EquipmentProfile, LoadKind, LoadProfile, MovementPrescription, Workout } from '../model/types';
+import { loadFactorFor, type LearnedLoads } from './learn';
+import { nameOf } from '../movements/resolver';
 
 const KG = 2.20462;
 export const OTHER_SEX_RATIO = 0.7; // women's Rx ≈ 70% of men's when only one is written
@@ -41,12 +43,13 @@ export function snap(value: number, kind: LoadKind, unit: 'lb' | 'kg', available
   return Math.max(min, Math.round(value / step) * step);
 }
 
-export interface Personalized { workout: Workout; changes: { index: number; from?: number; to: number; unit: 'lb' | 'kg' }[] }
+/** `why`: where a weight came from ('coach' = the coach's setting or day weights, 'learned' = what the person used lately). */
+export interface Personalized { workout: Workout; changes: { index: number; from?: number; to: number; unit: 'lb' | 'kg'; why?: string }[] }
 
 /** Build a person's version. `override` (coach's per-day weights by movement index) wins over the profile. */
 export function personalize(
   workout: Workout,
-  athlete: { id: string; sex: 'male' | 'female'; loadProfile?: LoadProfile | null },
+  athlete: { id: string; sex: 'male' | 'female'; loadProfile?: LoadProfile | null; learned?: LearnedLoads | null },
   location?: EquipmentProfile,
   override?: Record<number, number>,
 ): Personalized {
@@ -55,14 +58,17 @@ export function personalize(
     const rx = standardRx(m, athlete.sex);
     if (!rx) return m;
     const kind = loadKind(m);
-    const factor = athlete.loadProfile?.[kind] ?? 1;
+    const lf = loadFactorFor(m.movement.family, kind, athlete.loadProfile, athlete.learned);
+    const factor = lf.factor;
     const imp = m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
     const avail = imp && kind !== 'other' && kind !== 'barbell' ? availableWeights(location, imp, rx.unit) : undefined;
     // The standard Rx for this sex (an estimate is rounded to a real weight); only departures from it are personal.
     const standardMine = rx.estimated ? snap(rx.value, kind, rx.unit, avail) : rx.value;
     const target = override?.[i] ?? (factor === 1 ? standardMine : snap(rx.value * factor, kind, rx.unit, avail));
     const value = Math.round(target * 10) / 10;
-    if (value !== standardMine) changes.push({ index: i, from: standardMine, to: value, unit: rx.unit });
+    const why = override?.[i] !== undefined ? 'coach, for this day' : lf.source === 'coach' ? 'coach setting'
+      : lf.basis ? `what you used lately: ${Math.round(lf.factor * 100)}% of Rx on ${lf.basis.n} recent ${lf.basis.name === nameOf(m.movement) ? lf.basis.name.toLowerCase() : `${lf.basis.name.toLowerCase()} movement`} results` : undefined;
+    if (value !== standardMine) changes.push({ index: i, from: standardMine, to: value, unit: rx.unit, ...(why ? { why } : {}) });
     return { ...m, load: { ...m.load!, unit: rx.unit, [athlete.sex]: value } };
   });
   const personal = changes.length > 0;
