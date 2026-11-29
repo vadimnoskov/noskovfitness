@@ -25,6 +25,8 @@ export const athletes = pgTable('athletes', {
   starter: jsonb('starter'),
   /** The athlete's own track inside a shared program ('full' | 'dumbbell'); null = the program's track. */
   track: text('track'),
+  /** The coach's ratings of the practice skills: { skillKey: { rating 1–5, date, note } } (fitness-core skills.ts). */
+  skillRatings: jsonb('skill_ratings'),
 }, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`)]);
 
 export const groups = pgTable('groups', {

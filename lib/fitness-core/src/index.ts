@@ -27,5 +27,6 @@ export * from './workouts/levels';
 export * from './workouts/learn';
 export * from './workouts/tracks';
 export * from './workouts/designer';
+export * from './workouts/skills';
 export * from './engine/profile';
 export * from './knowledge';

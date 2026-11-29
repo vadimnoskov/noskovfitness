@@ -543,7 +543,7 @@ export const METHODOLOGY_CARDS: KnowledgeCard[] = [
     title: 'Re-test a measure for each skill quarterly',
     statement: 'Pick one measure for each of the 10 general physical skills, record a baseline, re-test quarterly, keep the results on one page.',
     sources: [{ doc: 'Log' }],
-    engine: { does: 'Starter tests on the Fitness page: each test\'s last result and its re-test date 3 months later, on one page. Which measure stands for each of the 10 skills is not chosen yet.', state: 'built' } }),
+    engine: { does: 'Fitness → Ten skills: each skill has tests in the coach\'s order of preference (coach, 2026-11-29: not one fixed test); each person gets the first one their location and ability allow, re-tested every 3 months. Strength is a group (squat, hinge, press, pull). Endurance, stamina and speed also show the best power in a duration band over the last year as a share of the person\'s best (an estimate; bands 1–2, 4–12, 20–60 min are the app\'s choice). Flexibility and the practice skills are the coach\'s 1–5 rating with an optional note.', state: 'built' } }),
   C({ id: 'assess-fitness-curve', area: 'assessment', kind: 'method', strength: 'guidance', status: 'confirmed',
     title: 'Each person\'s fitness curve',
     statement: 'Power = work ÷ time for every result, with work from the load moved and the distance it travels (body measurements give the distances). Best power at each duration from about 10 seconds to an hour forms the curve; the area under it is the person\'s fitness, and the curves over the years show health.',

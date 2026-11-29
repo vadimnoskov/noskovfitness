@@ -7,6 +7,7 @@ import { conditioning, readiness, powerPoints, weaknessGrid, type TimeDomain, ty
 import { forgetWeaknesses, learnedContext } from './rx-context';
 import { getStarter } from './starter';
 import { levelsFor } from './levels';
+import { skillsFor } from './skills';
 import { InputError } from './logging';
 import { programsFor, coachesAthlete } from './data';
 import type { User } from './accounts';
@@ -155,7 +156,12 @@ export async function getAthletePicture(user: User, athleteId: string) {
       ...Object.entries(WORK_MODEL).map(([family, v]) => ({ family, ...v })),
     ],
     paces, grid, conditioning: cond, readiness: { ...ready, checkIns: checks.length },
-    starter: await getStarter(athleteId, today),
+    ...(await (async () => {
+      const starter = await getStarter(athleteId, today);
+      const ohs = starter.starter?.screen?.['overhead-squat'];
+      const skills = await skillsFor(athleteId, results, points, ohs && starter.starter?.screenDate ? { mark: ohs, date: starter.starter.screenDate } : undefined, today);
+      return { starter, skills };
+    })()),
     weights: { coach: athlete.load_profile ?? null, learned: await learnedContext(athleteId, athlete.sex) },
     levels: await levelsFor(results, athlete.sex, athlete.units === 'kg' ? 'kg' : 'lb', (Array.isArray(athlete.weaknesses) ? athlete.weaknesses : []) as string[], today),
     weaknesses: weaknessesOf(results, (Array.isArray(athlete.weaknesses) ? athlete.weaknesses : []) as string[], today),
