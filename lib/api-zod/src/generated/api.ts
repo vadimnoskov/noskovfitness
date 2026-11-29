@@ -24,7 +24,7 @@ export const GetFitnessPageResponse = zod.record(zod.string(), zod.unknown())
  * @summary Perform an existing coach action
  */
 export const FitnessActionParams = zod.object({
-  "action": zod.enum(['propose', 'approve', 'approveAll', 'unapprove', 'swap', 'setLocation', 'skip', 'insert', 'neverPropose', 'replan', 'fixDay', 'savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction', 'move', 'setCap', 'setRepeat', 'setWarmUp', 'saveWarmUpTemplate', 'deleteWarmUpTemplate'])
+  "action": zod.enum(['propose', 'approve', 'approveAll', 'unapprove', 'swap', 'setLocation', 'skip', 'insert', 'neverPropose', 'replan', 'fixDay', 'savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction', 'move', 'setCap', 'setRepeat', 'setWarmUp', 'saveWarmUpTemplate', 'deleteWarmUpTemplate', 'useDraft'])
 })
 
 export const FitnessActionBody = zod.record(zod.string(), zod.union([zod.string(),zod.array(zod.string())]))
@@ -417,6 +417,16 @@ export const GetWorkoutDetailQueryParams = zod.object({
 })
 
 export const GetWorkoutDetailResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Coach - the workout designer's drafts for a program day
+ */
+export const GetDraftsQueryParams = zod.object({
+  "dayId": zod.coerce.string()
+})
+
+export const GetDraftsResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

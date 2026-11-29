@@ -5,7 +5,7 @@ import type { MovementPrescription, Structure, Workout, Result } from '../model/
 export function structureLabel(s: Structure): string {
   switch (s.kind) {
     case 'amrap': return s.minutes ? `AMRAP ${s.minutes} min` : 'AMRAP';
-    case 'emom': return s.everySec && s.everySec !== 60 ? `Every ${s.everySec / 60} min for ${s.minutes} min` : `EMOM ${s.minutes} min`;
+    case 'emom': return s.everySec && s.everySec !== 60 ? `Every ${s.everySec % 60 ? `${s.everySec} s` : `${s.everySec / 60} min`} for ${s.minutes} min` : `EMOM ${s.minutes} min`;
     case 'for-time': return s.scheme ? `${s.scheme.join('-')} for time` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time` : 'For time';
     case 'intervals': return `${s.rounds} intervals${s.restSec ? `, rest ${s.restSec >= 60 ? `${s.restSec / 60} min` : `${s.restSec} s`}` : ''}`;
     case 'tabata': return 'Tabata';

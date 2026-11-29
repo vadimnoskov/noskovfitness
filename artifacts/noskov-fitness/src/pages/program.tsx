@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Link, useSearch } from 'wouter';
 import { WarmUpEditor, type DayWarmUp } from '@/components/WarmUp';
-import { useFitnessAction } from '@workspace/api-client-react';
+import { useFitnessAction, useGetDrafts, getGetDraftsQueryKey } from '@workspace/api-client-react';
 import { WorkoutFinder } from '@/components/WorkoutFinder';
 import { movementLine, structureLabel, workoutTitle, type ScoreBreakdown, type Workout } from '@workspace/fitness-core';
 import type { PlannedDay as BasePlannedDay } from '@/lib/data';
@@ -156,6 +156,34 @@ function PickAny({ d, run }: { d: PlannedDay; run: ReturnType<typeof useRun>['ru
   return <div className="pick"><WorkoutFinder label="Pick any workout" pickLabel="Put this workout on this day" onPick={(w) => run('swap', { id: d.id, workoutId: w.id })} /></div>;
 }
 
+type DraftRow = { index: number; template: string; title: string; workout: Workout; why: string[]; cards: string[] };
+/** The workout designer: drafts from the methodology templates for this day; the coach picks one (it joins the library). */
+function Drafts({ d, run }: { d: PlannedDay; run: ReturnType<typeof useRun>['run'] }) {
+  const [open, setOpen] = useState(false);
+  const q = useGetDrafts({ dayId: d.id }, { query: { enabled: open, queryKey: getGetDraftsQueryKey({ dayId: d.id }) } });
+  const rows = (q.data as { drafts?: DraftRow[] } | undefined)?.drafts;
+  return (
+    <div className="drafts">
+      {!open ? <button type="button" className="btn sm" onClick={() => setOpen(true)}>Draft a workout</button> : (
+        <>
+          <b className="small">Drafts for this day</b>
+          <p className="small">Built from the methodology templates (couplet, triplet, intervals, dumbbell Tabata) with movements that fit this location and weren't done in the 2 days around it; reps and Rx loads are each movement's most common prescription in published workouts. Nothing is saved until you pick one; the one you pick joins the library.</p>
+          {!rows ? <p className="small">{q.isError ? 'Could not draft.' : 'Drafting…'}</p> : !rows.length ? <p className="small">No draft fits this location.</p> : rows.map((r) => (
+            <div key={r.index} className="alt">
+              <div>
+                <b>{r.title}</b>
+                <div className="small">{structureLabel(r.workout.structure)} · {r.workout.movements.map((m) => movementLine(m)).join(' · ')}</div>
+                <ul className="small">{r.why.map((w, i) => <li key={i}>{w}</li>)}</ul>
+              </div>
+              <button type="button" className="btn sm" onClick={() => run('useDraft', { id: d.id, draft: String(r.index) })}>Use this draft</button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
   d: PlannedDay; zoom: number; profiles: Profile[]; run: ReturnType<typeof useRun>['run'];
   onDragStart: (e: DragEvent) => void; onDragEnd: () => void;
@@ -235,6 +263,7 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
             {d.status === 'proposed' ? <ActionForm action="neverPropose"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="workoutId" value={d.workoutId} /><button className="btn ghost sm" title="Exclude this workout from future proposals">Never propose</button></ActionForm> : null}
           </div>
           <PickAny d={d} run={run} />
+          <Drafts d={d} run={run} />
           {d.alternatives.length ? (
             <div className="alts">
               <b className="small">Engine's alternatives</b>

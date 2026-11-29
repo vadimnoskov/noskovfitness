@@ -1,6 +1,7 @@
 import { sql, proposeRange, getGroup, getEquipmentProfiles, getPolicy, refreshAlternatives } from '@workspace/fitness-db';
 import { pushForward, checkEquipment, withCap, type SlotDay, type Workout } from '@workspace/fitness-core';
 import { GROUP_ID as FAMILY } from './data';
+import { useDraft as saveDraft } from './designer';
 
 const done = () => {};
 const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -139,6 +140,13 @@ export async function move(f: FormData) {
       await tx`UPDATE program_days SET date = ${to}, seq = ${next}, updated_at = now() WHERE id = ${id}`;
     }
   });
+}
+
+/** Put one of the designer's drafts on the day (saved as a library workout). */
+export async function useDraft(f: FormData) {
+  const index = Number(str(f, 'draft'));
+  if (!Number.isInteger(index) || index < 0 || index > 9) return;
+  await saveDraft(G(f), str(f, 'id'), index);
 }
 
 /** Set (or clear with 0) the time cap of a for-time workout. */

@@ -17,6 +17,7 @@ export * from './fitnessForm';
 export * from './fitnessPage';
 export * from './getAthletePictureParams';
 export * from './getCoachingNoteParams';
+export * from './getDraftsParams';
 export * from './getFitnessPageParams';
 export * from './getFitnessPageScreen';
 export * from './getHistoryParams';

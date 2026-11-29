@@ -17,6 +17,7 @@ import * as knowledgeAsk from '../fitness/knowledge-ask';
 import * as teaching from '../fitness/knowledge-teach';
 import * as picture from '../fitness/athlete-picture';
 import * as people from '../fitness/people';
+import * as designer from '../fitness/designer';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 
 const router: IRouter = Router();
@@ -146,7 +147,7 @@ router.post('/fitness/actions/:action', async (req, res) => {
   for (const [key, values] of Object.entries(body.data)) for (const value of Array.isArray(values) ? values : [values]) f.append(key, value);
   for (const key of ['date', 'from', 'to']) if (f.has(key) && !date(f.get(key))) { res.status(400).json({ error: 'Choose a valid date.' }); return; }
   for (const key of ['id', 'workoutId']) if (f.has(key) && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(String(f.get(key)))) { res.status(400).json({ error: 'Invalid workout or day identifier.' }); return; }
-  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
+  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move', 'useDraft'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
   if (action === 'setWarmUp' && (!f.get('id') || String(f.get('text') ?? '').length > warmups.MAX_WARM_UP)) { res.status(400).json({ error: 'Select a day and keep the warm-up under 4000 characters.' }); return; }
   if (action === 'saveWarmUpTemplate' && (!String(f.get('name') ?? '').trim() || !String(f.get('text') ?? '').trim())) { res.status(400).json({ error: 'Give the warm-up a name and some text.' }); return; }
   if (action === 'deleteWarmUpTemplate' && !/^[\da-f-]{36}$/i.test(String(f.get('templateId') ?? ''))) { res.status(400).json({ error: 'Select a saved warm-up.' }); return; }
@@ -405,6 +406,15 @@ router.get('/fitness/workout', wrap(async (req, res) => {
   const p = GetWorkoutDetailQueryParams.safeParse(req.query);
   if (!p.success || !UUID.test(p.data.workoutId)) throw new logging.InputError('Invalid workout.');
   return logging.getWorkoutDetail(p.data.workoutId, await subject(res, p.data.athleteId));
+}));
+
+router.get('/fitness/drafts', wrap(async (req, res) => {
+  const user = userOf(res);
+  if (!user || !(await data.isCoaching(user))) throw new logging.InputError('Coach only.', 403);
+  const dayId = String(req.query.dayId ?? '');
+  if (!UUID.test(dayId)) throw new logging.InputError('Invalid program day.');
+  const g = await data.programFor(user, req.get('x-program')).catch(() => { throw new logging.InputError('You do not coach this program.', 403); });
+  return designer.getDrafts(g, dayId);
 }));
 
 router.get('/fitness/workout-search', wrap(async (req) => {

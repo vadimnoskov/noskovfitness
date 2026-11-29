@@ -34,6 +34,7 @@ import type {
   FitnessPage,
   GetAthletePictureParams,
   GetCoachingNoteParams,
+  GetDraftsParams,
   GetFitnessPageParams,
   GetHistoryParams,
   GetKnowledgeMovementParams,
@@ -192,7 +193,7 @@ export function useGetFitnessPage<TData = Awaited<ReturnType<typeof getFitnessPa
 
 
 
-export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate',) => {
+export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft',) => {
 
 
 
@@ -203,7 +204,7 @@ export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll'
 /**
  * @summary Perform an existing coach action
  */
-export const fitnessAction = async (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate',
+export const fitnessAction = async (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft',
     fitnessForm: FitnessForm, options?: Parameters<typeof customFetch>[1]): Promise<FitnessActionResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -265,7 +266,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FitnessActionMutationResult = NonNullable<Awaited<ReturnType<typeof fitnessAction>>>
     export type FitnessActionMutationBody = BodyType<FitnessForm>
     export type FitnessActionMutationError = ErrorType<void>
-    export type FitnessActionMutationVariables = {action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate';data: BodyType<FitnessForm>}
+    export type FitnessActionMutationVariables = {action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft';data: BodyType<FitnessForm>}
 
     /**
  * @summary Perform an existing coach action
@@ -3298,6 +3299,114 @@ export function useGetWorkoutDetail<TData = Awaited<ReturnType<typeof getWorkout
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetWorkoutDetailQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDraftsUrl = (params: GetDraftsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/drafts?${stringifiedParams}` : `/api/fitness/drafts`
+}
+
+/**
+ * @summary Coach - the workout designer's drafts for a program day
+ */
+export const getDrafts = async (params: GetDraftsParams, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+  return customFetch<FitnessPage>(getGetDraftsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDraftsQueryKey = (params?: GetDraftsParams,) => {
+    return [
+    `/api/fitness/drafts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDraftsQueryOptions = <TData = Awaited<ReturnType<typeof getDrafts>>, TError = ErrorType<unknown>>(params: GetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDraftsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDrafts>>> = ({ signal }) => getDrafts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof getDrafts>>>
+export type GetDraftsQueryError = ErrorType<unknown>
+
+
+export function useGetDrafts<TData = Awaited<ReturnType<typeof getDrafts>>, TError = ErrorType<unknown>>(
+ params: GetDraftsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof getDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDrafts<TData = Awaited<ReturnType<typeof getDrafts>>, TError = ErrorType<unknown>>(
+ params: GetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof getDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDrafts<TData = Awaited<ReturnType<typeof getDrafts>>, TError = ErrorType<unknown>>(
+ params: GetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Coach - the workout designer's drafts for a program day
+ */
+
+export function useGetDrafts<TData = Awaited<ReturnType<typeof getDrafts>>, TError = ErrorType<unknown>>(
+ params: GetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDraftsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

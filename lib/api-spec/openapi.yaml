@@ -46,7 +46,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [propose, approve, approveAll, unapprove, swap, setLocation, skip, insert, neverPropose, replan, fixDay, savePolicyAction, resetPolicyAction, usePublishedProfileAction, move, setCap, setRepeat, setWarmUp, saveWarmUpTemplate, deleteWarmUpTemplate]
+            enum: [propose, approve, approveAll, unapprove, swap, setLocation, skip, insert, neverPropose, replan, fixDay, savePolicyAction, resetPolicyAction, usePublishedProfileAction, move, setCap, setRepeat, setWarmUp, saveWarmUpTemplate, deleteWarmUpTemplate, useDraft]
       requestBody:
         required: true
         content:
@@ -505,6 +505,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FitnessPage" }
         "404": { description: Not found }
+  /fitness/drafts:
+    get:
+      operationId: getDrafts
+      summary: Coach - the workout designer's drafts for a program day
+      parameters:
+        - { in: query, name: dayId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Drafts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
   /fitness/workout-search:
     get:
       operationId: searchWorkouts
