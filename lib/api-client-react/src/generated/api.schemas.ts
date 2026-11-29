@@ -256,6 +256,10 @@ workoutId: string;
 athleteId?: string;
 };
 
+export type GetDraftsParams = {
+dayId: string;
+};
+
 export type SearchWorkoutsParams = {
 q: string;
 kind?: SearchWorkoutsKind;

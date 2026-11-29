@@ -509,7 +509,13 @@ export const METHODOLOGY_CARDS: KnowledgeCard[] = [
     title: 'Dumbbell Tabata template',
     statement: 'Four Tabata blocks with a minute between: total body (swing, snatch), upper body (press, push press, push-up), lower body (DB squat or lunge), midsection. Moderate load (about a 20-rep weight); "stimulate, not annihilate".',
     sources: [{ doc: 'TabataDB' }],
-    engine: { does: 'Material for the dumbbell-only track.', state: 'planned', phase: 8 } }),
+    engine: { does: 'One of the workout designer\'s templates (Program → More… → Draft a workout), where the location has dumbbells.', state: 'built' } }),
+  C({ id: 'design-drafts', area: 'week', kind: 'method', strength: 'guidance', status: 'confirmed',
+    title: 'The workout designer: drafts the coach approves',
+    statement: 'When the library has no good fit for a day, Chalkboard drafts workouts from the methodology templates (couplet, triplet, intervals, dumbbell Tabata). The coach picks one or none; a picked draft joins the library.',
+    sources: [{ doc: 'coach', where: '2026-11-29 (rule-based drafts)' }, { doc: 'Template' }, { doc: 'L1', where: 'What Is Fitness? Part 1, Table 3' }],
+    links: [{ rel: 'uses', to: 'week-couplet' }, { rel: 'uses', to: 'week-triplet' }, { rel: 'uses', to: 'cond-intervals' }, { rel: 'uses', to: 'eq-db-tabata' }],
+    engine: { does: 'Couplet: 5 rounds for time, two movements of different patterns and (without an outline) different modalities. Triplet: AMRAP 20, three different patterns, no high-skill movements. Reps, distances and Rx loads are each movement\'s most common prescription in published couplets or triplets (at least 3 uses). Intervals: the low end of each pathway in Table 3 on a machine or run the location has. Movements done in the 2 days around the day are left out; the location and track must fit. Same day, same drafts.', state: 'built' } }),
 
   // ───────────────────────── Coaching language and the mental side
   C({ id: 'coach-cues', area: 'coaching', kind: 'rule', strength: 'strong', status: 'confirmed',
