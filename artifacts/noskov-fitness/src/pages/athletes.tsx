@@ -12,10 +12,11 @@ import { LOCATION_LIMITS } from '@workspace/fitness-core';
 
 type Item = { implement: string; quantity: number; loads?: { value: number; unit: 'lb' | 'kg'; qty: number }[]; note?: string };
 type Location = { id: string; name: string; items: Item[]; limits?: string[] };
-type Member = { id: string; name: string; sex: string; units: string; birthYear: number | null; birthDate: string | null; isCoach: boolean; hasPassword: boolean };
-type Program = { id: string; name: string; coachId: string | null; family: boolean; trainingDays: number[]; defaultLocation: string | null; members: Member[]; locations: Location[] };
+type Member = { id: string; name: string; sex: string; units: string; birthYear: number | null; birthDate: string | null; isCoach: boolean; hasPassword: boolean; track: string | null };
+type Program = { id: string; name: string; coachId: string | null; family: boolean; trainingDays: number[]; track: string; defaultLocation: string | null; members: Member[]; locations: Location[] };
 type People = { programs: Program[]; coaches: { id: string; name: string }[] };
 
+const TRACK_NAME: Record<string, string> = { full: 'Full equipment', dumbbell: 'Dumbbell (minimal equipment)' };
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Equipment the planner knows, in the order a coach would think of it. */
 const EQUIPMENT: [string, string][] = [
@@ -84,7 +85,7 @@ function ProgramBlock({ p, coaches }: { p: Program; coaches: People['coaches'] }
   return (
     <section className="program">
       <h2 className="sec">{p.name}</h2>
-      <p className="small">Coach: {coachName} · Training days: {p.trainingDays.map((d) => DAYS[d - 1]).join(', ')} · Default location: {p.locations.find((l) => l.id === p.defaultLocation)?.name ?? 'none yet'}</p>
+      <p className="small">Coach: {coachName} · Training days: {p.trainingDays.map((d) => DAYS[d - 1]).join(', ')} · Default location: {p.locations.find((l) => l.id === p.defaultLocation)?.name ?? 'none yet'} · Track: {TRACK_NAME[p.track] ?? p.track}</p>
       <div className="row wrap">
         <button type="button" className="btn sm" onClick={() => open('/program')}>Open program</button>
         <button type="button" className="btn sm" onClick={() => open('/settings')}>Programming settings</button>
@@ -94,12 +95,14 @@ function ProgramBlock({ p, coaches }: { p: Program; coaches: People['coaches'] }
         <form className="stack" onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          run('editProgram', { programId: p.id, name: String(f.get('name') ?? ''), trainingDays: f.getAll('trainingDays').map(String), coachId: String(f.get('coachId') ?? ''), defaultLocation: String(f.get('defaultLocation') ?? '') }, () => setEditing(false));
+          run('editProgram', { programId: p.id, name: String(f.get('name') ?? ''), trainingDays: f.getAll('trainingDays').map(String), coachId: String(f.get('coachId') ?? ''), defaultLocation: String(f.get('defaultLocation') ?? ''), track: String(f.get('track') ?? '') }, () => setEditing(false));
         }}>
           <label>Name <input name="name" defaultValue={p.name} /></label>
           <fieldset className="row wrap"><legend className="small">Usual training days (Chalkboard plans these; move any day on Program)</legend>
             {DAYS.map((d, i) => <label key={d} className="small"><input type="checkbox" name="trainingDays" value={i + 1} defaultChecked={p.trainingDays.includes(i + 1)} /> {d}</label>)}</fieldset>
           {!p.family && me?.user.isCoach ? <label>Coach <select name="coachId" defaultValue={p.coachId ?? ''}>{coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
+          {me?.user.isCoach ? <label>Track <select name="track" defaultValue={p.track}>{Object.entries(TRACK_NAME).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+            <span className="small">Dumbbell: the same methodology with minimal equipment; barbell and kettlebell movements become dumbbell versions (50/35 lb per hand). Re-plan the open days after changing it.</span></label> : null}
           {p.locations.length ? <label>Default location <select name="defaultLocation" defaultValue={p.defaultLocation ?? ''}>{p.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label> : null}
           <button type="submit" className="btn sm" disabled={pending}>Save</button>
           {error ? <p className="warn">{error}</p> : null}
@@ -109,6 +112,9 @@ function ProgramBlock({ p, coaches }: { p: Program; coaches: People['coaches'] }
         {p.members.map((m) => (
           <li key={m.id}><b>{m.name}</b> <span className="small">{[m.sex, age(m) !== null ? `${age(m)} y` : null, m.units, m.hasPassword ? 'can sign in' : 'no sign-in yet'].filter(Boolean).join(' · ')}</span>{' '}
             <Link href={`/today?a=${m.id}`}>Today</Link> · <Link href={`/history?a=${m.id}`}>History</Link> · <Link href={`/fitness?a=${m.id}`}>Fitness</Link>
+            {me?.user.isCoach ? <> · <select aria-label={`${m.name}'s track`} value={m.track ?? ''} disabled={pending}
+              onChange={(e) => run('editAthlete', { athleteId: m.id, track: e.target.value })}>
+              <option value="">Track: the program's</option><option value="full">Track: full equipment</option><option value="dumbbell">Track: dumbbell</option></select></> : null}
             {!p.family ? <ImportHistory athleteId={m.id} name={m.name} /> : null}</li>
         ))}
       </ul>

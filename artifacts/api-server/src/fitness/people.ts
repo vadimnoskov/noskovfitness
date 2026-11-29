@@ -37,8 +37,8 @@ export async function getPeople(user: User) {
   const ids = programs.map((p) => p.id);
   if (!ids.length) return { programs: [], coaches: [] };
   const [groups, members, locations, coaches] = await Promise.all([
-    sql`SELECT id, training_days, default_equipment_id FROM groups WHERE id IN ${sql(ids)}`,
-    sql`SELECT gm.group_id, a.id, a.name, a.sex, a.units, a.birth_year, a.birth_date::text AS birth_date, a.is_coach, (a.password_hash IS NOT NULL) AS has_password
+    sql`SELECT id, training_days, default_equipment_id, track FROM groups WHERE id IN ${sql(ids)}`,
+    sql`SELECT gm.group_id, a.id, a.name, a.sex, a.units, a.birth_year, a.birth_date::text AS birth_date, a.is_coach, a.track, (a.password_hash IS NOT NULL) AS has_password
         FROM group_members gm JOIN athletes a ON a.id = gm.athlete_id WHERE gm.group_id IN ${sql(ids)} ORDER BY a.is_coach DESC, a.birth_year NULLS FIRST, a.name`,
     sql`SELECT id, group_id, name, items, limits FROM equipment_profiles WHERE group_id IN ${sql(ids)} ORDER BY name`,
     // Who can coach a program: the family's adults.
@@ -51,8 +51,8 @@ export async function getPeople(user: User) {
       const g = groups.find((x) => x.id === p.id)!;
       return {
         id: p.id, name: p.name, coachId: p.coachId, family: p.id === GROUP_ID,
-        trainingDays: g.training_days as number[], defaultLocation: (g.default_equipment_id as string | null) ?? null,
-        members: members.filter((m) => m.group_id === p.id).map((m) => ({ id: m.id, name: m.name, sex: m.sex, units: m.units, birthYear: m.birth_year, birthDate: m.birth_date, isCoach: m.is_coach, hasPassword: m.has_password })),
+        trainingDays: g.training_days as number[], track: (g.track as string) ?? 'full', defaultLocation: (g.default_equipment_id as string | null) ?? null,
+        members: members.filter((m) => m.group_id === p.id).map((m) => ({ id: m.id, name: m.name, sex: m.sex, units: m.units, birthYear: m.birth_year, birthDate: m.birth_date, isCoach: m.is_coach, track: (m.track as string | null) ?? null, hasPassword: m.has_password })),
         locations: locations.filter((l) => l.group_id === p.id).map((l) => ({ id: l.id, name: l.name, items: l.items, limits: l.limits ?? [] })),
       };
     }),
@@ -97,6 +97,12 @@ async function editAthlete(user: User, f: Record<string, unknown>) {
   const birthDate = str(f, 'birthDate');
   if (birthDate && !DAY.test(birthDate)) throw new InputError('Enter the birth date as YYYY-MM-DD.');
   const units = str(f, 'units');
+  // The athlete's own track (head coach): '' = the program's.
+  if ('track' in f && user.isCoach) {
+    const t = str(f, 'track');
+    if (t && !['full', 'dumbbell'].includes(t)) throw new InputError('Unknown track.');
+    await sql`UPDATE athletes SET track = ${t || null} WHERE id = ${id}`;
+  }
   await sql`UPDATE athletes SET
       birth_date = coalesce(${birthDate || null}::date, birth_date),
       birth_year = coalesce(${birthDate ? Number(birthDate.slice(0, 4)) : Number(str(f, 'birthYear')) || null}, birth_year),
@@ -112,12 +118,14 @@ async function editProgram(user: User, f: Record<string, unknown>) {
   const days = trainingDays(f.trainingDays);
   const coach = user.isCoach && id !== GROUP_ID ? str(f, 'coachId') || null : null;
   const loc = str(f, 'defaultLocation');
+  const track = user.isCoach && ['full', 'dumbbell'].includes(str(f, 'track')) ? str(f, 'track') : null;
   if (loc && !(await sql`SELECT 1 FROM equipment_profiles WHERE id = ${loc} AND group_id = ${id}`).length) throw new InputError('Choose one of this program\'s locations.');
   await sql`UPDATE groups SET
       name = coalesce(${str(f, 'name') || null}, name),
       training_days = coalesce(${days.length ? days : null}, training_days),
       coach_id = coalesce(${coach}, coach_id),
-      default_equipment_id = coalesce(${loc || null}, default_equipment_id)
+      default_equipment_id = coalesce(${loc || null}, default_equipment_id),
+      track = coalesce(${track}, track)
     WHERE id = ${id}`;
   return { ok: true };
 }

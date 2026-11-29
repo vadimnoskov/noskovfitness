@@ -7,6 +7,7 @@ import {
   type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume,
 } from '@workspace/fitness-core';
 import { sql } from './client';
+import { trackCandidates, saveConversions } from './tracks';
 
 export async function getPolicy(groupId: string): Promise<ProgrammingPolicy> {
   const [r] = await sql`SELECT policy FROM programming_policy WHERE group_id = ${groupId}`;
@@ -18,8 +19,8 @@ export async function savePolicy(groupId: string, p: ProgrammingPolicy) {
 }
 
 export async function getGroup(groupId: string) {
-  const [g] = await sql`SELECT id, name, training_days, default_equipment_id FROM groups WHERE id = ${groupId}`;
-  return g as { id: string; name: string; training_days: number[]; default_equipment_id: string | null };
+  const [g] = await sql`SELECT id, name, training_days, default_equipment_id, track FROM groups WHERE id = ${groupId}`;
+  return g as { id: string; name: string; training_days: number[]; default_equipment_id: string | null; track: 'full' | 'dumbbell' };
 }
 
 export async function getEquipmentProfiles(groupId: string): Promise<EquipmentProfile[]> {
@@ -136,7 +137,8 @@ export async function loadPublishedNext(): Promise<Map<string, Set<string>>> {
 }
 
 export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy } = {}) {
-  const [saved, group, profiles, candidates] = await Promise.all([getPolicy(groupId), getGroup(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
+  const [saved, group, profiles, library] = await Promise.all([getPolicy(groupId), getGroup(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
+  const candidates = await trackCandidates(library, group.track ?? 'full');
   const policy = opts.policy ?? saved;
   // Workout history reaches back a year so "not repeated within N days" sees older repeats.
   const { history, lastWorkout, lastMovement } = await loadPicture(groupId, addDays(from, -Math.max(policy.windowDays, policy.rules.noRepeatWorkoutDays)), { from, to });
@@ -151,6 +153,12 @@ export async function planRange(groupId: string, from: string, to: string, opts:
   const profileFor = (date: string) => profiles.find((p) => p.id === locByDate.get(date)) ?? defaultProfile;
   const [{ weaknessCells, usualVolumes }, publishedNext, timedCandidates] = await Promise.all([groupPicture(groupId, from), loadPublishedNext(), repeatsLeft(groupId, candidates, from, to)]);
   const proposals = plan({ dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 });
+  // Dumbbell versions the plan uses are saved as workouts of their own.
+  const ids = await saveConversions(proposals.flatMap((p) => [p.candidateId, ...p.alternatives.map((a) => a.candidateId)]), candidates);
+  if (ids.size) for (const p of proposals) {
+    p.candidateId = ids.get(p.candidateId) ?? p.candidateId;
+    for (const a of p.alternatives) a.candidateId = ids.get(a.candidateId) ?? a.candidateId;
+  }
   return { proposals, policy, dates, profileFor, candidates };
 }
 
@@ -182,13 +190,16 @@ async function repeatsLeft(groupId: string, candidates: Candidate[], from: strin
 export async function refreshAlternatives(groupId: string, dayId: string) {
   const [day] = await sql`SELECT date::text AS date, equipment_profile_id, main_workout_id FROM program_days WHERE id = ${dayId} AND group_id = ${groupId}`;
   if (!day) return;
-  const [policy, profiles, candidates] = await Promise.all([getPolicy(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
+  const [policy, profiles, library, group] = await Promise.all([getPolicy(groupId), getEquipmentProfiles(groupId), loadCandidates(), getGroup(groupId)]);
+  const candidates = await trackCandidates(library, group.track ?? 'full');
   const { history, lastWorkout, lastMovement } = await loadPicture(groupId, addDays(day.date, -Math.max(policy.windowDays, policy.rules.noRepeatWorkoutDays)), { from: day.date, to: day.date });
   const profile = profiles.find((p) => p.id === day.equipment_profile_id) ?? profiles[0]!;
   const [{ weaknessCells, usualVolumes }, publishedNext] = await Promise.all([groupPicture(groupId, day.date), loadPublishedNext()]);
   const [p] = plan({ dates: [day.date], history, candidates, policy, equipmentFor: () => profile, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 5 });
   if (!p) return;
-  const options = [{ candidateId: p.candidateId, score: p.score }, ...p.alternatives].filter((a) => a.candidateId !== day.main_workout_id).slice(0, 4);
+  const ids = await saveConversions([p.candidateId, ...p.alternatives.map((a) => a.candidateId)], candidates);
+  const options = [{ candidateId: p.candidateId, score: p.score }, ...p.alternatives].map((a) => ({ ...a, candidateId: ids.get(a.candidateId) ?? a.candidateId }))
+    .filter((a) => a.candidateId !== day.main_workout_id).slice(0, 4);
   await sql`UPDATE program_days SET alternatives = ${sql.json(options as never)}, updated_at = now() WHERE id = ${dayId}`;
 }
 
