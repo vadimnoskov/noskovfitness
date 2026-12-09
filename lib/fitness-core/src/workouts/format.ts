@@ -131,7 +131,10 @@ function headerOf(s: Structure): string {
     case 'for-time': return s.scheme ? `${s.scheme.join('-')} reps, for time of:` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time of:` : 'For time:';
     case 'amrap': return s.minutes ? `Complete as many rounds as possible in ${minText(s.minutes)} of:` : 'As many rounds as possible of:';
     case 'emom': return !s.everySec || s.everySec === 60 ? `Every minute on the minute for ${minText(s.minutes)}:` : `Every ${secText(s.everySec)} for ${minText(s.minutes)}:`;
-    case 'intervals': return `${s.rounds} rounds${s.workSec ? ` of ${secText(s.workSec)} work` : ''}${s.restSec ? `, resting ${secText(s.restSec)} between rounds` : ''}, of:`;
+    case 'intervals': {
+      const detail = [s.workSec ? `${secText(s.workSec)} of work` : '', s.restSec ? `resting ${secText(s.restSec)} between rounds` : ''].filter(Boolean).join(', ');
+      return detail ? `${s.rounds} rounds (${detail}) of:` : `${s.rounds} rounds of:`;
+    }
     case 'tabata': return s.rounds && s.rounds > 1 ? `Tabata, ${s.rounds} times:` : 'Tabata:';
     case 'sets': return `${s.scheme.join('-')}${s.restSec ? `, resting ${secText(s.restSec)} between sets` : ''}`;
     case 'max': return `${structureLabel(s)}${s.minutes ? ` in ${minText(s.minutes)}` : ''}:`;
@@ -154,7 +157,11 @@ export function workoutLines(w: Pick<Workout, 'structure' | 'movements'>, opts: 
   return out;
 }
 
-/** The workout as copyable text: its title, then workoutLines. */
-export function workoutText(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchmark'>, opts: { sex?: 'male' | 'female' } = {}): string {
+/**
+ * The workout as copyable text: its title, then workoutLines. A workout whose amounts weren't all read (it carries
+ * `originalText`, shown "as written") is copied as written, so nothing is lost.
+ */
+export function workoutText(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchmark' | 'originalText'>, opts: { sex?: 'male' | 'female' } = {}): string {
+  if (w.originalText?.trim()) return [workoutTitle(w), w.originalText.trim()].join('\n');
   return [workoutTitle(w), ...workoutLines(w, opts)].join('\n');
 }

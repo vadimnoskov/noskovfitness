@@ -43,6 +43,8 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     return {
     id: r.id, date: r.date, seq: r.seq, status: r.status, equipmentId: r.equipment_profile_id, workoutId: r.wid, name: r.name, benchmark: r.benchmark,
     workout, tags: r.tags, origin: r.origin,
+    // The text as published or logged, for Copy text (it keeps what the movement lines can't show, e.g. a ladder).
+    writtenText: r.original_text ?? null,
     warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: light.has(r.date) }),
     repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, until: r.repeat_until, times: r.repeat_times ?? null } : null,
     warnings: r.warnings,

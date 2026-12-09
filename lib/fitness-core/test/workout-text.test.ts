@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { workoutLines, foldRounds, type Workout, type MovementPrescription } from '../src/index';
+import { workoutLines, workoutText, foldRounds, type Workout, type MovementPrescription } from '../src/index';
 
 const lb = (male: number, female: number) => ({ unit: 'lb' as const, male, female });
 const snatch = (reps: number): MovementPrescription => ({ reps, movement: { family: 'snatch', implement: 'dumbbell' }, load: lb(50, 35) });
@@ -46,5 +46,12 @@ describe('workout text (BTWB style)', () => {
   it('writes AMRAPs and a person\'s own load', () => {
     const cindy = w({ kind: 'amrap', minutes: 20 }, [snatch(5)]);
     expect(workoutLines(cindy, { sex: 'female' })).toEqual(['Complete as many rounds as possible in 20 minutes of:', '5 Dumbbell Snatch, 35 lb']);
+  });
+
+  it('writes plain intervals without a dangling comma, and copies as-written workouts as written', () => {
+    expect(workoutLines(w({ kind: 'intervals', rounds: 3, restSec: 0, scored: 'reps' }, [snatch(5)]))[0]).toBe('3 rounds of:');
+    expect(workoutLines(w({ kind: 'intervals', rounds: 5, workSec: 20, restSec: 60, scored: 'reps' }, [snatch(5)]))[0]).toBe('5 rounds (20 seconds of work, resting 1 minute between rounds) of:');
+    const asWritten = { ...w({ kind: 'max', what: 'reps' }, [burpee(0)]), name: 'Open 25.1', originalText: 'Complete as many reps as possible in 15 minutes of:\n3 lateral burpees over the dumbbell\n3 dumbbell hang clean-to-overheads\n30-foot walking lunge' };
+    expect(workoutText(asWritten)).toBe('Open 25.1\n' + asWritten.originalText);
   });
 });
