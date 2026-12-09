@@ -7,8 +7,9 @@
  * Generalised from Fran: on demanding movements, at most about one break per 7 reps (21 → 3, 15 → 2, 9 → 1). Easy,
  * cyclical movements (air squats, sit-ups, jump rope, rowing…) get no break advice.
  */
-import type { Workout, WorkoutTags, MovementPrescription } from '../model/types';
+import type { Workout, WorkoutTags, MovementPrescription, TimeDomain } from '../model/types';
 import { estimateMinutes } from './estimate';
+import { timeDomainOf } from './tags';
 import { FAMILY_BY_ID } from '../movements/catalog';
 
 export interface Stimulus {
@@ -83,9 +84,16 @@ export function stimulusFor(w: Workout, tags: WorkoutTags | undefined, prior?: {
     if (ref) { const m = ref / 60; out.window = { min: round1(m * 0.9), max: round1(m * 1.1), from: 'your results' }; }
     else if (est) out.window = { min: round1(est * 0.8), max: round1(est * 1.25), from: 'estimate' };
     if (out.window && s.capMin) out.window.max = Math.min(out.window.max, s.capMin);
-    if (out.window && tags?.timeDomain) {
-      const limit = { short: 5, medium: 15, long: 25, endurance: undefined, heavy: undefined }[tags.timeDomain];
-      if (limit) out.scaleIf = `if your version would take more than about ${limit} minutes, scale reps or load so it stays a ${tags.timeDomain} workout`;
+    // The person's own times say what kind of effort this is for them: 19 minutes is not "hard and fast, 4–12 minutes"
+    // whatever the estimate said (coach, 2026-12-09).
+    let td: TimeDomain | undefined = tags?.timeDomain;
+    if (ref) {
+      td = timeDomainOf(ref / 60) ?? td;
+      if (tags && td && td !== tags.timeDomain) out.intent = intentOf({ ...tags, timeDomain: td }, w);
+    }
+    if (out.window && td) {
+      const limit = { short: 5, medium: 15, long: 25, endurance: undefined, heavy: undefined }[td];
+      if (limit && out.window.max <= limit) out.scaleIf = `if your version would take more than about ${limit} minutes, scale reps or load so it stays a ${td} workout`;
     }
   } else if (s.kind === 'amrap' && s.minutes) {
     const roundMin = estimateMinutes({ ...w, structure: { kind: 'for-time' } });

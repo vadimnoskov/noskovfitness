@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { workoutLines, foldRounds, type Workout, type MovementPrescription } from '../src/index';
+
+const lb = (male: number, female: number) => ({ unit: 'lb' as const, male, female });
+const snatch = (reps: number): MovementPrescription => ({ reps, movement: { family: 'snatch', implement: 'dumbbell' }, load: lb(50, 35) });
+const burpee = (reps: number): MovementPrescription => ({ reps, movement: { family: 'burpee', implement: 'dumbbell', variant: 'lateral-over' } });
+const w = (structure: Workout['structure'], movements: MovementPrescription[]): Workout => ({ id: 'x', structure, movements, scoreType: 'time' });
+
+describe('workout text (BTWB style)', () => {
+  it('writes Fran as a rep scheme', () => {
+    const fran = w({ kind: 'for-time', scheme: [21, 15, 9] }, [
+      { movement: { family: 'thruster' }, load: lb(95, 65) },
+      { movement: { family: 'pull-up' } },
+    ]);
+    expect(workoutLines(fran)).toEqual(['21-15-9 reps, for time of:', 'Thruster, 95/65 lb', 'Pull-up']);
+  });
+
+  it('folds an imported round-by-round list back into 21-15-9 (Open 24.1)', () => {
+    const list = [21, 15, 9].flatMap((n) => [snatch(n), burpee(n), snatch(n), burpee(n)]);
+    const lines = workoutLines(w({ kind: 'for-time', capMin: 15 }, list));
+    expect(lines[0]).toBe('21-15-9 reps, for time of:');
+    expect(lines).toHaveLength(6);
+    expect(lines[1]).toBe('Dumbbell Snatch, 50/35 lb');
+    expect(lines.at(-1)).toBe('Time cap: 15 minutes');
+  });
+
+  it('folds identical rounds into "N rounds for time of:" (Helen)', () => {
+    const round: MovementPrescription[] = [
+      { movement: { family: 'run' }, distanceM: 400 },
+      { reps: 21, movement: { family: 'kb-swing' }, load: lb(53, 35) },
+      { reps: 12, movement: { family: 'pull-up' } },
+    ];
+    const lines = workoutLines(w({ kind: 'for-time' }, [...round, ...round, ...round]));
+    expect(lines[0]).toBe('3 rounds for time of:');
+    expect(lines[1]).toBe('Run, 400 m');
+    expect(lines[2]).toMatch(/^21 .*Swing, 53\/35 lb$/);
+    expect(lines[3]).toBe('12 Pull-up');
+  });
+
+  it('leaves a chipper alone', () => {
+    const chip = w({ kind: 'for-time' }, [snatch(50), burpee(40), snatch(30)]);
+    expect(foldRounds(chip)).toBeUndefined();
+    expect(workoutLines(chip)[0]).toBe('For time:');
+  });
+
+  it('writes AMRAPs and a person\'s own load', () => {
+    const cindy = w({ kind: 'amrap', minutes: 20 }, [snatch(5)]);
+    expect(workoutLines(cindy, { sex: 'female' })).toEqual(['Complete as many rounds as possible in 20 minutes of:', '5 Dumbbell Snatch, 35 lb']);
+  });
+});

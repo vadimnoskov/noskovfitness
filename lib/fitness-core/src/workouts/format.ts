@@ -60,3 +60,101 @@ export function scoreText(r: Pick<Result, 'score' | 'completed'>): string {
   if (s.distanceM !== undefined) return s.distanceM >= 1000 ? `${+(s.distanceM / 1000).toFixed(2)} km (${+(s.distanceM / 1609.34).toFixed(2)} mi)` : `${s.distanceM} m`;
   return 'done';
 }
+
+// ---------- Workouts as text, the way BTWB and the old main site write them ----------
+//
+//   21-15-9 reps, for time of:        3 rounds for time of:
+//   Thruster, 95/65 lb                Run, 400 m
+//   Pull-up                           21 Kettlebell Swing, 53/35 lb
+//                                     12 Pull-up
+
+const minText = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
+const secText = (s: number) => (s >= 60 && s % 60 === 0 ? minText(s / 60) : `${s} seconds`);
+
+function loadBoth(m: MovementPrescription, sex?: 'male' | 'female'): string {
+  const l = m.load;
+  if (!l) return '';
+  if (l.percentOf) return `${l.percentOf.pct}%`;
+  if (sex) { const v = sex === 'female' ? l.female ?? l.male : l.male ?? l.female; return v === undefined ? '' : `${v} ${l.unit}`; }
+  if (l.male !== undefined && l.female !== undefined && l.male !== l.female) return `${l.male}/${l.female} ${l.unit}`;
+  const v = l.male ?? l.female;
+  return v === undefined ? '' : `${v} ${l.unit}`;
+}
+
+/**
+ * One movement line: reps first, then the name, then distance, time and load after commas ("21 Kettlebell Swing, 53/35 lb",
+ * "Run, 400 m"). Without `sex` the load shows both standards (men's/women's); with it, that person's load only.
+ */
+export function movementText(m: MovementPrescription, sex?: 'male' | 'female'): string {
+  const parts = [`${m.reps ? `${m.reps} ` : ''}${nameOf(m.movement)}`];
+  if (m.distanceM) parts.push(m.distanceM === 1609 ? '1 mile' : m.distanceM >= 1000 ? `${+(m.distanceM / 1000).toFixed(2)} km` : `${Math.round(m.distanceM)} m`);
+  if (m.calories) parts.push(`${m.calories} calories`);
+  if (m.seconds && !m.reps && !m.calories && !m.distanceM) parts.push(secText(m.seconds) + (m.note?.startsWith('rest ') ? `, ${m.note}` : ''));
+  // A burpee over the dumbbell carries the dumbbell's weight in the data; it isn't lifted, so it isn't written.
+  const load = m.movement.family === 'burpee' ? '' : loadBoth(m, sex);
+  if (load) parts.push(load);
+  const h = m.heightIn;
+  if (h && (h.male || h.female)) parts.push(sex ? `${(sex === 'female' ? h.female ?? h.male : h.male ?? h.female)} in` : h.male && h.female && h.male !== h.female ? `${h.male}/${h.female} in` : `${h.male ?? h.female} in`);
+  return parts.join(', ');
+}
+
+/** What a movement is apart from its reps (two entries are "the same movement" in a round when these match). */
+const sameButReps = (m: MovementPrescription) => JSON.stringify({ ...m, reps: undefined });
+
+/**
+ * Imported workouts often list every round ("21 snatches, 21 burpees, 15 snatches, 15 burpees, …" for 21-15-9). Fold such
+ * a list back into its rounds or its rep scheme. Returns undefined when it isn't a clean repetition.
+ */
+export function foldRounds(w: Pick<Workout, 'structure' | 'movements'>): { structure: Structure; movements: MovementPrescription[] } | undefined {
+  const s = w.structure, ms = w.movements, n = ms.length;
+  if (s.kind !== 'for-time' || s.scheme || (s.rounds && s.rounds > 1) || n < 2) return undefined;
+  const keys = ms.map(sameButReps);
+  const full = ms.map((m) => JSON.stringify(m));
+  let scheme: { p: number; reps: number[] } | undefined;
+  for (let p = 1; p <= n / 2; p++) {
+    if (n % p) continue;
+    const blocks = n / p;
+    if (full.every((k, i) => k === full[i % p])) return { structure: { ...s, rounds: blocks }, movements: ms.slice(0, p) };
+    if (scheme || !keys.every((k, i) => k === keys[i % p])) continue;
+    // A rep scheme: one rep count per block, every movement in the block doing it, no two blocks in a row the same
+    // (21-21-15-15-9-9 over two movements is 21-15-9 over four).
+    const reps = Array.from({ length: blocks }, (_, b) => ms[b * p]!.reps);
+    const uniform = reps.every((r, b) => r && ms.slice(b * p, b * p + p).every((m) => m.reps === r));
+    if (uniform && reps.every((r, b) => b === 0 || r !== reps[b - 1])) scheme = { p, reps: reps as number[] };
+  }
+  if (!scheme) return undefined;
+  return { structure: { ...s, scheme: scheme.reps }, movements: ms.slice(0, scheme.p).map((m) => ({ ...m, reps: undefined })) };
+}
+
+function headerOf(s: Structure): string {
+  switch (s.kind) {
+    case 'for-time': return s.scheme ? `${s.scheme.join('-')} reps, for time of:` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time of:` : 'For time:';
+    case 'amrap': return s.minutes ? `Complete as many rounds as possible in ${minText(s.minutes)} of:` : 'As many rounds as possible of:';
+    case 'emom': return !s.everySec || s.everySec === 60 ? `Every minute on the minute for ${minText(s.minutes)}:` : `Every ${secText(s.everySec)} for ${minText(s.minutes)}:`;
+    case 'intervals': return `${s.rounds} rounds${s.workSec ? ` of ${secText(s.workSec)} work` : ''}${s.restSec ? `, resting ${secText(s.restSec)} between rounds` : ''}, of:`;
+    case 'tabata': return s.rounds && s.rounds > 1 ? `Tabata, ${s.rounds} times:` : 'Tabata:';
+    case 'sets': return `${s.scheme.join('-')}${s.restSec ? `, resting ${secText(s.restSec)} between sets` : ''}`;
+    case 'max': return `${structureLabel(s)}${s.minutes ? ` in ${minText(s.minutes)}` : ''}:`;
+    case 'skill-practice': return `Practice for ${minText(s.minutes)}:`;
+  }
+}
+
+/**
+ * The workout as lines of text, the way BTWB writes it: a header ("21-15-9 reps, for time of:", "3 rounds for time of:"),
+ * one line per movement, and the time cap. Lifting sets read "Back Squat 5-5-5-5-5". Without `sex` loads show both
+ * standards; `lineFor` lets a screen write each movement its own way (a person's own loads).
+ */
+export function workoutLines(w: Pick<Workout, 'structure' | 'movements'>, opts: { sex?: 'male' | 'female'; lineFor?: (m: MovementPrescription, i: number) => string } = {}): string[] {
+  const folded = foldRounds(w);
+  const s = folded?.structure ?? w.structure, ms = folded?.movements ?? w.movements;
+  const line = opts.lineFor ?? ((m: MovementPrescription) => movementText(m, opts.sex));
+  if (s.kind === 'sets') return ms.length ? ms.map((m, i) => `${line(m, i)} ${headerOf(s)}`) : [headerOf(s)];
+  const out = [headerOf(s), ...ms.map((m, i) => line(m, i))];
+  if (s.kind === 'for-time' && s.capMin) out.push(`Time cap: ${minText(s.capMin)}`);
+  return out;
+}
+
+/** The workout as copyable text: its title, then workoutLines. */
+export function workoutText(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchmark'>, opts: { sex?: 'male' | 'female' } = {}): string {
+  return [workoutTitle(w), ...workoutLines(w, opts)].join('\n');
+}

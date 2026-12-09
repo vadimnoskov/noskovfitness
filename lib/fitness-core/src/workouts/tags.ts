@@ -16,8 +16,10 @@ import type { Workout, WorkoutTags, TimeDomain, MovementPrescription } from '../
  * 2: expanded round-by-round movement lists no longer multiplied by the scheme in time estimates.
  * 3: ESTIMATE_SCALE recalibrated after that fix (1.26 → 1.21).
  * 4: unweighted sets (pull-ups, dips) are no longer a heavy day.
+ * 5: logged times decide again: a workout with finished Rx times takes its time domain from their median (the refresh had
+ *    been replacing those with the estimate, so a 19-minute workout read as "medium").
  */
-export const TAGS_VERSION = 4;
+export const TAGS_VERSION = 5;
 
 export const TAG_POLICY = {
   timeDomainMin: { short: 4, medium: 12, long: 20 }, // upper bounds; above long = endurance

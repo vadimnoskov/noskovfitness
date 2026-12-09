@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearch, useLocation } from 'wouter';
 import { useGetToday, getGetTodayQueryKey, useGetCoachingNote, getGetCoachingNoteQueryKey, useSetPlanNote, useSetAthleteVersion, useSaveCheckIn, usePeopleAction } from '@workspace/api-client-react';
-import { parseBtwbRow, structureLabel, movementLine, workoutTitle, nameOf, keyOf, scoreText, type Workout, type WorkoutTags, type Stimulus } from '@workspace/fitness-core';
+import { parseBtwbRow, structureLabel, movementLine, movementText, workoutLines, workoutText, workoutTitle, nameOf, keyOf, scoreText, type Workout, type WorkoutTags, type Stimulus } from '@workspace/fitness-core';
 import { WorkoutFinder } from '@/components/WorkoutFinder';
 import { useMe, localToday, isCoaching, type Person } from '@/lib/session';
 import { addDays, longDate } from '@/lib/dates';
@@ -100,14 +100,25 @@ export function WorkoutCard({ workout, tags, sex, children }: { workout: Workout
     <article className="wcard">
       {tags ? <Chips mods={tags.modalityPattern} load={tags.load} volume={tags.volume} priority={tags.priority} /> : null}
       <h2>{bm ? <span className="bm">★ </span> : null}<Link href={`/workout/${workout.id}`}>{workoutTitle(workout)}</Link></h2>
-      <div className="small">{structureLabel(workout.structure)}{workout.structure.kind === 'for-time' && workout.structure.capMin ? <b className="cap"> · Time cap {workout.structure.capMin}:00</b> : null}</div>
       {workout.originalText ? <AsWritten text={workout.originalText} /> : null}
-      <ul className="mv">{workout.movements.map((m, i) => {
-        // Show this person's Rx; where only the other sex's Rx is written, show an estimate and say so.
-        const r = rxFor(m, sex);
-        const line = r ? movementLine({ ...m, load: { unit: r.unit, [sex]: r.value } }, sex) : movementLine(m, sex);
-        return <li key={i}>{line}{r?.estimated ? <span className="small"> (est.)</span> : null}</li>;
-      })}</ul>
+      {(() => {
+        // Written as BTWB does ("21-15-9 reps, for time of:"), with this person's Rx; where only the other sex's Rx is
+        // written, an estimate, marked "(est.)".
+        const est = new Set<number>();
+        const lines = workoutLines(workout, { lineFor: (m, i) => {
+          const r = rxFor(m, sex);
+          if (r?.estimated) est.add(i);
+          return r ? movementText({ ...m, load: { unit: r.unit, [sex]: r.value } }, sex) : movementText(m, sex);
+        } });
+        const cap = workout.structure.kind === 'for-time' && workout.structure.capMin ? lines.pop() : undefined;
+        const [head, ...rest] = lines;
+        return (
+          <>
+            <div className="small">{head}{cap ? <b className="cap"> · {cap}</b> : null}</div>
+            <ul className="mv">{rest.map((l, i) => <li key={i}>{l}{est.has(i) ? <span className="small"> (est.)</span> : null}</li>)}</ul>
+          </>
+        );
+      })()}
       {children}
     </article>
   );

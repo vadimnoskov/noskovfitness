@@ -46,11 +46,21 @@ export function paceFactor(results: { performed: Workout; score: { timeSec?: num
   return { factor: Math.min(3, Math.max(0.5, s[Math.floor(s.length / 2)]!)), n: ratios.length };
 }
 
-/** Rounded rep counts: whole numbers under 20, then fives (a movement's 50 → 40, not 48). */
-const niceReps = (n: number) => (n <= 1 ? 1 : n < 20 ? Math.max(1, Math.round(n)) : Math.round(n / 5) * 5);
-/** Rep-scheme numbers keep single steps (21-15-9 → 17-12-7). */
-const schemeReps = (n: number) => Math.max(1, Math.round(n));
-const niceDist = (m: number) => (m >= 1000 ? Math.round(m / 100) * 100 : Math.round(m / 50) * 50 || 50);
+/**
+ * Rounded rep counts (coach, 2026-12-09): a small trim is not worth changing a workout for, so 10 → 9 or 15 → 14 stays as
+ * written. From 10 reps up the count moves in fives (15 → 10, 50 → 40, never below 5); under 10 it is either kept or
+ * halved (8 → 4). A rounded count less than 10% lower (21 → 20) also stays. Returns the original when the rounded count is not lower.
+ */
+export const niceReps = (orig: number, scaled: number) => {
+  if (orig < 2) return orig;
+  if (orig < 10) return scaled <= orig * 0.75 ? Math.max(1, Math.round(orig / 2)) : orig;
+  const r = Math.max(5, Math.round(scaled / 5) * 5);
+  return r <= orig * 0.9 ? r : orig; // 21 → 20 is not a change worth making
+};
+/** Distances in steps of 100 m (400 → 300), from 1 km in steps of 500 m. */
+const niceDist = (orig: number, scaled: number) => Math.min(orig, orig >= 1000 ? Math.max(500, Math.round(scaled / 500) * 500) : Math.max(100, Math.round(scaled / 100) * 100));
+/** Calories in fives, like reps. */
+const niceCal = (orig: number, scaled: number) => Math.min(orig, Math.max(5, Math.round(scaled / 5) * 5));
 
 /** Scale a workout's volume by f (0.5–1): rounds first, else the rep scheme, else each movement's reps/distance/calories. */
 export function scaleVolume(w: Workout, f: number): { workout: Workout; text: string } | undefined {
@@ -71,14 +81,16 @@ export function scaleVolume(w: Workout, f: number): { workout: Workout; text: st
     if (r < s.rounds) return { workout: { ...w, structure: { ...s, rounds: r } }, text: `${s.rounds} intervals → ${r}` };
   }
   if ('scheme' in s && s.scheme && s.kind === 'for-time') {
-    const scheme = s.scheme.map((n) => schemeReps(n * f));
-    if (scheme.join() !== s.scheme.join()) return { workout: { ...w, structure: { ...s, scheme } }, text: `${s.scheme.join('-')} → ${scheme.join('-')}` };
+    const scheme = s.scheme.map((n) => niceReps(n, n * f));
+    // 21-15-9 at 0.8 → 15-10-9: only when the whole scheme comes down by at least 10%.
+    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    if (sum(scheme) <= sum(s.scheme) * 0.9) return { workout: { ...w, structure: { ...s, scheme } }, text: `${s.scheme.join('-')} → ${scheme.join('-')}` };
   }
   const parts: string[] = [];
   const movements = w.movements.map((m): MovementPrescription => {
-    if (m.reps && m.reps > 1) { const r = niceReps(m.reps * f); if (r < m.reps) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.reps} → ${r}`); return { ...m, reps: r }; } }
-    if (m.distanceM && m.distanceM > 100) { const d = niceDist(m.distanceM * f); if (d < m.distanceM) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.distanceM} m → ${d} m`); return { ...m, distanceM: d }; } }
-    if (m.calories && m.calories > 5) { const c = Math.round(m.calories * f); if (c < m.calories) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.calories} cal → ${c}`); return { ...m, calories: c }; } }
+    if (m.reps && m.reps > 1) { const r = niceReps(m.reps, m.reps * f); if (r < m.reps) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.reps} → ${r}`); return { ...m, reps: r }; } }
+    if (m.distanceM && m.distanceM > 100) { const d = niceDist(m.distanceM, m.distanceM * f); if (d < m.distanceM) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.distanceM} m → ${d} m`); return { ...m, distanceM: d }; } }
+    if (m.calories && m.calories > 5) { const c = niceCal(m.calories, m.calories * f); if (c < m.calories) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.calories} cal → ${c}`); return { ...m, calories: c }; } }
     return m;
   });
   return parts.length ? { workout: { ...w, movements }, text: parts.join(', ') } : undefined;
