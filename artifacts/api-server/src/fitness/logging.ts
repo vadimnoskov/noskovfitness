@@ -6,7 +6,7 @@ import { volumeWarningsFor } from './volume';
 import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, toDumbbell, DB_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
-import { sql } from '@workspace/fitness-db';
+import { sql, refreshWorkoutTags } from '@workspace/fitness-db';
 import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { programOfAthlete, visibleAthleteIds, coachesAthlete } from './data';
@@ -322,6 +322,7 @@ export async function logResult(user: User, input: LogInput) {
     RETURNING id`;
   // Every result updates what the person's profile has learned (weights, pace, conditioning).
   forgetLearned(input.athleteId); forgetRxContext(input.athleteId);
+  if (score.timeSec) await refreshWorkoutTags(input.workoutId);
   const earlier = await previousOn(input.workoutId, input.athleteId, input.date);
   const comparison = compareResult(workout.scoreType, { date: input.date, score, rx: input.asPrescribed, completed: input.completed }, earlier);
   return { ok: true, id: row!.id as string, comparison };
@@ -329,10 +330,11 @@ export async function logResult(user: User, input: LogInput) {
 
 /** Only results entered in the app can be deleted (imported history is never rewritten). */
 export async function deleteResult(user: User, id: string) {
-  const [r] = await sql`SELECT athlete_id, source FROM results WHERE id = ${id}`;
+  const [r] = await sql`SELECT athlete_id, source, workout_id FROM results WHERE id = ${id}`;
   if (!r) throw new InputError('Result not found.', 404);
   if (r.source !== 'app') throw new InputError('Imported history cannot be deleted here.', 403);
   if (!await canActFor(user, r.athlete_id)) throw new InputError('You can only delete your own results.', 403);
   await sql`DELETE FROM results WHERE id = ${id}`;
+  if (r.workout_id) await refreshWorkoutTags(r.workout_id as string);
   return { ok: true };
 }

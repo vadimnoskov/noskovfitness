@@ -24,17 +24,34 @@ export async function tagsAreStale(): Promise<boolean> {
   return Boolean(m!.stale);
 }
 
-/** Recompute workout, result and movement tags. Returns how many rows changed. */
-export async function refreshDerivedTags(): Promise<{ workouts: number; results: number; movements: number }> {
-  const ws = await sql`SELECT id, name, structure, movements, score_type, tags, tags_override, target_minutes FROM workouts`;
-  const wUpd: { id: string; tags: unknown }[] = [];
+/**
+ * Workout tags that differ from what they should be now. They use the typical (median) finished Rx time when there is
+ * one, as at import; else the estimate. `id` limits it to one workout.
+ */
+async function workoutTagChanges(id?: string): Promise<{ id: string; tags: unknown }[]> {
+  const ws = await sql`SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.tags, w.tags_override, w.target_minutes,
+      (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (r.score->>'timeSec')::numeric) FROM results r
+        WHERE r.workout_id = w.id AND r.as_prescribed AND r.completed AND r.score ? 'timeSec') AS med
+    FROM workouts w ${id ? sql`WHERE w.id = ${id}` : sql``}`;
+  const out: { id: string; tags: unknown }[] = [];
   for (const r of ws) {
     const w: Workout = { id: r.id, name: r.name ?? undefined, structure: r.structure, movements: r.movements, scoreType: r.score_type,
       ...(r.tags_override ? { tags: r.tags_override } : {}),
       ...(r.target_minutes?.length === 2 ? { targetMinutes: [Number(r.target_minutes[0]), Number(r.target_minutes[1])] as [number, number] } : {}) };
-    const t = deriveTags(w);
-    if (JSON.stringify(t) !== JSON.stringify(r.tags)) wUpd.push({ id: r.id, tags: t });
+    const t = deriveTags(w, r.med ? { resultSec: Number(r.med) } : {});
+    if (JSON.stringify(t) !== JSON.stringify(r.tags)) out.push({ id: r.id, tags: t });
   }
+  return out;
+}
+
+/** After a result is logged or deleted: the workout's time domain follows its logged times. */
+export async function refreshWorkoutTags(id: string): Promise<void> {
+  for (const u of await workoutTagChanges(id)) await sql`UPDATE workouts SET tags = ${sql.json(u.tags as never)} WHERE id = ${u.id}`;
+}
+
+/** Recompute workout, result and movement tags. Returns how many rows changed. */
+export async function refreshDerivedTags(): Promise<{ workouts: number; results: number; movements: number }> {
+  const wUpd = await workoutTagChanges();
   for (const part of chunk(wUpd, 500)) {
     await sql`UPDATE workouts w SET tags = x.tags FROM jsonb_to_recordset(${sql.json(part as never)}) AS x(id uuid, tags jsonb) WHERE w.id = x.id`;
   }
