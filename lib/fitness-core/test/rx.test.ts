@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { individualRx, scaleVolume, rampFactor, paceFactor, estimateMinutes } from '../src';
+import { individualRx, scaleVolume, rampFactor, paceFactor, estimateMinutes, niceReps } from '../src';
 import type { Workout } from '../src/model/types';
 
 const tags = (td: 'short' | 'medium' | 'long' | 'endurance' | 'heavy') => ({ modalityPattern: ['G' as const], movementCount: 2, load: 'bodyweight' as const, volume: 'medium' as const, timeDomain: td, priority: 'task' as const, pathway: 'glycolytic' as const });
@@ -30,7 +30,7 @@ describe('Individual Rx', () => {
   it('leaves heavy days alone and scales schemes', () => {
     expect(individualRx({ ...rounds(1), structure: { kind: 'sets', scheme: [3, 3, 3] } }, tags('heavy'), 1, 0.25).changes).toEqual([]);
     const v = scaleVolume({ ...rounds(1), structure: { kind: 'for-time', scheme: [21, 15, 9] }, movements: [{ movement: { family: 'thruster' } }] }, 0.8)!;
-    expect(v.text).toBe('21-15-9 → 17-12-7');
+    expect(v.text).toBe('21-15-9 → 15-10-9');
   });
   it('measures pace from finished for-time results', () => {
     const w = rounds(3), est = estimateMinutes(w)!;
@@ -46,7 +46,7 @@ describe('Individual Rx rounding', () => {
     const tg = { modalityPattern: ['G' as const], movementCount: 2, load: 'bodyweight' as const, volume: 'medium' as const, timeDomain: 'long' as const, priority: 'task' as const, pathway: 'oxidative' as const };
     expect(individualRx(w, tg, 1, 0.88).changes).toEqual([]);
     const rx = individualRx(w, tg, 1, 0.5);
-    expect(rx.workout.movements.map((m) => m.reps)).toEqual([40, 16]);
+    expect(rx.workout.movements.map((m) => m.reps)).toEqual([40, 15]);
   });
 });
 
@@ -67,8 +67,18 @@ describe('Individual Rx: rounds only when close to the cut needed', () => {
   it('trims reps and distance for a small cut', () => {
     const v = scaleVolume(w5, 0.89)!;
     expect(v.workout.structure).toMatchObject({ rounds: 5 });
-    expect(v.text).toMatch(/Carry 400 m → 350 m/);
+    // 400 m × 0.89 rounds back to 400 m; 12 reps → 10 (coach, 2026-12-09: whole fives, no 12 → 11).
+    expect(v.text).not.toMatch(/Carry/);
+    expect(v.text).toMatch(/12 → 10/);
     expect(v.workout.movements[1]!.load).toEqual({ male: 135, unit: 'lb' });
+  });
+  it('keeps near-identical counts as written (10 swings stay 10, 15 sit-ups stay 15)', () => {
+    const w: Workout = { id: 'k', structure: { kind: 'for-time', rounds: 2 }, scoreType: 'time', movements: [
+      { movement: { family: 'kb-swing' }, reps: 10 }, { movement: { family: 'sit-up' }, reps: 15 }] };
+    expect(scaleVolume(w, 0.93)).toBeUndefined();
+    expect(scaleVolume(w, 0.7)!.text).toMatch(/15 → 10/);
+    expect(niceReps(21, 18.9)).toBe(21);
+    expect(niceReps(8, 5)).toBe(4);
   });
   it('drops whole rounds when that matches the cut', () => {
     expect(scaleVolume(w5, 0.8)!.text).toBe('5 rounds → 4');

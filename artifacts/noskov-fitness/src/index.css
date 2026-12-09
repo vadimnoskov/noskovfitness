@@ -162,7 +162,11 @@ form[aria-busy=true] button{opacity:.45;cursor:default;pointer-events:none}
 .pw-cell.droppable{outline:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);outline-offset:-4px}
 .pw-date{font-size:11px;color:var(--mute);font-weight:600}
 .pw-rest{display:grid;gap:4px;justify-items:start}
-.pday{border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;gap:4px;background:var(--bg);cursor:grab}
+.pday{border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;gap:4px;background:var(--bg)}
+.pday-top[draggable=true]{cursor:grab}
+.pday .grip{color:var(--mute);font-size:14px;line-height:1}
+.pday .wtext{user-select:text}
+.pday .copy{justify-self:start;font-size:11px;min-height:24px;padding:2px 8px}
 .pday.proposed{border-style:dashed}.pday.approved{border-color:var(--ink);border-width:2px}
 .pday h3{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .pday-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

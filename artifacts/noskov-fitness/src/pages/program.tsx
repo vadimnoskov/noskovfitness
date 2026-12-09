@@ -3,7 +3,7 @@ import { Link, useSearch } from 'wouter';
 import { WarmUpEditor, type DayWarmUp } from '@/components/WarmUp';
 import { useFitnessAction, useGetDrafts, getGetDraftsQueryKey } from '@workspace/api-client-react';
 import { WorkoutFinder } from '@/components/WorkoutFinder';
-import { movementLine, structureLabel, workoutTitle, type ScoreBreakdown, type Workout } from '@workspace/fitness-core';
+import { movementLine, structureLabel, workoutTitle, workoutLines, workoutText, type ScoreBreakdown, type Workout } from '@workspace/fitness-core';
 import type { PlannedDay as BasePlannedDay } from '@/lib/data';
 import { addDays, weekStart, longDate, short, DOW } from '@/lib/dates';
 import { Chips } from '@/components/Chips';
@@ -187,6 +187,29 @@ function Drafts({ d, run }: { d: PlannedDay; run: ReturnType<typeof useRun>['run
   );
 }
 
+/** The workout as BTWB writes it: "21-15-9 reps, for time of:", then a line per movement (selectable, copyable). */
+function WorkoutLines({ w, max }: { w: Workout; max: number }) {
+  const [head, ...rest] = workoutLines(w);
+  return (
+    <div className="wtext">
+      <div className="small">{head}</div>
+      <ul className="mv">{rest.slice(0, max).map((l, i) => <li key={i}>{l}</li>)}{rest.length > max ? <li className="small">+{rest.length - max} more</li> : null}</ul>
+    </div>
+  );
+}
+
+/** Copies the workout's text (title, header, movements, cap) to the clipboard. */
+export function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    setDone(true); setTimeout(() => setDone(false), 1500);
+  };
+  return <button type="button" className="btn sm copy" onClick={copy} title="Copy the workout as text">{done ? 'Copied' : 'Copy text'}</button>;
+}
+
 function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
   d: PlannedDay; zoom: number; profiles: Profile[]; run: ReturnType<typeof useRun>['run'];
   onDragStart: (e: DragEvent) => void; onDragEnd: () => void;
@@ -196,8 +219,9 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
   const open = d.status === 'proposed' || d.status === 'approved';
   const cap = d.workout.structure.kind === 'for-time' ? d.workout.structure.capMin : undefined;
   return (
-    <article className={`pday ${d.status}`} draggable={open} onDragStart={onDragStart} onDragEnd={onDragEnd} title={open ? 'Drag to another day' : undefined}>
-      <div className="pday-top">
+    <article className={`pday ${d.status}`}>
+      <div className="pday-top" draggable={open} onDragStart={onDragStart} onDragEnd={onDragEnd} title={open ? 'Drag to another day' : undefined}>
+        {open ? <span className="grip" aria-hidden="true">⠿</span> : null}
         <span className={`status ${d.status}`}>{d.status}</span>
         {d.origin.by === 'coach' ? <span className="small">your choice</span> : null}
         {d.repeat ? <span className="small" title="Repeats on a schedule you set">↻ {d.repeat.everyDays}d{d.repeat.times ? ` ×${d.repeat.times}` : ''}</span> : null}
@@ -206,9 +230,9 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
       <h3>{isBm ? <span className="bm">★ </span> : null}{title}</h3>
       {zoom >= 1 ? (
         <>
-          <div className="small">{structureLabel(d.workout.structure)}{cap ? ` · cap ${cap}:00` : ''}</div>
           {d.workout.originalText ? <AsWritten text={d.workout.originalText} /> : null}
-          <ul className="mv">{d.workout.movements.slice(0, zoom === 2 ? 40 : 6).map((m, i) => <li key={i}>{movementLine(m)}</li>)}{zoom < 2 && d.workout.movements.length > 6 ? <li className="small">+{d.workout.movements.length - 6} more</li> : null}</ul>
+          <WorkoutLines w={d.workout} max={zoom === 2 ? 40 : 7} />
+          <CopyButton text={workoutText({ ...d.workout, benchmark: d.benchmark as never })} />
         </>
       ) : null}
       {zoom === 2 && d.warnings.length ? <p className="warn">{d.warnings.join(' · ')}</p> : null}
