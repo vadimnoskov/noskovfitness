@@ -54,7 +54,7 @@ export default function ProgramPage() {
   return (
     <>
       <h1>Program</h1><ProgramPicker />
-      <p className="small">The engine proposes a workout for each training day ({trainingNames}). Approve, or drag a workout to another day: onto an empty day it moves (the old day becomes rest), onto another workout the two swap. "More…" on each day has move, time cap, repeat, pick any workout and alternatives. Targets and rules are in <Link href="/settings">Settings</Link>.</p>
+      {following ? null : <p className="small">The engine proposes a workout for each training day ({trainingNames}). Approve, or drag a workout to another day: onto an empty day it moves (the old day becomes rest), onto another workout the two swap. "More…" on each day has move, time cap, repeat, pick any workout and alternatives. Targets and rules are in <Link href="/settings">Settings</Link>.</p>}
 
       {following ? (
         <div className="panel">
