@@ -198,14 +198,15 @@ const subject = async (res: { locals: Record<string, unknown> }, requested?: str
 
 router.get('/fitness/me', async (_req, res) => {
   const user = userOf(res)!;
-  // Everyone this person may see, each with their program; and the programs they coach (for the program picker).
+  // Everyone this person may see, each with their program; and the programs they coach (for the program picker),
+  // including one with nobody in it yet (the Minimal Equipment program).
   const visible = await data.visibleAthleteIds(user);
   const programs = await data.allPrograms();
   const programOf = new Map(programs.flatMap((p) => p.members.map((m) => [m.id, p.id] as const)));
   const logFor = (await accounts.listAthletes()).filter((a) => visible.has(a.id))
     .map((a) => ({ id: a.id, name: a.name, sex: a.sex, units: a.units, program: programOf.get(a.id) ?? data.GROUP_ID }));
   const coaches = await data.programsFor(user);
-  res.json({ user, logFor, programs: programs.filter((p) => logFor.some((a) => a.program === p.id)).map((p) => ({ id: p.id, name: p.name, coached: coaches.some((c) => c.id === p.id) })),
+  res.json({ user, logFor, programs: programs.filter((p) => logFor.some((a) => a.program === p.id) || coaches.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name, coached: coaches.some((c) => c.id === p.id) })),
     today: new Date().toISOString().slice(0, 10) });
 });
 
