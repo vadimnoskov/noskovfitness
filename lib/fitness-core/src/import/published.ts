@@ -280,8 +280,10 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
     const t = cleanTitle(body.shift()!.replace(/^"|"$/g, ''));
     if (!name && t) name = t;
   }
-  const loadLines = body.filter((l) => LOAD_LINE.test(l));
-  let lines = body.filter((l) => !LOAD_LINE.test(l));
+  // "250-m row, sub 0:52♀/0:45♂" is a movement with a pace target, not a load line.
+  const isLoadLine = (l: string) => LOAD_LINE.test(l) && !/\d:\d\d\s*[♀♂]/.test(l);
+  const loadLines = body.filter(isLoadLine);
+  let lines = body.filter((l) => !isLoadLine(l));
   if (!lines.length) return { ...base, name, text, flags: ['no prescription found'] };
 
   // A series of Tabatas ("Tabata row / Rest 1 minute / Tabata squats …"): one tabata per movement, back to back.
@@ -293,7 +295,14 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
     const total = emoms.reduce((a, m) => a + Number(m[1]), 0);
     lines = [`Every minute on the minute for ${total} minutes:`, ...lines.filter((l) => !/^every minute on the minute/i.test(l))];
   }
-  const { h, used } = readHeader(lines);
+  // Repeated efforts with rest ("10 200-m sandbag runs / Rest as needed between efforts"): N efforts of that distance,
+  // scored by total time, not "10 sandbag runs" with no distance.
+  const efforts = (lines[0] ?? '').match(/^(\d+)\s+(\d+)[- ]?(?:m|meters?|metres?)\b\.?\s+(.+)$/i);
+  const repeated = efforts && lines.length > 1 && lines.slice(1).every((l) => /^rest\b/i.test(l) || IGNORE_LINE.test(l)) ? efforts : null;
+  const { h, used } = repeated
+    ? { h: { structure: { kind: 'intervals', rounds: Number(repeated[1]), restSec: 0, scored: 'time' } as Structure, scoreType: 'time' as ScoreType }, used: 0 }
+    : readHeader(lines);
+  if (repeated) lines = [`${repeated[2]}-meter ${repeated[3]}`];
   // No header is fine for a single effort ("Run 5,000 meters", "Deadlift 1-1-1"); flagged once we know there is more than one movement.
   const header = h ?? { structure: { kind: 'for-time' } as Structure, scoreType: 'time' as ScoreType };
   lines = lines.slice(used);

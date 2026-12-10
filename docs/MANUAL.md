@@ -327,6 +327,7 @@ Without `ANTHROPIC_API_KEY`, coaching notes fall back to built-in ones and Ask a
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Workouts written as repeated efforts ("10 200-m sandbag runs, rest as needed") are read as 10 efforts of 200 m, each for time; "unbroken" is kept on the movement ("50 Unbroken Double-under"); a pace target such as "250-m row, sub 0:52♀/0:45♂" is no longer mistaken for a load line (the row was dropped). Stored workouts are re-read once on server start. |
 | 2026-12-09 | Workouts are written as BTWB writes them ("21-15-9 reps, for time of:", "3 rounds for time of:", "Run, 400 m", "Thruster, 95/65 lb"); imported round-by-round lists fold back into their scheme (Open 24.1). Program: **Copy text** on each day, workout text can be selected, drag by the ⠿ handle. Stimulus follows your own earlier times (a 19-minute workout reads as sustained, not 4–12 minutes). Workouts with logged Rx times take their time domain from them again. Individual Rx rounds reps in fives from 10 up and keeps near-identical counts (10 stays 10, 15 stays 15). |
 | 2026-11-29 | Fitness → Ten skills: tests in order of preference by location and ability, strength as squat/hinge/press/pull, results readings for endurance/stamina/speed, coach's 1–5 ratings for the practice skills; re-tested quarterly. |
 | 2026-11-29 | Program: "+ Run/row" on a rest day adds a monostructural workout only (e.g. a weekend run or row). |

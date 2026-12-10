@@ -3,7 +3,7 @@
  * seconds" read as bare machine lines). Their kept prescription text is parsed again with the current reader; only the
  * workouts it now reads as an interval clock are changed. Idempotent: a workout already read that way is skipped.
  */
-import { parsePublishedRow, deriveTags, movementModality, keyOf, nameOf, FAMILY_BY_ID, type Workout, type MovementRef } from '@workspace/fitness-core';
+import { parsePublishedRow, parseLine, deriveTags, movementModality, keyOf, nameOf, FAMILY_BY_ID, type Workout, type MovementRef } from '@workspace/fitness-core';
 import { sql } from './client';
 
 export async function rereadIntervalWorkouts(): Promise<number> {
@@ -13,18 +13,70 @@ export async function rereadIntervalWorkouts(): Promise<number> {
   for (const r of rows) {
     const w = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: r.original_text as string }).workout as Workout | undefined;
     if (!w || w.structure.kind !== 'emom' || !w.movements.length || !w.movements.every((m) => m.seconds)) continue;
+    await saveReading(r.id as string, w);
+    changed++;
+  }
+  return changed;
+}
+
+/** Store a new reading of a workout: structure, movements, score type, tags and its movement index. */
+async function saveReading(id: string, w: Workout) {
     await sql.begin(async (tx) => {
       await tx`UPDATE workouts SET structure = ${tx.json(w.structure as never)}, movements = ${tx.json(w.movements as never)}, score_type = ${w.scoreType},
-        tags = ${tx.json(deriveTags(w) as never)} WHERE id = ${r.id}`;
-      await tx`DELETE FROM workout_movements WHERE workout_id = ${r.id}`;
+        tags = ${tx.json(deriveTags(w) as never)} WHERE id = ${id}`;
+      await tx`DELETE FROM workout_movements WHERE workout_id = ${id}`;
       for (const [i, m] of w.movements.entries()) {
         const key = keyOf(m.movement);
         const f = FAMILY_BY_ID[m.movement.family]!;
         await tx`INSERT INTO movements (key, family, name, modality, pattern, ref) VALUES (${key}, ${m.movement.family}, ${nameOf(m.movement)}, ${movementModality({ movement: m.movement })}, ${f.pattern}, ${tx.json(m.movement as MovementRef as never)})
           ON CONFLICT (key) DO NOTHING`;
-        await tx`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${r.id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
+        await tx`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
       }
     });
+}
+
+/**
+ * Re-read workouts written as repeated efforts ("10 200-m sandbag runs / Rest as needed between efforts"), which were
+ * read as bare movements with no distance. Idempotent: a workout already read as intervals is skipped.
+ */
+const EFFORTS_RE = String.raw`(^|\n)[0-9]+ [0-9]+[- ]?(m|meters?|metres?)\M`;
+export async function rereadRepeatedEfforts(): Promise<number> {
+  const rows = await sql`SELECT id, original_text FROM workouts
+    WHERE original_text ~* ${EFFORTS_RE} AND structure->>'kind' <> 'intervals'`;
+  let changed = 0;
+  for (const r of rows) {
+    const w = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: r.original_text as string }).workout as Workout | undefined;
+    if (!w || w.structure.kind !== 'intervals' || w.movements.length !== 1 || !w.movements[0]!.distanceM) continue;
+    await saveReading(r.id as string, w);
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * Two readings the earlier reader got wrong, fixed in place once:
+ * - "50 double-unders, unbroken": the movement keeps "unbroken" (any source; only that flag is added).
+ * - "250-m row, sub 0:52♀/0:45♂": a pace target was taken for a load line and the row was dropped (published workouts;
+ *   saved only when the new reading keeps every movement and adds the missing ones).
+ * Idempotent: a workout whose reading would not change is skipped.
+ */
+export async function rereadUnbrokenAndPace(): Promise<number> {
+  const rows = await sql`SELECT id, source, structure, movements, score_type, original_text FROM workouts
+    WHERE original_text ~* 'unbroken' OR (source = 'published' AND original_text ~ ${String.raw`[0-9]:[0-9][0-9] *[♀♂]`})`;
+  let changed = 0;
+  for (const r of rows) {
+    const text = String(r.original_text);
+    let w: Workout = { id: r.id, structure: r.structure, movements: r.movements, scoreType: r.score_type };
+    if (r.source === 'published' && /\d:\d\d\s*[♀♂]/.test(text)) {
+      const p = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: text }).workout as Workout | undefined;
+      const fams = (x: Workout) => x.movements.map((m) => m.movement.family);
+      if (p && p.movements.length > w.movements.length && fams(w).every((f) => fams(p).includes(f))) w = { ...w, structure: p.structure, movements: p.movements, scoreType: p.scoreType };
+    }
+    const unbroken = text.split('\n').filter((l) => /\bunbroken\b/i.test(l)).flatMap((l) => parseLine(l, 'male')).map((m) => keyOf(m.movement));
+    const movements = w.movements.map((m) => (unbroken.includes(keyOf(m.movement)) && !m.params?.unbroken ? { ...m, params: { ...m.params, unbroken: true } } : m));
+    w = { ...w, movements };
+    if (JSON.stringify(w.movements) === JSON.stringify(r.movements) && JSON.stringify(w.structure) === JSON.stringify(r.structure)) continue;
+    await saveReading(r.id as string, w);
     changed++;
   }
   return changed;

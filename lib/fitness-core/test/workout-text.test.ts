@@ -55,3 +55,10 @@ describe('workout text (BTWB style)', () => {
     expect(workoutText(asWritten)).toBe('Open 25.1\n' + asWritten.originalText);
   });
 });
+
+describe('unbroken', () => {
+  it('keeps "unbroken" on the line', () => {
+    const fs = w({ kind: 'for-time', scheme: [5, 10, 15, 20, 15, 10, 5] }, [{ movement: { family: 'jump-rope', variant: 'double-under' }, params: { unbroken: true } }]);
+    expect(workoutLines(fs)).toEqual(['5-10-15-20-15-10-5 reps, for time of:', 'Unbroken Double-under']);
+  });
+});
