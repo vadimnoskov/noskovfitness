@@ -116,6 +116,13 @@ function readHeader(lines: string[]): { h?: Header; used: number } {
     const rest = words2num(lines.join(' ')).toLowerCase().match(/rest(?:ing)? (\d+) (minutes?|seconds?)/);
     return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: rest ? Number(rest[1]) * (rest[2]!.startsWith('min') ? 60 : 1) : 0, scored: 'time' }, scoreType: 'time' }, used: 1 };
   }
+  // "3 rounds of: 120 air squats, rest 1 minute": a rest line inside the rounds makes each round an effort of its own.
+  const restLine = lines.map((l) => words2num(l).toLowerCase()).map((l) => l.match(/^rest(?:ing)? (\d+) (minutes?|mins?|seconds?|secs?)\b/)).find(Boolean);
+  // Timed stations ("1 minute of rowing") are scored by reps, so they stay as rounds.
+  const timedStations = lines.some((l) => /^\d+ (?:minutes?|mins?|seconds?|secs?) of /i.test(words2num(l)));
+  if ((m = first.match(/^(\d+) rounds?(?: for time)?(?: of)?:?$/)) && restLine && !timedStations) {
+    return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: Number(restLine[1]) * (restLine[2]!.startsWith('m') ? 60 : 1), scored: 'time' }, scoreType: 'time' }, used: 1 };
+  }
   // "21-15-9 reps for time of", "30-25-20-15-10-5 rep rounds of", "3 rounds, 9-6-3 reps"
   if ((m = first.match(/(\d+(?:\s*-\s*\d+)+)\s*reps?\b/))) {
     return { h: { structure: { kind: 'for-time', scheme: m[1]!.split('-').map((x) => Number(x.trim())) }, scoreType: 'time' }, used: 1 };

@@ -62,6 +62,9 @@ function parseStructureBase(name: string, desc: string, scoreType: ScoreType): S
     const rest = d.match(/rest(?:ing)? (\d+) (min|sec)/);
     return { kind: 'intervals', rounds: Number(m[1]), restSec: rest ? Number(rest[1]) * (rest[2] === 'min' ? 60 : 1) : 0, scored: 'time' };
   }
+  // "3 rounds of: 120 Air Squats, Rest 1 min": a rest line inside the rounds makes each round an effort of its own.
+  const restLine = d.match(/^rest(?:ing)? (\d+) (min|sec)/m);
+  if (restLine && !/^\d+ (?:minutes?|mins?|seconds?|secs?) of /m.test(d) && (m = d.match(/^(\d+) rounds( for time)? of/m))) return { kind: 'intervals', rounds: Number(m[1]), restSec: Number(restLine[1]) * (restLine[2] === 'min' ? 60 : 1), scored: 'time' };
   if ((m = n.match(/:\s*(\d+(?:-\d+)+)\s*$/))) return { kind: 'sets', scheme: m[1]!.split('-').map(Number) };
   if ((m = n.match(/:\s*(\d+) Rep Max/i))) return { kind: 'max', what: 'load' };
   if (/:\s*Max (Set|Reps)/i.test(n)) return { kind: 'max', what: 'reps' };
