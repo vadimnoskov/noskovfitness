@@ -11,10 +11,11 @@
 import type { Workout, MovementPrescription } from '../model/types';
 import { FAMILY_BY_ID } from '../movements/catalog';
 
-export type Track = 'full' | 'dumbbell';
+export type Track = 'full' | 'dumbbell' | 'minimal';
 export const TRACKS: { key: Track; name: string; note: string }[] = [
   { key: 'full', name: 'Full equipment', note: 'Workouts as written, at what the location has.' },
   { key: 'dumbbell', name: 'Dumbbell', note: 'The same methodology with minimal equipment: barbell and kettlebell movements as dumbbell versions, 50/35 lb per hand.' },
+  { key: 'minimal', name: 'Minimal equipment (follows the family)', note: 'Each family day as its home version: light dumbbells, running, no high-skill gymnastics; heavy days as slow sets (see minimal.ts).' },
 ];
 export const DB_RX = { male: 50, female: 35, unit: 'lb' as const };
 

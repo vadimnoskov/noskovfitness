@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, ensureMinimalProgram } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -33,6 +33,8 @@ app.listen(port, (err) => {
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read unbroken sets and pace targets"); })
     .then(() => rereadRoundsWithRest())
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read rounds with rest"); })
+    .then(() => ensureMinimalProgram("family"))
+    .then((made) => { if (made) logger.info("Created the Minimal Equipment program (follows the family)"); })
     .then(() => tagsAreStale())
     .then(async (stale) => { if (stale) logger.info({ changed: await refreshDerivedTags() }, "Refreshed derived tags"); })
     .catch((e) => logger.error({ err: e }, "Tag refresh failed"));

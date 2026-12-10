@@ -101,7 +101,7 @@ async function editAthlete(user: User, f: Record<string, unknown>) {
   // The athlete's own track (head coach): '' = the program's.
   if ('track' in f && user.isCoach) {
     const t = str(f, 'track');
-    if (t && !['full', 'dumbbell'].includes(t)) throw new InputError('Unknown track.');
+    if (t && !['full', 'dumbbell', 'minimal'].includes(t)) throw new InputError('Unknown track.');
     await sql`UPDATE athletes SET track = ${t || null} WHERE id = ${id}`;
   }
   await sql`UPDATE athletes SET
@@ -119,7 +119,7 @@ async function editProgram(user: User, f: Record<string, unknown>) {
   const days = trainingDays(f.trainingDays);
   const coach = user.isCoach && id !== GROUP_ID ? str(f, 'coachId') || null : null;
   const loc = str(f, 'defaultLocation');
-  const track = user.isCoach && ['full', 'dumbbell'].includes(str(f, 'track')) ? str(f, 'track') : null;
+  const track = user.isCoach && ['full', 'dumbbell', 'minimal'].includes(str(f, 'track')) && (id !== GROUP_ID || str(f, 'track') !== 'minimal') ? str(f, 'track') : null;
   if (loc && !(await sql`SELECT 1 FROM equipment_profiles WHERE id = ${loc} AND group_id = ${id}`).length) throw new InputError('Choose one of this program\'s locations.');
   await sql`UPDATE groups SET
       name = coalesce(${str(f, 'name') || null}, name),

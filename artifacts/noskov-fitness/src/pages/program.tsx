@@ -12,7 +12,7 @@ import { ProgramPicker } from '@/lib/program';
 import { AsWritten } from '@/pages/today';
 
 type PlannedDay = BasePlannedDay & { writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null } | null; warmUp: DayWarmUp };
-type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null } };
+type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null; track?: string } };
 type Profile = { id: string; name: string };
 
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -41,6 +41,8 @@ export default function ProgramPage() {
   const proposed = days.filter((d) => d.status === 'proposed').length;
   const trainingNames = group.training_days.map((d) => DOW[d - 1]).join(', ');
   const today = localToday();
+  // The minimal-equipment program follows the family's: its days come from there, so nothing is planned here.
+  const following = group.track === 'minimal';
 
   const onDrop = (date: string) => (e: DragEvent) => {
     e.preventDefault();
@@ -54,16 +56,21 @@ export default function ProgramPage() {
       <h1>Program</h1><ProgramPicker />
       <p className="small">The engine proposes a workout for each training day ({trainingNames}). Approve, or drag a workout to another day: onto an empty day it moves (the old day becomes rest), onto another workout the two swap. "More…" on each day has move, time cap, repeat, pick any workout and alternatives. Targets and rules are in <Link href="/settings">Settings</Link>.</p>
 
+      {following ? (
+        <div className="panel">
+          <p><b>This program follows the family's program.</b> Each day is the family's workout in its minimal-equipment version: dumbbells at 25/15 lb per hand (or the heaviest pair you have), running instead of machines, single-unders or jumping jacks instead of double-unders, no muscle-ups, handstands, rope climbs or other high-skill gymnastics, and heavy days as slow sets (about 4 seconds down, a 2-second pause, then up fast). Each card shows the family's workout and what changed. To change a day, change the family's program.</p>
+        </div>
+      ) : null}
       <div className="panel">
-        <ActionForm key={from + weeks} action="propose" className="bar">
+        {following ? null : <ActionForm key={from + weeks} action="propose" className="bar">
           <input type="hidden" name="today" value={today} />
           <label>From <input type="date" name="from" defaultValue={from} required /></label>
           <label>Weeks <select name="weeks" defaultValue={String(weeks)}>{[1, 2, 3, 4, 6, 8].map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
           <button className="btn primary" type="submit">Propose workouts</button>
-        </ActionForm>
+        </ActionForm>}
         <div className="bar">
-          <ActionForm action="approveAll"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Approve all {proposed} proposed</button></ActionForm>
-          <ActionForm action="replan"><input type="hidden" name="today" value={today} /><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Re-plan proposed days</button></ActionForm>
+          {following ? null : <ActionForm action="approveAll"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Approve all {proposed} proposed</button></ActionForm>}
+          {following ? null : <ActionForm action="replan"><input type="hidden" name="today" value={today} /><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Re-plan proposed days</button></ActionForm>}
           <span style={{ flex: 1 }} />
           <span className="zoom" role="group" aria-label="Zoom">
             <button className="btn sm" type="button" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label="Zoom out">−</button>
@@ -94,14 +101,14 @@ export default function ProgramPage() {
                   onDragOver={(e) => { if (dragId) e.preventDefault(); }} onDrop={onDrop(date)}>
                   <div className="pw-date">{short(date)}</div>
                   {here.map((d) => (
-                    <DayCard key={d.id} d={d} zoom={zoom} profiles={profiles} run={run}
+                    <DayCard key={d.id} d={d} zoom={zoom} profiles={profiles} run={run} following={following}
                       onDragStart={(e) => { e.dataTransfer.setData('text/plain', d.id); e.dataTransfer.effectAllowed = 'move'; setDragId(d.id); }}
                       onDragEnd={() => setDragId(null)} />
                   ))}
                   {!here.length ? (
                     <div className="pw-rest">
                       <span className="small">Rest{skipped.length ? ' (skipped)' : ''}</span>
-                      {date >= today ? <>
+                      {date >= today && !following ? <>
                         <button className="btn sm" type="button" disabled={pending} onClick={() => run('insert', { date })}>+ Add</button>
                         <button className="btn ghost sm" type="button" disabled={pending} title="A run, row, bike or other single machine piece" onClick={() => run('insert', { date, mono: '1' })}>+ Run/row</button>
                       </> : null}
@@ -199,6 +206,19 @@ function WorkoutLines({ w, max }: { w: Workout; max: number }) {
   );
 }
 
+/** The family's workout this day follows, and what changed for minimal equipment. */
+function FamilyCompare({ d, zoom }: { d: PlannedDay; zoom: number }) {
+  const fam = d.family!;
+  const title = workoutTitle({ ...fam.workout, benchmark: fam.benchmark as never });
+  return (
+    <details className="compare small" open={zoom === 2}>
+      <summary>Family: <b>{title}</b>{d.origin.alternative ? ' (no home version; using an alternative)' : ''}</summary>
+      {zoom >= 1 ? <WorkoutLines w={fam.workout} max={zoom === 2 ? 40 : 7} /> : null}
+      {d.origin.changes?.length ? <ul className="changes">{d.origin.changes.map((c) => <li key={c}>{c}</li>)}</ul> : <p>Same as the family's.</p>}
+    </details>
+  );
+}
+
 /** Copies the workout's text (title, header, movements, cap) to the clipboard. */
 export function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
@@ -211,13 +231,14 @@ export function CopyButton({ text }: { text: string }) {
   return <button type="button" className="btn sm copy" onClick={copy} title="Copy the workout as text">{done ? 'Copied' : 'Copy text'}</button>;
 }
 
-function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
-  d: PlannedDay; zoom: number; profiles: Profile[]; run: ReturnType<typeof useRun>['run'];
+function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: {
+  d: PlannedDay; zoom: number; profiles: Profile[]; run: ReturnType<typeof useRun>['run']; following?: boolean;
   onDragStart: (e: DragEvent) => void; onDragEnd: () => void;
 }) {
   const title = workoutTitle({ ...d.workout, benchmark: d.benchmark as never });
   const isBm = d.benchmark && d.benchmark.category !== 'lift';
-  const open = d.status === 'proposed' || d.status === 'approved';
+  // A day that follows the family's is changed there, not here.
+  const open = (d.status === 'proposed' || d.status === 'approved') && !following;
   const cap = d.workout.structure.kind === 'for-time' ? d.workout.structure.capMin : undefined;
   return (
     <article className={`pday ${d.status}`}>
@@ -236,8 +257,9 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
           <CopyButton text={workoutText({ ...d.workout, benchmark: d.benchmark as never, originalText: d.writtenText ?? d.workout.originalText })} />
         </>
       ) : null}
+      {d.origin.by === 'minimal' && d.family ? <FamilyCompare d={d} zoom={zoom} /> : null}
       {zoom === 2 && d.warnings.length ? <p className="warn">{d.warnings.join(' · ')}</p> : null}
-      {d.ruleIssue ? (
+      {d.ruleIssue && !following ? (
         <div className="warn" role="note">Breaks a rule here: {d.ruleIssue}.
           <ActionForm action="fixDay"><input type="hidden" name="id" value={d.id} /><button className="btn sm">{d.status === 'approved' ? 'Unapprove and re-plan this day' : 'Re-plan this day'}</button></ActionForm>
         </div>
@@ -245,11 +267,11 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
       {d.volume?.length ? (zoom === 2
         ? <div className="warn" role="note"><b>Volume</b>{d.volume.map((v) => <div key={v.athleteId}>{v.name}: {v.warnings.join('; ')}</div>)}</div>
         : <details className="warn small"><summary>Volume warning: {d.volume.map((v) => v.name).join(', ')}</summary>{d.volume.map((v) => <div key={v.athleteId}>{v.name}: {v.warnings.join('; ')}</div>)}</details>) : null}
-      {zoom >= 1 && (d.status === 'proposed' || d.status === 'approved') ? <WhyCard d={d} /> : null}
+      {zoom >= 1 && open ? <WhyCard d={d} /> : null}
       {zoom === 2 && d.origin.by === 'engine' ? <ScoreBars s={d.origin.score} /> : null}
       <div className="actions">
-        {d.status === 'proposed' ? <ActionForm action="approve"><input type="hidden" name="id" value={d.id} /><button className="btn primary sm">Approve</button></ActionForm> : null}
-        {d.status === 'approved' ? <ActionForm action="unapprove"><input type="hidden" name="id" value={d.id} /><button className="btn sm">Unapprove</button></ActionForm> : null}
+        {d.status === 'proposed' && !following ? <ActionForm action="approve"><input type="hidden" name="id" value={d.id} /><button className="btn primary sm">Approve</button></ActionForm> : null}
+        {d.status === 'approved' && !following ? <ActionForm action="unapprove"><input type="hidden" name="id" value={d.id} /><button className="btn sm">Unapprove</button></ActionForm> : null}
       </div>
       {open ? (
         <details className="more">

@@ -35,7 +35,11 @@ export function dayHeader(d: Day) {
 export interface PlannedDay {
   id: string; date: string; seq: number; status: 'proposed' | 'approved' | 'done' | 'skipped';
   equipmentId: string | null; workoutId: string; name: string | null; benchmark: { category: string; label?: string } | null;
-  workout: Workout; tags: WorkoutTags; origin: { by: string; score?: ScoreBreakdown };
+  workout: Workout; tags: WorkoutTags;
+  /** by 'minimal': the day follows the family's; `fromTitle` and `changes` say from what and how. */
+  origin: { by: string; score?: ScoreBreakdown; fromTitle?: string; alternative?: string; changes?: string[] };
+  /** The family's workout this day follows (minimal-equipment track). */
+  family?: { workout: Workout; benchmark: { category: string; label?: string } | null } | null;
   alternatives: { candidateId: string; score: ScoreBreakdown; name?: string | null; tags?: WorkoutTags; workout?: Workout }[];
   warnings: string[];
   volume?: { athleteId: string; name: string; warnings: string[] }[];

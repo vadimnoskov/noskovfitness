@@ -17,6 +17,8 @@ export interface PrescriptionParams {
   unbroken?: boolean;
   weighted?: boolean;
   tempo?: boolean;
+  /** A slow set (minimal track's heavy day): about 4 s down, 2 s pause, up fast; see SLOW_TEXT. */
+  slow?: boolean;
   pause?: boolean;
   deficit?: boolean;
   synchronized?: boolean;
@@ -261,6 +263,7 @@ export function nameOf(r: MovementRef): string {
     base = (r.implement && ['dip', 'muscle-up', 'bike'].includes(f.id)) ? f.name : (DEFAULT_BASE[f.id] ?? f.name);
   }
   if (f.id === 'bike' && r.implement) base = '';
+  if (f.id === 'kb-swing' && r.implement === 'dumbbell') base = 'Swing';
   return [...pre, base].filter(Boolean).join(' ').replace(/\s+/g, ' ');
 }
 

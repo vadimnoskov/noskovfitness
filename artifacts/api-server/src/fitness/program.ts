@@ -6,7 +6,11 @@ import { volumeWarningsFor } from './volume';
 export interface PlannedDay {
   id: string; date: string; seq: number; status: 'proposed' | 'approved' | 'done' | 'skipped';
   equipmentId: string | null; workoutId: string; name: string | null; benchmark: { category: string; label?: string } | null;
-  workout: Workout; tags: WorkoutTags; origin: { by: string; score?: ScoreBreakdown };
+  workout: Workout; tags: WorkoutTags;
+  /** by 'minimal': the day follows the family's; `fromTitle` and `changes` say from what and how. */
+  origin: { by: string; score?: ScoreBreakdown; fromTitle?: string; alternative?: string; changes?: string[] };
+  /** The family's workout this day follows (minimal-equipment track). */
+  family?: { workout: Workout; benchmark: { category: string; label?: string } | null } | null;
   alternatives: { candidateId: string; score: ScoreBreakdown; name?: string | null; tags?: WorkoutTags; workout?: Workout }[];
   warnings: string[];
   /** Volume-jump warnings per person (from today on). */
@@ -27,6 +31,10 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
   const altIds = [...new Set(rows.flatMap((r) => (r.alternatives as { candidateId: string }[]).map((a) => a.candidateId)))];
   const alts = altIds.length ? await sql`SELECT id, name, structure, movements, score_type, tags FROM workouts WHERE id = ANY(${altIds})` : [];
   const altById = new Map(alts.map((a) => [a.id as string, a]));
+  // Days that follow the family's: the family's workout, to compare.
+  const fromIds = [...new Set(rows.map((r) => (r.origin as { by?: string; from?: string })).filter((o) => o.by === 'minimal' && o.from).map((o) => o.from!))];
+  const fams = fromIds.length ? await sql`SELECT id, name, benchmark, structure, movements, score_type, original_text FROM workouts WHERE id = ANY(${fromIds})` : [];
+  const famById = new Map(fams.map((w) => [w.id as string, w]));
   const light = await lightDays(groupId, from, to);
   const profs = await sql`SELECT e.id, e.items, g.default_equipment_id FROM equipment_profiles e JOIN groups g ON g.id = ${groupId} WHERE e.group_id = ${groupId}`;
   const profileItems = new Map(profs.map((p) => [p.id as string, p.items]));
@@ -46,6 +54,10 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     return {
     id: r.id, date: r.date, seq: r.seq, status: r.status, equipmentId: r.equipment_profile_id, workoutId: r.wid, name: r.name, benchmark: r.benchmark,
     workout, tags: r.tags, origin: r.origin,
+    family: (() => {
+      const f = famById.get((r.origin as { from?: string }).from ?? '');
+      return f ? { workout: { id: f.id, name: f.name ?? undefined, structure: withCap(f.structure, f.original_text), movements: f.movements, scoreType: f.score_type } as Workout, benchmark: f.benchmark } : null;
+    })(),
     // The text as published or logged, for Copy text (it keeps what the movement lines can't show, e.g. a ladder).
     writtenText: r.original_text ?? null,
     warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: practice }),

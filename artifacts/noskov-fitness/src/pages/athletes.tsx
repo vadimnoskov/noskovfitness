@@ -16,7 +16,7 @@ type Member = { id: string; name: string; sex: string; units: string; birthYear:
 type Program = { id: string; name: string; coachId: string | null; family: boolean; trainingDays: number[]; track: string; defaultLocation: string | null; members: Member[]; locations: Location[] };
 type People = { programs: Program[]; coaches: { id: string; name: string }[] };
 
-const TRACK_NAME: Record<string, string> = { full: 'Full equipment', dumbbell: 'Dumbbell (minimal equipment)' };
+const TRACK_NAME: Record<string, string> = { full: 'Full equipment', dumbbell: 'Dumbbell (50/35 lb)', minimal: 'Minimal equipment (follows the family)' };
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Equipment the planner knows, in the order a coach would think of it. */
 const EQUIPMENT: [string, string][] = [
