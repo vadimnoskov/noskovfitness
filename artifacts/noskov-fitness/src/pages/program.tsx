@@ -11,7 +11,7 @@ import { usePage, PageStatus, ActionForm } from '@/lib/api';
 import { ProgramPicker } from '@/lib/program';
 import { AsWritten } from '@/pages/today';
 
-type PlannedDay = BasePlannedDay & { repeat?: { everyDays: number; until: string | null; times: number | null } | null; warmUp: DayWarmUp };
+type PlannedDay = BasePlannedDay & { writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null } | null; warmUp: DayWarmUp };
 type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null } };
 type Profile = { id: string; name: string };
 
@@ -232,7 +232,7 @@ function DayCard({ d, zoom, profiles, run, onDragStart, onDragEnd }: {
         <>
           {d.workout.originalText ? <AsWritten text={d.workout.originalText} /> : null}
           <WorkoutLines w={d.workout} max={zoom === 2 ? 40 : 7} />
-          <CopyButton text={workoutText({ ...d.workout, benchmark: d.benchmark as never })} />
+          <CopyButton text={workoutText({ ...d.workout, benchmark: d.benchmark as never, originalText: d.writtenText ?? d.workout.originalText })} />
         </>
       ) : null}
       {zoom === 2 && d.warnings.length ? <p className="warn">{d.warnings.join(' · ')}</p> : null}

@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -27,6 +27,10 @@ app.listen(port, (err) => {
   // Stored tags are derived data; recompute them once when the derivation has changed (e.g. heavy days as their own category).
   rereadIntervalWorkouts()
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read interval workouts"); })
+    .then(() => rereadRepeatedEfforts())
+    .then((n) => { if (n) logger.info({ changed: n }, "Re-read repeated-effort workouts"); })
+    .then(() => rereadUnbrokenAndPace())
+    .then((n) => { if (n) logger.info({ changed: n }, "Re-read unbroken sets and pace targets"); })
     .then(() => tagsAreStale())
     .then(async (stale) => { if (stale) logger.info({ changed: await refreshDerivedTags() }, "Refreshed derived tags"); })
     .catch((e) => logger.error({ err: e }, "Tag refresh failed"));

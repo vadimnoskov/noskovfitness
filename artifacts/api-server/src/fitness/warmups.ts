@@ -6,7 +6,7 @@
  * The coach can also keep their own warm-ups as templates to pick for any day.
  */
 import { sql } from '@workspace/fitness-db';
-import { suggestWarmUp, warmUpText, estimateMinutes, withCap, mondayOf, type Workout, type WorkoutTags, type WarmUpOptions } from '@workspace/fitness-core';
+import { suggestWarmUp, warmUpText, estimateMinutes, withCap, mondayOf, isShortTest, writtenPractice, type Workout, type WorkoutTags, type WarmUpOptions } from '@workspace/fitness-core';
 
 export type WarmUpSource = 'day' | 'workout' | 'suggested';
 export interface DayWarmUp { text: string; source: WarmUpSource; suggested: string; minutes: number; workoutText: string | null }
@@ -20,23 +20,37 @@ export function resolveWarmUp(workout: Workout, tags: WorkoutTags | undefined, d
 }
 
 /**
- * The lightest planned day of each week in [from, to]: the non-heavy proposed or approved day with the shortest estimated
- * workout, if that is 12 minutes or less. Its warm-up adds a 10–15 minute skill practice (coach: not every week is fine).
+ * Days whose warm-up adds a 10–15 minute skill practice:
+ *  - the lightest planned day of each week in [from, to]: the non-heavy proposed or approved day with the shortest
+ *    estimated work (all its workouts together), if that is 12 minutes or less (coach: not every week is fine), and
+ *  - every day built around a short test (a max set, 100 double-unders…): a test leaves room for practice
+ *    (coach, 2026-12-09: "a skill practice is also very welcomed").
  */
 export async function lightDays(groupId: string, from: string, to: string): Promise<Set<string>> {
-  const rows = await sql`SELECT d.date::text AS date, w.structure, w.movements, w.score_type, w.tags, w.original_text
+  const rows = await sql`SELECT d.date::text AS date, d.seq, w.id, w.structure, w.movements, w.score_type, w.tags, w.original_text
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
-    WHERE d.group_id = ${groupId} AND d.status IN ('proposed','approved') AND d.date BETWEEN (${from}::date - 6) AND (${to}::date + 6)`;
-  const best = new Map<string, { date: string; min: number }>();
+    WHERE d.group_id = ${groupId} AND d.status IN ('proposed','approved') AND d.date BETWEEN (${from}::date - 6) AND (${to}::date + 6)
+    ORDER BY d.date, d.seq`;
+  const byDate = new Map<string, { min: number; heavy: boolean; unknown: boolean; test: boolean }>();
   for (const r of rows) {
-    if (r.tags?.timeDomain === 'heavy') continue;
-    const min = estimateMinutes({ id: '', structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type });
-    if (!min) continue;
-    const wk = mondayOf(r.date);
-    const cur = best.get(wk);
-    if (!cur || min < cur.min) best.set(wk, { date: r.date, min });
+    const workout: Workout = { id: r.id, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
+    const min = estimateMinutes(workout);
+    const d = byDate.get(r.date) ?? { min: 0, heavy: false, unknown: false, test: false };
+    d.min += min ?? 0; d.unknown ||= !min; d.heavy ||= r.tags?.timeDomain === 'heavy';
+    if (r.tags && isShortTest({ workout, tags: r.tags, minutes: min, practice: writtenPractice(r.original_text) })) d.test = true;
+    byDate.set(r.date, d);
   }
-  return new Set([...best.values()].filter((b) => b.min <= 12).map((b) => b.date));
+  const out = new Set<string>();
+  const best = new Map<string, { date: string; min: number }>();
+  for (const [date, d] of byDate) {
+    if (d.test) out.add(date);
+    if (d.heavy || d.unknown) continue;
+    const wk = mondayOf(date);
+    const cur = best.get(wk);
+    if (!cur || d.min < cur.min) best.set(wk, { date, min: d.min });
+  }
+  for (const b of best.values()) if (b.min <= 12) out.add(b.date);
+  return out;
 }
 /** Implements at a location (for picking a warm-up complex). */
 export const implementsOf = (items: { implement: string; quantity: number }[] | null | undefined) =>
