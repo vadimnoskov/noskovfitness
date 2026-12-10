@@ -288,3 +288,8 @@ ul.screen .marks { display: flex; gap: 14px; margin-top: 2px; }
 .skill .why { opacity: .75; }
 .skill .rate { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 6px; }
 .skill .rate input { min-width: 12em; }
+
+/* Minimal-equipment program: the family's workout each day follows */
+.pday .compare { border-top: 1px dashed #ccc; margin-top: 6px; padding-top: 4px; }
+.pday .compare summary { cursor: pointer; }
+.pday .compare .changes { margin: 4px 0 0; padding-left: 1.1em; color: #555; }
