@@ -1,0 +1,118 @@
+/**
+ * A program on the minimal-equipment track follows another program (the family's) day by day: each of the leader's
+ * proposed or approved days becomes the same day here, with the workout's minimal-equipment version (fitness-core
+ * minimal.ts). The days are kept in step whenever the program is read, so a re-plan, a swap or an approval in the
+ * family's program shows up here too. Done and skipped days here are never touched.
+ *
+ * A minimal version is saved as a workout of its own (signature "min:<workout id>", not proposed by the planner), so
+ * its results are its own. When the family's workout has no home version, the day's alternatives are tried in order.
+ */
+import { toMinimal, checkEquipment, deriveTags, movementModality, keyOf, nameOf, workoutTitle, withCap, FAMILY_BY_ID, type Workout, type MovementRef, type EquipmentProfile } from '@workspace/fitness-core';
+import { sql } from './client';
+
+const SIG = 'min:';
+
+async function saveMinimal(source: Workout, version: Workout): Promise<string> {
+  const sig = `${SIG}${source.id}`;
+  const tags = deriveTags(version);
+  const [row] = await sql`
+    INSERT INTO workouts (signature, name, structure, movements, score_type, tags, source, programmable, programmable_reason)
+    VALUES (${sig}, ${version.name ?? null}, ${sql.json(version.structure as never)}, ${sql.json(version.movements as never)}, ${version.scoreType}, ${sql.json(tags as never)},
+            'minimal track', false, 'minimal-equipment version (minimal track only)')
+    ON CONFLICT (signature) DO UPDATE SET name = EXCLUDED.name, structure = EXCLUDED.structure, movements = EXCLUDED.movements,
+      score_type = EXCLUDED.score_type, tags = EXCLUDED.tags
+      WHERE workouts.movements IS DISTINCT FROM EXCLUDED.movements OR workouts.structure IS DISTINCT FROM EXCLUDED.structure OR workouts.name IS DISTINCT FROM EXCLUDED.name
+    RETURNING id`;
+  const id = (row?.id as string | undefined) ?? ((await sql`SELECT id FROM workouts WHERE signature = ${sig}`)[0]!.id as string);
+  if (row) {
+    await sql`DELETE FROM workout_movements WHERE workout_id = ${id}`;
+    for (const [i, m] of version.movements.entries()) {
+      const key = keyOf(m.movement);
+      await sql`INSERT INTO movements (key, family, name, modality, pattern, ref) VALUES (${key}, ${m.movement.family}, ${nameOf(m.movement)}, ${movementModality({ movement: m.movement })}, ${FAMILY_BY_ID[m.movement.family]!.pattern}, ${sql.json(m.movement as MovementRef as never)})
+        ON CONFLICT (key) DO NOTHING`;
+      await sql`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
+    }
+  }
+  return id;
+}
+
+const workoutOfRow = (r: Record<string, unknown>): Workout => ({
+  id: r.id as string, name: (r.name as string | null) ?? undefined, structure: withCap(r.structure as never, r.original_text as string | null), movements: r.movements as never,
+  scoreType: r.score_type as never, ...(r.benchmark ? { benchmark: r.benchmark as never } : {}),
+});
+
+/** Keep a following program's days in [from, to] in step with the program it follows. Returns how many days changed. */
+export async function syncFollower(groupId: string, leaderId: string, from: string, to: string): Promise<number> {
+  const [g] = await sql`SELECT track, default_equipment_id FROM groups WHERE id = ${groupId}`;
+  if (g?.track !== 'minimal' || groupId === leaderId) return 0;
+  const profiles = (await sql`SELECT id, name, items FROM equipment_profiles WHERE group_id = ${groupId}`) as unknown as EquipmentProfile[];
+  const profile = profiles.find((p) => p.id === g.default_equipment_id) ?? profiles[0];
+  const jumpRope = !!profile?.items.some((i) => i.implement === 'jump-rope' && i.quantity > 0);
+  const lead = await sql`
+    SELECT d.date::text AS date, d.seq, d.status, d.alternatives, w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.original_text
+    FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
+    WHERE d.group_id = ${leaderId} AND d.status IN ('proposed','approved') AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
+  const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
+  const altIds = [...new Set(lead.flatMap((r) => ((r.alternatives ?? []) as { candidateId: string }[]).map((a) => a.candidateId)))];
+  const alts = new Map((altIds.length ? await sql`SELECT id, name, structure, movements, score_type, benchmark, original_text FROM workouts WHERE id = ANY(${altIds})` : []).map((r) => [r.id as string, workoutOfRow(r)]));
+  let changed = 0;
+  const wanted = new Set<string>();
+  for (const r of lead) {
+    const key = `${r.date}|${r.seq}`;
+    const here = mine.find((m) => `${m.date}|${m.seq}` === key);
+    if (here && (here.status === 'done' || here.status === 'skipped')) { wanted.add(key); continue; }
+    const family = workoutOfRow(r);
+    const tries = [family, ...((r.alternatives ?? []) as { candidateId: string }[]).map((a) => alts.get(a.candidateId)).filter((w): w is Workout => !!w)];
+    let pick: { source: Workout; id: string; changes: string[] } | undefined;
+    for (const w of tries) {
+      const v = toMinimal(w, { jumpRope });
+      // It has to be doable at the program's home location (no box, no bar…), or the next alternative is tried.
+      if (v && (!profile || checkEquipment(v.workout, profile, 1).ok)) { pick = { source: w, id: await saveMinimal(w, v.workout), changes: v.changes }; break; }
+    }
+    if (!pick) continue;
+    wanted.add(key);
+    const origin = {
+      by: 'minimal', follows: leaderId, from: family.id, fromTitle: workoutTitle(family), changes: pick.changes,
+      ...(pick.source.id !== family.id ? { alternative: workoutTitle(pick.source) } : {}),
+    };
+    if (here) {
+      if (here.main_workout_id === pick.id && here.status === r.status && JSON.stringify(here.origin) === JSON.stringify(origin)) continue;
+      await sql`UPDATE program_days SET main_workout_id = ${pick.id}, status = ${r.status}, origin = ${sql.json(origin as never)}, alternatives = '[]'::jsonb, warnings = '[]'::jsonb, updated_at = now() WHERE id = ${here.id}`;
+    } else {
+      await sql`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
+        VALUES (${groupId}, ${r.date}, ${r.seq}, ${r.status}, ${profile?.id ?? null}, ${pick.id}, ${sql.json(origin as never)}, '[]'::jsonb, '[]'::jsonb)`;
+    }
+    changed++;
+  }
+  // Days the family no longer has (moved, skipped, re-planned away) go here too, unless done or skipped.
+  for (const m of mine) {
+    if (wanted.has(`${m.date}|${m.seq}`) || m.status === 'done' || m.status === 'skipped') continue;
+    await sql`DELETE FROM program_days WHERE id = ${m.id}`;
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * The general minimal-equipment program (coach, 2026-12-10): created once, empty, following the family's program, with
+ * a home location of light dumbbells (pairs of 5, 10 and 15 lb), a jump rope and a running route. The coach can rename
+ * it, change its location and add people.
+ */
+export async function ensureMinimalProgram(leaderId: string): Promise<boolean> {
+  if ((await sql`SELECT 1 FROM groups WHERE id = 'minimal'`).length) return false;
+  const [lead] = await sql`SELECT training_days FROM groups WHERE id = ${leaderId}`;
+  if (!lead) return false;
+  const [pol] = await sql`SELECT policy FROM programming_policy WHERE group_id = ${leaderId}`;
+  const items = [
+    { implement: 'dumbbell', quantity: 6, loads: [{ value: 5, unit: 'lb', qty: 2 }, { value: 10, unit: 'lb', qty: 2 }, { value: 15, unit: 'lb', qty: 2 }] },
+    { implement: 'jump-rope', quantity: 1 },
+    { implement: 'none', quantity: 1, note: 'running route' },
+  ];
+  await sql.begin(async (tx) => {
+    await tx`INSERT INTO groups (id, name, training_days, track) VALUES ('minimal', 'Minimal Equipment', ${lead.training_days}, 'minimal')`;
+    await tx`INSERT INTO equipment_profiles (id, group_id, name, items) VALUES ('minimal-home', 'minimal', 'Home: light dumbbells', ${tx.json(items as never)})`;
+    await tx`UPDATE groups SET default_equipment_id = 'minimal-home' WHERE id = 'minimal'`;
+    if (pol) await tx`INSERT INTO programming_policy (group_id, policy) VALUES ('minimal', ${tx.json(pol.policy as never)}) ON CONFLICT DO NOTHING`;
+  });
+  return true;
+}

@@ -5,11 +5,11 @@
 import { volumeWarningsFor } from './volume';
 import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
-import { stimulusFor, individualRx, starterDay, toDumbbell, DB_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
-import { sql, refreshWorkoutTags } from '@workspace/fitness-db';
+import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
+import { sql, refreshWorkoutTags, syncFollower } from '@workspace/fitness-db';
 import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
-import { programOfAthlete, visibleAthleteIds, coachesAthlete } from './data';
+import { programOfAthlete, visibleAthleteIds, coachesAthlete, GROUP_ID } from './data';
 import { noteFor, type NoteArgs } from './ai-notes';
 import { resolveWarmUp } from './warmups';
 
@@ -49,7 +49,8 @@ export async function versionFor(dayId: string, athleteId: string) {
   const person = await personFor(athleteId);
   const written = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text });
   // A person on the dumbbell track inside a full-equipment program does the dumbbell version, when there is one.
-  const dbVersion = person.track === 'dumbbell' ? toDumbbell(written) : undefined;
+  // …and a person on the minimal-equipment track, the minimal version (light dumbbells, no high-skill gymnastics).
+  const dbVersion = person.track === 'dumbbell' ? toDumbbell(written) : person.track === 'minimal' ? toMinimal(written)?.workout : undefined;
   const standard = dbVersion ? { ...dbVersion, id: written.id } : written;
   const location: EquipmentProfile | undefined = d.eid ? { id: d.eid, name: d.ename, items: d.items } : undefined;
   const override = Array.isArray(d.override) && d.override.length
@@ -64,7 +65,9 @@ export async function versionFor(dayId: string, athleteId: string) {
   // A beginner's first weeks (starter tests): half volume, no single-rep max.
   const beginnerDay = person.starter?.beginner ? starterDay(person.starter.from, dayStr) : undefined;
   const rx = d.rx_standard ? { workout: v.workout, changes: [], suggestions: [], predicted: undefined } : individualRx(v.workout, d.tags, ctx.pace, ctx.level, age, beginnerDay);
-  const trackChange = dbVersion ? [{ kind: 'track' as const, text: `dumbbell track: barbell and kettlebell movements as their dumbbell versions (Rx ${DB_RX.male}/${DB_RX.female} lb per hand)` }] : [];
+  const trackChange = !dbVersion ? [] : person.track === 'minimal'
+    ? [{ kind: 'track' as const, text: `minimal-equipment track: home version with light dumbbells (Rx ${MIN_RX.male}/${MIN_RX.female} lb per hand), no high-skill gymnastics` }]
+    : [{ kind: 'track' as const, text: `dumbbell track: barbell and kettlebell movements as their dumbbell versions (Rx ${DB_RX.male}/${DB_RX.female} lb per hand)` }];
   return { day: d, person, standard, version: rx.workout, changes: v.changes, override: !!override, location: location?.name,
     rx: { changes: [...trackChange, ...rx.changes], suggestions: rx.suggestions, predicted: rx.predicted, standard: !!d.rx_standard, teenMax, pace: ctx.pace, paceN: ctx.paceN, level: ctx.level } };
 }
@@ -73,6 +76,7 @@ export async function versionFor(dayId: string, athleteId: string) {
 export async function getToday(date: string, athleteId: string) {
   // Each person sees their own program's days (the family's, or their coach's program for them).
   const group = await programOfAthlete(athleteId);
+  await syncFollower(group, GROUP_ID, date, date);
   const days = await sql`
     SELECT d.id FROM program_days d
     WHERE d.group_id = ${group} AND d.date = ${date} AND d.status IN ('proposed','approved','done') ORDER BY d.seq`;
@@ -295,7 +299,7 @@ export async function logResult(user: User, input: LogInput) {
   }
   const written = workoutOf(w);
   // On the dumbbell track (the athlete's own), what was done is the dumbbell version.
-  const dbv = athlete.track === 'dumbbell' ? toDumbbell(written) : undefined;
+  const dbv = athlete.track === 'dumbbell' ? toDumbbell(written) : athlete.track === 'minimal' ? toMinimal(written)?.workout : undefined;
   const workout = dbv ? { ...dbv, id: written.id } : written;
   const sex = athlete.sex as 'male' | 'female';
   // What was actually done: the prescription with this athlete's loads (Rx for their sex, or the scaled loads entered).

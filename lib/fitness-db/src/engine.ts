@@ -4,7 +4,7 @@
  */
 import {
   isHeavyDay, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
-  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice,
+  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice, type Track,
 } from '@workspace/fitness-core';
 import { sql } from './client';
 import { trackCandidates, saveConversions } from './tracks';
@@ -20,7 +20,7 @@ export async function savePolicy(groupId: string, p: ProgrammingPolicy) {
 
 export async function getGroup(groupId: string) {
   const [g] = await sql`SELECT id, name, training_days, default_equipment_id, track FROM groups WHERE id = ${groupId}`;
-  return g as { id: string; name: string; training_days: number[]; default_equipment_id: string | null; track: 'full' | 'dumbbell' };
+  return g as { id: string; name: string; training_days: number[]; default_equipment_id: string | null; track: Track };
 }
 
 export async function getEquipmentProfiles(groupId: string): Promise<EquipmentProfile[]> {
@@ -81,6 +81,8 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
  * approved and done days are kept and taken into account.
  */
 export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; monoOnly?: boolean } = {}) {
+  // A program that follows another (the minimal-equipment track) gets its days from that program, not the planner.
+  if ((await getGroup(groupId))?.track === 'minimal') return { planned: 0, skippedDates: 0 };
   const { proposals, policy, dates, profileFor } = await planRange(groupId, from, to, opts);
   await sql.begin(async (tx) => {
     await tx`DELETE FROM program_days WHERE group_id = ${groupId} AND status = 'proposed' AND date BETWEEN ${from} AND ${to}`;

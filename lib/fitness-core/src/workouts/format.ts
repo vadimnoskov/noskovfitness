@@ -1,5 +1,6 @@
 import { nameOf } from '../movements/resolver';
 import { cleanTitle } from '../import/published';
+import { SLOW_TEXT } from './minimal';
 import type { MovementPrescription, Structure, Workout, Result } from '../model/types';
 
 export function structureLabel(s: Structure): string {
@@ -156,9 +157,11 @@ function headerOf(s: Structure): string {
 export function workoutLines(w: Pick<Workout, 'structure' | 'movements'>, opts: { sex?: 'male' | 'female'; lineFor?: (m: MovementPrescription, i: number) => string } = {}): string[] {
   const folded = foldRounds(w);
   const s = folded?.structure ?? w.structure, ms = folded?.movements ?? w.movements;
-  const line = opts.lineFor ?? ((m: MovementPrescription) => movementText(m, opts.sex));
-  if (s.kind === 'sets') return ms.length ? ms.map((m, i) => `${line(m, i)} ${headerOf(s)}`) : [headerOf(s)];
-  const out = [headerOf(s), ...ms.map((m, i) => line(m, i))];
+  const base = opts.lineFor ?? ((m: MovementPrescription) => movementText(m, opts.sex));
+  // A slow set says how to move, after the reps ("Goblet Squat 5-5-5-5-5, slow: …").
+  const slow = (m: MovementPrescription) => (m.params?.slow ? `, ${SLOW_TEXT}` : '');
+  if (s.kind === 'sets') return ms.length ? ms.map((m, i) => `${base(m, i)} ${headerOf(s)}${slow(m)}`) : [headerOf(s)];
+  const out = [headerOf(s), ...ms.map((m, i) => `${base(m, i)}${slow(m)}`)];
   if (s.kind === 'for-time' && s.capMin) out.push(`Time cap: ${minText(s.capMin)}`);
   return out;
 }

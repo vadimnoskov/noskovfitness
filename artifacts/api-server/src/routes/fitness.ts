@@ -1,7 +1,7 @@
 import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
-import { getGroup, getPolicy, getEquipmentProfiles, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
+import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
@@ -109,6 +109,8 @@ router.get('/fitness/pages', async (req, res) => {
   if (user && COACH_SCREENS.has(screen) || (user && screen === 'benchmarks' && (user.isCoach || req.get('x-program')))) {
     try { g = await data.programFor(user!, req.get('x-program')); } catch { res.status(403).json({ error: 'You do not coach this program.' }); return; }
   }
+  // A program that follows the family's (minimal-equipment track) is brought in step before it is shown.
+  if (g !== data.GROUP_ID && (screen === 'program' || screen === 'calendar')) await syncFollower(g, data.GROUP_ID, start, end);
   let payload: Record<string, unknown>;
   switch (screen) {
     case 'calendar': payload = { latestDate, days: [...(await data.getDays(start, end, g)).entries()] }; break;
