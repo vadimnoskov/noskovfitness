@@ -24,6 +24,8 @@ export interface Candidate {
   benchmark?: { category: string; retestEveryDays: number; label?: string } | null;
   /** Typical minutes (median result or structure); undefined when unknown. */
   minutes?: number;
+  /** The published day already has a skill practice ("Practice SLIPS for 20 minutes, then…"): see writtenPractice. */
+  practice?: boolean;
   /** Coach exception: may repeat every N days (until a date; `times` = how many more times), overriding the no-repeat rule. */
   repeat?: { everyDays: number; until?: string; times?: number; since?: string } | null;
 }
@@ -110,7 +112,11 @@ export interface Why {
   /** Rules it was checked against, in plain words. */
   rules: string[];
 }
-export interface Proposal { date: string; candidateId: string; score: ScoreBreakdown; alternatives: { candidateId: string; score: ScoreBreakdown }[]; warnings: string[] }
+export interface Proposal {
+  date: string; candidateId: string; score: ScoreBreakdown; alternatives: { candidateId: string; score: ScoreBreakdown }[]; warnings: string[];
+  /** A second workout the same day when the pick is a short test (see isShortTest): a heavy lift if the week has none yet, else a workout. */
+  partB?: { candidateId: string; score: ScoreBreakdown; alternatives: { candidateId: string; score: ScoreBreakdown }[]; warnings: string[] };
+}
 
 export interface PlanInput {
   dates: string[];
@@ -142,6 +148,25 @@ const DAY = 86400000;
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 /** A heavy lifting day is decided by the workout's structure (sets of 1–5, a max), not by the weight on the bar. */
 export const isHeavyDay = (t: WorkoutTags) => t.timeDomain === 'heavy';
+/**
+ * A short test: one bodyweight or monostructural movement, not a heavy day, and either a max set (strict pull-ups, max reps) or about 6 minutes or
+ * less (100 double-unders for time, a 500 m row). It is a few minutes of work, so the day also gets a part B
+ * (coach, 2026-12-09: "a strict pull-up max set, then Helen").
+ */
+export function isShortTest(c: Pick<Candidate, 'workout' | 'tags' | 'minutes' | 'practice'>): boolean {
+  if (c.practice || isHeavyDay(c.tags) || c.workout.structure.kind === 'skill-practice') return false;
+  // One movement line, bodyweight or monostructural. A barbell piece such as Gwen is already a strength day.
+  if (c.workout.movements.length !== 1 || c.tags.modalityPattern.includes('W')) return false;
+  const s = c.workout.structure;
+  if (s.kind === 'max' && s.what !== 'load') return true;
+  return c.minutes !== undefined && c.minutes <= SHORT_TEST_MINUTES;
+}
+const SHORT_TEST_MINUTES = 6;
+/** A workout as published with its own timed skill practice ("Practice backward roll… for 20 minutes. Then, row 750 m"). */
+export const writtenPractice = (text: string | null | undefined) => !!text && /\bpractice\b[^\n]*\b\d+\s*min/i.test(text);
+/** Part B conditioning: a real workout, not another short piece and not a long one. */
+const PART_B_MINUTES: [number, number] = [5, 20];
+const HEAVY_SLOT: Slot = { kind: 'heavy', elements: ['W'], label: 'this week\'s heavy day' };
 const isLiftTest = (c: Pick<Candidate, 'benchmark'>) => c.benchmark?.category === 'lift';
 /** "Back Squat 1RM" and "Back Squat 3RM" test the same lift. */
 export const liftOf = (c: Pick<Candidate, 'benchmark' | 'id'>) => (c.benchmark?.label ?? c.id).replace(/\s+\d+RM$/i, '');
@@ -420,6 +445,34 @@ export function toPastDay(date: string, picks: Candidate[]): PastDay {
   };
 }
 
+/**
+ * Part B for a short-test day. A heavy lift when the week has no heavy day yet (done, planned or picked earlier in this
+ * plan); otherwise a 5–20 minute workout. Sharing a movement with the test is allowed, but a workout without it wins
+ * when it scores about as well (coach: "we can use a workout without any pulling that day").
+ */
+function partB(test: Candidate, date: string, input: PlanInput, window: PastDay[], yesterday: PastDay | undefined, tomorrow: PastDay | undefined, timeline: PastDay[]) {
+  const mon = mondayOf(date);
+  const heavyWanted = !timeline.some((d) => d.heavy && mondayOf(d.date) === mon);
+  const testFams = new Set(test.workout.movements.map((m) => m.movement.family));
+  const overlaps = (c: Candidate) => c.workout.movements.some((m) => testFams.has(m.movement.family));
+  const pick = (ok: (c: Candidate) => boolean, outline: Map<string, Slot>) => {
+    const local: PlanInput = { ...input, outline };
+    return input.candidates
+      .filter((c) => c.id !== test.id && !isShortTest(c) && c.workout.structure.kind !== 'skill-practice' && ok(c) && !blocked(c, date, local, window, yesterday, tomorrow))
+      .map((c) => ({ c, s: score(c, date, local, window, yesterday, tomorrow) }))
+      .map((r) => ({ ...r, rank: r.s.total - (overlaps(r.c) ? OVERLAP_COST : 0) }))
+      .sort((a, b) => b.rank - a.rank || a.c.id.localeCompare(b.c.id));
+  };
+  if (heavyWanted) {
+    const heavy = pick((c) => isHeavyDay(c.tags), new Map([...(input.outline ?? []), [date, HEAVY_SLOT]]));
+    if (heavy.length) return heavy;
+  }
+  const rest = new Map(input.outline ?? []); rest.delete(date);
+  return pick((c) => !isHeavyDay(c.tags) && c.minutes !== undefined && c.minutes >= PART_B_MINUTES[0] && c.minutes <= PART_B_MINUTES[1], rest);
+}
+/** How much a part B loses for sharing a movement with the test (scores are roughly 0–1). */
+const OVERLAP_COST = 0.05;
+
 /** Fill the given dates in order; each choice becomes part of the picture for the next. */
 export function plan(input: PlanInput): Proposal[] {
   const out: Proposal[] = [];
@@ -452,12 +505,27 @@ export function plan(input: PlanInput): Proposal[] {
     const eq = checkEquipment(best.c.workout, input.equipmentFor(date), input.policy.rules.groupSize);
     out.push({ date, candidateId: best.c.id, score: { ...best.s, why: explain(best.c, date, local, window, yesterday, tomorrow) }, warnings: [...eq.crowded, ...eq.warnings],
       alternatives: ranked.slice(1, 1 + (input.alternatives ?? 4)).map((r) => ({ candidateId: r.c.id, score: r.s })) });
-    if (best.c.repeat?.times !== undefined && repeatDue(best.c, date, lastW.get(best.c.id))) best.c.repeat.times--;
-    timeline.push(toPastDay(date, [best.c]));
-    lastW.set(best.c.id, date);
-    if (isLong(best.c.id)) local.lastLongDate = date;
-    if (isLiftTest(best.c)) lastL.set(liftOf(best.c), date);
-    for (const k of candidateMovementKeys(best.c)) lastM.set(k, date);
+    const picks = [best.c];
+    if (isShortTest(best.c)) {
+      const rankedB = partB(best.c, date, local, [...window, toPastDay(date, [best.c])], yesterday, tomorrow, timeline);
+      const b = rankedB[0];
+      if (b) {
+        const eqB = checkEquipment(b.c.workout, input.equipmentFor(date), input.policy.rules.groupSize);
+        out.at(-1)!.partB = { candidateId: b.c.id, score: b.s, warnings: [...eqB.crowded, ...eqB.warnings],
+          alternatives: rankedB.slice(1, 1 + (input.alternatives ?? 4)).map((r) => ({ candidateId: r.c.id, score: r.s })) };
+        picks.push(b.c);
+        // A heavy part B is this week's heavy day: later heavy slots that week are free again.
+        if (isHeavyDay(b.c.tags)) for (const [d, sl] of [...local.outline!]) if (sl.kind === 'heavy' && d > date && mondayOf(d) === mondayOf(date)) local.outline!.delete(d);
+      }
+    }
+    for (const c of picks) if (c.repeat?.times !== undefined && repeatDue(c, date, lastW.get(c.id))) c.repeat.times--;
+    timeline.push(toPastDay(date, picks));
+    for (const c of picks) {
+      lastW.set(c.id, date);
+      if (isLong(c.id)) local.lastLongDate = date;
+      if (isLiftTest(c)) lastL.set(liftOf(c), date);
+      for (const k of candidateMovementKeys(c)) lastM.set(k, date);
+    }
   }
   return out;
 }

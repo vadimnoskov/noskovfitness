@@ -36,7 +36,10 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
   const issues = await checkPlannedDays(groupId, from < today ? today : from, to);
   const vol = await volumeWarningsFor(members as unknown as { id: string; name: string }[],
     rows.filter((r) => r.status === 'proposed' || r.status === 'approved').map((r) => ({ date: r.date as string, workout: { id: r.wid, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type } as Workout })), today, groupId);
+  // The skill practice goes with the day's first workout only.
+  const practiceShown = new Set<string>();
   return rows.map((r) => {
+    const practice = light.has(r.date) && !practiceShown.has(r.date); practiceShown.add(r.date);
     const base: Workout = { id: r.wid, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
     // Amounts not read from the text: send the workout as written so the coach can read it.
     const workout: Workout = amountsMissing(base).length && r.original_text ? { ...base, originalText: r.original_text } : base;
@@ -45,7 +48,7 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     workout, tags: r.tags, origin: r.origin,
     // The text as published or logged, for Copy text (it keeps what the movement lines can't show, e.g. a ladder).
     writtenText: r.original_text ?? null,
-    warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: light.has(r.date) }),
+    warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: practice }),
     repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, until: r.repeat_until, times: r.repeat_times ?? null } : null,
     warnings: r.warnings,
     ruleIssue: issues.get(r.id) ?? null,
