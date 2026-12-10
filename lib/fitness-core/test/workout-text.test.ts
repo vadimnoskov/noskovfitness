@@ -62,3 +62,15 @@ describe('unbroken', () => {
     expect(workoutLines(fs)).toEqual(['5-10-15-20-15-10-5 reps, for time of:', 'Unbroken Double-under']);
   });
 });
+
+describe('rounds with a rest line', () => {
+  it('reads "3 rounds of: 120 Air Squats, Rest 1 min" as rounds with rest, from both sources', async () => {
+    const { parseBtwbRow, parsePublishedRow, workoutLines, workoutTitle } = await import('../src/index');
+    const b = parseBtwbRow({ Date: '2025-01-01', Workout: '3 RFT: Air Squat', Description: '3 rounds of:\n120 Air Squats\nRest 1 min', 'Formatted Result': '12 mins', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
+    expect(b.structure).toEqual({ kind: 'intervals', rounds: 3, restSec: 60, scored: 'time' });
+    expect(workoutLines(b)).toEqual(['3 rounds (resting 1 minute between rounds) of:', '120 Air Squat']);
+    expect(workoutTitle({ ...b, name: undefined })).toBe('3 rounds, rest 1 min: Air Squat');
+    const p = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: '3 rounds of:\n120 air squats\nRest 1 minute' }).workout!;
+    expect(p.structure).toEqual({ kind: 'intervals', rounds: 3, restSec: 60, scored: 'time' });
+  });
+});

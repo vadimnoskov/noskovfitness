@@ -7,7 +7,12 @@ export function structureLabel(s: Structure): string {
     case 'amrap': return s.minutes ? `AMRAP ${s.minutes} min` : 'AMRAP';
     case 'emom': return s.everySec && s.everySec !== 60 ? `Every ${s.everySec % 60 ? `${s.everySec} s` : `${s.everySec / 60} min`} for ${s.minutes} min` : `EMOM ${s.minutes} min`;
     case 'for-time': return s.scheme ? `${s.scheme.join('-')} for time` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time` : 'For time';
-    case 'intervals': return `${s.rounds} intervals${s.restSec ? `, rest ${s.restSec >= 60 ? `${s.restSec / 60} min` : `${s.restSec} s`}` : ''}`;
+    case 'intervals': {
+      // "10 efforts" (each for time, rest as needed), "3 rounds, rest 1 min", "8 intervals, rest 2 min" (timed work).
+      const rest = s.restSec ? `, rest ${s.restSec >= 60 ? `${s.restSec / 60} min` : `${s.restSec} s`}` : '';
+      if (!s.workSec && s.scored === 'time') return s.restSec ? `${s.rounds} rounds${rest}` : `${s.rounds} efforts`;
+      return `${s.rounds} intervals${rest}`;
+    }
     case 'tabata': return 'Tabata';
     case 'sets': return s.scheme.join('-');
     case 'max': return s.what === 'load' ? 'Max load' : s.what === 'reps' ? 'Max reps' : 'Max distance';

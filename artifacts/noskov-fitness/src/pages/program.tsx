@@ -56,13 +56,14 @@ export default function ProgramPage() {
 
       <div className="panel">
         <ActionForm key={from + weeks} action="propose" className="bar">
+          <input type="hidden" name="today" value={today} />
           <label>From <input type="date" name="from" defaultValue={from} required /></label>
           <label>Weeks <select name="weeks" defaultValue={String(weeks)}>{[1, 2, 3, 4, 6, 8].map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
           <button className="btn primary" type="submit">Propose workouts</button>
         </ActionForm>
         <div className="bar">
           <ActionForm action="approveAll"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Approve all {proposed} proposed</button></ActionForm>
-          <ActionForm action="replan"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Re-plan proposed days</button></ActionForm>
+          <ActionForm action="replan"><input type="hidden" name="today" value={today} /><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Re-plan proposed days</button></ActionForm>
           <span style={{ flex: 1 }} />
           <span className="zoom" role="group" aria-label="Zoom">
             <button className="btn sm" type="button" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label="Zoom out">−</button>

@@ -8,11 +8,17 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 const str = (f: FormData, k: string) => String(f.get(k) ?? '');
 /** The program the action is for (set and checked by the route). */
 const G = (f: FormData) => str(f, 'group') || FAMILY;
+/** Proposing and re-planning start at the coach's today (sent by the page): days already past keep what they have. */
+const notPast = (f: FormData, from: string) => {
+  const today = DAY.test(str(f, 'today')) ? str(f, 'today') : new Date().toISOString().slice(0, 10);
+  return from < today ? today : from;
+};
 
 export async function propose(f: FormData) {
   const from = str(f, 'from'), weeks = Math.min(8, Math.max(1, Number(str(f, 'weeks')) || 2));
   const to = new Date(Date.parse(from) + (weeks * 7 - 1) * 86400000).toISOString().slice(0, 10);
-  await proposeRange(G(f), from, to);
+  const start = notPast(f, from);
+  if (start <= to) await proposeRange(G(f), start, to);
   done();
 }
 
@@ -116,7 +122,8 @@ export async function fixDay(f: FormData) {
 }
 
 export async function replan(f: FormData) {
-  await proposeRange(G(f), str(f, 'from'), str(f, 'to'));
+  const from = notPast(f, str(f, 'from')), to = str(f, 'to');
+  if (from <= to) await proposeRange(G(f), from, to);
   done();
 }
 

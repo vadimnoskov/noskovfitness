@@ -81,3 +81,26 @@ export async function rereadUnbrokenAndPace(): Promise<number> {
   }
   return changed;
 }
+
+/**
+ * "3 rounds of: 120 Air Squats / Rest 1 min" was read as 3 rounds for time and the rest was lost. A rest line inside the
+ * rounds makes each round an effort of its own: 3 rounds (resting 1 minute between rounds). Only the structure and tags
+ * change; the movements stay as read. Idempotent: only for-time rounds are looked at.
+ */
+const ROUNDS_RE = String.raw`(^|\n)\s*[0-9]+ rounds?( for time)?( of)?:?\s*(\n|$)`;
+const REST_RE = String.raw`(^|\n)\s*rest(ing)? [0-9]+ (min|sec)`;
+export async function rereadRoundsWithRest(): Promise<number> {
+  const rows = await sql`SELECT id, name, structure, movements, score_type, original_text FROM workouts
+    WHERE structure->>'kind' = 'for-time' AND structure ? 'rounds' AND original_text ~* ${ROUNDS_RE} AND original_text ~* ${REST_RE}`;
+  let changed = 0;
+  for (const r of rows) {
+    const rest = (r.original_text as string).toLowerCase().match(/^\s*rest(?:ing)? (\d+) (min|sec)/m);
+    // Timed stations ("1 minute of rowing") are scored by reps, not effort by effort: left as they are.
+    if (!rest || (r.movements as { seconds?: number }[]).some((m) => m.seconds)) continue;
+    const w: Workout = { id: r.id, name: r.name ?? undefined, movements: r.movements, scoreType: 'time',
+      structure: { kind: 'intervals', rounds: r.structure.rounds, restSec: Number(rest[1]) * (rest[2] === 'min' ? 60 : 1), scored: 'time' } };
+    await sql`UPDATE workouts SET structure = ${sql.json(w.structure as never)}, score_type = 'time', tags = ${sql.json(deriveTags(w) as never)} WHERE id = ${r.id}`;
+    changed++;
+  }
+  return changed;
+}
