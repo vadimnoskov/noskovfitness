@@ -89,7 +89,8 @@ export function parseLine(line: string, sex: 'male' | 'female'): MovementPrescri
   let raw = line.trim().replace(/^tabata\s+/i, '');
   if (!raw || STRUCTURE_LINE.test(raw)) return [];
   const [main = '', actual] = raw.split('|').map((x) => x.trim());
-  let text = main;
+  // "50 double-unders, unbroken": a trailing "unbroken" belongs to the movement (as "unbroken double-unders" does).
+  let text = main.replace(/^(.+?),?\s+unbroken\.?$/i, (_, a: string) => (/^\d/.test(a) ? a.replace(/^(\d+(?:\.\d+)?\s+)/, '$1unbroken ') : `unbroken ${a}`));
   const out: Partial<MovementPrescription> = {};
   // Time-trial style: "500 m Rows 1 min 44 secs", "2000 m Rows", "Rows 2 mins"
   const tt = text.match(/^([\d.]+)\s*(m|km|mi)\s+(.+)$/i);

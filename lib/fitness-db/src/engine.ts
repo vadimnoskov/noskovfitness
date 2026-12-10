@@ -4,7 +4,7 @@
  */
 import {
   isHeavyDay, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
-  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume,
+  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice,
 } from '@workspace/fitness-core';
 import { sql } from './client';
 import { trackCandidates, saveConversions } from './tracks';
@@ -39,6 +39,7 @@ export async function loadCandidates(): Promise<Candidate[]> {
     const workout: Workout = { id: r.id, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
     return {
       id: r.id, workout, tags: r.tags as WorkoutTags, benchmark: r.benchmark, minutes: workMinutes(workout, r.med ? Number(r.med) : undefined),
+      ...(writtenPractice(r.original_text) ? { practice: true } : {}),
       repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, ...(r.repeat_until ? { until: r.repeat_until } : {}),
         ...(r.repeat_times ? { times: r.repeat_times, since: r.repeat_since ?? undefined } : {}) } : null,
     };
@@ -87,6 +88,10 @@ export async function proposeRange(groupId: string, from: string, to: string, op
       await tx`INSERT INTO program_days (group_id, date, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
         VALUES (${groupId}, ${p.date}, 'proposed', ${profileFor(p.date).id}, ${p.candidateId},
           ${tx.json({ by: 'engine', score: p.score, policyVersion: policy.version } as never)}, ${tx.json(p.alternatives as never)}, ${tx.json(p.warnings)})`;
+      // A short test's part B (a heavy lift or a second workout) is the same day's second workout.
+      if (p.partB) await tx`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
+        VALUES (${groupId}, ${p.date}, (SELECT coalesce(max(seq), 0) + 1 FROM program_days WHERE group_id = ${groupId} AND date = ${p.date}), 'proposed', ${profileFor(p.date).id}, ${p.partB.candidateId},
+          ${tx.json({ by: 'engine', partB: true, score: p.partB.score, policyVersion: policy.version } as never)}, ${tx.json(p.partB.alternatives as never)}, ${tx.json(p.partB.warnings)})`;
     }
   });
   return { planned: proposals.length, skippedDates: dates.length - proposals.length };
@@ -156,8 +161,9 @@ export async function planRange(groupId: string, from: string, to: string, opts:
   const [{ weaknessCells, usualVolumes }, publishedNext, timedCandidates] = await Promise.all([groupPicture(groupId, from), loadPublishedNext(), repeatsLeft(groupId, candidates, from, to)]);
   const proposals = plan({ dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 });
   // Dumbbell versions the plan uses are saved as workouts of their own.
-  const ids = await saveConversions(proposals.flatMap((p) => [p.candidateId, ...p.alternatives.map((a) => a.candidateId)]), candidates);
-  if (ids.size) for (const p of proposals) {
+  const ids = await saveConversions(proposals.flatMap((p) => [p.candidateId, ...p.alternatives.map((a) => a.candidateId),
+    ...(p.partB ? [p.partB.candidateId, ...p.partB.alternatives.map((a) => a.candidateId)] : [])]), candidates);
+  if (ids.size) for (const p of [...proposals, ...proposals.flatMap((q) => (q.partB ? [q.partB] : []))]) {
     p.candidateId = ids.get(p.candidateId) ?? p.candidateId;
     for (const a of p.alternatives) a.candidateId = ids.get(a.candidateId) ?? a.candidateId;
   }

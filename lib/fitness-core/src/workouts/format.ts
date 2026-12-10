@@ -31,7 +31,7 @@ export function movementLine(m: MovementPrescription, sex: 'male' | 'female' = '
   const dist = m.distanceM ? (m.distanceM >= 1000 ? ` ${+(m.distanceM / 1000).toFixed(2)} km` : m.distanceM === 1609 ? ' 1 mi' : ` ${Math.round(m.distanceM)} m`) : '';
   const time = m.seconds && !m.reps && !m.calories && !m.distanceM ? ` ${m.seconds >= 60 && m.seconds % 60 === 0 ? `${m.seconds / 60} min` : `${m.seconds} s`}` : '';
   const rest = time && m.note?.startsWith('rest ') ? `, ${m.note}` : '';
-  return `${qty}${name}${dist}${time}${loadText(m, sex)}${rest}`.trim();
+  return `${qty}${m.params?.unbroken ? 'Unbroken ' : ''}${name}${dist}${time}${loadText(m, sex)}${rest}`.trim();
 }
 
 /** Compact one-line title, e.g. "AMRAP 20 min: Pull-up / Push-up / Air Squat". */
@@ -86,7 +86,7 @@ function loadBoth(m: MovementPrescription, sex?: 'male' | 'female'): string {
  * "Run, 400 m"). Without `sex` the load shows both standards (men's/women's); with it, that person's load only.
  */
 export function movementText(m: MovementPrescription, sex?: 'male' | 'female'): string {
-  const parts = [`${m.reps ? `${m.reps} ` : ''}${nameOf(m.movement)}`];
+  const parts = [`${m.reps ? `${m.reps} ` : ''}${m.params?.unbroken ? 'Unbroken ' : ''}${nameOf(m.movement)}`];
   if (m.distanceM) parts.push(m.distanceM === 1609 ? '1 mile' : m.distanceM >= 1000 ? `${+(m.distanceM / 1000).toFixed(2)} km` : `${Math.round(m.distanceM)} m`);
   if (m.calories) parts.push(`${m.calories} calories`);
   if (m.seconds && !m.reps && !m.calories && !m.distanceM) parts.push(secText(m.seconds) + (m.note?.startsWith('rest ') ? `, ${m.note}` : ''));
@@ -131,7 +131,11 @@ function headerOf(s: Structure): string {
     case 'for-time': return s.scheme ? `${s.scheme.join('-')} reps, for time of:` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time of:` : 'For time:';
     case 'amrap': return s.minutes ? `Complete as many rounds as possible in ${minText(s.minutes)} of:` : 'As many rounds as possible of:';
     case 'emom': return !s.everySec || s.everySec === 60 ? `Every minute on the minute for ${minText(s.minutes)}:` : `Every ${secText(s.everySec)} for ${minText(s.minutes)}:`;
-    case 'intervals': return `${s.rounds} rounds${s.workSec ? ` of ${secText(s.workSec)} work` : ''}${s.restSec ? `, resting ${secText(s.restSec)} between rounds` : ''}, of:`;
+    case 'intervals': {
+      const detail = [s.workSec ? `${secText(s.workSec)} of work` : '', s.restSec ? `resting ${secText(s.restSec)} between rounds` : ''].filter(Boolean).join(', ');
+      if (detail) return `${s.rounds} rounds (${detail}) of:`;
+      return s.scored === 'time' ? `${s.rounds} efforts, each for time, rest as needed between:` : `${s.rounds} rounds of:`;
+    }
     case 'tabata': return s.rounds && s.rounds > 1 ? `Tabata, ${s.rounds} times:` : 'Tabata:';
     case 'sets': return `${s.scheme.join('-')}${s.restSec ? `, resting ${secText(s.restSec)} between sets` : ''}`;
     case 'max': return `${structureLabel(s)}${s.minutes ? ` in ${minText(s.minutes)}` : ''}:`;
@@ -154,7 +158,11 @@ export function workoutLines(w: Pick<Workout, 'structure' | 'movements'>, opts: 
   return out;
 }
 
-/** The workout as copyable text: its title, then workoutLines. */
-export function workoutText(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchmark'>, opts: { sex?: 'male' | 'female' } = {}): string {
+/**
+ * The workout as copyable text: its title, then workoutLines. A workout whose amounts weren't all read (it carries
+ * `originalText`, shown "as written") is copied as written, so nothing is lost.
+ */
+export function workoutText(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchmark' | 'originalText'>, opts: { sex?: 'male' | 'female' } = {}): string {
+  if (w.originalText?.trim()) return [workoutTitle(w), w.originalText.trim()].join('\n');
   return [workoutTitle(w), ...workoutLines(w, opts)].join('\n');
 }

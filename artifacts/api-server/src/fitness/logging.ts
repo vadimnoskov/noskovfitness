@@ -85,7 +85,7 @@ export async function getToday(date: string, athleteId: string) {
       dayId: d.id, status: v.day.status, workout: v.version, standard: v.standard, changes: v.changes, override: v.override, location: v.location, tags: v.day.tags,
       totalReps: prescribedReps(v.version), previous: history.slice(0, 5), previousCount: history.length,
       best: bestOf(v.standard.scoreType, history) ?? null, coaching: coachingNotes(v.version, history),
-      warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: light.has(date) }),
+      warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: light.has(date) && planned.length === 0 }),
       rx: v.rx,
       // Personal weakness work (L2: in the warm-up, without pre-fatigue); not on done days.
       weaknessWork: v.day.status === 'done' ? null : weaknessWork(await weaknessContext(athleteId), v.version, date, skillFamiliesToday(v.standard, date)) ?? null,
