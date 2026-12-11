@@ -201,9 +201,9 @@ function PlanAndHistory({ p, self, name, athleteId, coach }: { p: Planned; self:
         <div className="prev">
           <b>{self ? 'Your' : `${name}'s`} results on this workout ({p.previousCount})</b>
           <ul>{p.previous.map((r) => (
-            <li key={r.id}><span className="rdate">{r.date}</span> <b>{scoreText(r as never)}</b> <span className={`tag ${r.rx ? 'rx' : 'sc'}`}>{r.rx ? 'Rx' : 'Scaled'}</span>{!r.completed ? <span className="tag">Capped</span> : null}{p.best?.id === r.id && p.previousCount > 1 ? <span className="tag best">Best</span> : null}</li>
+            <li key={r.id}><span className="rdate">{r.date}</span> <b>{scoreText(r as never, p.standard)}</b> <span className={`tag ${r.rx ? 'rx' : 'sc'}`}>{r.rx ? 'Rx' : 'Scaled'}</span>{!r.completed ? <span className="tag">Capped</span> : null}{p.best?.id === r.id && p.previousCount > 1 ? <span className="tag best">Best</span> : null}</li>
           ))}</ul>
-          {p.best && !p.previous.some((r) => r.id === p.best!.id) ? <div className="small">Best: {scoreText(p.best as never)} ({p.best.date})</div> : null}
+          {p.best && !p.previous.some((r) => r.id === p.best!.id) ? <div className="small">Best: {scoreText(p.best as never, p.standard)} ({p.best.date})</div> : null}
           {p.previousCount > p.previous.length ? <Link className="small" href={`/workout/${p.workout.id}`}>See all {p.previousCount}</Link> : null}
         </div>
       ) : null}

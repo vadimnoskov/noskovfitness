@@ -59,8 +59,8 @@ function walk(seq: { key: string; reps: number }[], n: number) {
 export function plannedReps(w: Workout): { reps: Map<string, number>; estimated: boolean } | undefined {
   const s = w.structure;
   if (s.kind === 'sets') {
-    const sets = s.scheme.reduce((a, b) => a + b, 0);
-    return { reps: new Map(w.movements.map((m) => [volumeKey(m), sets])), estimated: false };
+    const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+    return { reps: new Map(w.movements.map((m) => [volumeKey(m), sum(m.sets ?? s.scheme)])), estimated: false };
   }
   const seq = pass(w);
   if (!seq?.length) return undefined;

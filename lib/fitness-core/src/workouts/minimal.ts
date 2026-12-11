@@ -162,6 +162,7 @@ export function toMinimal(w: Workout, opts: MinimalOptions = {}): MinimalVersion
     movements.push(out);
   }
   const structure = heavy ? minimalStructure(w.structure) : w.structure;
+  if (heavy) for (const [i, m] of movements.entries()) if (m.sets) movements[i] = { ...m, sets: m.sets.map((r) => Math.max(5, r)) };
   if (heavy) changes.push(`Heavy day as slow sets (${SLOW_TEXT}) with the heaviest dumbbells that allow good form`);
   else if (movements.some((m) => m.load === MIN_RX)) changes.push(`Dumbbells: ${MIN_RX.male}/${MIN_RX.female} lb per hand, or the heaviest pair you have`);
   return {
