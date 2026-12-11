@@ -83,10 +83,11 @@ export function totalReps(w: Workout, amrapRounds?: number): number {
     if (m.distanceM) perPass += m.distanceM / TAG_POLICY.metersPerRep;
     else if (m.calories) perPass += m.calories / TAG_POLICY.caloriesPerRep;
     else if (m.reps) perPass += m.reps;
+    else if (m.sets) perPass += m.sets.reduce((a, b) => a + b, 0);
     else if (scheme) perPass += scheme;
   }
   if (s.kind === 'amrap') return perPass * (amrapRounds ?? 1);
-  if (s.kind === 'sets') return scheme ?? perPass;
+  if (s.kind === 'sets') return w.movements.some((m) => m.sets) ? perPass : scheme ?? perPass;
   return perPass * rounds(w);
 }
 

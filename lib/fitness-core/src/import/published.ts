@@ -333,8 +333,11 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
     lines = [];
   }
   for (const raw of lines) {
-    const l = stripMinutePrefix(raw);
+    let l = stripMinutePrefix(raw);
     if (IGNORE_LINE.test(l) || /:$/.test(l) && !/\d/.test(l)) continue;
+    // A further lift with its own sets ("Push press 3-3-3-3-3 reps") under a strength header.
+    const own = header2.structure.kind === 'sets' ? l.match(LIFT_SETS) : null;
+    if (own) l = own[1]!.trim();
     const n = normalizeLine(l);
     const fem = n.match(/ \/F(\d+(?:\.\d+)?)$/);
     const parsed = parseLine(n.replace(/ \/F\d+(?:\.\d+)?$/, ''), 'male');
@@ -347,8 +350,12 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
       unknown.push(l);
       continue;
     }
+    if (own) for (const p of parsed) { p.sets = own[2]!.split('-').map((x) => Number(x.trim())); delete p.reps; }
     movements.push(...parsed);
   }
+  // Each lift keeps its own sets; the header's lift (the first) has the header's.
+  // (A run or row in the same day is not a lift: it keeps no sets.)
+  if (header2.structure.kind === 'sets' && movements.some((m) => m.sets)) for (const m of movements) if (!m.distanceM && !m.calories && !m.seconds) m.sets ??= [...header2.structure.scheme];
   if (!h && movements.length > 1) flags.push('format not recognized');
   if (unknown.length) flags.push(`not understood: ${unknown.slice(0, 3).map((u) => `"${u.slice(0, 50)}"`).join(', ')}`);
   applyLoadLines(movements, loadLines, flags);
@@ -380,6 +387,9 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
 const IV_LINE = /^(.+?) for (\d+) (seconds?|secs?|minutes?|mins?),? (?:then )?rest(?: for)? (\d+) (seconds?|secs?|minutes?|mins?)\.?$/i;
 const sec = (n: string, u: string) => Number(n) * (/^min/i.test(u) ? 60 : 1);
 /** All movement lines of the form "<movement> for N seconds, rest M seconds", with the same work + rest each time. */
+/** "Push press 3-3-3-3-3 reps": a lift and its own sets. */
+export const LIFT_SETS = /^(.+?)\s*,?\s+(\d+(?:\s*-\s*\d+){2,})\s*reps?\b/i;
+
 export function readIntervals(lines: string[]): { period: number; items: { workSec: number; restSec: number; parsed: MovementPrescription[] }[] } | undefined {
   // Sentences ("There is no rest between rounds.") are notes, not movement lines.
   const body = lines.filter((l) => !IGNORE_LINE.test(l) && !(/\.$/.test(l) && !IV_LINE.test(words2num(l)) && l.split(/\s+/).length > 3));

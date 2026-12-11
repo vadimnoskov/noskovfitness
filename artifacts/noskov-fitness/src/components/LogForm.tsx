@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogResult } from '@workspace/api-client-react';
-import { nameOf, keyOf, type Workout, type MovementPrescription } from '@workspace/fitness-core';
+import { nameOf, keyOf, liftSets, type Workout, type MovementPrescription } from '@workspace/fitness-core';
 import type { Person } from '@/lib/session';
 
 const FEMALE_RATIO = 0.7;
@@ -30,7 +30,12 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
   const [capped, setCapped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const type = workout.scoreType;
-  const sets = workout.structure.kind === 'sets' ? workout.structure.scheme : [undefined];
+  const lifts = liftSets(workout);
+  // Several lifts with their own sets (strict press 1s, push press 3s, push jerk 5s): one box per set, lift after lift.
+  const multi = !!lifts && lifts.length > 1;
+  const sets: { reps?: number; lift: number; k: number }[] = lifts
+    ? lifts.flatMap((l, li) => l.scheme.map((reps, k) => ({ reps, lift: li, k })))
+    : [{ lift: 0, k: 0 }];
   // One weight box per distinct movement (a 21-15-9 lists the same movement in every round); the value applies to all of them.
   const weighted: { mv: MovementPrescription; i: number; rx: ReturnType<typeof rxFor>; all: number[] }[] = [];
   workout.movements.forEach((mv, i) => {
@@ -53,7 +58,8 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
     const score = {
       timeSec: min * 60 + sec || undefined,
       rounds: n(f.get('rounds')), reps: n(f.get('reps')),
-      loads: sets.map((_, k) => n(f.get(`set${k}`))).filter((x): x is number => x !== undefined),
+      // With several lifts every set keeps its place (0 = not done), so each lift's loads stay its own.
+      loads: multi ? sets.map((_, k) => n(f.get(`set${k}`)) ?? 0) : sets.map((_, k) => n(f.get(`set${k}`))).filter((x): x is number => x !== undefined),
       distanceM: toMeters(n(f.get('distance')), String(f.get('dunit') ?? 'm')), calories: n(f.get('calories')),
     };
     const loads = weighted.flatMap(({ i, rx: r, all }) => all.map((index) => ({ index, value: n(f.get(`load${i}`)) ?? r!.value, unit: r!.unit })));
@@ -94,11 +100,22 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
         </div>
       ) : null}
       {type === 'load' ? (
+        multi ? lifts!.map((l, li) => (
+          <fieldset key={li} className="lift">
+            <legend>{l.name} {l.scheme.join('-')}</legend>
+            <div className="sets">
+              {sets.map((x, k) => (x.lift !== li ? null : (
+                <label key={k}>{`Set ${x.k + 1}${x.reps ? ` · ${x.reps} ${x.reps === 1 ? 'rep' : 'reps'}` : ''}`}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={x.k === 0} />{athlete.units}</span></label>
+              )))}
+            </div>
+          </fieldset>
+        )) : (
         <div className="sets">
-          {sets.map((reps, k) => (
-            <label key={k}>{sets.length > 1 ? `Set ${k + 1}${reps ? ` · ${reps} reps` : ''}` : 'Heaviest weight'}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={k === 0} />{athlete.units}</span></label>
+          {sets.map((x, k) => (
+            <label key={k}>{sets.length > 1 ? `Set ${k + 1}${x.reps ? ` · ${x.reps} reps` : ''}` : 'Heaviest weight'}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={k === 0} />{athlete.units}</span></label>
           ))}
         </div>
+        )
       ) : null}
       {type === 'reps' ? <label>Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" required /></label> : null}
       {type === 'distance' ? <label>Distance<span className="unit"><input name="distance" inputMode="decimal" required />

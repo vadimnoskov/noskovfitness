@@ -74,3 +74,19 @@ describe('rounds with a rest line', () => {
     expect(p.structure).toEqual({ kind: 'intervals', rounds: 3, restSec: 60, scored: 'time' });
   });
 });
+
+describe('lifts with their own sets', () => {
+  it('reads "Shoulder press 1s, push press 3s, push jerk 5s" with each lift\'s sets, and splits logged loads by lift', async () => {
+    const { parsePublishedRow, parseBtwbRow, workoutLines, workoutTitle, liftSets, scoreText, isSingleRepMax, plannedReps } = await import('../src/index');
+    const w = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: 'Shoulder press 1-1-1-1-1 reps\nPush press 3-3-3-3-3 reps\nPush jerk 5-5-5-5-5 reps' }).workout!;
+    expect(workoutLines(w)).toEqual(['Heaviest load for each set, lift after lift:', 'Strict Press 1-1-1-1-1', 'Push Press 3-3-3-3-3', 'Push Jerk 5-5-5-5-5']);
+    expect(workoutTitle({ ...w, name: undefined })).toBe('Strict Press 5×1, Push Press 5×3, Push Jerk 5×5');
+    expect(liftSets(w)!.map((l) => l.scheme.length)).toEqual([5, 5, 5]);
+    expect(isSingleRepMax(w)).toBe(false);
+    expect(plannedReps(w)!.reps.get('press')).toBe(5);
+    const loads = [115, 120, 125, 130, 130, 140, 145, 150, 155, 155, 155, 160, 165, 165, 0];
+    expect(scoreText({ score: { loads }, completed: true }, w)).toBe('Strict Press 130 · Push Press 155 · Push Jerk 165 lb top');
+    const b = parseBtwbRow({ Date: '2025-01-01', Workout: 'Lifting: Shoulder Press, Push Press, and Push Jerks', Description: 'Shoulder Press 1-1-1-1-1, using heaviest weight per set\nPush Press 3-3-3-3-3, using heaviest weight per set\nPush Jerk 5-5-5-5-5, using heaviest weight per set', 'Formatted Result': '165 lbs', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
+    expect(b.movements.map((m) => m.sets)).toEqual([[1, 1, 1, 1, 1], [3, 3, 3, 3, 3], [5, 5, 5, 5, 5]]);
+  });
+});

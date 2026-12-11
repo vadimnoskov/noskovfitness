@@ -122,7 +122,7 @@ function Week({ from, days }: { from: string; days: Map<string, Day> }) {
                     {p.name && !p.name.includes(':') ? <div className="small">{structureLabel(p.workout.structure)}</div> : null}
                     <ul>{p.workout.movements.map((m, j) => <li key={j}>{movementLine(m)}</li>)}</ul>
                     {p.planStatus ? <div className="small">{p.planStatus}</div> : null}
-                    <div className="res">{p.results.map((r) => [<b key={r.athleteId + 'n'}>{r.athlete}</b>, <span key={r.athleteId + 's'} className="sc">{scoreText(r)}{r.rx ? '' : ' (scaled)'}</span>])}</div>
+                    <div className="res">{p.results.map((r) => [<b key={r.athleteId + 'n'}>{r.athlete}</b>, <span key={r.athleteId + 's'} className="sc">{scoreText(r, p.workout)}{r.rx ? '' : ' (scaled)'}</span>])}</div>
                   </div>
                 ))}
               </>

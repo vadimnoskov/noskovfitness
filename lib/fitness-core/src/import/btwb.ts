@@ -168,8 +168,17 @@ export function parseScore(formatted: string, resultRaw: string, type: ScoreType
 export function parseBtwbRow(row: BtwbRow, sex: 'male' | 'female', units: Units = 'lb'): ParsedSession {
   const warnings: string[] = [];
   const scoreType = scoreTypeOf(row['Formatted Result']);
-  const structure = parseStructure(row.Workout, row.Description, scoreType);
-  const movements = collapseSets(row.Description.split('\n').map((l) => parseLine(l, sex)), structure);
+  let structure = parseStructure(row.Workout, row.Description, scoreType);
+  let movements = collapseSets(row.Description.split('\n').map((l) => parseLine(l, sex)), structure);
+  // Several lifts, each with its own sets ("Shoulder Press 1-1-1-1-1, … / Push Press 3-3-3-3-3, … / Push Jerk 5-5-5-5-5, …").
+  const own = row.Description.split('\n').map((l) => l.trim().match(/^([A-Za-z][A-Za-z &'-]+?)\s+(\d+(?:-\d+){2,})\b/)).filter((m): m is RegExpMatchArray => !!m);
+  if (own.length >= 2 && (scoreType === 'load' || structure.kind === 'sets' || structure.kind === 'max')) {
+    const lifts = own.map((m) => ({ mv: parseLine(m[1]!, sex)[0], sets: m[2]!.split('-').map(Number) }));
+    if (lifts.every((l) => l.mv)) {
+      structure = { kind: 'sets', scheme: lifts[0]!.sets };
+      movements = lifts.map((l) => ({ movement: l.mv!.movement, ...(l.mv!.params ? { params: l.mv!.params } : {}), sets: l.sets }));
+    }
+  }
   if (!movements.length) warnings.push('no movements recognized');
   const workout: Workout = {
     id: '',
