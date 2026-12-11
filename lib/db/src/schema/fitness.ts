@@ -59,6 +59,8 @@ export const workouts = pgTable('workouts', {
   repeatEveryDays: integer('repeat_every_days'), repeatUntil: date('repeat_until', { mode: 'string' }),
   /** How many times the coach-set repeat runs (null = until the end date or the coach removes it), counted from repeat_since. */
   repeatTimes: integer('repeat_times'), repeatSince: date('repeat_since', { mode: 'string' }),
+  /** "Bring back": the repeat only starts on this date (a skipped workout the coach wants soon, after the planned days). */
+  repeatFrom: date('repeat_from', { mode: 'string' }),
   /** Coach's saved warm-up for this workout (used whenever it is programmed, unless the day has its own). */
   warmUp: text('warm_up'),
 });

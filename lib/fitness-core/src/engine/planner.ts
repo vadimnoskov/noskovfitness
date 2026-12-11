@@ -27,7 +27,7 @@ export interface Candidate {
   /** The published day already has a skill practice ("Practice SLIPS for 20 minutes, then…"): see writtenPractice. */
   practice?: boolean;
   /** Coach exception: may repeat every N days (until a date; `times` = how many more times), overriding the no-repeat rule. */
-  repeat?: { everyDays: number; until?: string; times?: number; since?: string } | null;
+  repeat?: { everyDays: number; until?: string; times?: number; since?: string; from?: string } | null;
 }
 
 /**
@@ -86,8 +86,8 @@ export function unfamiliarSkills(c: Candidate, input: Pick<PlanInput, 'usualVolu
   return out;
 }
 
-/** A coach-set repeat still in force on this date: before its end date and with repeats left. */
-export const repeatActive = (c: Candidate, date: string) => !!c.repeat && (!c.repeat.until || date <= c.repeat.until) && (c.repeat.times === undefined || c.repeat.times > 0);
+/** A coach-set repeat still in force on this date: from its start date (bring back), before its end date and with repeats left. */
+export const repeatActive = (c: Candidate, date: string) => !!c.repeat && (!c.repeat.from || date >= c.repeat.from) && (!c.repeat.until || date <= c.repeat.until) && (c.repeat.times === undefined || c.repeat.times > 0);
 
 /** A coach-set repeat that is active on this date and due (never done, or at least everyDays since last time). */
 export function repeatDue(c: Candidate, date: string, last: string | undefined): boolean {
@@ -240,7 +240,8 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
   const rules: string[] = [];
   const lw = input.lastWorkoutDate.get(c.id);
   const repeating = repeatActive(c, date);
-  if (repeating) rules.push(`coach repeat: every ${c.repeat!.everyDays} days${c.repeat!.times !== undefined ? `, ${c.repeat!.times} more time${c.repeat!.times === 1 ? '' : 's'}` : ''}`);
+  if (repeating && c.repeat!.from) rules.push(`brought back by the coach after a skip (from ${c.repeat!.from})`);
+  else if (repeating) rules.push(`coach repeat: every ${c.repeat!.everyDays} days${c.repeat!.times !== undefined ? `, ${c.repeat!.times} more time${c.repeat!.times === 1 ? '' : 's'}` : ''}`);
   else if (c.benchmark && benchmarkDue(c, date, input)) rules.push(`${isLiftTest(c) ? 'lift test' : 'benchmark'} due again (every ${c.benchmark.retestEveryDays} days)`);
   else rules.push(lw ? `not done in the last ${policy.rules.noRepeatWorkoutDays} days (last ${lw})` : `not done before (the no-repeat window is ${policy.rules.noRepeatWorkoutDays} days)`);
   if (c.minutes) rules.push(c.minutes > (policy.rules.longMinutes ?? 40)
@@ -323,7 +324,7 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   }
 
   // Coach-set repeat (e.g. a short testing block): when due, it ranks like a due benchmark.
-  if (repeatDue(c, date, lw)) { benchmark = Math.max(benchmark, 1); notes.push(`repeat due (every ${c.repeat!.everyDays} days)`); }
+  if (repeatDue(c, date, lw)) { benchmark = Math.max(benchmark, 1); notes.push(c.repeat!.from ? 'brought back by the coach' : `repeat due (every ${c.repeat!.everyDays} days)`); }
 
   // Soft penalties.
   let penalty = 0;

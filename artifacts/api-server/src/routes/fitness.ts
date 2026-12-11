@@ -160,7 +160,9 @@ router.post('/fitness/actions/:action', async (req, res) => {
   if (['swap', 'neverPropose'].includes(action) && !f.get('workoutId')) { res.status(400).json({ error: 'Select a workout.' }); return; }
   if (action === 'setLocation' && !f.get('equipmentId')) { res.status(400).json({ error: 'Select a location.' }); return; }
   if (action === 'insert' && !date(f.get('date'))) { res.status(400).json({ error: 'Choose a valid date.' }); return; }
-  if (action === 'skip' && !['drop', 'push'].includes(String(f.get('mode')))) { res.status(400).json({ error: 'Choose skip or push forward.' }); return; }
+  if (action === 'skip' && !['drop', 'push', 'later'].includes(String(f.get('mode')))) { res.status(400).json({ error: 'Choose skip, skip and bring back, or push forward.' }); return; }
+  if (action === 'skip' && f.get('from') !== null && !date(f.get('from'))) { res.status(400).json({ error: 'Choose a valid date to bring it back.' }); return; }
+  if (action === 'move' && f.get('both') !== null && !['', 'first', 'second'].includes(String(f.get('both')))) { res.status(400).json({ error: 'Choose swap or keep both.' }); return; }
   // The program the action is for (X-Program header), and every program day it names must belong to it.
   let g: string;
   try { g = await data.programFor(userOf(res)!, req.get('x-program')); } catch { res.status(403).json({ error: 'You do not coach this program.' }); return; }
