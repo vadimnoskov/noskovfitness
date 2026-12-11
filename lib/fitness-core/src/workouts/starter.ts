@@ -97,7 +97,7 @@ export function starterDay(from: string | undefined | null, date: string): numbe
 export function beginnerMax(w: Workout): Workout | undefined {
   if (!isSingleRepMax(w)) return undefined;
   const name = w.name ? w.name.replace(/\b1 Rep Max\b|\b1RM\b/i, '3 Rep Max') : undefined;
-  if (w.structure.kind === 'sets') return { ...w, name: name ? `${name} (beginner: 3s)` : undefined, structure: { ...w.structure, scheme: w.structure.scheme.map(() => 3) } };
+  if (w.structure.kind === 'sets') return { ...w, name: name ? `${name} (beginner: 3s)` : undefined, structure: { ...w.structure, scheme: w.structure.scheme.map(() => 3) }, movements: w.movements.map((m) => (m.sets ? { ...m, sets: m.sets.map(() => 3) } : m)) };
   return { ...w, name: name && name !== w.name ? name : w.name ? `${w.name} (beginner: 3-rep max)` : undefined };
 }
 

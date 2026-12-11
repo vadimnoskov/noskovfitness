@@ -119,7 +119,11 @@ function scaleLoads(w: Workout, f: number): { workout: Workout; text: string } |
 /** A heavy day of single-rep attempts: a 1-rep max, or sets of singles. */
 export function isSingleRepMax(w: Workout): boolean {
   const s = w.structure;
-  if (s.kind === 'sets') return s.scheme.length > 0 && s.scheme.every((n) => n <= 1);
+  if (s.kind === 'sets') {
+    // Several lifts with their own sets: a single-rep max day only when every lift is singles.
+    const schemes = w.movements.some((m) => m.sets) ? w.movements.map((m) => m.sets ?? s.scheme) : [s.scheme];
+    return schemes.every((x) => x.length > 0 && x.every((n) => n <= 1));
+  }
   if (s.kind === 'max' && s.what === 'load') {
     const m = /(\d+)\s*(?:-|\s)?\s*(?:rep max|rm\b)/i.exec(w.name ?? '');
     return !m || Number(m[1]) <= 1;
@@ -138,7 +142,7 @@ export function individualRx(version: Workout, tags: WorkoutTags | undefined, pa
   const td = tags?.timeDomain;
   // Teens: a single-rep max day becomes heavy 3s and 2s at the same lift, unless the coach approves a true 1RM.
   if (age !== undefined && age !== null && age < 18 && (td === 'heavy' || version.structure.kind === 'max' || version.structure.kind === 'sets') && isSingleRepMax(version)) {
-    out.workout = { ...version, name: version.name ? `${version.name} (teen: heavy 3-3-2-2-2)` : undefined, structure: { kind: 'sets', scheme: TEEN_HEAVY_SCHEME }, scoreType: 'load' };
+    out.workout = { ...version, name: version.name ? `${version.name} (teen: heavy 3-3-2-2-2)` : undefined, structure: { kind: 'sets', scheme: TEEN_HEAVY_SCHEME }, movements: version.movements.map(({ sets: _s, ...m }) => m), scoreType: 'load' };
     out.changes.push({ kind: 'teen', text: `single-rep max → work up to heavy sets of ${TEEN_HEAVY_SCHEME.join('-')}, no single max attempt: teens do heavy 2–3s, and a true 1RM needs the coach's approval` });
     return out;
   }

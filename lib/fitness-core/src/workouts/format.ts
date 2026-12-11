@@ -53,14 +53,40 @@ function rawTitle(w: Pick<Workout, 'name' | 'structure' | 'movements' | 'benchma
   if (w.name && / : (\d+ Rep Max|\d+(-\d+)+|Max Set|\d+ Reps for Time)$/i.test(w.name)) return w.name.replace(' : ', ': ');
   const seen = new Set<string>();
   const names = w.movements.map((m) => nameOf(m.movement)).filter((n) => (seen.has(n) ? false : (seen.add(n), true)));
+  // Lifts with their own sets: "Strict Press 5×1, Push Press 5×3, Push Jerk 5×5".
+  if (w.structure.kind === 'sets' && w.movements.some((m) => m.sets)) {
+    const sch = (x: number[]) => (x.every((r) => r === x[0]) ? `${x.length}×${x[0]}` : x.join('-'));
+    return w.movements.map((m) => `${nameOf(m.movement)} ${sch(m.sets ?? (w.structure as { scheme: number[] }).scheme)}`).join(', ');
+  }
   if (w.structure.kind === 'sets' || w.structure.kind === 'max') return `${names.join(' + ')} ${structureLabel(w.structure)}`;
   return `${structureLabel(w.structure)}: ${names.join(' / ')}`;
 }
 
-export function scoreText(r: Pick<Result, 'score' | 'completed'>): string {
+/**
+ * The lifts of a strength workout and each one's sets: one entry per lift with its own scheme ("Shoulder press 1-1-1-1-1,
+ * push press 3-3-3-3-3, …"), or one entry for the workout's scheme. Undefined for anything but sets.
+ */
+export function liftSets(w: Pick<Workout, 'structure' | 'movements'>): { index: number; name: string; scheme: number[] }[] | undefined {
+  const s = w.structure;
+  if (s.kind !== 'sets') return undefined;
+  if (!w.movements.some((m) => m.sets)) return [{ index: 0, name: w.movements.map((m) => nameOf(m.movement)).join(' + '), scheme: s.scheme }];
+  return w.movements.flatMap((m, index) => (m.sets ? [{ index, name: nameOf(m.movement), scheme: m.sets }] : []));
+}
+
+/** A result's loads split by lift (loads are logged lift after lift), when the workout has lifts with their own sets. */
+export function loadsByLift(w: Pick<Workout, 'structure' | 'movements'>, loads: number[]): { name: string; loads: number[] }[] | undefined {
+  const lifts = liftSets(w);
+  if (!lifts || lifts.length < 2) return undefined;
+  let k = 0;
+  return lifts.map((l) => { const out = { name: l.name, loads: loads.slice(k, k + l.scheme.length).filter((x) => x > 0) }; k += l.scheme.length; return out; });
+}
+
+export function scoreText(r: Pick<Result, 'score' | 'completed'>, w?: Pick<Workout, 'structure' | 'movements'>): string {
   const s = r.score;
   if (s.timeSec !== undefined) { const m = Math.floor(s.timeSec / 60), sec = Math.round(s.timeSec % 60); return `${m}:${String(sec).padStart(2, '0')}${r.completed ? '' : ' (capped)'}`; }
   if (s.rounds !== undefined) return `${s.rounds} rds${s.reps ? ` + ${s.reps}` : ''}`;
+  const byLift = w && s.loads?.length ? loadsByLift(w, s.loads) : undefined;
+  if (byLift) return byLift.filter((l) => l.loads.length).map((l) => `${l.name} ${Math.max(...l.loads)}`).join(' · ') + ' lb top';
   if (s.loads?.length) return s.loads.length > 1 ? `${Math.max(...s.loads)} lb top (${s.loads.join(', ')})` : `${s.loads[0]} lb`;
   if (s.reps !== undefined) return `${s.reps} reps`;
   if (s.distanceM !== undefined) return s.distanceM >= 1000 ? `${+(s.distanceM / 1000).toFixed(2)} km (${+(s.distanceM / 1609.34).toFixed(2)} mi)` : `${s.distanceM} m`;
@@ -154,13 +180,18 @@ function headerOf(s: Structure): string {
  * one line per movement, and the time cap. Lifting sets read "Back Squat 5-5-5-5-5". Without `sex` loads show both
  * standards; `lineFor` lets a screen write each movement its own way (a person's own loads).
  */
+/** The header of a strength day with several lifts. */
+export const LIFTS_HEADER = 'Heaviest load for each set, lift after lift:';
+
 export function workoutLines(w: Pick<Workout, 'structure' | 'movements'>, opts: { sex?: 'male' | 'female'; lineFor?: (m: MovementPrescription, i: number) => string } = {}): string[] {
   const folded = foldRounds(w);
   const s = folded?.structure ?? w.structure, ms = folded?.movements ?? w.movements;
   const base = opts.lineFor ?? ((m: MovementPrescription) => movementText(m, opts.sex));
   // A slow set says how to move, after the reps ("Goblet Squat 5-5-5-5-5, slow: …").
   const slow = (m: MovementPrescription) => (m.params?.slow ? `, ${SLOW_TEXT}` : '');
-  if (s.kind === 'sets') return ms.length ? ms.map((m, i) => `${base(m, i)} ${headerOf(s)}${slow(m)}`) : [headerOf(s)];
+  // Several lifts, each with its own sets: a header first, then one line per lift.
+  if (s.kind === 'sets' && ms.filter((m) => m.sets).length > 1) return [LIFTS_HEADER, ...ms.map((m, i) => (m.sets ? `${base(m, i)} ${headerOf({ ...s, scheme: m.sets })}${slow(m)}` : base(m, i)))];
+  if (s.kind === 'sets') return ms.length ? ms.map((m, i) => `${base(m, i)} ${headerOf(m.sets ? { ...s, scheme: m.sets } : s)}${slow(m)}`) : [headerOf(s)];
   const out = [headerOf(s), ...ms.map((m, i) => `${base(m, i)}${slow(m)}`)];
   if (s.kind === 'for-time' && s.capMin) out.push(`Time cap: ${minText(s.capMin)}`);
   return out;

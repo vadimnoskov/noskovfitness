@@ -3,7 +3,7 @@
  * seconds" read as bare machine lines). Their kept prescription text is parsed again with the current reader; only the
  * workouts it now reads as an interval clock are changed. Idempotent: a workout already read that way is skipped.
  */
-import { parsePublishedRow, parseLine, deriveTags, movementModality, keyOf, nameOf, FAMILY_BY_ID, type Workout, type MovementRef } from '@workspace/fitness-core';
+import { parsePublishedRow, parseBtwbRow, parseLine, deriveTags, movementModality, keyOf, nameOf, FAMILY_BY_ID, type Workout, type MovementRef } from '@workspace/fitness-core';
 import { sql } from './client';
 
 export async function rereadIntervalWorkouts(): Promise<number> {
@@ -100,6 +100,34 @@ export async function rereadRoundsWithRest(): Promise<number> {
     const w: Workout = { id: r.id, name: r.name ?? undefined, movements: r.movements, scoreType: 'time',
       structure: { kind: 'intervals', rounds: r.structure.rounds, restSec: Number(rest[1]) * (rest[2] === 'min' ? 60 : 1), scored: 'time' } };
     await sql`UPDATE workouts SET structure = ${sql.json(w.structure as never)}, score_type = 'time', tags = ${sql.json(deriveTags(w) as never)} WHERE id = ${r.id}`;
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * Strength days with several lifts, each with its own sets ("Shoulder press 1-1-1-1-1 reps / Push press 3-3-3-3-3 reps /
+ * Push jerk 5-5-5-5-5 reps"), were read with the first lift's scheme for all of them, so the later lifts showed and
+ * logged the wrong sets. Re-read once: each lift gets its own sets. Saved only when the new reading has the same lifts.
+ * Idempotent: a workout whose lifts already carry their sets is skipped.
+ */
+const SCHEME_RE = String.raw`[0-9]+(-[0-9]+){2,}`;
+export async function rereadLiftSets(): Promise<number> {
+  const rows = await sql`SELECT id, name, source, structure, movements, original_text FROM workouts
+    WHERE structure->>'kind' IN ('sets','max') AND jsonb_array_length(movements) > 1 AND movements::text NOT LIKE '%"sets"%'
+      AND original_text ~ ${SCHEME_RE}`;
+  let changed = 0;
+  for (const r of rows) {
+    const text = r.original_text as string;
+    const w = (r.source === 'BTWB import'
+      ? parseBtwbRow({ Date: '2000-01-01', Workout: (r.name as string | null) ?? '', Description: text, 'Formatted Result': '0 lbs', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout
+      : parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: text }).workout) as Workout | undefined;
+    if (!w || w.structure.kind !== 'sets' || w.movements.filter((m) => m.sets).length < 2) continue;
+    const before = (r.movements as { movement: { family: string } }[]).map((m) => m.movement.family).join(',');
+    if (w.movements.map((m) => m.movement.family).join(',') !== before) continue;
+    // Keep what was read before (loads, params) and add each lift's sets.
+    const movements = (r.movements as Workout['movements']).map((m, i) => (w.movements[i]!.sets ? { ...m, sets: w.movements[i]!.sets } : m));
+    await saveReading(r.id as string, { ...w, id: r.id as string, movements, scoreType: 'load' });
     changed++;
   }
   return changed;

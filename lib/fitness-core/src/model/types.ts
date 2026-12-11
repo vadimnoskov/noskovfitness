@@ -84,6 +84,11 @@ export interface MovementPrescription {
   heightIn?: { male?: number; female?: number }; // box, wall-ball target
   params?: PrescriptionParams;
   note?: string;
+  /**
+   * This lift's own sets when a strength workout has several lifts, each with its own scheme ("Shoulder press 1-1-1-1-1,
+   * push press 3-3-3-3-3, push jerk 5-5-5-5-5"). Results log one load per set, lift after lift. See liftSets.
+   */
+  sets?: number[];
 }
 
 export type ScoreType = 'time' | 'rounds-reps' | 'reps' | 'load' | 'distance' | 'calories' | 'none';

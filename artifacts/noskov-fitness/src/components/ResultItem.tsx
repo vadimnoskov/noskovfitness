@@ -1,7 +1,7 @@
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDeleteResult } from '@workspace/api-client-react';
-import { scoreText, workoutTitle, nameOf, type Workout } from '@workspace/fitness-core';
+import { scoreText, workoutTitle, nameOf, loadsByLift, type Workout } from '@workspace/fitness-core';
 import { longDate } from '@/lib/dates';
 
 export interface ResultRow {
@@ -26,7 +26,12 @@ export function ResultItem({ r, sex, showWorkout = true, best = false }: { r: Re
         {best ? <span className="tag best">Best</span> : null}
       </div>
       {showWorkout ? <Link className="rwork" href={`/workout/${r.workout.id}`}>{workoutTitle(r.workout)}</Link> : null}
-      <div className="rscore">{scoreText(r as never)}</div>
+      <div className="rscore">{scoreText(r as never, r.performed ?? r.workout)}</div>
+      {(() => {
+        // Several lifts: each lift's sets.
+        const by = loadsByLift(r.performed ?? r.workout, (r.score.loads as number[] | undefined) ?? []);
+        return by ? <div className="small">{by.filter((l) => l.loads.length).map((l) => `${l.name}: ${l.loads.join(', ')}`).join(' · ')}</div> : null;
+      })()}
       {loads.length && r.workout.scoreType !== 'load' ? <div className="small">{loads.join(' · ')}</div> : null}
       {r.notes ? <div className="rnotes">{r.notes}</div> : null}
       {r.editable ? (
