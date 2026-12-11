@@ -1,4 +1,4 @@
-import { sql, proposeRange, getGroup, getEquipmentProfiles, getPolicy, refreshAlternatives } from '@workspace/fitness-db';
+import { sql, proposeRange, planRange, getGroup, getEquipmentProfiles, getPolicy, refreshAlternatives } from '@workspace/fitness-db';
 import { pushForward, checkEquipment, withCap, type SlotDay, type Workout } from '@workspace/fitness-core';
 import { GROUP_ID as FAMILY } from './data';
 import { useDraft as saveDraft } from './designer';
@@ -88,11 +88,37 @@ async function saveDates(before: SlotDay[], after: SlotDay[]) {
 export async function skip(f: FormData) {
   const id = str(f, 'id'), mode = str(f, 'mode');
   if (mode === 'drop') { await sql`UPDATE program_days SET status = 'skipped', updated_at = now() WHERE id = ${id}`; done(); return; }
+  if (mode === 'later') { await bringBack(f); return; }
   const group = await getGroup(G(f));
   const before = await slots(G(f));
   const day = before.find((d) => d.id === id);
   if (!day) return;
   await saveDates(before, pushForward(before, day.date, group.training_days));
+  done();
+}
+
+/**
+ * Skip a day but keep its workout wanted: it is planned again, once and ahead of the engine's own picks, on the first
+ * training day from `from` (default two weeks out) that the hard rules allow. Days planned before that date keep theirs.
+ * Days already proposed from that date are checked now, and the first one it fits is re-planned so it shows.
+ */
+async function bringBack(f: FormData) {
+  const id = str(f, 'id');
+  const today = DAY.test(str(f, 'today')) ? str(f, 'today') : new Date().toISOString().slice(0, 10);
+  const from = DAY.test(str(f, 'from')) && str(f, 'from') > today ? str(f, 'from') : new Date(Date.parse(today) + 14 * 86400000).toISOString().slice(0, 10);
+  const [d] = await sql`UPDATE program_days SET status = 'skipped', updated_at = now() WHERE id = ${id} AND group_id = ${G(f)} AND status IN ('proposed','approved')
+    RETURNING main_workout_id`;
+  if (!d) return done();
+  await sql`UPDATE workouts SET repeat_every_days = 1, repeat_times = 1, repeat_until = NULL, repeat_since = ${today}, repeat_from = ${from} WHERE id = ${d.main_workout_id}`;
+  // Already-proposed days from that date: re-plan the first one where the planner now picks it (the hard rules, e.g.
+  // the same movement the next day, can rule out a date). Otherwise it waits for the next Propose.
+  const open = await sql`SELECT DISTINCT date::text AS date FROM program_days WHERE group_id = ${G(f)} AND date >= ${from} AND status = 'proposed' ORDER BY date LIMIT 8`;
+  for (const { date } of open) {
+    const { proposals } = await planRange(G(f), date, date);
+    if (proposals[0]?.candidateId !== d.main_workout_id) continue;
+    await proposeRange(G(f), date, date);
+    break;
+  }
   done();
 }
 
@@ -129,15 +155,26 @@ export async function replan(f: FormData) {
 
 /**
  * Move a program day to another date. If that date already has an open workout, the two swap dates
- * (e.g. Tuesday's workout to Wednesday and Wednesday's to Tuesday). Moving to an empty date leaves the old date as rest.
+ * (e.g. Tuesday's workout to Wednesday and Wednesday's to Tuesday), unless `both` asks to keep both there:
+ * 'first' puts the moved workout before the day's own (e.g. a mile run before lifting), 'second' after it.
+ * Moving to an empty date leaves the old date as rest.
  */
 export async function move(f: FormData) {
-  const id = str(f, 'id'), to = str(f, 'date');
+  const id = str(f, 'id'), to = str(f, 'date'), both = str(f, 'both');
   const [d] = await sql`SELECT id, date::text AS date, seq FROM program_days WHERE id = ${id} AND group_id = ${G(f)} AND status IN ('proposed','approved')`;
   if (!d || d.date === to) return;
   const [other] = await sql`SELECT id FROM program_days WHERE group_id = ${G(f)} AND date = ${to} AND status IN ('proposed','approved') ORDER BY seq LIMIT 1`;
   await sql.begin(async (tx) => {
-    if (other) {
+    if (other && both === 'first') {
+      // Every day already on that date moves one place down (in two steps, so (group, date, seq) never collides).
+      await tx`UPDATE program_days SET seq = seq + 1000 WHERE id = ${id}`;
+      await tx`UPDATE program_days SET seq = seq + 100 WHERE group_id = ${G(f)} AND date = ${to}`;
+      await tx`UPDATE program_days SET seq = seq - 99, updated_at = now() WHERE group_id = ${G(f)} AND date = ${to}`;
+      await tx`UPDATE program_days SET date = ${to}, seq = 1, updated_at = now() WHERE id = ${id}`;
+    } else if (other && both === 'second') {
+      const [{ next }] = await tx`SELECT coalesce(max(seq), 0) + 1 AS next FROM program_days WHERE group_id = ${G(f)} AND date = ${to}`;
+      await tx`UPDATE program_days SET date = ${to}, seq = ${next}, updated_at = now() WHERE id = ${id}`;
+    } else if (other) {
       // Park one day out of the way so (group, date, seq) never collides mid-swap.
       await tx`UPDATE program_days SET seq = seq + 1000 WHERE id = ${id}`;
       await tx`UPDATE program_days SET date = ${d.date}, updated_at = now() WHERE id = ${other.id}`;
@@ -176,7 +213,7 @@ export async function setRepeat(f: FormData) {
   const times = timesRaw === '' ? (DAY.test(until) ? null : 1) : Math.round(Number(timesRaw));
   if (times !== null && !(times >= 0 && times <= 52)) return;
   const on = every > 0;
-  await sql`UPDATE workouts SET repeat_every_days = ${on ? Math.round(every) : null},
+  await sql`UPDATE workouts SET repeat_every_days = ${on ? Math.round(every) : null}, repeat_from = NULL,
     repeat_until = ${on && DAY.test(until) ? until : null},
     repeat_times = ${on && times ? times : null}, repeat_since = ${on ? str(f, 'today') || new Date().toISOString().slice(0, 10) : null}
     WHERE id = ${str(f, 'workoutId')}`;

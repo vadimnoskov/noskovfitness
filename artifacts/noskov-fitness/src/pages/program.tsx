@@ -11,7 +11,7 @@ import { usePage, PageStatus, ActionForm } from '@/lib/api';
 import { ProgramPicker } from '@/lib/program';
 import { AsWritten } from '@/pages/today';
 
-type PlannedDay = BasePlannedDay & { writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null } | null; warmUp: DayWarmUp };
+type PlannedDay = BasePlannedDay & { writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null; from?: string | null } | null; warmUp: DayWarmUp };
 type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null; track?: string } };
 type Profile = { id: string; name: string };
 
@@ -54,7 +54,7 @@ export default function ProgramPage() {
   return (
     <>
       <h1>Program</h1><ProgramPicker />
-      {following ? null : <p className="small">The engine proposes a workout for each training day ({trainingNames}). Approve, or drag a workout to another day: onto an empty day it moves (the old day becomes rest), onto another workout the two swap. "More…" on each day has move, time cap, repeat, pick any workout and alternatives. Targets and rules are in <Link href="/settings">Settings</Link>.</p>}
+      {following ? null : <p className="small">The engine proposes a workout for each training day ({trainingNames}). Approve, or drag a workout to another day: onto an empty day it moves (the old day becomes rest), onto another workout the two swap. "More…" on each day has move (or keep both on one day), skip and bring back later, time cap, repeat, pick any workout and alternatives. Targets and rules are in <Link href="/settings">Settings</Link>.</p>}
 
       {following ? (
         <div className="panel">
@@ -283,9 +283,14 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
           <ActionForm action="move" className="row">
             <input type="hidden" name="id" value={d.id} />
             <label>Move to <input type="date" name="date" defaultValue={d.date} required /></label>
+            <label>If that day has a workout <select name="both" defaultValue="">
+              <option value="">swap the two</option>
+              <option value="first">keep both, this one first</option>
+              <option value="second">keep both, this one second</option>
+            </select></label>
             <button className="btn sm">Move</button>
           </ActionForm>
-          <p className="small">If that day already has a workout, the two swap.</p>
+          <p className="small">Keep both for a two-workout day, e.g. a mile run before the day's lift. Dragging onto another workout swaps them.</p>
           <ActionForm action="setLocation" className="row">
             <input type="hidden" name="id" value={d.id} />
             <label>Location <select name="equipmentId" defaultValue={d.equipmentId ?? ''}>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -310,6 +315,14 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
           <div className="row">
             <ActionForm action="skip"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="mode" value="push" /><button className="btn sm" title="Move this and all later open days to the next training day">Push forward</button></ActionForm>
             <ActionForm action="skip"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="mode" value="drop" /><button className="btn sm">Skip (rest)</button></ActionForm>
+          </div>
+          <ActionForm action="skip" className="row wrap">
+            <input type="hidden" name="id" value={d.id} /><input type="hidden" name="mode" value="later" /><input type="hidden" name="today" value={localToday()} />
+            <label>Skip, bring back from <input type="date" name="from" defaultValue={addDays(localToday(), 14)} required /></label>
+            <button className="btn sm">Skip, bring back</button>
+          </ActionForm>
+          <p className="small">For a good workout you missed: it is planned again once, ahead of the engine's own picks, on the first training day from that date. Days planned before then keep their workouts.{d.repeat?.from ? ` This workout is set to come back from ${d.repeat.from}.` : ''}</p>
+          <div className="row">
             {d.status === 'proposed' ? <ActionForm action="neverPropose"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="workoutId" value={d.workoutId} /><button className="btn ghost sm" title="Exclude this workout from future proposals">Never propose</button></ActionForm> : null}
           </div>
           <PickAny d={d} run={run} />

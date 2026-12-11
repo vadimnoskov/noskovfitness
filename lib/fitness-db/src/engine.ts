@@ -30,7 +30,7 @@ export async function getEquipmentProfiles(groupId: string): Promise<EquipmentPr
 /** Every workout in the library that the engine may propose. */
 export async function loadCandidates(): Promise<Candidate[]> {
   const rows = await sql`
-    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_since::text AS repeat_since,
+    SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_since::text AS repeat_since, w.repeat_from::text AS repeat_from,
       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (r.score->>'timeSec')::numeric) FROM results r WHERE r.workout_id = w.id AND r.score ? 'timeSec') AS med
     FROM workouts w
     WHERE (w.programmable OR w.repeat_every_days IS NOT NULL) AND jsonb_array_length(w.movements) > 0 AND w.score_type <> 'none'
@@ -40,7 +40,7 @@ export async function loadCandidates(): Promise<Candidate[]> {
     return {
       id: r.id, workout, tags: r.tags as WorkoutTags, benchmark: r.benchmark, minutes: workMinutes(workout, r.med ? Number(r.med) : undefined),
       ...(writtenPractice(r.original_text) ? { practice: true } : {}),
-      repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, ...(r.repeat_until ? { until: r.repeat_until } : {}),
+      repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, ...(r.repeat_until ? { until: r.repeat_until } : {}), ...(r.repeat_from ? { from: r.repeat_from } : {}),
         ...(r.repeat_times ? { times: r.repeat_times, since: r.repeat_since ?? undefined } : {}) } : null,
     };
   });

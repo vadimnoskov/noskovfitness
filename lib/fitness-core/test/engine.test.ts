@@ -213,6 +213,18 @@ describe('coach-set repeats', () => {
     // No repeats left: the normal no-repeat rule applies.
     expect(blocked({ ...once, repeat: { everyDays: 7, times: 0 } }, '2026-12-13', { ...base, dates: [], candidates: [], lastWorkoutDate: new Map([['kbdu', '2026-12-05']]) }, [])).toBe('done recently');
   });
+  it('a brought-back workout waits for its start date, then comes first, once', () => {
+    // Skipped on Dec 11, recently done (so normally blocked): brought back from Dec 21, after the planned days.
+    const back = { ...C.find((c) => c.id === 'kbdu')!, repeat: { everyDays: 1, times: 1, since: '2026-12-11', from: '2026-12-21' } };
+    const others = C.filter((c) => c.id !== 'kbdu');
+    const base = { history: [], policy: DEFAULT_POLICY, equipmentFor: () => garage, lastMovementDate: new Map() };
+    const last = new Map([['kbdu', '2026-11-20']]);
+    const dates = ['2026-12-13', '2026-12-17', '2026-12-21', '2026-12-25'];
+    const p = plan({ ...base, dates, candidates: [back, ...others], lastWorkoutDate: last });
+    expect(p.filter((x) => x.candidateId === 'kbdu').map((x) => x.date)).toEqual(['2026-12-21']);
+    expect(p.find((x) => x.date === '2026-12-21')!.score.notes).toContain('brought back by the coach');
+    expect(blocked(back, '2026-12-13', { ...base, dates: [], candidates: [], lastWorkoutDate: last }, [])).toBe('done recently');
+  });
 });
 
 describe('inserting a day between planned days', () => {
