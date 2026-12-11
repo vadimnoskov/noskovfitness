@@ -188,12 +188,12 @@ export async function getHistory(athleteId: string, opts: { q?: string; offset?:
 }
 
 export async function getWorkoutDetail(workoutId: string, athleteId: string) {
-  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text, repeat_every_days, repeat_times, repeat_until::text AS repeat_until,
+  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text, repeat_every_days, repeat_times, repeat_until::text AS repeat_until, repeat_from::text AS repeat_from,
     (SELECT max(source_date)::text FROM workout_sources s WHERE s.workout_id = workouts.id) AS published FROM workouts WHERE id = ${workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
   const results = await myResults(athleteId, sql`r.workout_id = ${workoutId}`);
   return { workout: workoutOf({ ...w, structure: withCap(w.structure, w.original_text) }), tags: w.tags, originalText: w.original_text, results,
-    published: w.published ?? null, repeat: w.repeat_every_days ? { everyDays: w.repeat_every_days, times: w.repeat_times ?? null, until: w.repeat_until ?? null } : null };
+    published: w.published ?? null, repeat: w.repeat_every_days ? { everyDays: w.repeat_every_days, times: w.repeat_times ?? null, until: w.repeat_until ?? null, from: w.repeat_from ?? null } : null };
 }
 
 export interface SearchFilters { kind?: string; domain?: string; modality?: string; done?: string; offset?: number }

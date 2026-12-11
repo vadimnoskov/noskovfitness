@@ -27,7 +27,7 @@ export default function WorkoutPage() {
   const q = useGetWorkoutDetail(params, { query: { enabled: !!me && !!id, queryKey: getGetWorkoutDetailQueryKey(params) } });
   const [logging, setLogging] = useState(false);
   if (!me || !athlete) return <p className="empty">Loading…</p>;
-  const data = q.data as { workout: Workout; tags: WorkoutTags; results: ResultRow[]; published: string | null; repeat: { everyDays: number; times: number | null; until: string | null } | null } | undefined;
+  const data = q.data as { workout: Workout; tags: WorkoutTags; results: ResultRow[]; published: string | null; repeat: { everyDays: number; times: number | null; until: string | null; from?: string | null } | null } | undefined;
   if (!data) return <div className="phone-page"><PageStatus q={q} /></div>;
   const best = bestId(data.results, data.workout.scoreType);
   return (
@@ -46,10 +46,10 @@ export default function WorkoutPage() {
 }
 
 /** Coach: plan this workout again (a re-test) that many days after it was last done; once by default. */
-function PlanAgain({ workoutId, repeat }: { workoutId: string; repeat: { everyDays: number; times: number | null; until: string | null } | null }) {
+function PlanAgain({ workoutId, repeat }: { workoutId: string; repeat: { everyDays: number; times: number | null; until: string | null; from?: string | null } | null }) {
   return (
     <details className="card">
-      <summary><b>Plan again</b> {repeat ? <span className="small">(every {repeat.everyDays} days{repeat.times ? `, ${repeat.times} time${repeat.times === 1 ? '' : 's'}` : repeat.until ? ` until ${repeat.until}` : ''})</span> : null}</summary>
+      <summary><b>Plan again</b> {repeat?.from ? <span className="small">(brought back: once, from {repeat.from})</span> : repeat ? <span className="small">(every {repeat.everyDays} days{repeat.times ? `, ${repeat.times} time${repeat.times === 1 ? '' : 's'}` : repeat.until ? ` until ${repeat.until}` : ''})</span> : null}</summary>
       <ActionForm action="setRepeat" className="row wrap">
         <input type="hidden" name="workoutId" value={workoutId} />
         <input type="hidden" name="today" value={localToday()} />
