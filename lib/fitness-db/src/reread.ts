@@ -106,6 +106,38 @@ export async function rereadRoundsWithRest(): Promise<number> {
 }
 
 /**
+ * Rounds each done for time with a written rest ("6 rounds, each round for time, of: … Resting 1:30 between each round")
+ * lost the rest when it was written as minutes:seconds or in a sentence, and showed "rest as needed". Re-read once:
+ * the structure gets the written rest (and "each round for time" rounds become efforts). Only the structure and tags
+ * change, and only when the new reading has the same movements. Idempotent: a workout that already has its rest is skipped.
+ */
+const EACH_OR_REST_RE = String.raw`each round for time|rest(ing)?( for)?:? +[0-9]`;
+export async function rereadRestTimes(): Promise<number> {
+  const rows = await sql`SELECT id, name, source, structure, movements, original_text FROM workouts
+    WHERE ((structure->>'kind' = 'intervals' AND structure->>'scored' = 'time' AND coalesce((structure->>'restSec')::int, 0) = 0 AND NOT structure ? 'workSec')
+        OR (structure->>'kind' = 'for-time' AND structure ? 'rounds'))
+      AND original_text ~* ${EACH_OR_REST_RE}`;
+  let changed = 0;
+  for (const r of rows) {
+    const text = r.original_text as string;
+    if ((r.movements as { seconds?: number }[]).some((m) => m.seconds)) continue; // timed stations are scored by reps
+    const w = (r.source === 'BTWB import'
+      ? parseBtwbRow({ Date: '2000-01-01', Workout: (r.name as string | null) ?? '', Description: text, 'Formatted Result': '0:00', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout
+      : parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: text }).workout) as Workout | undefined;
+    const s = w?.structure;
+    if (!w || s?.kind !== 'intervals' || s.scored !== 'time' || s.workSec) continue;
+    if (r.structure.kind === 'intervals' && !s.restSec) continue;
+    if (s.rounds !== (r.structure.rounds ?? s.rounds)) continue;
+    const before = (r.movements as { movement: { family: string } }[]).map((m) => m.movement.family).join(',');
+    if (w.movements.map((m) => m.movement.family).join(',') !== before) continue;
+    const next: Workout = { id: r.id, name: r.name ?? undefined, movements: r.movements, scoreType: 'time', structure: s };
+    await sql`UPDATE workouts SET structure = ${sql.json(s as never)}, score_type = 'time', tags = ${sql.json(deriveTags(next) as never)} WHERE id = ${r.id}`;
+    changed++;
+  }
+  return changed;
+}
+
+/**
  * Strength days with several lifts, each with its own sets ("Shoulder press 1-1-1-1-1 reps / Push press 3-3-3-3-3 reps /
  * Push jerk 5-5-5-5-5 reps"), were read with the first lift's scheme for all of them, so the later lifts showed and
  * logged the wrong sets. Re-read once: each lift gets its own sets. Saved only when the new reading has the same lifts.

@@ -3,10 +3,12 @@ import { useSearchWorkouts, getSearchWorkoutsQueryKey, type SearchWorkoutsParams
 import { workoutTitle, structureLabel, movementLine, type Workout } from '@workspace/fitness-core';
 
 type Hit = { workout: Workout; times: number; lastDone: string | null; published: string | null; text: string | null };
-type Params = { q: string; kind?: string; domain?: string; modality?: string; done?: string; offset?: number };
+type Params = { q: string; kind?: string; domain?: string; modality?: string; done?: string; benchmark?: string; movement?: string; sort?: string; offset?: number };
 
 const KINDS: [string, string][] = [['', 'Any type'], ['for-time', 'For time'], ['amrap', 'AMRAP'], ['emom', 'Every minute / intervals'], ['intervals', 'Rounds with rest'], ['tabata', 'Tabata'], ['sets', 'Lifting sets'], ['max', 'Max (load, reps)']];
 const DOMAINS: [string, string][] = [['', 'Any length'], ['heavy', 'Heavy'], ['short', 'Short (under 5 min)'], ['medium', 'Medium (5–12)'], ['long', 'Long (12–20)'], ['endurance', 'Endurance (20+)']];
+const BENCH: [string, string][] = [['', 'All workouts'], ['any', 'Benchmarks'], ['girl', 'The Girls'], ['hero', 'Heroes'], ['test', 'Tests and max efforts'], ['liftTest', 'Lifts and rep maxes']];
+const SORTS: [string, string][] = [['', 'Most done here'], ['recent', 'Published latest'], ['name', 'By name']];
 const MODS: [string, string][] = [['', 'Any movements'], ['M', 'Machine / run only'], ['G', 'Gymnastics only'], ['W', 'Weights only'], ['GW', 'Gymnastics + weights'], ['MG', 'Machine + gymnastics'], ['MW', 'Machine + weights'], ['MGW', 'All three']];
 
 /**
@@ -14,11 +16,13 @@ const MODS: [string, string][] = [['', 'Any movements'], ['M', 'Machine / run on
  * (e.g. "echo bike seconds"); a date such as 250819 or 2025-08-19 finds the workout published that day. Filters narrow it
  * by type, length, movements and whether anyone here has done it.
  */
-export function WorkoutFinder({ onPick, label = 'Find a workout', pickLabel }: { onPick: (w: Workout) => void; label?: string; pickLabel?: string }) {
-  const [p, setP] = useState<Params>({ q: '' });
+export function WorkoutFinder({ onPick, label = 'Find a workout', pickLabel, explore = false }: { onPick: (w: Workout) => void; label?: string; pickLabel?: string; explore?: boolean }) {
+  // The Workouts screen opens on the benchmarks, like a library shelf; elsewhere nothing shows until you search.
+  const [p, setP] = useState<Params>(explore ? { q: '', benchmark: 'any' } : { q: '' });
   const [shown, setShown] = useState<Hit[]>([]);
-  const ready = p.q.trim().length >= 2 || !!(p.kind || p.domain || p.modality || p.done);
-  const params = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v !== undefined)) as unknown as SearchWorkoutsParams;
+  const ready = p.q.trim().length >= 2 || !!(p.kind || p.domain || p.modality || p.done || p.benchmark || (p.movement ?? '').trim().length >= 3);
+  // q is required by the API even when only filters are set.
+  const params = { ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v !== undefined)), q: p.q } as unknown as SearchWorkoutsParams;
   const s = useSearchWorkouts(params, { query: { enabled: ready, queryKey: getSearchWorkoutsQueryKey(params) } });
   const data = s.data as { workouts?: Hit[]; total?: number } | undefined;
   const set = (k: keyof Params, v: string) => { setShown([]); setP({ ...p, [k]: v, offset: 0 }); };
@@ -31,6 +35,13 @@ export function WorkoutFinder({ onPick, label = 'Find a workout', pickLabel }: {
         <select aria-label="Length" value={p.domain ?? ''} onChange={(e) => set('domain', e.target.value)}>{DOMAINS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <select aria-label="Movements" value={p.modality ?? ''} onChange={(e) => set('modality', e.target.value)}>{MODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <select aria-label="Done before" value={p.done ?? ''} onChange={(e) => set('done', e.target.value)}><option value="">Done or not</option><option value="yes">Done here before</option><option value="no">Never done here</option></select>
+        {explore ? (
+          <>
+            <select aria-label="Benchmarks and tests" value={p.benchmark ?? ''} onChange={(e) => set('benchmark', e.target.value)}>{BENCH.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <input aria-label="With movement" type="search" value={p.movement ?? ''} onChange={(e) => set('movement', e.target.value)} placeholder="With movement, e.g. strict pull-up" />
+            <select aria-label="Sort" value={p.sort ?? ''} onChange={(e) => set('sort', e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </>
+        ) : null}
       </div>
       {ready && data ? <p className="small">{data.total ? `${data.total} found${data.total > list.length ? `, showing ${list.length}` : ''}` : 'Nothing found. Try fewer words or another filter.'}</p> : null}
       <ul className="picks">{list.map(({ workout, times, lastDone, published }) => (
