@@ -19,7 +19,7 @@ function Chunk({ athlete, self, q, page, last, onMore }: { athlete: Person; self
     <>
       {page === 0 ? <p className="small">{q ? `${data.results.length}${data.more ? '+' : ''} matching` : `${data.total} results in total`}</p> : null}
       {page === 0 && data.results.length === 0 ? <p className="empty">Nothing found.</p> : null}
-      <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} />)}</ul>
+      <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} athlete={athlete} />)}</ul>
       {last && data.more ? <button className="btn big" type="button" onClick={onMore}>Show more</button> : null}
     </>
   );

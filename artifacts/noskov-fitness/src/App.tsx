@@ -15,6 +15,7 @@ import Login from '@/pages/login';
 import Today from '@/pages/today';
 import History from '@/pages/history';
 import WorkoutPage from '@/pages/workout';
+import WorkoutsPage from '@/pages/workouts';
 import Account from '@/pages/account';
 import FitnessPage from '@/pages/fitness';
 import { SessionProvider, useMe, isCoaching } from '@/lib/session';
@@ -24,7 +25,7 @@ import AthletesPage from '@/pages/athletes';
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
 const TITLES: Record<string, string> = {
-  '/today': 'Today', '/history': 'History', '/account': 'Account', '/calendar': 'Program calendar', '/program': 'Program',
+  '/today': 'Today', '/history': 'History', '/workouts': 'Workouts', '/account': 'Account', '/calendar': 'Program calendar', '/program': 'Program',
   '/analysis': 'Programming analysis', '/athletes': 'Athletes', '/benchmarks': 'Benchmarks', '/settings': 'Programming settings', '/login': 'Sign in',
 };
 
@@ -47,6 +48,7 @@ function Layout({ children }: { children: ReactNode }) {
         <nav aria-label="Main" id="mainnav" className={menu ? 'open' : undefined}>
           <Link href="/today">Today</Link>
           <Link href="/history">History</Link>
+          <Link href="/workouts">Workouts</Link>
           <Link href="/benchmarks">Benchmarks</Link>
           <Link href="/fitness">Fitness</Link>
           {coaching ? (
@@ -84,6 +86,7 @@ function Router() {
         <Route path="/today" component={Today} />
         <Route path="/history" component={History} />
         <Route path="/workout/:id" component={WorkoutPage} />
+        <Route path="/workouts" component={WorkoutsPage} />
         <Route path="/account" component={Account} />
         <Route path="/benchmarks" component={Benchmarks} />
         <Route path="/fitness" component={FitnessPage} />

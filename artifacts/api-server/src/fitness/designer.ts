@@ -47,12 +47,21 @@ export async function useDraft(groupId: string, dayId: string, index: number): P
   const r = await draftsFor(groupId, dayId);
   const draft = r?.drafts[index];
   if (!draft) return false;
-  const w = draft.workout;
-  const sig = `designer:${createHash('sha256').update(JSON.stringify([w.structure, w.movements])).digest('hex').slice(0, 24)}`;
-  const name = workoutTitle(w);
+  const id = await saveLibraryWorkout(draft.workout, draft.text, 'designer');
+  await sql`UPDATE program_days SET main_workout_id = ${id}, origin = ${sql.json({ by: 'coach', draft: draft.template, cards: draft.cards } as never)}, updated_at = now()
+    WHERE id = ${dayId} AND group_id = ${groupId}`;
+  return true;
+}
+
+/**
+ * Save a workout to the library (the same structure and movements are saved once) with its movements indexed for
+ * search. `source`: 'designer' for the designer's drafts, 'coach' for one the coach wrote. Returns its id.
+ */
+export async function saveLibraryWorkout(w: Workout, text: string, source: 'designer' | 'coach', name = workoutTitle(w)): Promise<string> {
+  const sig = `${source}:${createHash('sha256').update(JSON.stringify([w.structure, w.movements])).digest('hex').slice(0, 24)}`;
   const [row] = await sql`
     INSERT INTO workouts (signature, name, structure, movements, score_type, tags, source, original_text, programmable)
-    VALUES (${sig}, ${name}, ${sql.json(w.structure as never)}, ${sql.json(w.movements as never)}, ${w.scoreType}, ${sql.json(deriveTags(w) as never)}, 'designer', ${draft.text}, true)
+    VALUES (${sig}, ${name}, ${sql.json(w.structure as never)}, ${sql.json(w.movements as never)}, ${w.scoreType}, ${sql.json(deriveTags(w) as never)}, ${source}, ${text}, true)
     ON CONFLICT (signature) DO UPDATE SET signature = EXCLUDED.signature RETURNING id`;
   const id = row!.id as string;
   for (const [i, m] of w.movements.entries()) {
@@ -61,7 +70,5 @@ export async function useDraft(groupId: string, dayId: string, index: number): P
       ON CONFLICT (key) DO NOTHING`;
     await sql`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
   }
-  await sql`UPDATE program_days SET main_workout_id = ${id}, origin = ${sql.json({ by: 'coach', draft: draft.template, cards: draft.cards } as never)}, updated_at = now()
-    WHERE id = ${dayId} AND group_id = ${groupId}`;
-  return true;
+  return id;
 }

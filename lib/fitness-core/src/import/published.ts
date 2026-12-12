@@ -10,6 +10,7 @@ import { parseLine, withCap } from './btwb';
 import { resolveSequence, keyOf } from '../movements/resolver';
 import { FAMILY_BY_ID, type Implement } from '../movements/catalog';
 import { benchmarkOf } from '../workouts/benchmarks';
+import { restSecIn } from './rest';
 
 export interface PublishedRow { title: string; wodRaw: string; url: string; cleanID: string }
 
@@ -112,16 +113,15 @@ function readHeader(lines: string[]): { h?: Header; used: number } {
   }
   if ((m = first.match(/^tabata x(\d+)$/))) return { h: { structure: { kind: 'tabata', rounds: Number(m[1]) }, scoreType: 'reps' }, used: 1 };
   if (/tabata/.test(first)) return { h: { structure: { kind: 'tabata' }, scoreType: 'reps' }, used: /^tabata [a-z]/.test(first) ? 0 : 1 };
-  if ((m = first.match(/^(\d+) rounds?,? (?:each )?for time/)) && /each|rest/.test(both)) {
-    const rest = words2num(lines.join(' ')).toLowerCase().match(/rest(?:ing)? (\d+) (minutes?|seconds?)/);
-    return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: rest ? Number(rest[1]) * (rest[2]!.startsWith('min') ? 60 : 1) : 0, scored: 'time' }, scoreType: 'time' }, used: 1 };
+  if ((m = first.match(/^(\d+) rounds?,? (?:each (?:round )?)?for time/)) && /each|rest/.test(both)) {
+    return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: restSecIn(words2num(lines.join('\n'))) ?? 0, scored: 'time' }, scoreType: 'time' }, used: 1 };
   }
   // "3 rounds of: 120 air squats, rest 1 minute": a rest line inside the rounds makes each round an effort of its own.
-  const restLine = lines.map((l) => words2num(l).toLowerCase()).map((l) => l.match(/^rest(?:ing)? (\d+) (minutes?|mins?|seconds?|secs?)\b/)).find(Boolean);
+  const restLine = lines.map((l) => restSecIn(words2num(l), true)).find(Boolean);
   // Timed stations ("1 minute of rowing") are scored by reps, so they stay as rounds.
   const timedStations = lines.some((l) => /^\d+ (?:minutes?|mins?|seconds?|secs?) of /i.test(words2num(l)));
   if ((m = first.match(/^(\d+) rounds?(?: for time)?(?: of)?:?$/)) && restLine && !timedStations) {
-    return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: Number(restLine[1]) * (restLine[2]!.startsWith('m') ? 60 : 1), scored: 'time' }, scoreType: 'time' }, used: 1 };
+    return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), restSec: restLine, scored: 'time' }, scoreType: 'time' }, used: 1 };
   }
   // "21-15-9 reps for time of", "30-25-20-15-10-5 rep rounds of", "3 rounds, 9-6-3 reps"
   if ((m = first.match(/(\d+(?:\s*-\s*\d+)+)\s*reps?\b/))) {
@@ -412,4 +412,18 @@ export function contentSignature(w: Workout): string {
   const mv = w.movements.map((m) => `${keyOf(m.movement)}:${m.reps ?? ''}:${m.distanceM ?? ''}:${m.calories ?? ''}:${m.seconds ?? ''}:${lb(m)}`).join(',');
   const { capMin: _cap, ...s } = w.structure as Structure & { capMin?: number };
   return `c:${JSON.stringify(s)}|${mv}`;
+}
+
+/**
+ * A workout the coach writes in the app (not from the archive): read like the main site's text, plus one-line tests
+ * such as "Max reps strict pull-ups", "Max set strict pull-ups" or "Strict pull-ups, max reps in one set", which read
+ * as max reps of that movement.
+ */
+export function readWrittenWorkout(text: string): PublishedWorkout {
+  const lines = text.trim().split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  let m: RegExpMatchArray | null;
+  if (lines.length === 1 && ((m = lines[0]!.match(/^max(?:imum)?(?: unbroken)? (?:reps?|set)(?: of)?:?\s+(.+)$/i)) || (m = lines[0]!.match(/^(.+?),?\s+(?:for )?max(?:imum)? (?:reps?|set)\b.*$/i)))) {
+    lines.splice(0, 1, 'For max reps:', m[1]!.trim());
+  }
+  return parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: lines.join('\n') });
 }

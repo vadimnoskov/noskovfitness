@@ -1,16 +1,21 @@
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDeleteResult } from '@workspace/api-client-react';
 import { scoreText, workoutTitle, nameOf, loadsByLift, type Workout } from '@workspace/fitness-core';
 import { longDate } from '@/lib/dates';
+import { LogForm } from '@/components/LogForm';
+import type { Person } from '@/lib/session';
 
 export interface ResultRow {
   id: string; date: string; score: Record<string, unknown>; rx: boolean; completed: boolean; notes: string | null;
   editable: boolean; workout: Workout; performed: Workout; source: string;
 }
 
-export function ResultItem({ r, sex, showWorkout = true, best = false }: { r: ResultRow; sex: 'male' | 'female'; showWorkout?: boolean; best?: boolean }) {
+export function ResultItem({ r, sex, showWorkout = true, best = false, athlete }: { r: ResultRow; sex: 'male' | 'female'; showWorkout?: boolean; best?: boolean; athlete?: Person }) {
   const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [editDate, setEditDate] = useState(r.date);
   const del = useDeleteResult({ mutation: { onSuccess: () => qc.invalidateQueries() } });
   // Distinct movement + weight (a 21-15-9 repeats the same movement every round).
   const loads = [...new Set(r.performed.movements.filter((m) => m.load && !m.load.percentOf).map((m) => {
@@ -34,9 +39,21 @@ export function ResultItem({ r, sex, showWorkout = true, best = false }: { r: Re
       })()}
       {loads.length && r.workout.scoreType !== 'load' ? <div className="small">{loads.join(' · ')}</div> : null}
       {r.notes ? <div className="rnotes">{r.notes}</div> : null}
-      {r.editable ? (
-        <button className="btn ghost sm" type="button" disabled={del.isPending}
-          onClick={() => { if (window.confirm('Delete this result?')) del.mutate({ resultId: r.id }); }}>Delete</button>
+      {r.editable && athlete && editing ? (
+        <>
+          <label className="row">Date <input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value || r.date)} /></label>
+          <LogForm workout={r.workout} athlete={athlete} date={editDate}
+            edit={{ id: r.id, date: editDate, rx: r.rx, completed: r.completed, notes: r.notes, performed: r.performed, score: r.score as never }}
+            onSaved={() => setEditing(false)} />
+          <button className="btn ghost sm" type="button" onClick={() => setEditing(false)}>Cancel</button>
+        </>
+      ) : null}
+      {r.editable && !editing ? (
+        <div className="row" style={{ gap: '0.5rem' }}>
+          {athlete ? <button className="btn ghost sm" type="button" onClick={() => setEditing(true)}>Edit</button> : null}
+          <button className="btn ghost sm" type="button" disabled={del.isPending}
+            onClick={() => { if (window.confirm('Delete this result?')) del.mutate({ resultId: r.id }); }}>Delete</button>
+        </div>
       ) : null}
     </li>
   );

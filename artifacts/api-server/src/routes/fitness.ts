@@ -2,7 +2,7 @@ import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
-import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody } from '@workspace/api-zod';
+import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -172,12 +172,15 @@ router.post('/fitness/actions/:action', async (req, res) => {
     if (!d || d.group_id !== g) { res.status(404).json({ error: 'That program day is not in this program.' }); return; }
   }
   if (!await getGroup(g)) { res.status(503).json({ error: 'Restore the family database export before changing the program.' }); return; }
+  if (action === 'insert' && f.get('position') !== null && !['', 'first', 'last'].includes(String(f.get('position')))) { res.status(400).json({ error: 'Choose before or after.' }); return; }
   if (['propose', 'replan', 'insert', 'setLocation', 'neverPropose'].includes(action) && !(await getEquipmentProfiles(g)).length) {
     res.status(409).json({ error: 'Add a location with its equipment (Athletes) before proposing workouts.' }); return;
   }
   if (['propose', 'approveAll', 'replan'].includes(action) && !date(f.get('from'))) { res.status(400).json({ error: 'Choose a start date.' }); return; }
   if (['approveAll', 'replan'].includes(action) && (!date(f.get('to')) || String(f.get('from')) > String(f.get('to')))) { res.status(400).json({ error: 'Choose a valid end date.' }); return; }
   await actions[action](f);
+  // A workout the coach added to a day: open that day on Today, where it is ready to log.
+  if (action === 'insert' && f.get('workoutId')) { res.json({ ok: true, redirect: `/today?d=${String(f.get('date'))}` }); return; }
   res.json({ ok: true, ...(['savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction'].includes(action) ? { redirect: '/settings?saved=1' } : {}) });
 });
 
@@ -425,7 +428,15 @@ router.get('/fitness/drafts', wrap(async (req, res) => {
 router.get('/fitness/workout-search', wrap(async (req) => {
   const p = SearchWorkoutsQueryParams.safeParse(req.query);
   if (!p.success) throw new logging.InputError('Type a workout name.');
-  return logging.searchWorkouts(p.data.q.slice(0, 80), { kind: p.data.kind || undefined, domain: p.data.domain || undefined, modality: p.data.modality || undefined, done: p.data.done || undefined, offset: p.data.offset ?? 0 });
+  return logging.searchWorkouts(p.data.q.slice(0, 80), { kind: p.data.kind || undefined, domain: p.data.domain || undefined, modality: p.data.modality || undefined, done: p.data.done || undefined,
+    benchmark: p.data.benchmark || undefined, movement: p.data.movement || undefined, sort: p.data.sort || undefined, offset: p.data.offset ?? 0 });
+}));
+
+router.post('/fitness/workouts', wrap(async (req, res) => {
+  if (!userOf(res) || !(await data.isCoaching(userOf(res)!))) throw new logging.InputError('Only the coach can add workouts to the library.', 403);
+  const p = CreateWorkoutBody.safeParse(req.body);
+  if (!p.success || !p.data.text.trim()) throw new logging.InputError('Write the workout.');
+  return logging.createWorkout(p.data.text.slice(0, 4000), p.data.name?.slice(0, 120));
 }));
 
 router.post('/fitness/results', wrap(async (req, res) => {
@@ -434,7 +445,7 @@ router.post('/fitness/results', wrap(async (req, res) => {
   const d = p.data;
   if (!date(d.date)) throw new logging.InputError('Choose a valid date.');
   if (d.date > new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)) throw new logging.InputError("You can't log a result in the future.");
-  if (!UUID.test(d.workoutId) || (d.dayId && !UUID.test(d.dayId))) throw new logging.InputError('Invalid workout.');
+  if (!UUID.test(d.workoutId) || (d.dayId && !UUID.test(d.dayId)) || (d.resultId && !UUID.test(d.resultId))) throw new logging.InputError('Invalid workout.');
   return logging.logResult(userOf(res)!, { ...d, scaling: d.scaling?.slice(0, 500), notes: d.notes?.slice(0, 1500) } as logging.LogInput);
 }));
 

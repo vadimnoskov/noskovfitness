@@ -10,7 +10,7 @@ export function structureLabel(s: Structure): string {
     case 'for-time': return s.scheme ? `${s.scheme.join('-')} for time` : s.rounds && s.rounds > 1 ? `${s.rounds} rounds for time` : 'For time';
     case 'intervals': {
       // "10 efforts" (each for time, rest as needed), "3 rounds, rest 1 min", "8 intervals, rest 2 min" (timed work).
-      const rest = s.restSec ? `, rest ${s.restSec >= 60 ? `${s.restSec / 60} min` : `${s.restSec} s`}` : '';
+      const rest = s.restSec ? `, rest ${s.restSec >= 60 ? (s.restSec % 60 ? `${Math.floor(s.restSec / 60)}:${String(s.restSec % 60).padStart(2, '0')}` : `${s.restSec / 60} min`) : `${s.restSec} s`}` : '';
       if (!s.workSec && s.scored === 'time') return s.restSec ? `${s.rounds} rounds${rest}` : `${s.rounds} efforts`;
       return `${s.rounds} intervals${rest}`;
     }
@@ -101,7 +101,7 @@ export function scoreText(r: Pick<Result, 'score' | 'completed'>, w?: Pick<Worko
 //                                     12 Pull-up
 
 const minText = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
-const secText = (s: number) => (s >= 60 && s % 60 === 0 ? minText(s / 60) : `${s} seconds`);
+const secText = (s: number) => (s >= 60 && s % 60 === 0 ? minText(s / 60) : s > 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} seconds`);
 
 function loadBoth(m: MovementPrescription, sex?: 'male' | 'female'): string {
   const l = m.load;
@@ -165,6 +165,8 @@ function headerOf(s: Structure): string {
     case 'emom': return !s.everySec || s.everySec === 60 ? `Every minute on the minute for ${minText(s.minutes)}:` : `Every ${secText(s.everySec)} for ${minText(s.minutes)}:`;
     case 'intervals': {
       const detail = [s.workSec ? `${secText(s.workSec)} of work` : '', s.restSec ? `resting ${secText(s.restSec)} between rounds` : ''].filter(Boolean).join(', ');
+      // "6 rounds, each for time, resting 1:30 between rounds, of:" (each round is an effort of its own).
+      if (s.scored === 'time' && !s.workSec && s.restSec) return `${s.rounds} rounds, each for time, resting ${secText(s.restSec)} between rounds, of:`;
       if (detail) return `${s.rounds} rounds (${detail}) of:`;
       return s.scored === 'time' ? `${s.rounds} efforts, each for time, rest as needed between:` : `${s.rounds} rounds of:`;
     }

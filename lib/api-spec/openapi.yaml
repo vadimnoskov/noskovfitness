@@ -527,6 +527,9 @@ paths:
         - { in: query, name: domain, required: false, schema: { type: string, enum: ['', heavy, short, medium, long, endurance] } }
         - { in: query, name: modality, required: false, schema: { type: string, enum: ['', M, G, W, MG, MW, GW, MGW] } }
         - { in: query, name: done, required: false, schema: { type: string, enum: ['', yes, no] } }
+        - { in: query, name: benchmark, required: false, schema: { type: string, enum: ['', any, girl, hero, test, liftTest] } }
+        - { in: query, name: movement, required: false, schema: { type: string } }
+        - { in: query, name: sort, required: false, schema: { type: string, enum: ['', popular, recent, name] } }
         - { in: query, name: offset, required: false, schema: { type: integer, minimum: 0, maximum: 5000 } }
       responses:
         "200":
@@ -534,6 +537,23 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/workouts:
+    post:
+      operationId: createWorkout
+      summary: Coach adds a workout to the library from its written text (e.g. a test done today)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewWorkoutInput" }
+      responses:
+        "200":
+          description: Saved (or the same workout already in the library)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessActionResult" }
+        "400": { description: Not read }
+        "403": { description: Coaches only }
   /fitness/results:
     post:
       operationId: logResult
@@ -706,6 +726,7 @@ components:
         date: { type: string }
         workoutId: { type: string }
         dayId: { type: string }
+        resultId: { type: string, description: "Edit this result (one entered in the app) instead of adding a new one" }
         asPrescribed: { type: boolean }
         completed: { type: boolean }
         score:
@@ -728,6 +749,12 @@ components:
               unit: { type: string, enum: [lb, kg] }
         scaling: { type: string }
         notes: { type: string }
+    NewWorkoutInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        name: { type: string }
     FitnessActionResult:
       type: object
       required: [ok]

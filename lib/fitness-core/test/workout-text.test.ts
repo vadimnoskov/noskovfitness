@@ -68,10 +68,22 @@ describe('rounds with a rest line', () => {
     const { parseBtwbRow, parsePublishedRow, workoutLines, workoutTitle } = await import('../src/index');
     const b = parseBtwbRow({ Date: '2025-01-01', Workout: '3 RFT: Air Squat', Description: '3 rounds of:\n120 Air Squats\nRest 1 min', 'Formatted Result': '12 mins', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
     expect(b.structure).toEqual({ kind: 'intervals', rounds: 3, restSec: 60, scored: 'time' });
-    expect(workoutLines(b)).toEqual(['3 rounds (resting 1 minute between rounds) of:', '120 Air Squat']);
+    expect(workoutLines(b)).toEqual(['3 rounds, each for time, resting 1 minute between rounds, of:', '120 Air Squat']);
     expect(workoutTitle({ ...b, name: undefined })).toBe('3 rounds, rest 1 min: Air Squat');
     const p = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: '3 rounds of:\n120 air squats\nRest 1 minute' }).workout!;
     expect(p.structure).toEqual({ kind: 'intervals', rounds: 3, restSec: 60, scored: 'time' });
+  });
+
+  it('reads "Resting 1:30 between each round" (minutes:seconds) from both sources', async () => {
+    const { parseBtwbRow, parsePublishedRow, workoutLines, workoutTitle, restSecIn } = await import('../src/index');
+    const text = '6 rounds, each round for time, of:\n40 Ski Erg Calories\n40 Bike Erg Calories\nResting 1:30 between each round.';
+    const b = parseBtwbRow({ Date: '2026-12-12', Workout: '6 efforts: Ski Erg / Bike Erg', Description: text, 'Formatted Result': '43:05', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
+    expect(b.structure).toEqual({ kind: 'intervals', rounds: 6, restSec: 90, scored: 'time' });
+    expect(workoutLines(b)).toEqual(['6 rounds, each for time, resting 1:30 between rounds, of:', 'Ski Erg, 40 calories', 'Bike Erg, 40 calories']);
+    expect(workoutTitle({ ...b, name: undefined })).toBe('6 rounds, rest 1:30: Ski Erg / Bike Erg');
+    const p = parsePublishedRow({ title: '', url: '', cleanID: '00000000', wodRaw: text }).workout!;
+    expect(p.structure).toEqual({ kind: 'intervals', rounds: 6, restSec: 90, scored: 'time' });
+    expect([restSecIn('Rest 2 minutes 30 seconds'), restSecIn('rest 90 seconds'), restSecIn('Rest as needed'), restSecIn('rest for 3 minutes')]).toEqual([150, 90, undefined, 180]);
   });
 });
 
@@ -88,5 +100,17 @@ describe('lifts with their own sets', () => {
     expect(scoreText({ score: { loads }, completed: true }, w)).toBe('Strict Press 130 · Push Press 155 · Push Jerk 165 lb top');
     const b = parseBtwbRow({ Date: '2025-01-01', Workout: 'Lifting: Shoulder Press, Push Press, and Push Jerks', Description: 'Shoulder Press 1-1-1-1-1, using heaviest weight per set\nPush Press 3-3-3-3-3, using heaviest weight per set\nPush Jerk 5-5-5-5-5, using heaviest weight per set', 'Formatted Result': '165 lbs', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
     expect(b.movements.map((m) => m.sets)).toEqual([[1, 1, 1, 1, 1], [3, 3, 3, 3, 3], [5, 5, 5, 5, 5]]);
+  });
+});
+
+describe('workouts the coach writes', () => {
+  it('reads one-line tests as max reps of the movement', async () => {
+    const { readWrittenWorkout, workoutLines, nameOf } = await import('../src/index');
+    for (const t of ['Max reps strict pull-ups', 'Max set strict pull-ups', 'Strict pull-ups, max reps in one set']) {
+      const w = readWrittenWorkout(t).workout!;
+      expect(w.structure).toEqual({ kind: 'max', what: 'reps' });
+      expect(w.movements.map((m) => nameOf(m.movement))).toEqual(['Strict Pull-up']);
+    }
+    expect(workoutLines(readWrittenWorkout('3 rounds for time of:\nRun 400 meters\n21 kettlebell swings, 53 lb').workout!)[0]).toBe('3 rounds for time of:');
   });
 });
