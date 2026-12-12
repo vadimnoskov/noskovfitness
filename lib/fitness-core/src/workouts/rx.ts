@@ -14,6 +14,7 @@
 import type { Workout, WorkoutTags, MovementPrescription, TimeDomain } from '../model/types';
 import { estimateMinutes } from './estimate';
 import { FAMILY_BY_ID } from '../movements/catalog';
+import { nameOf } from '../movements/resolver';
 import { MOVEMENT_FACTS } from '../knowledge/movements';
 import { BEGINNER_RULES, beginnerMax } from './starter';
 const FACTS = new Map(MOVEMENT_FACTS.map((f) => [f.key, f]));
@@ -62,7 +63,7 @@ const niceDist = (orig: number, scaled: number) => Math.min(orig, orig >= 1000 ?
 /** Calories in fives, like reps. */
 const niceCal = (orig: number, scaled: number) => Math.min(orig, Math.max(5, Math.round(scaled / 5) * 5));
 
-/** Scale a workout's volume by f (0.5–1): rounds first, else the rep scheme, else each movement's reps/distance/calories. */
+/** Scale a workout's volume by f (0.5–1): rounds first (not for efforts with rest), else the rep scheme, else each movement's reps/distance/calories. */
 export function scaleVolume(w: Workout, f: number): { workout: Workout; text: string } | undefined {
   if (f >= 0.97) return undefined;
   const s = w.structure;
@@ -76,7 +77,10 @@ export function scaleVolume(w: Workout, f: number): { workout: Workout; text: st
     const m = Math.max(5, Math.round(s.minutes * f));
     if (m < s.minutes) return { workout: { ...w, structure: { ...s, minutes: m } }, text: `${s.minutes} min → ${m}` };
   }
-  if (s.kind === 'intervals' && s.rounds > 2) {
+  // Efforts each for time with a set rest ("6 rounds, each for time, resting 1:30"): every round stays and each round
+  // gets smaller, so everyone works and rests together and can race each other (coach, 2026-12-12). Timed work
+  // intervals (20 seconds on) have no reps to trim, so they drop rounds.
+  if (s.kind === 'intervals' && s.rounds > 2 && (s.workSec || s.scored !== 'time')) {
     const r = Math.max(2, Math.round(s.rounds * f));
     if (r < s.rounds) return { workout: { ...w, structure: { ...s, rounds: r } }, text: `${s.rounds} intervals → ${r}` };
   }
@@ -88,9 +92,9 @@ export function scaleVolume(w: Workout, f: number): { workout: Workout; text: st
   }
   const parts: string[] = [];
   const movements = w.movements.map((m): MovementPrescription => {
-    if (m.reps && m.reps > 1) { const r = niceReps(m.reps, m.reps * f); if (r < m.reps) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.reps} → ${r}`); return { ...m, reps: r }; } }
-    if (m.distanceM && m.distanceM > 100) { const d = niceDist(m.distanceM, m.distanceM * f); if (d < m.distanceM) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.distanceM} m → ${d} m`); return { ...m, distanceM: d }; } }
-    if (m.calories && m.calories > 5) { const c = niceCal(m.calories, m.calories * f); if (c < m.calories) { parts.push(`${FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family} ${m.calories} cal → ${c}`); return { ...m, calories: c }; } }
+    if (m.reps && m.reps > 1) { const r = niceReps(m.reps, m.reps * f); if (r < m.reps) { parts.push(`${nameOf(m.movement)} ${m.reps} → ${r}`); return { ...m, reps: r }; } }
+    if (m.distanceM && m.distanceM > 100) { const d = niceDist(m.distanceM, m.distanceM * f); if (d < m.distanceM) { parts.push(`${nameOf(m.movement)} ${m.distanceM} m → ${d} m`); return { ...m, distanceM: d }; } }
+    if (m.calories && m.calories > 5) { const c = niceCal(m.calories, m.calories * f); if (c < m.calories) { parts.push(`${nameOf(m.movement)} ${m.calories} cal → ${c}`); return { ...m, calories: c }; } }
     return m;
   });
   return parts.length ? { workout: { ...w, movements }, text: parts.join(', ') } : undefined;
