@@ -114,3 +114,15 @@ describe('workouts the coach writes', () => {
     expect(workoutLines(readWrittenWorkout('3 rounds for time of:\nRun 400 meters\n21 kettlebell swings, 53 lb').workout!)[0]).toBe('3 rounds for time of:');
   });
 });
+
+describe('scaling efforts with rest', () => {
+  it('keeps every round and trims each round (6 x 40/40 cal at 0.8 -> 6 x 30/30)', async () => {
+    const { parseBtwbRow, scaleVolume } = await import('../src/index');
+    const text = '6 rounds, each round for time, of:\n40 Ski Erg Calories\n40 Bike Erg Calories\nResting 1:30 between each round.';
+    const w = parseBtwbRow({ Date: '2026-12-12', Workout: '6 efforts: Ski Erg / Bike Erg', Description: text, 'Formatted Result': '43:05', Result: '0', Performed: 'prescribed', Notes: '' }, 'male').workout;
+    const v = scaleVolume(w, 0.8)!;
+    expect(v.workout.structure).toEqual({ kind: 'intervals', rounds: 6, restSec: 90, scored: 'time' });
+    expect(v.workout.movements.map((m) => m.calories)).toEqual([30, 30]);
+    expect(v.text).toBe('Ski Erg 40 cal → 30, Bike Erg 40 cal → 30');
+  });
+});
