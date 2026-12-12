@@ -12,6 +12,8 @@ import type { User } from './accounts';
 import { programOfAthlete, visibleAthleteIds, coachesAthlete, GROUP_ID } from './data';
 import { noteFor, type NoteArgs } from './ai-notes';
 import { resolveWarmUp } from './warmups';
+import { saveLibraryWorkout } from './designer';
+import { readWrittenWorkout } from '@workspace/fitness-core';
 
 export class InputError extends Error { constructor(msg: string, public status = 400) { super(msg); } }
 
@@ -196,7 +198,15 @@ export async function getWorkoutDetail(workoutId: string, athleteId: string) {
     published: w.published ?? null, repeat: w.repeat_every_days ? { everyDays: w.repeat_every_days, times: w.repeat_times ?? null, until: w.repeat_until ?? null, from: w.repeat_from ?? null } : null };
 }
 
-export interface SearchFilters { kind?: string; domain?: string; modality?: string; done?: string; offset?: number }
+export interface SearchFilters {
+  kind?: string; domain?: string; modality?: string; done?: string; offset?: number;
+  /** any benchmark, the Girls, the Heroes, tests (benchmark tests and max efforts: max reps, max set) or lift tests (rep maxes). */
+  benchmark?: string;
+  /** Has this movement (part of its name, e.g. "strict pull-up"). */
+  movement?: string;
+  /** popular (most done here, the default), recent (published latest) or name. */
+  sort?: string;
+}
 
 /** A published date written as 250819, 2025-08-19 or 8/19/2025. */
 function dateTerm(t: string): string | undefined {
@@ -215,7 +225,7 @@ export async function searchWorkouts(q: string, f: SearchFilters = {}) {
   const terms = q.trim().toLowerCase().split(/\s+/).filter((t) => t.length >= 2).slice(0, 6);
   const dates = terms.map(dateTerm).filter((d): d is string => !!d);
   const words = terms.filter((t) => !dateTerm(t));
-  const filtered = !!(f.kind || f.domain || f.modality || f.done);
+  const filtered = !!(f.kind || f.domain || f.modality || f.done || f.benchmark || f.movement);
   if (!words.length && !dates.length && !filtered) return { workouts: [], total: 0 };
   const mods = f.modality ? [...f.modality] : [];
   const where = [
@@ -226,6 +236,10 @@ export async function searchWorkouts(q: string, f: SearchFilters = {}) {
     ...(f.domain ? [sql`w.tags->>'timeDomain' = ${f.domain}`] : []),
     // Exactly these modalities (e.g. M = machine and running only).
     ...(mods.length ? [sql`(SELECT coalesce(array_agg(DISTINCT x ORDER BY x), '{}') FROM jsonb_array_elements_text(w.tags->'modalityPattern') x) = ${mods.sort()}::text[]`] : []),
+    ...(f.benchmark === 'any' ? [sql`w.benchmark IS NOT NULL`] : f.benchmark === 'girl' || f.benchmark === 'hero' ? [sql`w.benchmark->>'category' = ${f.benchmark}`]
+      : f.benchmark === 'test' ? [sql`(w.benchmark->>'category' IN ('test','lift') OR (w.structure->>'kind' = 'max' AND jsonb_array_length(w.movements) <= 2))`]
+      : f.benchmark === 'liftTest' ? [sql`(w.benchmark->>'category' = 'lift' OR (w.structure->>'kind' = 'max' AND w.structure->>'what' = 'load') OR (w.structure->>'kind' = 'sets' AND jsonb_array_length(w.movements) = 1))`] : []),
+    ...(f.movement?.trim() ? [sql`EXISTS (SELECT 1 FROM workout_movements wm JOIN movements mv ON mv.key = wm.movement_key WHERE wm.workout_id = w.id AND mv.name ILIKE ${'%' + f.movement.trim().slice(0, 40) + '%'})`] : []),
     ...(f.done === 'yes' ? [sql`EXISTS (SELECT 1 FROM results r2 WHERE r2.workout_id = w.id)`] : f.done === 'no' ? [sql`NOT EXISTS (SELECT 1 FROM results r2 WHERE r2.workout_id = w.id)`] : []),
   ];
   const cond = where.reduce((a, c) => sql`${a} AND ${c}`, sql`jsonb_array_length(w.movements) > 0`);
@@ -236,7 +250,8 @@ export async function searchWorkouts(q: string, f: SearchFilters = {}) {
       (SELECT max(date)::text FROM results r WHERE r.workout_id = w.id) AS last_done,
       (SELECT max(source_date)::text FROM workout_sources s WHERE s.workout_id = w.id) AS published
     FROM workouts w WHERE ${cond}
-    ORDER BY (w.benchmark IS NOT NULL) DESC, times DESC, published DESC NULLS LAST, w.name LIMIT 25 OFFSET ${Math.max(0, Math.min(5000, f.offset ?? 0))}`;
+    ORDER BY ${f.sort === 'recent' ? sql`published DESC NULLS LAST, w.name` : f.sort === 'name' ? sql`w.name NULLS LAST, published DESC NULLS LAST`
+      : sql`(w.benchmark IS NOT NULL) DESC, times DESC, published DESC NULLS LAST, w.name`} LIMIT 25 OFFSET ${Math.max(0, Math.min(5000, f.offset ?? 0))}`;
   return { total, workouts: rows.map((r) => ({ workout: workoutOf(r), times: r.times, lastDone: r.last_done, published: r.published, text: r.original_text ?? null })) };
 }
 
@@ -244,6 +259,8 @@ export async function searchWorkouts(q: string, f: SearchFilters = {}) {
 
 export interface LogInput {
   athleteId: string; date: string; workoutId: string; dayId?: string;
+  /** Edit this result (entered in the app, same person and workout) instead of adding one. */
+  resultId?: string;
   asPrescribed: boolean; completed: boolean;
   score: { timeSec?: number; rounds?: number; reps?: number; loads?: number[]; distanceM?: number; calories?: number };
   /** Weights actually used, per movement index, in the athlete's units. */
@@ -293,6 +310,13 @@ export async function logResult(user: User, input: LogInput) {
   if (!athlete) throw new InputError('Unknown athlete.');
   const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark FROM workouts WHERE id = ${input.workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
+  if (input.resultId) {
+    const [old] = await sql`SELECT athlete_id, workout_id, source, day_id FROM results WHERE id = ${input.resultId}`;
+    if (!old) throw new InputError('Result not found.', 404);
+    if (old.source !== 'app') throw new InputError('Imported history cannot be edited here.', 403);
+    if (old.athlete_id !== input.athleteId || old.workout_id !== input.workoutId) throw new InputError('That result is for another person or workout.');
+    input = { ...input, dayId: old.day_id ?? undefined };
+  }
   if (input.dayId) {
     const [d] = await sql`SELECT id FROM program_days WHERE id = ${input.dayId}`;
     if (!d) throw new InputError('Program day not found.');
@@ -319,7 +343,11 @@ export async function logResult(user: User, input: LogInput) {
   const score = cleanScore(workout.scoreType, input.score, input.completed);
   const tags = deriveTags(performed, { resultSec: score.timeSec, amrapRounds: score.rounds, sex });
   const notes = [input.scaling?.trim() ? `Scaled: ${input.scaling.trim()}` : '', input.notes?.trim() ?? ''].filter(Boolean).join('\n').slice(0, 2000) || null;
-  const [row] = await sql`
+  const [row] = input.resultId
+    ? await sql`UPDATE results SET date = ${input.date}, performed = ${sql.json(performed as never)}, as_prescribed = ${input.asPrescribed},
+        completed = ${input.completed}, score = ${sql.json(score as never)}, tags = ${sql.json(tags as never)}, notes = ${notes}, entered_by = ${user.id}
+        WHERE id = ${input.resultId} RETURNING id`
+    : await sql`
     INSERT INTO results (athlete_id, date, day_id, workout_id, performed, as_prescribed, completed, score, tags, notes, source, entered_by)
     VALUES (${input.athleteId}, ${input.date}, ${input.dayId ?? null}, ${input.workoutId}, ${sql.json(performed as never)}, ${input.asPrescribed},
             ${input.completed}, ${sql.json(score as never)}, ${sql.json(tags as never)}, ${notes}, 'app', ${user.id})
@@ -333,6 +361,20 @@ export async function logResult(user: User, input: LogInput) {
 }
 
 /** Only results entered in the app can be deleted (imported history is never rewritten). */
+/**
+ * The coach adds a workout to the library from its written text, as the main site writes it ("Max reps strict pull-ups",
+ * "5 rounds for time of: …"). The same structure and movements already saved are reused. Returns its id.
+ */
+export async function createWorkout(text: string, name?: string) {
+  const p = readWrittenWorkout(text);
+  const w = p.workout;
+  if (!w || !w.movements.length) throw new InputError('Could not read the workout. Write one movement per line, e.g. "Max reps strict pull-ups" or "21-15-9 reps for time of:" then the movements.');
+  const unknown = (p as { unknown?: string[] }).unknown;
+  if (unknown?.length) throw new InputError(`Could not read: ${unknown.slice(0, 3).join('; ')}.`);
+  const id = await saveLibraryWorkout(w, text.trim(), 'coach', name?.trim() || undefined);
+  return { ok: true, id };
+}
+
 export async function deleteResult(user: User, id: string) {
   const [r] = await sql`SELECT athlete_id, source, workout_id FROM results WHERE id = ${id}`;
   if (!r) throw new InputError('Result not found.', 404);

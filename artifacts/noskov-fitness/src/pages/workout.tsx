@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useParams, useSearch } from 'wouter';
 import { useGetWorkoutDetail, getGetWorkoutDetailQueryKey } from '@workspace/api-client-react';
 import type { Workout, WorkoutTags } from '@workspace/fitness-core';
-import { useMe, localToday } from '@/lib/session';
+import { useMe, localToday, isCoaching } from '@/lib/session';
+import { ProgramPicker } from '@/lib/program';
 import { WorkoutCard } from '@/pages/today';
 import { LogForm } from '@/components/LogForm';
 import { ResultItem, type ResultRow } from '@/components/ResultItem';
@@ -26,6 +27,7 @@ export default function WorkoutPage() {
   const params = { workoutId: id ?? '', ...(athleteId !== me?.user.id ? { athleteId } : {}) };
   const q = useGetWorkoutDetail(params, { query: { enabled: !!me && !!id, queryKey: getGetWorkoutDetailQueryKey(params) } });
   const [logging, setLogging] = useState(false);
+  const [logDate, setLogDate] = useState(localToday());
   if (!me || !athlete) return <p className="empty">Loading…</p>;
   const data = q.data as { workout: Workout; tags: WorkoutTags; results: ResultRow[]; published: string | null; repeat: { everyDays: number; times: number | null; until: string | null; from?: string | null } | null } | undefined;
   if (!data) return <div className="phone-page"><PageStatus q={q} /></div>;
@@ -33,15 +35,43 @@ export default function WorkoutPage() {
   return (
     <div className="phone-page">
       <WorkoutCard workout={data.workout} tags={data.tags} sex={athlete.sex}>
-        {logging ? <LogForm workout={data.workout} athlete={athlete} date={localToday()} onSaved={() => setLogging(false)} />
-          : <button className="btn primary big" type="button" onClick={() => setLogging(true)}>Log this workout today</button>}
+        {logging ? (
+          <>
+            <label className="row">Date <input type="date" value={logDate} max={localToday()} onChange={(e) => setLogDate(e.target.value || localToday())} /></label>
+            <LogForm key={logDate} workout={data.workout} athlete={athlete} date={logDate} onSaved={() => setLogging(false)} />
+          </>
+        ) : <button className="btn primary big" type="button" onClick={() => setLogging(true)}>Log this workout</button>}
       </WorkoutCard>
       {data.published ? <p className="small">Published {data.published}.</p> : null}
+      {isCoaching(me) ? <AddToDay workoutId={data.workout.id} /> : null}
       {me.user.isCoach ? <PlanAgain workoutId={data.workout.id} repeat={data.repeat} /> : null}
       <h2 className="sec">{athlete.id === me.user.id ? 'My results' : `${athlete.name}'s results`} ({data.results.length})</h2>
       {data.results.length === 0 ? <p className="empty">Not done yet.</p> : null}
-      <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} showWorkout={false} best={r.id === best} />)}</ul>
+      <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} athlete={athlete} showWorkout={false} best={r.id === best} />)}</ul>
     </div>
+  );
+}
+
+/**
+ * Coach: put this workout on a day of the program, next to what is planned there (e.g. a strict pull-up test before
+ * the day's workout). It shows on Today for everyone in the program, ready to log.
+ */
+function AddToDay({ workoutId }: { workoutId: string }) {
+  return (
+    <details className="card" open>
+      <summary><b>Add to a day</b></summary>
+      <ProgramPicker />
+      <ActionForm action="insert" className="row wrap">
+        <input type="hidden" name="workoutId" value={workoutId} />
+        <label>Date <input type="date" name="date" defaultValue={localToday()} required /></label>
+        <label>If that day has a workout <select name="position" defaultValue="last">
+          <option value="last">after it</option>
+          <option value="first">before it</option>
+        </select></label>
+        <button className="btn sm">Add</button>
+      </ActionForm>
+      <p className="small">The day keeps its own workout; this one is added as a second piece. It shows on Today for everyone in the program, ready to log.</p>
+    </details>
   );
 }
 

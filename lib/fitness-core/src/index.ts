@@ -15,6 +15,7 @@ export * from './workouts/coaching';
 export * from './workouts/warmup';
 export * from './workouts/personal-weakness';
 export * from './import/published';
+export * from './import/rest';
 export * from './workouts/estimate';
 export * from './workouts/work';
 export * from './workouts/weakness';

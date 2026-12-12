@@ -13,6 +13,8 @@ export interface LogResultInput {
   date: string;
   workoutId: string;
   dayId?: string;
+  /** Edit this result (one entered in the app) instead of adding a new one */
+  resultId?: string;
   asPrescribed: boolean;
   completed: boolean;
   score: LogResultInputScore;

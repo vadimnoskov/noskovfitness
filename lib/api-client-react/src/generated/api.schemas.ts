@@ -180,12 +180,19 @@ export interface LogResultInput {
   date: string;
   workoutId: string;
   dayId?: string;
+  /** Edit this result (one entered in the app) instead of adding a new one */
+  resultId?: string;
   asPrescribed: boolean;
   completed: boolean;
   score: LogResultInputScore;
   loads?: LogResultInputLoadsItem[];
   scaling?: string;
   notes?: string;
+}
+
+export interface NewWorkoutInput {
+  text: string;
+  name?: string;
 }
 
 export type FitnessActionResultComparison = { [key: string]: unknown };
@@ -266,6 +273,9 @@ kind?: SearchWorkoutsKind;
 domain?: SearchWorkoutsDomain;
 modality?: SearchWorkoutsModality;
 done?: SearchWorkoutsDone;
+benchmark?: SearchWorkoutsBenchmark;
+movement?: string;
+sort?: SearchWorkoutsSort;
 /**
  * @minimum 0
  * @maximum 5000
@@ -320,5 +330,27 @@ export const SearchWorkoutsDone = {
   '': '',
   yes: 'yes',
   no: 'no',
+} as const;
+
+export type SearchWorkoutsBenchmark = typeof SearchWorkoutsBenchmark[keyof typeof SearchWorkoutsBenchmark];
+
+
+export const SearchWorkoutsBenchmark = {
+  '': '',
+  any: 'any',
+  girl: 'girl',
+  hero: 'hero',
+  test: 'test',
+  liftTest: 'liftTest',
+} as const;
+
+export type SearchWorkoutsSort = typeof SearchWorkoutsSort[keyof typeof SearchWorkoutsSort];
+
+
+export const SearchWorkoutsSort = {
+  '': '',
+  popular: 'popular',
+  recent: 'recent',
+  name: 'name',
 } as const;
 

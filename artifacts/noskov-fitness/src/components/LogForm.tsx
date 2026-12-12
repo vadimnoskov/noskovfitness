@@ -23,11 +23,24 @@ const n = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === 
 
 export type Comparison = { vsLast?: string; vsBest?: string; isBest: boolean; count: number };
 
-export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: { workout: Workout; dayId?: string; athlete: Person; date: string; totalReps?: number; onSaved?: (c?: Comparison) => void }) {
+/** A saved result to edit: the form opens filled in with it, and saving changes it instead of adding another. */
+export interface EditResult {
+  id: string; date: string; rx: boolean; completed: boolean; notes: string | null; performed?: Workout;
+  score: { timeSec?: number; rounds?: number; reps?: number; loads?: number[]; distanceM?: number; calories?: number };
+}
+
+export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved, edit }: { workout: Workout; dayId?: string; athlete: Person; date: string; totalReps?: number; onSaved?: (c?: Comparison) => void; edit?: EditResult }) {
   const qc = useQueryClient();
   const m = useLogResult();
-  const [rx, setRx] = useState(true);
-  const [capped, setCapped] = useState(false);
+  const [rx, setRx] = useState(edit ? edit.rx : true);
+  const [capped, setCapped] = useState(edit ? !edit.completed : false);
+  // Editing: the saved values (notes saved as "Scaled: …" then the notes are split back into the two boxes).
+  const e0 = edit?.score ?? {};
+  const savedNotes = edit?.notes ?? '';
+  const scaledLine = savedNotes.startsWith('Scaled: ') ? savedNotes.split('\n')[0]!.slice(8) : '';
+  const notesOnly = scaledLine ? savedNotes.split('\n').slice(1).join('\n') : savedNotes;
+  const usedLoad = (i: number) => { const l = edit?.performed?.movements[i]?.load; return l ? (athlete.sex === 'female' ? l.female ?? l.male : l.male ?? l.female) : undefined; };
+  const dv = (v: number | undefined) => (v === undefined ? undefined : String(v));
   const [error, setError] = useState<string | null>(null);
   const type = workout.scoreType;
   const lifts = liftSets(workout);
@@ -64,7 +77,7 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
     };
     const loads = weighted.flatMap(({ i, rx: r, all }) => all.map((index) => ({ index, value: n(f.get(`load${i}`)) ?? r!.value, unit: r!.unit })));
     m.mutate({ data: {
-      athleteId: athlete.id, date, workoutId: workout.id, ...(dayId ? { dayId } : {}),
+      athleteId: athlete.id, date: edit?.date ?? date, workoutId: workout.id, ...(dayId ? { dayId } : {}), ...(edit ? { resultId: edit.id } : {}),
       asPrescribed: rx, completed: !capped, score, loads,
       scaling: rx ? undefined : String(f.get('scaling') ?? ''), notes: String(f.get('notes') ?? ''),
     } }, {
@@ -84,19 +97,19 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
         <>
           {!capped ? (
             <div className="row2">
-              <label>Minutes<input name="min" inputMode="numeric" pattern="[0-9]*" placeholder="12" required={!capped} /></label>
-              <label>Seconds<input name="sec" inputMode="numeric" pattern="[0-9]*" placeholder="34" /></label>
+              <label>Minutes<input name="min" inputMode="numeric" pattern="[0-9]*" placeholder="12" required={!capped} defaultValue={e0.timeSec ? String(Math.floor(e0.timeSec / 60)) : undefined} /></label>
+              <label>Seconds<input name="sec" inputMode="numeric" pattern="[0-9]*" placeholder="34" defaultValue={e0.timeSec ? String(e0.timeSec % 60) : undefined} /></label>
             </div>
           ) : (
-            <label>Reps completed at the cap{totalReps ? ` (of ${totalReps})` : ''}<input name="reps" inputMode="numeric" pattern="[0-9]*" max={totalReps} required /></label>
+            <label>Reps completed at the cap{totalReps ? ` (of ${totalReps})` : ''}<input name="reps" inputMode="numeric" pattern="[0-9]*" max={totalReps} required defaultValue={dv(e0.reps)} /></label>
           )}
           {canCap ? <label className="check"><input type="checkbox" checked={capped} onChange={(e) => setCapped(e.target.checked)} /> Hit the time cap{cap ? ` (${cap}:00)` : ''}, didn't finish</label> : null}
         </>
       ) : null}
       {type === 'rounds-reps' ? (
         <div className="row2">
-          <label>Rounds<input name="rounds" inputMode="numeric" pattern="[0-9]*" required /></label>
-          <label>+ Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" placeholder="0" /></label>
+          <label>Rounds<input name="rounds" inputMode="numeric" pattern="[0-9]*" required defaultValue={dv(e0.rounds)} /></label>
+          <label>+ Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" placeholder="0" defaultValue={dv(e0.reps)} /></label>
         </div>
       ) : null}
       {type === 'load' ? (
@@ -105,22 +118,22 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
             <legend>{l.name} {l.scheme.join('-')}</legend>
             <div className="sets">
               {sets.map((x, k) => (x.lift !== li ? null : (
-                <label key={k}>{`Set ${x.k + 1}${x.reps ? ` · ${x.reps} ${x.reps === 1 ? 'rep' : 'reps'}` : ''}`}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={x.k === 0} />{athlete.units}</span></label>
+                <label key={k}>{`Set ${x.k + 1}${x.reps ? ` · ${x.reps} ${x.reps === 1 ? 'rep' : 'reps'}` : ''}`}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={x.k === 0} defaultValue={e0.loads?.[k] ? String(e0.loads[k]) : undefined} />{athlete.units}</span></label>
               )))}
             </div>
           </fieldset>
         )) : (
         <div className="sets">
           {sets.map((x, k) => (
-            <label key={k}>{sets.length > 1 ? `Set ${k + 1}${x.reps ? ` · ${x.reps} reps` : ''}` : 'Heaviest weight'}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={k === 0} />{athlete.units}</span></label>
+            <label key={k}>{sets.length > 1 ? `Set ${k + 1}${x.reps ? ` · ${x.reps} reps` : ''}` : 'Heaviest weight'}<span className="unit"><input name={`set${k}`} inputMode="decimal" required={k === 0} defaultValue={e0.loads?.[k] ? String(e0.loads[k]) : undefined} />{athlete.units}</span></label>
           ))}
         </div>
         )
       ) : null}
-      {type === 'reps' ? <label>Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" required /></label> : null}
-      {type === 'distance' ? <label>Distance<span className="unit"><input name="distance" inputMode="decimal" required />
+      {type === 'reps' ? <label>Reps<input name="reps" inputMode="numeric" pattern="[0-9]*" required defaultValue={dv(e0.reps)} /></label> : null}
+      {type === 'distance' ? <label>Distance<span className="unit"><input name="distance" inputMode="decimal" required defaultValue={dv(e0.distanceM)} />
         <select name="dunit" defaultValue="m" aria-label="Distance unit"><option value="m">m</option><option value="km">km</option><option value="mi">mi</option></select></span></label> : null}
-      {type === 'calories' ? <label>Calories<input name="calories" inputMode="numeric" pattern="[0-9]*" required /></label> : null}
+      {type === 'calories' ? <label>Calories<input name="calories" inputMode="numeric" pattern="[0-9]*" required defaultValue={dv(e0.calories)} /></label> : null}
       {type === 'none' ? <p className="small">No score for this one: saving marks it done.</p> : null}
 
       {weighted.length && type !== 'load' ? (
@@ -128,16 +141,16 @@ export function LogForm({ workout, dayId, athlete, date, totalReps, onSaved }: {
           <legend>Weights used</legend>
           {weighted.map(({ mv, i, rx: r }) => (
             <label key={i}>{nameOf(mv.movement)}{r!.estimated ? <span className="small"> (estimated Rx)</span> : null}
-              <span className="unit"><input name={`load${i}`} inputMode="decimal" defaultValue={r!.value} />{r!.unit}</span>
+              <span className="unit"><input name={`load${i}`} inputMode="decimal" defaultValue={usedLoad(i) ?? r!.value} />{r!.unit}</span>
             </label>
           ))}
         </fieldset>
       ) : null}
 
-      {!rx ? <label>What did you change?<textarea name="scaling" rows={2} placeholder="e.g. jumping pull-ups, 25 lb dumbbells" /></label> : null}
-      <label>Notes<textarea name="notes" rows={2} placeholder="How it felt, splits, anything to remember" /></label>
+      {!rx ? <label>What did you change?<textarea name="scaling" rows={2} placeholder="e.g. jumping pull-ups, 25 lb dumbbells" defaultValue={scaledLine} /></label> : null}
+      <label>Notes<textarea name="notes" rows={2} placeholder="How it felt, splits, anything to remember" defaultValue={notesOnly} /></label>
       {error ? <p className="warn" role="alert">{error}</p> : null}
-      <button className="btn primary big" type="submit" disabled={m.isPending}>{m.isPending ? 'Saving…' : 'Save result'}</button>
+      <button className="btn primary big" type="submit" disabled={m.isPending}>{m.isPending ? 'Saving…' : edit ? 'Save changes' : 'Save result'}</button>
     </form>
   );
 }

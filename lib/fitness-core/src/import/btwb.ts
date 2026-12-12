@@ -13,6 +13,7 @@ export interface ParsedSession {
   result: Omit<Result, 'id' | 'athleteId' | 'workoutId'>;
   warnings: string[];
 }
+import { restSecIn } from './rest';
 
 const KG = 2.20462;
 /** Named complexes written as one line expand into their catalog movements (each counts toward the movement map). */
@@ -59,12 +60,11 @@ function parseStructureBase(name: string, desc: string, scoreType: ScoreType): S
   if (/tabata/i.test(n) || /tabata/.test(d)) return { kind: 'tabata' };
   if ((m = n.match(/^(\d+)x (\d+) mins/i))) return { kind: 'intervals', rounds: Number(m[1]), restSec: 0, workSec: Number(m[2]) * 60, scored: 'reps' };
   if ((m = n.match(/^(\d+)x RFT/i)) || (m = d.match(/^(\d+) rounds, each round for time/m))) {
-    const rest = d.match(/rest(?:ing)? (\d+) (min|sec)/);
-    return { kind: 'intervals', rounds: Number(m[1]), restSec: rest ? Number(rest[1]) * (rest[2] === 'min' ? 60 : 1) : 0, scored: 'time' };
+    return { kind: 'intervals', rounds: Number(m[1]), restSec: restSecIn(d) ?? 0, scored: 'time' };
   }
   // "3 rounds of: 120 Air Squats, Rest 1 min": a rest line inside the rounds makes each round an effort of its own.
-  const restLine = d.match(/^rest(?:ing)? (\d+) (min|sec)/m);
-  if (restLine && !/^\d+ (?:minutes?|mins?|seconds?|secs?) of /m.test(d) && (m = d.match(/^(\d+) rounds( for time)? of/m))) return { kind: 'intervals', rounds: Number(m[1]), restSec: Number(restLine[1]) * (restLine[2] === 'min' ? 60 : 1), scored: 'time' };
+  const restLine = restSecIn(d, true);
+  if (restLine && !/^\d+ (?:minutes?|mins?|seconds?|secs?) of /m.test(d) && (m = d.match(/^(\d+) rounds( for time)? of/m))) return { kind: 'intervals', rounds: Number(m[1]), restSec: restLine, scored: 'time' };
   if ((m = n.match(/:\s*(\d+(?:-\d+)+)\s*$/))) return { kind: 'sets', scheme: m[1]!.split('-').map(Number) };
   if ((m = n.match(/:\s*(\d+) Rep Max/i))) return { kind: 'max', what: 'load' };
   if (/:\s*Max (Set|Reps)/i.test(n)) return { kind: 'max', what: 'reps' };

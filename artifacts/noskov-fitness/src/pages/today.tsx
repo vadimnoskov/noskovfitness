@@ -303,7 +303,7 @@ export default function Today() {
           {data.results.length ? (
             <section>
               <h2 className="sec">Logged {isToday ? 'today' : 'this day'}</h2>
-              <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} />)}</ul>
+              <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} athlete={athlete} />)}</ul>
             </section>
           ) : null}
           <details className="otherlog">

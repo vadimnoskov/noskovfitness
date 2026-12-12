@@ -443,10 +443,29 @@ export const SearchWorkoutsQueryParams = zod.object({
   "domain": zod.enum(['', 'heavy', 'short', 'medium', 'long', 'endurance']).optional(),
   "modality": zod.enum(['', 'M', 'G', 'W', 'MG', 'MW', 'GW', 'MGW']).optional(),
   "done": zod.enum(['', 'yes', 'no']).optional(),
+  "benchmark": zod.enum(['', 'any', 'girl', 'hero', 'test', 'liftTest']).optional(),
+  "movement": zod.coerce.string().optional(),
+  "sort": zod.enum(['', 'popular', 'recent', 'name']).optional(),
   "offset": zod.coerce.number().int().min(searchWorkoutsQueryOffsetMin).max(searchWorkoutsQueryOffsetMax).optional()
 })
 
 export const SearchWorkoutsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Coach adds a workout to the library from its written text (e.g. a test done today)
+ */
+export const CreateWorkoutBody = zod.object({
+  "text": zod.string(),
+  "name": zod.string().optional()
+})
+
+export const CreateWorkoutResponse = zod.object({
+  "ok": zod.boolean(),
+  "redirect": zod.string().optional(),
+  "id": zod.string().optional(),
+  "comparison": zod.record(zod.string(), zod.unknown()).optional()
+})
 
 
 /**
@@ -457,6 +476,7 @@ export const LogResultBody = zod.object({
   "date": zod.string(),
   "workoutId": zod.string(),
   "dayId": zod.string().optional(),
+  "resultId": zod.string().optional().describe('Edit this result (one entered in the app) instead of adding a new one'),
   "asPrescribed": zod.boolean(),
   "completed": zod.boolean(),
   "score": zod.object({

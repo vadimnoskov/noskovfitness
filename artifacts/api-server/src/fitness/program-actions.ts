@@ -122,10 +122,38 @@ async function bringBack(f: FormData) {
   done();
 }
 
-/** Add a workout on a day that is not a normal training day (e.g. a Wednesday). */
+/**
+ * Add a workout on a day that is not a normal training day (e.g. a Wednesday). With `workoutId`: put that library workout
+ * on the date as the coach's choice (approved), alongside what is there: `position` 'first' before the day's workouts,
+ * otherwise after them (e.g. a strict pull-up test done in the warm-up, then the day's workout).
+ */
 export async function insert(f: FormData) {
   const date = str(f, 'date');
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
+  const workoutId = str(f, 'workoutId');
+  if (workoutId) {
+    const [w] = await sql`SELECT id FROM workouts WHERE id = ${workoutId}`;
+    if (!w) return;
+    // Already on that day (e.g. the button pressed twice): nothing to add.
+    const [there] = await sql`SELECT 1 FROM program_days WHERE group_id = ${G(f)} AND date = ${date} AND main_workout_id = ${workoutId} AND status IN ('proposed','approved','done')`;
+    if (there) return done();
+    const group = await getGroup(G(f));
+    const [near] = await sql`SELECT equipment_profile_id FROM program_days WHERE group_id = ${G(f)} AND date = ${date} ORDER BY seq LIMIT 1`;
+    const loc = near?.equipment_profile_id ?? group.default_equipment_id ?? (await getEquipmentProfiles(G(f)))[0]?.id ?? null;
+    await sql.begin(async (tx) => {
+      let seq: number;
+      if (str(f, 'position') === 'first') {
+        await tx`UPDATE program_days SET seq = seq + 100 WHERE group_id = ${G(f)} AND date = ${date}`;
+        await tx`UPDATE program_days SET seq = seq - 99 WHERE group_id = ${G(f)} AND date = ${date}`;
+        seq = 1;
+      } else {
+        [{ seq }] = await tx`SELECT coalesce(max(seq), 0) + 1 AS seq FROM program_days WHERE group_id = ${G(f)} AND date = ${date}` as unknown as [{ seq: number }];
+      }
+      await tx`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
+        VALUES (${G(f)}, ${date}, ${seq}, 'approved', ${loc}, ${workoutId}, ${tx.json({ by: 'coach', added: true } as never)}, '[]'::jsonb, '[]'::jsonb)`;
+    });
+    return done();
+  }
   // "Machine or run only": an extra day (e.g. a weekend run or row) gets a monostructural workout.
   await proposeRange(G(f), date, date, { extraDates: [date], monoOnly: str(f, 'mono') === '1' });
   done();

@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadLiftSets, ensureMinimalProgram } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -33,6 +33,8 @@ app.listen(port, (err) => {
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read unbroken sets and pace targets"); })
     .then(() => rereadRoundsWithRest())
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read rounds with rest"); })
+    .then(() => rereadRestTimes())
+    .then((n) => { if (n) logger.info({ changed: n }, "Re-read rest times between rounds"); })
     .then(() => rereadLiftSets())
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read lifts with their own sets"); })
     .then(() => ensureMinimalProgram("family"))
