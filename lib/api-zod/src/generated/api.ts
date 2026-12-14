@@ -786,6 +786,7 @@ export const GetAppPodResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -794,10 +795,36 @@ export const GetAppPodResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
-}))
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
+})),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.')
+})
+
+
+/**
+ * @summary How much is new in the pod since the person last opened it (the Pod tab's badge)
+ */
+export const GetAppPodUnreadResponse = zod.object({
+  "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.')
+})
+
+
+/**
+ * @summary Choose what counts on the Pod tab's badge
+ */
+export const SetAppPodNotifyBody = zod.object({
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.')
+})
+
+export const SetAppPodNotifyResponse = zod.object({
+  "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.')
 })
 
 
@@ -827,6 +854,7 @@ export const AppPodPostResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -835,9 +863,12 @@ export const AppPodPostResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
 })
 
 
@@ -874,7 +905,8 @@ export const AppPodCommentResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })
 
 
@@ -1093,6 +1125,7 @@ export const GetCoachPodPostsResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -1101,9 +1134,12 @@ export const GetCoachPodPostsResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
 }))
 })
 

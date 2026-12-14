@@ -4,12 +4,17 @@ import Constants from 'expo-constants';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme, type NightMode } from '@/lib/theme';
 import { Card, H2, Screen, Seg, Small } from '@/components/ui';
+import { useEffect } from 'react';
+import type { PodNotify } from '@workspace/api-zod';
+import { refreshPodUnread, setPodNotify, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
   const { me, signOut } = useAuth();
   const { c, mode, setMode } = useTheme();
   const router = useRouter();
+  const pod = usePodUnread();
+  useEffect(() => { if (!pod.notify) void refreshPodUnread(); }, [pod.notify]);
   const name = me?.user.name ?? '';
   const row = (left: string, right: string, onPress?: () => void, danger?: boolean) => (
     <Pressable key={left} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
@@ -39,6 +44,17 @@ export default function Profile() {
         <Seg<NightMode> label="Night colors" value={mode} onChange={setMode}
           options={[{ value: 'auto', label: 'Evening' }, { value: 'night', label: 'Always' }, { value: 'day', label: 'Off' }]} />
         <Small>The screen stays on while a workout is open, so the clock stays visible.</Small>
+      </Card>
+
+      <Card>
+        <H2>Pod</H2>
+        <View>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>Badge on the Pod tab</Text>
+          <Small>What counts as new since you last opened your pod</Small>
+        </View>
+        <Seg<PodNotify> label="Pod badge" value={pod.notify} onChange={(v) => void setPodNotify(v)}
+          options={[{ value: 'all', label: 'Everything' }, { value: 'mine', label: 'Replies to me' }, { value: 'none', label: 'Off' }]} />
+        <Small>{pod.notify === 'mine' ? 'Comments on your posts or in conversations you joined, and 💪 on your posts.' : pod.notify === 'none' ? 'No badge. New things still show in orange when you open the Pod.' : 'New posts, comments, and 💪 on your posts.'}</Small>
       </Card>
 
       <Card>

@@ -13,4 +13,6 @@ export interface AppPodComment {
   body: string;
   createdAt: string;
   mine: boolean;
+  /** Someone else wrote it since you last opened the Pod. */
+  isNew: boolean;
 }

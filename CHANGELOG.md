@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Pod: see what's new
+
+- The Pod tab has a badge when there's something new: posts, comments, and 💪 on your posts. In Profile → Pod you choose Everything, Replies to me, or Off.
+- The chat shows the newest activity on top, so a new comment brings its post up. Comments show open (the latest 3, and the rest a tap away), new posts and comments since your last visit are in orange, and "💪 from Olga and Sasha" shows who cheered (decision 0028). New columns `athletes.pod_notify` and `pod_members.seen_at`.
+
 - New console Program: show 1, 2, 3 or 4 weeks at once (the choice is remembered); from 3 weeks the days are compact (title and status only).
 
 ### Minimal Equipment: you can change any day
