@@ -8,6 +8,7 @@
 import type { AppPodPod } from './appPodPod';
 import type { AppPodPost } from './appPodPost';
 import type { AppPodWeekItem } from './appPodWeekItem';
+import type { PodNotify } from './podNotify';
 
 export interface AppPod {
   /** @nullable */
@@ -16,4 +17,5 @@ export interface AppPod {
   week: AppPodWeekItem[];
   weekStart: string;
   posts: AppPodPost[];
+  notify: PodNotify;
 }

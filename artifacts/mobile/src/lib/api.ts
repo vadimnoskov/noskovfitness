@@ -3,7 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -58,6 +58,8 @@ export const api = {
   podPost: (body: string) => call<AppPodPost>('/app/pod/posts', { method: 'POST', body: JSON.stringify({ body }) }),
   podCheer: (postId: string) => call<AppPodCheerState>('/app/pod/cheer', { method: 'POST', body: JSON.stringify({ postId }) }),
   podComment: (postId: string, body: string) => call<AppPodComment>('/app/pod/comments', { method: 'POST', body: JSON.stringify({ postId, body }) }),
+  podUnread: () => call<AppPodUnread>('/app/pod/unread'),
+  podNotify: (notify: PodNotify) => call<AppPodUnread>('/app/pod/notify', { method: 'POST', body: JSON.stringify({ notify }) }),
   podDelete: (ids: { postId?: string; commentId?: string }) => call<{ ok: boolean }>('/app/pod/delete', { method: 'POST', body: JSON.stringify(ids) }),
   coach: () => call<AppCoachThread>('/app/coach'),
   askCoach: (body: string) => call<AppCoachMessage>('/app/coach', { method: 'POST', body: JSON.stringify({ body }) }),

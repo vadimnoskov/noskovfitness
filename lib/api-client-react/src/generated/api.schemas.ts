@@ -685,6 +685,8 @@ export interface AppPodComment {
   body: string;
   createdAt: string;
   mine: boolean;
+  /** Someone else wrote it since you last opened the Pod. */
+  isNew: boolean;
 }
 
 /**
@@ -705,8 +707,14 @@ export interface AppPodPost {
   createdAt: string;
   cheers: number;
   cheered: boolean;
+  /** First names of the people who cheered, oldest first. */
+  cheeredBy: string[];
   comments: AppPodComment[];
   mine: boolean;
+  /** Someone else posted it since you last opened the Pod. */
+  isNew: boolean;
+  /** The post's or its latest comment's time; the chat is sorted by it, newest first. */
+  lastActivity: string;
 }
 
 export interface CoachPodPosts {
@@ -767,6 +775,18 @@ export type AppPodWeekItem = {
   rest: boolean[];
 };
 
+/**
+ * What counts on the Pod tab's badge: anything new, only activity on my posts and conversations I'm in, or nothing.
+ */
+export type PodNotify = typeof PodNotify[keyof typeof PodNotify];
+
+
+export const PodNotify = {
+  all: 'all',
+  mine: 'mine',
+  none: 'none',
+} as const;
+
 export interface AppPod {
   /** @nullable */
   pod: AppPodPod;
@@ -774,6 +794,17 @@ export interface AppPod {
   week: AppPodWeekItem[];
   weekStart: string;
   posts: AppPodPost[];
+  notify: PodNotify;
+}
+
+export interface AppPodUnread {
+  /** New posts, comments and cheers since you last opened the Pod, by your notify setting. */
+  count: number;
+  notify: PodNotify;
+}
+
+export interface PodNotifyInput {
+  notify: PodNotify;
 }
 
 export interface AppToday {
