@@ -732,6 +732,72 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppOk" }
+  /fitness/app/coach:
+    get:
+      operationId: getAppCoach
+      tags: [app]
+      summary: "Your Ask Coach thread (questions and answers)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachThread" }
+    post:
+      operationId: appAskCoach
+      tags: [app]
+      summary: "Ask the coach a question (Olga or Vadim answer)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachMessageInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachMessage" }
+  /fitness/coach-inbox:
+    get:
+      operationId: getCoachInbox
+      tags: [fitness]
+      summary: "Console: members who asked the coach, newest first"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachInbox" }
+  /fitness/coach-thread:
+    get:
+      operationId: getCoachThread
+      tags: [fitness]
+      summary: "Console: one member's Ask Coach thread"
+      parameters:
+        - { in: query, name: athleteId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachThread" }
+  /fitness/coach-reply:
+    post:
+      operationId: coachReply
+      tags: [fitness]
+      summary: "Console: answer a member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachReplyInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachMessage" }
   /fitness/app/history:
     get:
       operationId: getAppHistory
@@ -1189,6 +1255,47 @@ components:
       required: [ok]
       properties:
         ok: { type: boolean }
+    CoachMessageInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, maxLength: 2000 }
+    CoachReplyInput:
+      type: object
+      required: [athleteId, body]
+      properties:
+        athleteId: { type: string }
+        body: { type: string, maxLength: 4000 }
+    AppCoachMessage:
+      type: object
+      required: [id, fromCoach, author, body, createdAt]
+      properties:
+        id: { type: string }
+        fromCoach: { type: boolean }
+        author: { $ref: "#/components/schemas/AppPerson2" }
+        body: { type: string }
+        createdAt: { type: string }
+    AppCoachThread:
+      type: object
+      required: [athlete, messages, waiting]
+      properties:
+        athlete: { $ref: "#/components/schemas/AppPerson2" }
+        messages: { type: array, items: { $ref: "#/components/schemas/AppCoachMessage" }, description: "Oldest first." }
+        waiting: { type: boolean, description: "The last message is the member's and has no answer yet." }
+    CoachInbox:
+      type: object
+      required: [threads, waiting]
+      properties:
+        waiting: { type: integer, description: "Members waiting for an answer." }
+        threads:
+          type: array
+          items:
+            type: object
+            required: [athlete, last, waiting]
+            properties:
+              athlete: { $ref: "#/components/schemas/AppPerson2" }
+              last: { $ref: "#/components/schemas/AppCoachMessage" }
+              waiting: { type: boolean }
     AppPerson2:
       type: object
       required: [id, name]

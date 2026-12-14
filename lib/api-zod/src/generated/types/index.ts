@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './appCoachMessage';
+export * from './appCoachThread';
 export * from './appHistory';
 export * from './appLogForm';
 export * from './appLogFormLiftsItem';
@@ -51,6 +53,10 @@ export * from './appWorkout';
 export * from './athleteVersionInput';
 export * from './athleteVersionInputLoadsItem';
 export * from './checkInInput';
+export * from './coachInbox';
+export * from './coachInboxThreadsItem';
+export * from './coachMessageInput';
+export * from './coachReplyInput';
 export * from './conditioningPriorInput';
 export * from './familyCredentials';
 export * from './fitnessActionResult';
@@ -64,6 +70,7 @@ export * from './getAppTodayParams';
 export * from './getAppWorkoutParams';
 export * from './getAthletePictureParams';
 export * from './getCoachingNoteParams';
+export * from './getCoachThreadParams';
 export * from './getDraftsParams';
 export * from './getFitnessPageParams';
 export * from './getFitnessPageScreen';

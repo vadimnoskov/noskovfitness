@@ -1,0 +1,70 @@
+/**
+ * Ask Coach (decision log 2026-12-12: human review first). Each member has one thread with the coaches: they ask,
+ * Olga or Vadim answer from the console. AI-drafted answers come later as status 'draft' (seen only by the coach).
+ */
+import { sql } from '@workspace/fitness-db';
+import type { AppCoachMessage, AppCoachThread, CoachInbox } from '@workspace/api-zod';
+import { coachesAthlete } from './data';
+import { InputError } from './logging';
+import type { User } from './accounts';
+
+const messageOf = (r: Record<string, any>): AppCoachMessage => ({
+  id: r.id, fromCoach: !!r.from_coach, author: { id: r.author_id, name: r.author_name }, body: r.body, createdAt: new Date(r.created_at).toISOString(),
+});
+
+async function thread(athleteId: string): Promise<AppCoachThread> {
+  const [a] = await sql`SELECT id, name FROM athletes WHERE id = ${athleteId}`;
+  if (!a) throw new InputError('Person not found.', 404);
+  const rows = await sql`SELECT m.id, m.from_coach, m.author_id, au.name AS author_name, m.body, m.created_at
+    FROM coach_messages m JOIN athletes au ON au.id = m.author_id
+    WHERE m.athlete_id = ${athleteId} AND m.status = 'sent' ORDER BY m.created_at, m.id`;
+  const messages = rows.map(messageOf);
+  return { athlete: { id: a.id as string, name: a.name as string }, messages, waiting: !!messages.length && !messages.at(-1)!.fromCoach };
+}
+
+const clean = (s: string, max: number) => s.replace(/\r\n/g, '\n').trim().slice(0, max);
+
+/** The member's own thread; opening it marks the coach's answers as read. */
+export async function mine(user: User): Promise<AppCoachThread> {
+  await sql`UPDATE coach_messages SET read_at = now() WHERE athlete_id = ${user.id} AND from_coach AND read_at IS NULL`;
+  return thread(user.id);
+}
+
+export async function ask(user: User, body: string): Promise<AppCoachMessage> {
+  const text = clean(body, 2000);
+  if (!text) throw new InputError('Write your question first.');
+  const [r] = await sql`INSERT INTO coach_messages (athlete_id, author_id, from_coach, body) VALUES (${user.id}, ${user.id}, false, ${text})
+    RETURNING id, from_coach, author_id, body, created_at`;
+  return messageOf({ ...r, author_name: user.name });
+}
+
+async function mustCoach(user: User, athleteId: string) {
+  if (!(await coachesAthlete(user, athleteId))) throw new InputError('You do not coach this person.', 403);
+}
+
+/** Console: everyone who has written, those waiting for an answer first, then by latest message. */
+export async function inbox(user: User): Promise<CoachInbox> {
+  const rows = await sql`SELECT DISTINCT ON (m.athlete_id) m.athlete_id, a.name, m.id, m.from_coach, m.author_id, au.name AS author_name, m.body, m.created_at
+    FROM coach_messages m JOIN athletes a ON a.id = m.athlete_id JOIN athletes au ON au.id = m.author_id
+    WHERE m.status = 'sent' ORDER BY m.athlete_id, m.created_at DESC, m.id DESC`;
+  const mineOnly = [];
+  for (const r of rows) if (await coachesAthlete(user, r.athlete_id as string)) mineOnly.push(r);
+  const threads = mineOnly.map((r) => ({ athlete: { id: r.athlete_id as string, name: r.name as string }, last: messageOf(r), waiting: !r.from_coach }))
+    .sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.last.createdAt.localeCompare(a.last.createdAt));
+  return { threads, waiting: threads.filter((t) => t.waiting).length };
+}
+
+export async function threadFor(user: User, athleteId: string): Promise<AppCoachThread> {
+  await mustCoach(user, athleteId);
+  await sql`UPDATE coach_messages SET read_at = now() WHERE athlete_id = ${athleteId} AND NOT from_coach AND read_at IS NULL`;
+  return thread(athleteId);
+}
+
+export async function reply(user: User, athleteId: string, body: string): Promise<AppCoachMessage> {
+  await mustCoach(user, athleteId);
+  const text = clean(body, 4000);
+  if (!text) throw new InputError('Write your answer first.');
+  const [r] = await sql`INSERT INTO coach_messages (athlete_id, author_id, from_coach, body) VALUES (${athleteId}, ${user.id}, true, ${text})
+    RETURNING id, from_coach, author_id, body, created_at`;
+  return messageOf({ ...r, author_name: user.name });
+}

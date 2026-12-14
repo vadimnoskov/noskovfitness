@@ -886,6 +886,126 @@ export const AppPodDeleteResponse = zod.object({
 
 
 /**
+ * @summary Your Ask Coach thread (questions and answers)
+ */
+export const GetAppCoachResponse = zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})).describe('Oldest first.'),
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+})
+
+
+/**
+ * @summary Ask the coach a question (Olga or Vadim answer)
+ */
+export const appAskCoachBodyBodyMax = 2000;
+
+
+
+export const AppAskCoachBody = zod.object({
+  "body": zod.string().max(appAskCoachBodyBodyMax)
+})
+
+export const AppAskCoachResponse = zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Console: members who asked the coach, newest first
+ */
+export const GetCoachInboxResponse = zod.object({
+  "waiting": zod.int().describe('Members waiting for an answer.'),
+  "threads": zod.array(zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "last": zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+}),
+  "waiting": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Console: one member's Ask Coach thread
+ */
+export const GetCoachThreadQueryParams = zod.object({
+  "athleteId": zod.coerce.string()
+})
+
+export const GetCoachThreadResponse = zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})).describe('Oldest first.'),
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+})
+
+
+/**
+ * @summary Console: answer a member
+ */
+export const coachReplyBodyBodyMax = 4000;
+
+
+
+export const CoachReplyBody = zod.object({
+  "athleteId": zod.string(),
+  "body": zod.string().max(coachReplyBodyBodyMax)
+})
+
+export const CoachReplyResponse = zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary A person's results, newest first
  */
 export const getAppHistoryQueryOffsetMin = 0;

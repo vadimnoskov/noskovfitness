@@ -509,9 +509,48 @@ export interface AppOk {
   ok: boolean;
 }
 
+export interface CoachMessageInput {
+  /** @maxLength 2000 */
+  body: string;
+}
+
+export interface CoachReplyInput {
+  athleteId: string;
+  /** @maxLength 4000 */
+  body: string;
+}
+
 export interface AppPerson2 {
   id: string;
   name: string;
+}
+
+export interface AppCoachMessage {
+  id: string;
+  fromCoach: boolean;
+  author: AppPerson2;
+  body: string;
+  createdAt: string;
+}
+
+export interface AppCoachThread {
+  athlete: AppPerson2;
+  /** Oldest first. */
+  messages: AppCoachMessage[];
+  /** The last message is the member's and has no answer yet. */
+  waiting: boolean;
+}
+
+export type CoachInboxThreadsItem = {
+  athlete: AppPerson2;
+  last: AppCoachMessage;
+  waiting: boolean;
+};
+
+export interface CoachInbox {
+  /** Members waiting for an answer. */
+  waiting: number;
+  threads: CoachInboxThreadsItem[];
 }
 
 export interface AppPodComment {
@@ -784,6 +823,10 @@ export type GetAppPodParams = {
  * The phone's today (YYYY-MM-DD).
  */
 date?: string;
+};
+
+export type GetCoachThreadParams = {
+athleteId: string;
 };
 
 export type GetAppHistoryParams = {

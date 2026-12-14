@@ -60,7 +60,7 @@ Everything talks to one API server, the one we already have. Chalkboard stays th
 
 | Path | What it does |
 |---|---|
-| `src/app/` | Screens (Expo Router: a file is a screen). `(tabs)/` holds Today, Pod, Progress and Profile; `log.tsx` is the log sheet; `history.tsx` and `workout/[id].tsx` open from Today. |
+| `src/app/` | Screens (Expo Router: a file is a screen). `(tabs)/` holds Today, Pod, Progress and Coach; `session.tsx` is the workout clock, `log.tsx` the log sheet; `profile.tsx` (from your initial), `history.tsx` and `workout/[id].tsx` open from Today. |
 | `src/lib/api.ts` | Calls `/api/fitness/app/...` with the token; types come from `@workspace/api-zod`. |
 | `src/lib/auth.tsx`, `storage.ts` | Sign-in; the token is kept in the phone's secure storage (browser storage on the web build). |
 | `src/lib/outbox.ts` | Results are saved on the phone first with their own id, then sent; offline ones are sent later. |
