@@ -51,7 +51,9 @@ Everything talks to one API server, the one we already have. Chalkboard stays th
 ## How the apps talk to the API
 
 - **Coach console:** same origin as the API, signs in with a cookie session (`nf_sid`), as today.
-- **Phone app:** a different origin (and no browser cookies in a native app), so it signs in with a bearer token. Phase 1 step 3 adds email-code login and tokens.
+- **Phone app:** no browser cookies in a native app, so it signs in at `POST /api/fitness/app/login` and sends `Authorization: Bearer <token>` (the same 90-day sessions as the cookie). For Phase 1 that is the family's name and password (decision 0021); email codes come in Phase 2.
+- **Phone routes** live under `/api/fitness/app/` (`me`, `today`, `history`, `workout`, `results`). They return plain typed shapes built in `artifacts/api-server/src/fitness/app-view.ts`: workout lines already written BTWB style, scores as text, and what the log form needs, so the phone never handles the engine's internal objects. Every response is checked against the spec before it is sent.
+- **Saving results twice:** the phone gives each new result its own `clientId`; sending it again returns the first save (`duplicate: true`), so offline retries are safe.
 - **One contract:** both use the OpenAPI spec in `lib/api-spec`. Routes the phone uses get typed responses, so a change to the API that breaks the app shows up as a type error in the same pull request.
 
 ## Where data lives
