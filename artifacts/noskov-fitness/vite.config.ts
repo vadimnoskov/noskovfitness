@@ -57,7 +57,8 @@ export default defineConfig({
         'attached_assets',
       ),
     },
-    dedupe: ['react', 'react-dom'],
+    // One copy of React Query: lib/api-client-react can resolve its own copy (tied to the phone app's newer React), and two copies mean "No QueryClient set".
+    dedupe: ['react', 'react-dom', '@tanstack/react-query'],
   },
   root: path.resolve(import.meta.dirname),
   build: {
