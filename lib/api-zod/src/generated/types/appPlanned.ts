@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppDemo } from './appDemo';
 import type { AppLogForm } from './appLogForm';
 import type { AppPlannedStatus } from './appPlannedStatus';
 import type { AppPlannedWarmUp } from './appPlannedWarmUp';
@@ -14,6 +15,7 @@ import type { AppStimulus } from './appStimulus';
 import type { AppSummary } from './appSummary';
 
 export interface AppPlanned {
+  demos: AppDemo[];
   summary: AppSummary;
   dayId: string;
   workoutId: string;

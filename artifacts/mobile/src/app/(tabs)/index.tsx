@@ -9,6 +9,7 @@ import { flush, pending } from '@/lib/outbox';
 import { setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, Chip, ErrorNote, Fold, H2, P, Screen, Seg, Small } from '@/components/ui';
+import { DemoStrip } from '@/components/demos';
 
 const noon = (date: string) => new Date(`${date}T12:00:00`);
 const longDate = (date: string) => noon(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -52,7 +53,7 @@ export default function Today() {
 
   const target = (w: AppPlanned) => me ? {
     athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: w.title, lines: w.lines, log: w.log, units: me.user.units,
-    countdownMin: w.summary.countdownMin,
+    countdownMin: w.summary.countdownMin, demos: w.demos,
   } : null;
   const name = me?.user.name.split(' ')[0] ?? '';
 
@@ -183,6 +184,7 @@ function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; don
           {lines.map((l, i) => <Text key={i} selectable style={{ fontFamily: i === 0 ? fonts.medium : fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{l}</Text>)}
         </View>
         {w.location ? <Small>{w.location}</Small> : null}
+        <DemoStrip demos={w.demos} />
 
         {w.changes.length || w.suggestions.length ? (
           <Box tone="teal">

@@ -5,6 +5,7 @@ import { useScreenOn } from '@/lib/keep-awake';
 import { logTarget, setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, ErrorNote, Screen, Small } from '@/components/ui';
+import { DemoStrip } from '@/components/demos';
 
 const clock = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
@@ -109,6 +110,7 @@ export default function Session() {
         </View>
       ) : null}
 
+      <DemoStrip demos={t.demos} />
       <Button kind="teal" title="Finish and log" onPress={finish} />
     </Screen>
   );

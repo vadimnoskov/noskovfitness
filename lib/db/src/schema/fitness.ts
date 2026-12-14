@@ -227,3 +227,21 @@ export const podComments = pgTable('pod_comments', {
   athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
   body: text('body').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [index('pod_comments_post_id_idx').on(t.postId)]);
+
+/**
+ * Ask Coach (decision log 2026-12-12: human review first). One thread per member: their questions and the coach's
+ * answers. status 'draft' is for answers the AI drafts later (only the coach sees them until sent).
+ */
+export const coachMessages = pgTable('coach_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** The member whose thread this is. */
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** Who wrote it: the member, or the coach who answered. */
+  authorId: text('author_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  fromCoach: boolean('from_coach').notNull().default(false),
+  body: text('body').notNull(),
+  status: text('status').notNull().default('sent'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** When the other side saw it (member: a coach answer; coach: a member question). */
+  readAt: timestamp('read_at', { withTimezone: true }),
+}, t => [index('coach_messages_athlete_id_created_at_idx').on(t.athleteId, t.createdAt), check('coach_messages_status_check', sql`${t.status} IN ('sent','draft')`)]);

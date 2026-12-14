@@ -32,3 +32,4 @@ export * from './workouts/designer';
 export * from './workouts/skills';
 export * from './engine/profile';
 export * from './knowledge';
+export * from './media/demos';

@@ -21,12 +21,13 @@ import FitnessPage from '@/pages/fitness';
 import { SessionProvider, useMe, isCoaching } from '@/lib/session';
 import '@/lib/program';
 import AthletesPage from '@/pages/athletes';
+import MessagesPage from '@/pages/messages';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
 const TITLES: Record<string, string> = {
   '/today': 'Today', '/history': 'History', '/workouts': 'Workouts', '/account': 'Account', '/calendar': 'Program calendar', '/program': 'Program',
-  '/analysis': 'Programming analysis', '/athletes': 'Athletes', '/benchmarks': 'Benchmarks', '/settings': 'Programming settings', '/login': 'Sign in',
+  '/analysis': 'Programming analysis', '/athletes': 'Athletes', '/benchmarks': 'Benchmarks', '/settings': 'Programming settings', '/messages': 'Messages', '/login': 'Sign in',
 };
 
 function Layout({ children }: { children: ReactNode }) {
@@ -53,6 +54,7 @@ function Layout({ children }: { children: ReactNode }) {
           <Link href="/fitness">Fitness</Link>
           {coaching ? (
             <>
+              <Link href="/messages">Messages</Link>
               <Link href="/athletes">Athletes</Link>
               <Link href="/program">Program</Link>
               <Link href="/calendar">Calendar</Link>
@@ -90,6 +92,7 @@ function Router() {
         <Route path="/account" component={Account} />
         <Route path="/benchmarks" component={Benchmarks} />
         <Route path="/fitness" component={FitnessPage} />
+        <Route path="/messages"><CoachOnly any><MessagesPage /></CoachOnly></Route>
         <Route path="/athletes"><CoachOnly any><AthletesPage /></CoachOnly></Route>
         <Route path="/calendar"><CoachOnly any><CalendarPage /></CoachOnly></Route>
         <Route path="/program"><CoachOnly any><ProgramPage /></CoachOnly></Route>
