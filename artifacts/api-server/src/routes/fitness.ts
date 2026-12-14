@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -565,6 +565,26 @@ router.get('/fitness/coach-overview', wrap(async (req, res) => {
   const user = userOf(res)!;
   if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403);
   return GetCoachOverviewResponse.parse(await overview(user, p.data.date));
+}));
+// Console: pods (decision 0027).
+const coachOnly = async (res: any) => { const user = userOf(res)!; if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403); return user; };
+router.get('/fitness/coach-pods', wrap(async (req, res) => {
+  const p = GetCoachPodsQueryParams.safeParse(req.query);
+  if (!p.success || !/^\d{4}-\d\d-\d\d$/.test(p.data.date)) throw new logging.InputError('Choose a date.');
+  const user = await coachOnly(res);
+  return GetCoachPodsResponse.parse(await pods.coachPods(user, p.data.date, await data.visibleAthleteIds(user)));
+}));
+router.get('/fitness/coach-pods/posts', wrap(async (req, res) => {
+  const p = GetCoachPodPostsQueryParams.safeParse(req.query);
+  if (!p.success || !UUID.test(p.data.podId)) throw new logging.InputError('Pod not found.');
+  return GetCoachPodPostsResponse.parse(await pods.coachPodPosts(await coachOnly(res), p.data.podId));
+}));
+router.post('/fitness/coach-pods/action', wrap(async (req, res) => {
+  const p = CoachPodActionBody.safeParse(req.body);
+  const d = p.success ? p.data : undefined;
+  if (!d || [d.podId, d.postId, d.commentId].some((x) => x && !UUID.test(x)) || (d.body ?? '').length > 1000) throw new logging.InputError('Check the pod form.');
+  const user = await coachOnly(res);
+  return CoachPodActionResponse.parse(await pods.coachPodAction(user, d, (id) => data.coachesAthlete(user, id)));
 }));
 router.get('/fitness/coach-inbox', wrap(async (_req, res) => GetCoachInboxResponse.parse(await askCoach.inbox(userOf(res)!))));
 router.get('/fitness/coach-thread', wrap(async (req, res) => {

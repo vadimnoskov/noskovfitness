@@ -78,3 +78,7 @@
 .cx .pg-weeks.compact .pg-tile{padding:7px 9px;font-size:13px;gap:2px}
 .cx .pg-weeks.compact .pg-tags{display:none}
 .cx .pg-weeks.compact .pg-day{gap:5px}
+/* Pods */
+.cx .pm{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;text-align:left}
+.cx .pm:first-child{border-top:0}
+.cx label.f{text-align:left}
