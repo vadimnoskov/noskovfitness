@@ -937,6 +937,58 @@ export const AppAskCoachResponse = zod.object({
 
 
 /**
+ * @summary New console: everyone you coach, and what needs a person (Needs you)
+ */
+export const GetCoachOverviewQueryParams = zod.object({
+  "date": zod.coerce.string().describe('The coach\'s local date (YYYY-MM-DD)')
+})
+
+export const GetCoachOverviewResponse = zod.object({
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sex": zod.string(),
+  "units": zod.string(),
+  "isCoach": zod.boolean(),
+  "hasPassword": zod.boolean(),
+  "programId": zod.string(),
+  "programName": zod.string(),
+  "track": zod.string().describe('Full equipment or Minimal Equipment'),
+  "pod": zod.string().nullable(),
+  "lastTrained": zod.string().nullable(),
+  "daysSince": zod.int().nullable()
+})),
+  "needs": zod.object({
+  "waiting": zod.array(zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "proposed": zod.array(zod.object({
+  "programId": zod.string(),
+  "programName": zod.string(),
+  "days": zod.int(),
+  "from": zod.string().nullable()
+})),
+  "warnings": zod.array(zod.object({
+  "programId": zod.string(),
+  "programName": zod.string(),
+  "date": zod.string(),
+  "text": zod.string()
+})),
+  "quiet": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "daysSince": zod.int().nullable().describe('null = never logged')
+}))
+})
+})
+
+
+/**
  * @summary Console: members who asked the coach, newest first
  */
 export const GetCoachInboxResponse = zod.object({

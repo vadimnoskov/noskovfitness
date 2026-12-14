@@ -1,0 +1,75 @@
+/**
+ * The new coach console (/coach): a sidebar like the coach admin prototype, grouped by job (decision 0025).
+ * It lives next to the old console, which stays at /today, /program… until Vadim retires it.
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'wouter';
+import { useGetCoachInbox, getGetCoachInboxQueryKey } from '@workspace/api-client-react';
+import { useMe, isCoaching } from '@/lib/session';
+import './coach.css';
+
+type Item = [href: string, label: string, opts?: { old?: boolean; coachOnly?: boolean }];
+/** "old" = still the old page inside the new layout; its redesign comes in a later step. */
+const NAV: [string | null, Item[]][] = [
+  [null, [['/', 'Needs you']]],
+  ['Coaching', [['/members', 'Members'], ['/messages', 'Messages'], ['/today', 'Log results', { old: true }]]],
+  ['Programming', [['/program', 'Program', { old: true }], ['/calendar', 'Calendar', { old: true }], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
+  ['Data', [['/fitness', 'Fitness', { old: true }], ['/analysis', 'Analysis', { old: true }], ['/benchmarks', 'Benchmarks', { old: true }]]],
+  ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
+];
+const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/messages': 'Messages', '/today': 'Log results', '/program': 'Program', '/calendar': 'Calendar',
+  '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Analysis', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
+
+type Night = 'auto' | 'day' | 'night';
+const NIGHT_KEY = 'cx.night';
+/** Same as the phone app: night colors in the evening (7 PM to 6 AM) unless set to always or off. */
+function useNight(): [boolean, Night, () => void] {
+  const [mode, setMode] = useState<Night>(() => (localStorage.getItem(NIGHT_KEY) as Night | null) ?? 'auto');
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60000); return () => clearInterval(t); }, []);
+  const h = new Date().getHours();
+  const dark = mode === 'night' || (mode === 'auto' && (h >= 19 || h < 6));
+  const next = () => { const n: Night = mode === 'auto' ? 'night' : mode === 'night' ? 'day' : 'auto'; localStorage.setItem(NIGHT_KEY, n); setMode(n); };
+  return [dark, mode, next];
+}
+
+export function CoachShell({ children }: { children: ReactNode }) {
+  const [path] = useLocation();
+  const me = useMe();
+  const [dark, mode, nextMode] = useNight();
+  const inbox = useGetCoachInbox({ query: { queryKey: getGetCoachInboxQueryKey(), enabled: isCoaching(me), staleTime: 30000 } });
+  const waiting = (inbox.data as { waiting?: number } | undefined)?.waiting ?? 0;
+  const key = '/' + (path.split('/')[1] ?? '');
+  useEffect(() => { document.title = `${TITLES[key] ?? 'Coach'} · Noskov Fitness coach`; }, [key]);
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return (
+    <div className={`cx ${dark ? 'cx-night' : 'cx-day'}`}>
+      <nav className="side" aria-label="Coach console">
+        <Link href="/" className="brand">Noskov Fitness</Link>
+        <div className="who">Coach · {me?.user.name ?? ''}</div>
+        {NAV.map(([h, items]) => (
+          <div key={h ?? 'top'}>
+            {h ? <h4>{h}</h4> : null}
+            {items.filter(([, , o]) => !o?.coachOnly || me?.user.isCoach).map(([href, label, o]) => (
+              <Link key={href} href={href} aria-current={key === href ? 'page' : undefined}>
+                <span>{label}</span>
+                {href === '/messages' && waiting ? <span className="n" aria-label={`${waiting} waiting`}>{waiting}</span> : o?.old ? <span className="old">old page</span> : null}
+              </Link>
+            ))}
+          </div>
+        ))}
+        <div className="foot">
+          <a href={`${base}/today`}>Open the old console</a>
+          <a href="#" onClick={(e) => { e.preventDefault(); nextMode(); }}>Night colors: {mode === 'auto' ? 'evening' : mode === 'night' ? 'always' : 'off'}</a>
+          <p>"old page" = the old console's page, shown here until its redesign is built.</p>
+        </div>
+      </nav>
+      <main className={key === '/program' || key === '/calendar' ? 'wide' : undefined}>{children}</main>
+    </div>
+  );
+}
+
+/** An old console page inside the new layout, marked as such. */
+export function Legacy({ children }: { children: ReactNode }) {
+  return <div className="legacy">{children}</div>;
+}
