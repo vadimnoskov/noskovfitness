@@ -27,6 +27,7 @@ CrossFit workout programming and tracking for the family. This is a faithful por
 ## Where things live
 
 - `docs/MANUAL.md`: the app manual (architecture, features, how to use them). Update it with every change; a copy is kept as a Google Doc.
+- `docs/ARCHITECTURE.md`: how the phone app, coach console, API and Chalkboard fit together. `docs/decisions/`: one file per product decision. `CHANGELOG.md`: plain-words release notes (phone app era).
 
 - `artifacts/noskov-fitness` — original screens ported to Vite/React.
 - `artifacts/api-server/src/fitness` — original SQL readers and coaching actions.
