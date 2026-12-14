@@ -584,6 +584,112 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FitnessActionResult" }
         "403": { description: Not allowed }
+  /fitness/app/login:
+    post:
+      operationId: appLogin
+      tags: [app]
+      summary: Phone app sign-in (name and password for now); returns a bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FamilyCredentials" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppSession" }
+        "401": { description: Name or password didn't match }
+        "429": { description: Too many attempts }
+  /fitness/app/logout:
+    post:
+      operationId: appLogout
+      tags: [app]
+      summary: Phone app sign-out (ends the bearer token)
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessActionResult" }
+  /fitness/app/me:
+    get:
+      operationId: getAppMe
+      tags: [app]
+      summary: The signed-in person, their program and who they may log for
+      responses:
+        "200":
+          description: Me
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppMe" }
+        "401": { description: Sign-in required }
+  /fitness/app/today:
+    get:
+      operationId: getAppToday
+      tags: [app]
+      summary: A day's workouts as this person's own version, ready to show and log
+      parameters:
+        - { in: query, name: date, required: true, schema: { type: string } }
+        - { in: query, name: athleteId, schema: { type: string } }
+      responses:
+        "200":
+          description: The day
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppToday" }
+        "400": { description: Invalid date }
+        "403": { description: Not allowed for this athlete }
+  /fitness/app/history:
+    get:
+      operationId: getAppHistory
+      tags: [app]
+      summary: A person's results, newest first
+      parameters:
+        - { in: query, name: athleteId, schema: { type: string } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: offset, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppHistory" }
+  /fitness/app/workout:
+    get:
+      operationId: getAppWorkout
+      tags: [app]
+      summary: One workout with this person's results on it
+      parameters:
+        - { in: query, name: workoutId, required: true, schema: { type: string } }
+        - { in: query, name: athleteId, schema: { type: string } }
+      responses:
+        "200":
+          description: Workout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppWorkout" }
+        "404": { description: Not found }
+  /fitness/app/results:
+    post:
+      operationId: appLogResult
+      tags: [app]
+      summary: Log or edit a result. Sending the same clientId again returns the first save instead of a duplicate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogResultInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppLogResultOutput" }
+        "400": { description: Invalid score }
+        "403": { description: Not allowed for this athlete }
   /healthz:
     get:
       operationId: healthCheck
@@ -749,6 +855,7 @@ components:
               unit: { type: string, enum: [lb, kg] }
         scaling: { type: string }
         notes: { type: string }
+        clientId: { type: string, maxLength: 64, description: "Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)" }
     NewWorkoutInput:
       type: object
       required: [text]
@@ -765,6 +872,172 @@ components:
         comparison:
           type: object
           additionalProperties: true
+    AppUser:
+      type: object
+      required: [id, name, sex, units, isCoach, canLogForOthers]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sex: { type: string, enum: [male, female] }
+        units: { type: string, enum: [lb, kg] }
+        isCoach: { type: boolean }
+        canLogForOthers: { type: boolean }
+    AppSession:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string, description: "Send as Authorization: Bearer <token>. Valid 90 days." }
+        user: { $ref: "#/components/schemas/AppUser" }
+    AppPerson:
+      type: object
+      required: [id, name, programId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        programId: { type: string }
+    AppMe:
+      type: object
+      required: [user, program, logFor, today]
+      properties:
+        user: { $ref: "#/components/schemas/AppUser" }
+        program:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        logFor: { type: array, items: { $ref: "#/components/schemas/AppPerson" }, description: "People this person may see and log for (themselves first)" }
+        today: { type: string, description: "The server's date, YYYY-MM-DD (UTC)" }
+    AppResult:
+      type: object
+      required: [id, date, workoutId, title, score, rx, completed, notes, editable]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        workoutId: { type: string }
+        dayId: { type: [string, "null"] }
+        title: { type: string }
+        score: { type: string, description: "As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb" }
+        rx: { type: boolean }
+        completed: { type: boolean }
+        notes: { type: [string, "null"] }
+        editable: { type: boolean, description: "Entered in the app (imported history can't be changed)" }
+    AppLogMovement:
+      type: object
+      required: [index, name, load]
+      properties:
+        index: { type: integer }
+        name: { type: string }
+        load:
+          type: [object, "null"]
+          required: [value, unit]
+          properties:
+            value: { type: number }
+            unit: { type: string, enum: [lb, kg] }
+    AppLogForm:
+      type: object
+      required: [scoreType, capMin, movements, lifts]
+      properties:
+        scoreType: { type: string, enum: [time, rounds-reps, reps, load, distance, calories, none] }
+        capMin: { type: [number, "null"] }
+        movements: { type: array, items: { $ref: "#/components/schemas/AppLogMovement" } }
+        lifts:
+          type: [array, "null"]
+          description: "Strength days: one load box per set, lift after lift"
+          items:
+            type: object
+            required: [index, name, sets]
+            properties:
+              index: { type: integer }
+              name: { type: string }
+              sets: { type: integer }
+    AppStimulus:
+      type: object
+      required: [intent, window, rounds, checkpoints, scaleIf]
+      properties:
+        intent: { type: string }
+        window:
+          type: [object, "null"]
+          required: [min, max]
+          properties:
+            min: { type: number }
+            max: { type: number }
+        rounds:
+          type: [object, "null"]
+          required: [min, max]
+          properties:
+            min: { type: number }
+            max: { type: number }
+        checkpoints: { type: array, items: { type: string } }
+        scaleIf: { type: [string, "null"] }
+    AppPlanned:
+      type: object
+      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log]
+      properties:
+        dayId: { type: string }
+        workoutId: { type: string }
+        status: { type: string, enum: [proposed, approved, done] }
+        title: { type: string }
+        lines: { type: array, items: { type: string }, description: "This person's version, BTWB style" }
+        asWritten: { type: [string, "null"], description: "Shown instead of lines when some amounts weren't read" }
+        location: { type: [string, "null"] }
+        changes: { type: array, items: { type: string }, description: "What was changed for this person, and why" }
+        suggestions: { type: array, items: { type: string } }
+        stimulus: { oneOf: [{ $ref: "#/components/schemas/AppStimulus" }, { type: "null" }] }
+        warmUp:
+          type: object
+          required: [text, minutes]
+          properties:
+            text: { type: string }
+            minutes: { type: number }
+        weaknessWork:
+          type: [object, "null"]
+          required: [title, lines, why]
+          properties:
+            title: { type: string }
+            lines: { type: array, items: { type: string } }
+            why: { type: string }
+        tips: { type: array, items: { type: string } }
+        volumeWarnings: { type: array, items: { type: string } }
+        previous: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
+        previousCount: { type: integer }
+        best: { oneOf: [{ $ref: "#/components/schemas/AppResult" }, { type: "null" }] }
+        log: { $ref: "#/components/schemas/AppLogForm" }
+    AppToday:
+      type: object
+      required: [date, checkIn, workouts, results]
+      properties:
+        date: { type: string }
+        checkIn: { type: [integer, "null"] }
+        workouts: { type: array, items: { $ref: "#/components/schemas/AppPlanned" } }
+        results: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
+    AppHistory:
+      type: object
+      required: [results, more, total]
+      properties:
+        results: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
+        more: { type: boolean }
+        total: { type: integer }
+    AppWorkout:
+      type: object
+      required: [id, title, lines, asWritten, published, results, best, log]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        lines: { type: array, items: { type: string } }
+        asWritten: { type: [string, "null"] }
+        published: { type: [string, "null"] }
+        results: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
+        best: { oneOf: [{ $ref: "#/components/schemas/AppResult" }, { type: "null" }] }
+        log: { $ref: "#/components/schemas/AppLogForm" }
+    AppLogResultOutput:
+      type: object
+      required: [ok, id, duplicate, comparison]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+        duplicate: { type: boolean, description: "This clientId was saved before; nothing new was saved" }
+        comparison: { type: array, items: { type: string }, description: "How it compares with last time and the best" }
     HealthStatus:
       type: object
       properties:

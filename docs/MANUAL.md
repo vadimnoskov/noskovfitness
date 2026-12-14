@@ -56,6 +56,7 @@ On a phone the menu folds into the ☰ button at the top right; your own setting
 | Engine | `lib/fitness-core` | Pure TypeScript with tests: movement catalog, workout parser, tags, time estimates, work and power, planner, equipment checks, warm-ups, coaching numbers, the knowledge cards and movement facts. |
 | Database helpers | `lib/fitness-db` | SQL for the planner (load candidates and history, propose and dry-run), the workout library import, history imports, and the stored-tag refresh. |
 | Schema | `lib/db` | The database tables (Drizzle). Replit applies changes on publish. |
+| Phone app API | `artifacts/api-server/src/fitness/app-view.ts` | The routes under `/api/fitness/app/` for the phone app: token sign-in, Today, History, workout, logging (typed shapes; see docs/ARCHITECTURE.md). |
 | API contract | `lib/api-spec` | OpenAPI file; generates the web app's data hooks (`lib/api-client-react`) and the server's input checks (`lib/api-zod`). |
 | Library data | `lib/fitness-db/data/published-library.json.gz` | The published workout archive, cleaned (structure only, no coaching prose or brand names). Bundled into the server. |
 
@@ -329,6 +330,7 @@ Without `ANTHROPIC_API_KEY`, coaching notes fall back to built-in ones and Ask a
 
 | Date | Change |
 |---|---|
+| 2026-12-14 | Phone app API (`/api/fitness/app/...`): name-and-password sign-in with a bearer token, Today, History, workout page and logging in typed shapes. A result saved again with the same client id returns the first save instead of a duplicate (new column results.client_id). |
 | 2026-12-10 | Workouts written as repeated efforts ("10 200-m sandbag runs, rest as needed") are read as 10 efforts of 200 m, each for time; "unbroken" is kept on the movement ("50 Unbroken Double-under"); a pace target such as "250-m row, sub 0:52♀/0:45♂" is no longer mistaken for a load line (the row was dropped). Stored workouts are re-read once on server start. |
 | 2026-12-10 | Short tests (a strict pull-up max set, 100 double-unders) get a part B the same day: a heavy lift if the week has none yet, otherwise a 5–20 minute workout, preferably without the test's movement. Short-test days also get the 10–15 minute skill practice. |
 | 2026-12-10 | "3 rounds of: 120 Air Squats / Rest 1 min" is read as 3 rounds with 1 minute rest between them (it showed as 3 rounds for time and lost the rest); stored workouts are re-read once on start. Generated titles say "10 efforts" and "3 rounds, rest 1 min" instead of "10 intervals". Propose workouts and Re-plan proposed days start at today: past days keep what they have. |

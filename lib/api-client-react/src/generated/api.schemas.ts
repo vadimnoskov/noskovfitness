@@ -188,6 +188,11 @@ export interface LogResultInput {
   loads?: LogResultInputLoadsItem[];
   scaling?: string;
   notes?: string;
+  /**
+     * Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)
+     * @maxLength 64
+     */
+  clientId?: string;
 }
 
 export interface NewWorkoutInput {
@@ -202,6 +207,243 @@ export interface FitnessActionResult {
   redirect?: string;
   id?: string;
   comparison?: FitnessActionResultComparison;
+}
+
+export type AppUserSex = typeof AppUserSex[keyof typeof AppUserSex];
+
+
+export const AppUserSex = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+export type AppUserUnits = typeof AppUserUnits[keyof typeof AppUserUnits];
+
+
+export const AppUserUnits = {
+  lb: 'lb',
+  kg: 'kg',
+} as const;
+
+export interface AppUser {
+  id: string;
+  name: string;
+  sex: AppUserSex;
+  units: AppUserUnits;
+  isCoach: boolean;
+  canLogForOthers: boolean;
+}
+
+export interface AppSession {
+  /** Send as Authorization: Bearer <token>. Valid 90 days. */
+  token: string;
+  user: AppUser;
+}
+
+export interface AppPerson {
+  id: string;
+  name: string;
+  programId: string;
+}
+
+export type AppMeProgram = {
+  id: string;
+  name: string;
+};
+
+export interface AppMe {
+  user: AppUser;
+  program: AppMeProgram;
+  /** People this person may see and log for (themselves first) */
+  logFor: AppPerson[];
+  /** The server's date, YYYY-MM-DD (UTC) */
+  today: string;
+}
+
+export interface AppResult {
+  id: string;
+  date: string;
+  workoutId: string;
+  /** @nullable */
+  dayId?: string | null;
+  title: string;
+  /** As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb */
+  score: string;
+  rx: boolean;
+  completed: boolean;
+  /** @nullable */
+  notes: string | null;
+  /** Entered in the app (imported history can't be changed) */
+  editable: boolean;
+}
+
+export type AppLogMovementLoadUnit = typeof AppLogMovementLoadUnit[keyof typeof AppLogMovementLoadUnit];
+
+
+export const AppLogMovementLoadUnit = {
+  lb: 'lb',
+  kg: 'kg',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AppLogMovementLoad = {
+  value: number;
+  unit: AppLogMovementLoadUnit;
+} | null;
+
+export interface AppLogMovement {
+  index: number;
+  name: string;
+  /** @nullable */
+  load: AppLogMovementLoad;
+}
+
+export type AppLogFormScoreType = typeof AppLogFormScoreType[keyof typeof AppLogFormScoreType];
+
+
+export const AppLogFormScoreType = {
+  time: 'time',
+  'rounds-reps': 'rounds-reps',
+  reps: 'reps',
+  load: 'load',
+  distance: 'distance',
+  calories: 'calories',
+  none: 'none',
+} as const;
+
+export type AppLogFormLiftsItem = {
+  index: number;
+  name: string;
+  sets: number;
+};
+
+export interface AppLogForm {
+  scoreType: AppLogFormScoreType;
+  /** @nullable */
+  capMin: number | null;
+  movements: AppLogMovement[];
+  /**
+     * Strength days: one load box per set, lift after lift
+     * @nullable
+     */
+  lifts: AppLogFormLiftsItem[] | null;
+}
+
+/**
+ * @nullable
+ */
+export type AppStimulusWindow = {
+  min: number;
+  max: number;
+} | null;
+
+/**
+ * @nullable
+ */
+export type AppStimulusRounds = {
+  min: number;
+  max: number;
+} | null;
+
+export interface AppStimulus {
+  intent: string;
+  /** @nullable */
+  window: AppStimulusWindow;
+  /** @nullable */
+  rounds: AppStimulusRounds;
+  checkpoints: string[];
+  /** @nullable */
+  scaleIf: string | null;
+}
+
+export type AppPlannedStatus = typeof AppPlannedStatus[keyof typeof AppPlannedStatus];
+
+
+export const AppPlannedStatus = {
+  proposed: 'proposed',
+  approved: 'approved',
+  done: 'done',
+} as const;
+
+export type AppPlannedWarmUp = {
+  text: string;
+  minutes: number;
+};
+
+/**
+ * @nullable
+ */
+export type AppPlannedWeaknessWork = {
+  title: string;
+  lines: string[];
+  why: string;
+} | null;
+
+export interface AppPlanned {
+  dayId: string;
+  workoutId: string;
+  status: AppPlannedStatus;
+  title: string;
+  /** This person's version, BTWB style */
+  lines: string[];
+  /**
+     * Shown instead of lines when some amounts weren't read
+     * @nullable
+     */
+  asWritten: string | null;
+  /** @nullable */
+  location: string | null;
+  /** What was changed for this person, and why */
+  changes: string[];
+  suggestions: string[];
+  stimulus: AppStimulus | null;
+  warmUp: AppPlannedWarmUp;
+  /** @nullable */
+  weaknessWork: AppPlannedWeaknessWork;
+  tips: string[];
+  volumeWarnings: string[];
+  previous: AppResult[];
+  previousCount: number;
+  best: AppResult | null;
+  log: AppLogForm;
+}
+
+export interface AppToday {
+  date: string;
+  /** @nullable */
+  checkIn: number | null;
+  workouts: AppPlanned[];
+  results: AppResult[];
+}
+
+export interface AppHistory {
+  results: AppResult[];
+  more: boolean;
+  total: number;
+}
+
+export interface AppWorkout {
+  id: string;
+  title: string;
+  lines: string[];
+  /** @nullable */
+  asWritten: string | null;
+  /** @nullable */
+  published: string | null;
+  results: AppResult[];
+  best: AppResult | null;
+  log: AppLogForm;
+}
+
+export interface AppLogResultOutput {
+  ok: boolean;
+  id: string;
+  /** This clientId was saved before; nothing new was saved */
+  duplicate: boolean;
+  /** How it compares with last time and the best */
+  comparison: string[];
 }
 
 export interface HealthStatus {
@@ -353,4 +595,28 @@ export const SearchWorkoutsSort = {
   recent: 'recent',
   name: 'name',
 } as const;
+
+export type GetAppTodayParams = {
+date: string;
+athleteId?: string;
+};
+
+export type GetAppHistoryParams = {
+athleteId?: string;
+q?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type GetAppWorkoutParams = {
+workoutId: string;
+athleteId?: string;
+};
 

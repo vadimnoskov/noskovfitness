@@ -6,6 +6,31 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './appHistory';
+export * from './appLogForm';
+export * from './appLogFormLiftsItem';
+export * from './appLogFormScoreType';
+export * from './appLogMovement';
+export * from './appLogMovementLoad';
+export * from './appLogMovementLoadUnit';
+export * from './appLogResultOutput';
+export * from './appMe';
+export * from './appMeProgram';
+export * from './appPerson';
+export * from './appPlanned';
+export * from './appPlannedStatus';
+export * from './appPlannedWarmUp';
+export * from './appPlannedWeaknessWork';
+export * from './appResult';
+export * from './appSession';
+export * from './appStimulus';
+export * from './appStimulusRounds';
+export * from './appStimulusWindow';
+export * from './appToday';
+export * from './appUser';
+export * from './appUserSex';
+export * from './appUserUnits';
+export * from './appWorkout';
 export * from './athleteVersionInput';
 export * from './athleteVersionInputLoadsItem';
 export * from './checkInInput';
@@ -15,6 +40,9 @@ export * from './fitnessActionResult';
 export * from './fitnessActionResultComparison';
 export * from './fitnessForm';
 export * from './fitnessPage';
+export * from './getAppHistoryParams';
+export * from './getAppTodayParams';
+export * from './getAppWorkoutParams';
 export * from './getAthletePictureParams';
 export * from './getCoachingNoteParams';
 export * from './getDraftsParams';

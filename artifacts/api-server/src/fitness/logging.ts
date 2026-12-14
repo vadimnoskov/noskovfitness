@@ -7,7 +7,7 @@ import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLear
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql, refreshWorkoutTags, syncFollower } from '@workspace/fitness-db';
-import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
+import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { programOfAthlete, visibleAthleteIds, coachesAthlete, GROUP_ID } from './data';
 import { noteFor, type NoteArgs } from './ai-notes';
@@ -140,7 +140,7 @@ export async function coachingNoteArgs(dayId: string, athleteId: string): Promis
 const workoutTitleText = (w: Workout) => [w.name, ...w.movements.map((m) => `${m.reps ?? ''} ${nameOf(m.movement)}`.trim())].filter(Boolean).join('\n');
 
 /** This person's earlier results on a workout (before a date), newest first, in the shape coaching and comparison use. */
-async function previousOn(workoutId: string, athleteId: string, before: string): Promise<(PastResult & { id: string; notes: string | null })[]> {
+export async function previousOn(workoutId: string, athleteId: string, before: string): Promise<(PastResult & { id: string; notes: string | null })[]> {
   const rows = await sql`SELECT id, date::text AS date, score, as_prescribed, completed, notes FROM results
     WHERE workout_id = ${workoutId} AND athlete_id = ${athleteId} AND date < ${before} ORDER BY date DESC, created_at DESC LIMIT 50`;
   return rows.map((r) => ({ id: r.id, date: r.date, score: r.score, rx: r.as_prescribed, completed: r.completed, notes: r.notes }));
@@ -164,7 +164,7 @@ export async function setAthleteVersion(user: User, input: { dayId: string; athl
   return { ok: true };
 }
 
-async function myResults(athleteId: string, where: any, limit = 200, offset = 0) {
+export async function myResults(athleteId: string, where: any, limit = 200, offset = 0) {
   const rows = await sql`
     SELECT r.id, r.date::text AS date, r.score, r.as_prescribed, r.completed, r.notes, r.source, r.performed, r.day_id,
            r.entered_by, w.id AS workout_id, w.name, w.structure, w.movements, w.score_type, w.benchmark
@@ -261,6 +261,8 @@ export interface LogInput {
   athleteId: string; date: string; workoutId: string; dayId?: string;
   /** Edit this result (entered in the app, same person and workout) instead of adding one. */
   resultId?: string;
+  /** Made by the phone for each new result: saving the same clientId again returns the first save. */
+  clientId?: string;
   asPrescribed: boolean; completed: boolean;
   score: { timeSec?: number; rounds?: number; reps?: number; loads?: number[]; distanceM?: number; calories?: number };
   /** Weights actually used, per movement index, in the athlete's units. */
@@ -304,8 +306,13 @@ export function cleanScore(type: ScoreType, s: LogInput['score'], completed: boo
   return out;
 }
 
-export async function logResult(user: User, input: LogInput) {
+export async function logResult(user: User, input: LogInput): Promise<{ ok: true; id: string; comparison: Comparison; duplicate: boolean }> {
   if (!await canActFor(user, input.athleteId)) throw new InputError('You can only log your own results.', 403);
+  // A retried save (the phone syncing after being offline) returns the first one instead of adding a duplicate.
+  if (input.clientId && !input.resultId) {
+    const first = await savedFor(input.clientId, input.athleteId);
+    if (first) return first;
+  }
   const [athlete] = await sql`SELECT id, sex, units, track FROM athletes WHERE id = ${input.athleteId}`;
   if (!athlete) throw new InputError('Unknown athlete.');
   const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark FROM workouts WHERE id = ${input.workoutId}`;
@@ -348,16 +355,34 @@ export async function logResult(user: User, input: LogInput) {
         completed = ${input.completed}, score = ${sql.json(score as never)}, tags = ${sql.json(tags as never)}, notes = ${notes}, entered_by = ${user.id}
         WHERE id = ${input.resultId} RETURNING id`
     : await sql`
-    INSERT INTO results (athlete_id, date, day_id, workout_id, performed, as_prescribed, completed, score, tags, notes, source, entered_by)
+    INSERT INTO results (athlete_id, date, day_id, workout_id, performed, as_prescribed, completed, score, tags, notes, source, entered_by, client_id)
     VALUES (${input.athleteId}, ${input.date}, ${input.dayId ?? null}, ${input.workoutId}, ${sql.json(performed as never)}, ${input.asPrescribed},
-            ${input.completed}, ${sql.json(score as never)}, ${sql.json(tags as never)}, ${notes}, 'app', ${user.id})
+            ${input.completed}, ${sql.json(score as never)}, ${sql.json(tags as never)}, ${notes}, 'app', ${user.id}, ${input.clientId ?? null})
+    ON CONFLICT (client_id) DO NOTHING
     RETURNING id`;
+  // Two saves of the same clientId at once: the other one won; return it.
+  if (!row) {
+    const first = input.clientId ? await savedFor(input.clientId, input.athleteId) : undefined;
+    if (first) return first;
+    throw new InputError('The result could not be saved. Try again.', 409);
+  }
   // Every result updates what the person's profile has learned (weights, pace, conditioning).
   forgetLearned(input.athleteId); forgetRxContext(input.athleteId);
   if (score.timeSec) await refreshWorkoutTags(input.workoutId);
   const earlier = await previousOn(input.workoutId, input.athleteId, input.date);
   const comparison = compareResult(workout.scoreType, { date: input.date, score, rx: input.asPrescribed, completed: input.completed }, earlier);
-  return { ok: true, id: row!.id as string, comparison };
+  return { ok: true, id: row.id as string, comparison, duplicate: false };
+}
+
+/** The result already saved with this clientId (for this person), with its comparison, or undefined. */
+async function savedFor(clientId: string, athleteId: string) {
+  const [r] = await sql`SELECT r.id, r.athlete_id, r.date::text AS date, r.workout_id, r.score, r.as_prescribed, r.completed, w.score_type
+    FROM results r JOIN workouts w ON w.id = r.workout_id WHERE r.client_id = ${clientId}`;
+  if (!r) return undefined;
+  if (r.athlete_id !== athleteId) throw new InputError('That result id is already used.', 409);
+  const earlier = await previousOn(r.workout_id as string, athleteId, r.date as string);
+  const comparison = compareResult(r.score_type as ScoreType, { date: r.date, score: r.score, rx: r.as_prescribed, completed: r.completed }, earlier);
+  return { ok: true as const, id: r.id as string, comparison, duplicate: true };
 }
 
 /** Only results entered in the app can be deleted (imported history is never rewritten). */

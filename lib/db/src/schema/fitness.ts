@@ -95,7 +95,9 @@ export const results = pgTable('results', {
   asPrescribed: boolean('as_prescribed').notNull(), completed: boolean('completed').notNull().default(true), score: jsonb('score').notNull(),
   tags: jsonb('tags'), notes: text('notes'), source: text('source').notNull(), enteredBy: text('entered_by').references(() => athletes.id),
   uncertain: boolean('uncertain').notNull().default(false), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, t => [index('results_athlete_id_date_idx').on(t.athleteId, t.date), index('results_workout_id_idx').on(t.workoutId)]);
+  /** Made by the phone app for each new result, so a retried save (offline sync) can't create a duplicate. */
+  clientId: text('client_id'),
+}, t => [index('results_athlete_id_date_idx').on(t.athleteId, t.date), index('results_workout_id_idx').on(t.workoutId), unique('results_client_id_key').on(t.clientId)]);
 export const measurements = pgTable('measurements', {
   athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }), date: date('date', { mode: 'string' }).notNull(),
   kind: text('kind').notNull(), value: numeric('value').notNull(), unit: text('unit').notNull(),

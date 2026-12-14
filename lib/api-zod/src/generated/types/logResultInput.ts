@@ -21,4 +21,9 @@ export interface LogResultInput {
   loads?: LogResultInputLoadsItem[];
   scaling?: string;
   notes?: string;
+  /**
+     * Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)
+     * @maxLength 64
+     */
+  clientId?: string;
 }

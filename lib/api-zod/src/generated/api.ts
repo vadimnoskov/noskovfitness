@@ -471,6 +471,10 @@ export const CreateWorkoutResponse = zod.object({
 /**
  * @summary Log a result
  */
+export const logResultBodyClientIdMax = 64;
+
+
+
 export const LogResultBody = zod.object({
   "athleteId": zod.string(),
   "date": zod.string(),
@@ -493,7 +497,8 @@ export const LogResultBody = zod.object({
   "unit": zod.enum(['lb', 'kg']).optional()
 })).optional(),
   "scaling": zod.string().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "clientId": zod.string().max(logResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)')
 })
 
 export const LogResultResponse = zod.object({
@@ -516,6 +521,300 @@ export const DeleteResultResponse = zod.object({
   "redirect": zod.string().optional(),
   "id": zod.string().optional(),
   "comparison": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+
+/**
+ * @summary Phone app sign-in (name and password for now); returns a bearer token
+ */
+export const AppLoginBody = zod.object({
+  "name": zod.string(),
+  "password": zod.string(),
+  "next": zod.string().optional()
+})
+
+export const AppLoginResponse = zod.object({
+  "token": zod.string().describe('Send as Authorization: Bearer <token>. Valid 90 days.'),
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sex": zod.enum(['male', 'female']),
+  "units": zod.enum(['lb', 'kg']),
+  "isCoach": zod.boolean(),
+  "canLogForOthers": zod.boolean()
+})
+})
+
+
+/**
+ * @summary Phone app sign-out (ends the bearer token)
+ */
+export const AppLogoutResponse = zod.object({
+  "ok": zod.boolean(),
+  "redirect": zod.string().optional(),
+  "id": zod.string().optional(),
+  "comparison": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+
+/**
+ * @summary The signed-in person, their program and who they may log for
+ */
+export const GetAppMeResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sex": zod.enum(['male', 'female']),
+  "units": zod.enum(['lb', 'kg']),
+  "isCoach": zod.boolean(),
+  "canLogForOthers": zod.boolean()
+}),
+  "program": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "logFor": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "programId": zod.string()
+})).describe('People this person may see and log for (themselves first)'),
+  "today": zod.string().describe('The server\'s date, YYYY-MM-DD (UTC)')
+})
+
+
+/**
+ * @summary A day's workouts as this person's own version, ready to show and log
+ */
+export const GetAppTodayQueryParams = zod.object({
+  "date": zod.coerce.string(),
+  "athleteId": zod.coerce.string().optional()
+})
+
+export const GetAppTodayResponse = zod.object({
+  "date": zod.string(),
+  "checkIn": zod.int().nullable(),
+  "workouts": zod.array(zod.object({
+  "dayId": zod.string(),
+  "workoutId": zod.string(),
+  "status": zod.enum(['proposed', 'approved', 'done']),
+  "title": zod.string(),
+  "lines": zod.array(zod.string()).describe('This person\'s version, BTWB style'),
+  "asWritten": zod.string().nullable().describe('Shown instead of lines when some amounts weren\'t read'),
+  "location": zod.string().nullable(),
+  "changes": zod.array(zod.string()).describe('What was changed for this person, and why'),
+  "suggestions": zod.array(zod.string()),
+  "stimulus": zod.union([zod.object({
+  "intent": zod.string(),
+  "window": zod.object({
+  "min": zod.number(),
+  "max": zod.number()
+}).nullable(),
+  "rounds": zod.object({
+  "min": zod.number(),
+  "max": zod.number()
+}).nullable(),
+  "checkpoints": zod.array(zod.string()),
+  "scaleIf": zod.string().nullable()
+}),zod.null()]),
+  "warmUp": zod.object({
+  "text": zod.string(),
+  "minutes": zod.number()
+}),
+  "weaknessWork": zod.object({
+  "title": zod.string(),
+  "lines": zod.array(zod.string()),
+  "why": zod.string()
+}).nullable(),
+  "tips": zod.array(zod.string()),
+  "volumeWarnings": zod.array(zod.string()),
+  "previous": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+})),
+  "previousCount": zod.int(),
+  "best": zod.union([zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+}),zod.null()]),
+  "log": zod.object({
+  "scoreType": zod.enum(['time', 'rounds-reps', 'reps', 'load', 'distance', 'calories', 'none']),
+  "capMin": zod.number().nullable(),
+  "movements": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "load": zod.object({
+  "value": zod.number(),
+  "unit": zod.enum(['lb', 'kg'])
+}).nullable()
+})),
+  "lifts": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "sets": zod.int()
+})).nullable().describe('Strength days: one load box per set, lift after lift')
+})
+})),
+  "results": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+}))
+})
+
+
+/**
+ * @summary A person's results, newest first
+ */
+export const getAppHistoryQueryOffsetMin = 0;
+
+export const getAppHistoryQueryLimitMax = 100;
+
+
+
+export const GetAppHistoryQueryParams = zod.object({
+  "athleteId": zod.coerce.string().optional(),
+  "q": zod.coerce.string().optional(),
+  "offset": zod.coerce.number().int().min(getAppHistoryQueryOffsetMin).optional(),
+  "limit": zod.coerce.number().int().min(1).max(getAppHistoryQueryLimitMax).optional()
+})
+
+export const GetAppHistoryResponse = zod.object({
+  "results": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+})),
+  "more": zod.boolean(),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary One workout with this person's results on it
+ */
+export const GetAppWorkoutQueryParams = zod.object({
+  "workoutId": zod.coerce.string(),
+  "athleteId": zod.coerce.string().optional()
+})
+
+export const GetAppWorkoutResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "lines": zod.array(zod.string()),
+  "asWritten": zod.string().nullable(),
+  "published": zod.string().nullable(),
+  "results": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+})),
+  "best": zod.union([zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().nullish(),
+  "title": zod.string(),
+  "score": zod.string().describe('As BTWB writes it, e.g. 12:34, 6 rounds + 4 reps, 185 lb'),
+  "rx": zod.boolean(),
+  "completed": zod.boolean(),
+  "notes": zod.string().nullable(),
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+}),zod.null()]),
+  "log": zod.object({
+  "scoreType": zod.enum(['time', 'rounds-reps', 'reps', 'load', 'distance', 'calories', 'none']),
+  "capMin": zod.number().nullable(),
+  "movements": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "load": zod.object({
+  "value": zod.number(),
+  "unit": zod.enum(['lb', 'kg'])
+}).nullable()
+})),
+  "lifts": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "sets": zod.int()
+})).nullable().describe('Strength days: one load box per set, lift after lift')
+})
+})
+
+
+/**
+ * @summary Log or edit a result. Sending the same clientId again returns the first save instead of a duplicate.
+ */
+export const appLogResultBodyClientIdMax = 64;
+
+
+
+export const AppLogResultBody = zod.object({
+  "athleteId": zod.string(),
+  "date": zod.string(),
+  "workoutId": zod.string(),
+  "dayId": zod.string().optional(),
+  "resultId": zod.string().optional().describe('Edit this result (one entered in the app) instead of adding a new one'),
+  "asPrescribed": zod.boolean(),
+  "completed": zod.boolean(),
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "loads": zod.array(zod.object({
+  "index": zod.int(),
+  "value": zod.number(),
+  "unit": zod.enum(['lb', 'kg']).optional()
+})).optional(),
+  "scaling": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "clientId": zod.string().max(appLogResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)')
+})
+
+export const AppLogResultResponse = zod.object({
+  "ok": zod.boolean(),
+  "id": zod.string(),
+  "duplicate": zod.boolean().describe('This clientId was saved before; nothing new was saved'),
+  "comparison": zod.array(zod.string()).describe('How it compares with last time and the best')
 })
 
 
