@@ -28,6 +28,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0019](0019-dev-before-apple.md) | Develop with Expo Go and a web build while Apple is pending | 2026-12-14 |
 | [0020](0020-console.md) | The current web app becomes the coach console | 2026-12-14 |
 | [0021](0021-phase1-sign-in.md) | Family signs in to the phone app with their current passwords | 2026-12-14 |
+| [0022](0022-feature-inventory.md) | Web app feature inventory signed off | 2026-12-14 |
 
 ## Template
 
