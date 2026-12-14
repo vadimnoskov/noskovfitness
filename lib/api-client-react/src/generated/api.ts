@@ -25,6 +25,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AppHistory,
+  AppLogResultOutput,
+  AppMe,
+  AppSession,
+  AppToday,
+  AppWorkout,
   AthleteVersionInput,
   CheckInInput,
   ConditioningPriorInput,
@@ -32,6 +38,9 @@ import type {
   FitnessActionResult,
   FitnessForm,
   FitnessPage,
+  GetAppHistoryParams,
+  GetAppTodayParams,
+  GetAppWorkoutParams,
   GetAthletePictureParams,
   GetCoachingNoteParams,
   GetDraftsParams,
@@ -3776,6 +3785,681 @@ export const useDeleteResult = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteResultMutationOptions(options), queryClient);
+    }
+
+export const getAppLoginUrl = () => {
+
+
+
+
+  return `/api/fitness/app/login`
+}
+
+/**
+ * @summary Phone app sign-in (name and password for now); returns a bearer token
+ */
+export const appLogin = async (familyCredentials: FamilyCredentials, options?: Parameters<typeof customFetch>[1]): Promise<AppSession> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppSession>(getAppLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(familyCredentials)
+  }
+);}
+
+
+
+
+
+export const getAppLoginMutationKey = () => ['appLogin'] as const;
+
+export const getAppLoginMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogin>>, TError,AppLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appLogin>>, TError,AppLoginMutationVariables, TContext> => {
+
+const mutationKey = getAppLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appLogin>>, AppLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppLoginMutationResult = NonNullable<Awaited<ReturnType<typeof appLogin>>>
+    export type AppLoginMutationBody = BodyType<FamilyCredentials>
+    export type AppLoginMutationError = ErrorType<void>
+    export type AppLoginMutationVariables = {data: BodyType<FamilyCredentials>}
+
+    /**
+ * @summary Phone app sign-in (name and password for now); returns a bearer token
+ */
+export const useAppLogin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogin>>, TError,AppLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appLogin>>,
+        TError,
+        AppLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppLoginMutationOptions(options), queryClient);
+    }
+
+export const getAppLogoutUrl = () => {
+
+
+
+
+  return `/api/fitness/app/logout`
+}
+
+/**
+ * @summary Phone app sign-out (ends the bearer token)
+ */
+export const appLogout = async ( options?: Parameters<typeof customFetch>[1]): Promise<FitnessActionResult> => {
+
+  return customFetch<FitnessActionResult>(getAppLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAppLogoutMutationKey = () => ['appLogout'] as const;
+
+export const getAppLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appLogout>>, TError,void, TContext> => {
+
+const mutationKey = getAppLogoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appLogout>>, void> = () => {
+
+
+          return  appLogout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof appLogout>>>
+
+    export type AppLogoutMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Phone app sign-out (ends the bearer token)
+ */
+export const useAppLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appLogout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAppLogoutMutationOptions(options), queryClient);
+    }
+
+export const getGetAppMeUrl = () => {
+
+
+
+
+  return `/api/fitness/app/me`
+}
+
+/**
+ * @summary The signed-in person, their program and who they may log for
+ */
+export const getAppMe = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppMe> => {
+
+  return customFetch<AppMe>(getGetAppMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppMeQueryKey = () => {
+    return [
+    `/api/fitness/app/me`
+    ] as const;
+    }
+
+
+export const getGetAppMeQueryOptions = <TData = Awaited<ReturnType<typeof getAppMe>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppMe>>> = ({ signal }) => getAppMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppMeQueryResult = NonNullable<Awaited<ReturnType<typeof getAppMe>>>
+export type GetAppMeQueryError = ErrorType<void>
+
+
+export function useGetAppMe<TData = Awaited<ReturnType<typeof getAppMe>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppMe>>,
+          TError,
+          Awaited<ReturnType<typeof getAppMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppMe<TData = Awaited<ReturnType<typeof getAppMe>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppMe>>,
+          TError,
+          Awaited<ReturnType<typeof getAppMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppMe<TData = Awaited<ReturnType<typeof getAppMe>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The signed-in person, their program and who they may log for
+ */
+
+export function useGetAppMe<TData = Awaited<ReturnType<typeof getAppMe>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppMeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/today?${stringifiedParams}` : `/api/fitness/app/today`
+}
+
+/**
+ * @summary A day's workouts as this person's own version, ready to show and log
+ */
+export const getAppToday = async (params: GetAppTodayParams, options?: Parameters<typeof customFetch>[1]): Promise<AppToday> => {
+
+  return customFetch<AppToday>(getGetAppTodayUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppTodayQueryKey = (params?: GetAppTodayParams,) => {
+    return [
+    `/api/fitness/app/today`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppTodayQueryOptions = <TData = Awaited<ReturnType<typeof getAppToday>>, TError = ErrorType<void>>(params: GetAppTodayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppTodayQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppToday>>> = ({ signal }) => getAppToday(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppTodayQueryResult = NonNullable<Awaited<ReturnType<typeof getAppToday>>>
+export type GetAppTodayQueryError = ErrorType<void>
+
+
+export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, TError = ErrorType<void>>(
+ params: GetAppTodayParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppToday>>,
+          TError,
+          Awaited<ReturnType<typeof getAppToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, TError = ErrorType<void>>(
+ params: GetAppTodayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppToday>>,
+          TError,
+          Awaited<ReturnType<typeof getAppToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, TError = ErrorType<void>>(
+ params: GetAppTodayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A day's workouts as this person's own version, ready to show and log
+ */
+
+export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, TError = ErrorType<void>>(
+ params: GetAppTodayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppToday>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppTodayQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAppHistoryUrl = (params?: GetAppHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/history?${stringifiedParams}` : `/api/fitness/app/history`
+}
+
+/**
+ * @summary A person's results, newest first
+ */
+export const getAppHistory = async (params?: GetAppHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<AppHistory> => {
+
+  return customFetch<AppHistory>(getGetAppHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppHistoryQueryKey = (params?: GetAppHistoryParams,) => {
+    return [
+    `/api/fitness/app/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getAppHistory>>, TError = ErrorType<unknown>>(params?: GetAppHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppHistory>>> = ({ signal }) => getAppHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getAppHistory>>>
+export type GetAppHistoryQueryError = ErrorType<unknown>
+
+
+export function useGetAppHistory<TData = Awaited<ReturnType<typeof getAppHistory>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAppHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAppHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppHistory<TData = Awaited<ReturnType<typeof getAppHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAppHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAppHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppHistory<TData = Awaited<ReturnType<typeof getAppHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAppHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A person's results, newest first
+ */
+
+export function useGetAppHistory<TData = Awaited<ReturnType<typeof getAppHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAppHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppHistoryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAppWorkoutUrl = (params: GetAppWorkoutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/workout?${stringifiedParams}` : `/api/fitness/app/workout`
+}
+
+/**
+ * @summary One workout with this person's results on it
+ */
+export const getAppWorkout = async (params: GetAppWorkoutParams, options?: Parameters<typeof customFetch>[1]): Promise<AppWorkout> => {
+
+  return customFetch<AppWorkout>(getGetAppWorkoutUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppWorkoutQueryKey = (params?: GetAppWorkoutParams,) => {
+    return [
+    `/api/fitness/app/workout`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppWorkoutQueryOptions = <TData = Awaited<ReturnType<typeof getAppWorkout>>, TError = ErrorType<void>>(params: GetAppWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppWorkoutQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppWorkout>>> = ({ signal }) => getAppWorkout(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppWorkoutQueryResult = NonNullable<Awaited<ReturnType<typeof getAppWorkout>>>
+export type GetAppWorkoutQueryError = ErrorType<void>
+
+
+export function useGetAppWorkout<TData = Awaited<ReturnType<typeof getAppWorkout>>, TError = ErrorType<void>>(
+ params: GetAppWorkoutParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppWorkout>>,
+          TError,
+          Awaited<ReturnType<typeof getAppWorkout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppWorkout<TData = Awaited<ReturnType<typeof getAppWorkout>>, TError = ErrorType<void>>(
+ params: GetAppWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppWorkout>>,
+          TError,
+          Awaited<ReturnType<typeof getAppWorkout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppWorkout<TData = Awaited<ReturnType<typeof getAppWorkout>>, TError = ErrorType<void>>(
+ params: GetAppWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One workout with this person's results on it
+ */
+
+export function useGetAppWorkout<TData = Awaited<ReturnType<typeof getAppWorkout>>, TError = ErrorType<void>>(
+ params: GetAppWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppWorkoutQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAppLogResultUrl = () => {
+
+
+
+
+  return `/api/fitness/app/results`
+}
+
+/**
+ * @summary Log or edit a result. Sending the same clientId again returns the first save instead of a duplicate.
+ */
+export const appLogResult = async (logResultInput: LogResultInput, options?: Parameters<typeof customFetch>[1]): Promise<AppLogResultOutput> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppLogResultOutput>(getAppLogResultUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(logResultInput)
+  }
+);}
+
+
+
+
+
+export const getAppLogResultMutationKey = () => ['appLogResult'] as const;
+
+export const getAppLogResultMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogResult>>, TError,AppLogResultMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appLogResult>>, TError,AppLogResultMutationVariables, TContext> => {
+
+const mutationKey = getAppLogResultMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appLogResult>>, AppLogResultMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appLogResult(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppLogResultMutationResult = NonNullable<Awaited<ReturnType<typeof appLogResult>>>
+    export type AppLogResultMutationBody = BodyType<LogResultInput>
+    export type AppLogResultMutationError = ErrorType<void>
+    export type AppLogResultMutationVariables = {data: BodyType<LogResultInput>}
+
+    /**
+ * @summary Log or edit a result. Sending the same clientId again returns the first save instead of a duplicate.
+ */
+export const useAppLogResult = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appLogResult>>, TError,AppLogResultMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appLogResult>>,
+        TError,
+        AppLogResultMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppLogResultMutationOptions(options), queryClient);
     }
 
 export const getHealthCheckUrl = () => {

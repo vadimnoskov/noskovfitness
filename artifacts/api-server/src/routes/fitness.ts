@@ -2,7 +2,8 @@ import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
-import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody } from '@workspace/api-zod';
+import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -18,6 +19,7 @@ import * as teaching from '../fitness/knowledge-teach';
 import * as picture from '../fitness/athlete-picture';
 import * as people from '../fitness/people';
 import * as designer from '../fitness/designer';
+import * as app from '../fitness/app-view';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 
 const router: IRouter = Router();
@@ -30,6 +32,12 @@ const same = (a: string, b: string) => {
 };
 const failures = new Map<string, { count: number; until: number }>();
 const cookieParserToken = (req: { cookies?: Record<string, string> }) => req.cookies?.[SESSION_COOKIE];
+/** The phone app signs in with a bearer token (Authorization: Bearer …) instead of the browser cookie. */
+const bearerToken = (req: { get(name: string): string | undefined }) => {
+  const m = /^Bearer ([A-Za-z0-9_-]{20,200})$/.exec(req.get('authorization') ?? '');
+  return m?.[1];
+};
+const tokenOf = (req: { cookies?: Record<string, string>; get(name: string): string | undefined }) => bearerToken(req) ?? cookieParserToken(req);
 
 const isProd = () => process.env.NODE_ENV === 'production';
 const cookieOpts = () => ({ httpOnly: true, sameSite: 'lax' as const, secure: isProd(), maxAge: SESSION_DAYS * 86400000, path: '/' });
@@ -40,11 +48,12 @@ const fail = (key: string) => {
   failures.set(key, { count: a && a.until > Date.now() ? a.count + 1 : 1, until: Date.now() + 900000 });
 };
 
-router.post('/fitness/login', async (req, res) => {
+/** Checks a name and password (with the failed-attempt limit); sends the error and returns undefined when it fails. */
+async function checkLogin(req: any, res: any) {
   const parsed = FamilyLoginBody.safeParse(req.body);
-  if (!parsed.success || !parsed.data.name.trim()) { res.status(400).json({ error: 'Enter your name and password.' }); return; }
+  if (!parsed.success || !parsed.data.name.trim()) { res.status(400).json({ error: 'Enter your name and password.' }); return undefined; }
   const key = req.ip ?? 'unknown';
-  if (tooMany(key)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return; }
+  if (tooMany(key)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return undefined; }
   const found = await accounts.findAthleteByName(parsed.data.name);
   let ok = false;
   if (found?.passwordHash) ok = await accounts.verifyPassword(parsed.data.password, found.passwordHash);
@@ -53,12 +62,34 @@ router.post('/fitness/login', async (req, res) => {
     fail(key);
     const noPassword = found && !found.passwordHash && !found.user.isCoach;
     res.status(401).json({ error: noPassword ? `${found!.user.name} doesn't have a password yet. Ask the coach to set one on the Family page.` : "Name or password didn't match." });
-    return;
+    return undefined;
   }
   failures.delete(key);
-  res.cookie(SESSION_COOKIE, await accounts.createSession(found!.user.id), cookieOpts());
+  return { found: found!, next: parsed.data.next };
+}
+
+router.post('/fitness/login', async (req, res) => {
+  const ok = await checkLogin(req, res);
+  if (!ok) return;
+  res.cookie(SESSION_COOKIE, await accounts.createSession(ok.found.user.id), cookieOpts());
   res.clearCookie(COOKIE, { path: '/' });
-  res.json({ ok: true, redirect: !found!.passwordHash ? '/account?setup=1' : safeNext(parsed.data.next) });
+  res.json({ ok: true, redirect: !ok.found.passwordHash ? '/account?setup=1' : safeNext(ok.next) });
+});
+
+// Phone app: the same name and password for now (email codes come before members join); the token goes in the
+// Authorization header. A coach still on the first-sign-in password sets their own on the web first.
+router.post('/fitness/app/login', async (req, res) => {
+  const ok = await checkLogin(req, res);
+  if (!ok) return;
+  if (!ok.found.passwordHash) { res.status(401).json({ error: 'Set your own password in the web app first (Account), then sign in here.' }); return; }
+  const u = ok.found.user;
+  res.json(AppLoginResponse.parse({ token: await accounts.createSession(u.id),
+    user: { id: u.id, name: u.name, sex: u.sex, units: u.units, isCoach: u.isCoach, canLogForOthers: u.canLogForOthers } }));
+});
+
+router.post('/fitness/app/logout', async (req, res) => {
+  await accounts.endSession(bearerToken(req));
+  res.json({ ok: true });
 });
 
 router.post('/fitness/logout', async (req, res) => {
@@ -69,7 +100,7 @@ router.post('/fitness/logout', async (req, res) => {
 
 // Every other /fitness route needs a signed-in person. Local development without APP_PASSWORD runs as the coach.
 router.use('/fitness', async (req, res, next) => {
-  const user = await accounts.userForSession(cookieParserToken(req));
+  const user = await accounts.userForSession(tokenOf(req));
   if (user) { res.locals.user = user; next(); return; }
   if (!isProd() && !process.env.APP_PASSWORD) {
     const coach = await accounts.getCoach().catch(() => undefined);
@@ -85,7 +116,8 @@ router.use('/fitness', async (req, res, next) => {
 const userOf = (res: { locals: Record<string, unknown> }) => res.locals.user as accounts.User | undefined;
 const COACH_SCREENS = new Set(['calendar', 'program', 'analysis', 'settings']);
 router.use('/fitness', (req, res, next) => {
-  if (req.method !== 'GET') {
+  // Cross-site checks are for cookies; a request signed with a bearer token can't be forged by another site.
+  if (req.method !== 'GET' && !bearerToken(req)) {
     const origin = req.get('origin');
     const host = req.get('x-forwarded-host') ?? req.get('host');
     if (origin && new URL(origin).host !== host) { res.status(403).json({ error: 'Cross-site requests are not allowed.' }); return; }
@@ -232,7 +264,7 @@ router.post('/fitness/account/password', async (req, res) => {
   const current = found?.passwordHash ? await accounts.verifyPassword(p.data.currentPassword, found.passwordHash)
     : user.isCoach && !!process.env.APP_PASSWORD && same(p.data.currentPassword, process.env.APP_PASSWORD);
   if (!current) { res.status(401).json({ error: "Your current password didn't match." }); return; }
-  await accounts.setPassword(user.id, p.data.newPassword, cookieParserToken(req));
+  await accounts.setPassword(user.id, p.data.newPassword, tokenOf(req));
   res.json({ ok: true });
 });
 
@@ -264,7 +296,7 @@ router.post('/fitness/athletes/:athleteId/password', async (req, res) => {
   const problem = accounts.passwordProblem(body.data.newPassword);
   if (problem) { res.status(400).json({ error: problem }); return; }
   if (!(await accounts.getAthlete(params.data.athleteId))) { res.status(404).json({ error: 'Unknown family member.' }); return; }
-  await accounts.setPassword(params.data.athleteId, body.data.newPassword, params.data.athleteId === user.id ? cookieParserToken(req) : undefined);
+  await accounts.setPassword(params.data.athleteId, body.data.newPassword, params.data.athleteId === user.id ? tokenOf(req) : undefined);
   res.json({ ok: true });
 });
 
@@ -459,6 +491,40 @@ router.delete('/fitness/results/:resultId', wrap(async (req, res) => {
   const p = DeleteResultParams.safeParse(req.params);
   if (!p.success || !UUID.test(p.data.resultId)) throw new logging.InputError('Invalid result.');
   return logging.deleteResult(userOf(res)!, p.data.resultId);
+}));
+
+// ---------- phone app (typed shapes, see app-view.ts) ----------
+
+router.get('/fitness/app/me', wrap(async (_req, res) => GetAppMeResponse.parse(await app.me(userOf(res)!))));
+
+router.get('/fitness/app/today', wrap(async (req, res) => {
+  const p = GetAppTodayQueryParams.safeParse(req.query);
+  if (!p.success || !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
+  return GetAppTodayResponse.parse(await app.today(p.data.date, await subject(res, p.data.athleteId)));
+}));
+
+router.get('/fitness/app/history', wrap(async (req, res) => {
+  const p = GetAppHistoryQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Invalid history filter.');
+  return GetAppHistoryResponse.parse(await app.history(await subject(res, p.data.athleteId), { q: p.data.q?.slice(0, 80), offset: p.data.offset, limit: p.data.limit }));
+}));
+
+router.get('/fitness/app/workout', wrap(async (req, res) => {
+  const p = GetAppWorkoutQueryParams.safeParse(req.query);
+  if (!p.success || !UUID.test(p.data.workoutId)) throw new logging.InputError('Invalid workout.');
+  return GetAppWorkoutResponse.parse(await app.workout(p.data.workoutId, await subject(res, p.data.athleteId)));
+}));
+
+router.post('/fitness/app/results', wrap(async (req, res) => {
+  const p = AppLogResultBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the result form.');
+  const d = p.data;
+  if (!date(d.date)) throw new logging.InputError('Choose a valid date.');
+  if (d.date > new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)) throw new logging.InputError("You can't log a result in the future.");
+  if (!UUID.test(d.workoutId) || (d.dayId && !UUID.test(d.dayId)) || (d.resultId && !UUID.test(d.resultId))) throw new logging.InputError('Invalid workout.');
+  if (d.clientId !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(d.clientId)) throw new logging.InputError('Invalid result id.');
+  const out = await logging.logResult(userOf(res)!, { ...d, scaling: d.scaling?.slice(0, 500), notes: d.notes?.slice(0, 1500) } as logging.LogInput);
+  return AppLogResultResponse.parse({ ok: true, id: out.id, duplicate: out.duplicate, comparison: app.comparisonLines(out.comparison) });
 }));
 
 router.use((err: any, req: any, res: any, _next: any) => {
