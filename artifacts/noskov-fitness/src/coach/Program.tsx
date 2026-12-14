@@ -40,7 +40,7 @@ export function plainTags(t: WorkoutTags): string {
 const titleOf = (d: Day) => workoutTitle({ ...d.workout, benchmark: d.benchmark as never });
 const STATUS = { proposed: 'Proposed', approved: 'Approved', done: 'Done', skipped: 'Skipped' } as const;
 
-function usePrograms() {
+export function usePrograms() {
   const people = useGetPeople({ query: { queryKey: getGetPeopleQueryKey() } });
   const all = ((people.data as { programs?: Prog[] } | undefined)?.programs ?? []);
   const home = all.find((p) => p.track === 'minimal');
@@ -183,7 +183,7 @@ function RestTile({ home, training, onOpen }: { home?: boolean; training: boolea
   return <button type="button" className={`pg-tile rest${home ? ' home' : ''}`} onClick={onOpen}><span className="note">{training ? 'Nothing planned' : 'Rest'}</span><span className="pg-add">+ Add</span></button>;
 }
 
-function WorkoutBody({ w, written }: { w: Workout; written?: string | null }) {
+export function WorkoutBody({ w, written }: { w: Workout; written?: string | null }) {
   const [head, ...rest] = workoutLines(w);
   return (
     <div className="pg-lines">
