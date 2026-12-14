@@ -5,6 +5,7 @@ import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { setLogTarget } from '@/lib/log-target';
 import { Button, Card, ErrorNote, H1, H2, P, Screen, Small } from '@/components/ui';
+import { DemoStrip } from '@/components/demos';
 
 /** One workout: as written, your results on it and your best, and logging it for today. */
 export default function WorkoutPage() {
@@ -24,6 +25,7 @@ export default function WorkoutPage() {
       <H1>{w.title}</H1>
       <Card>
         {w.asWritten ? <P selectable>{w.asWritten}</P> : w.lines.map((l, i) => <P key={i} selectable>{l}</P>)}
+        <DemoStrip demos={w.demos} />
         {w.published ? <Small>Published {w.published}</Small> : null}
       </Card>
       {w.best ? <Card tone="teal"><H2>Your best</H2><P>{w.best.score}{w.best.rx ? ' Rx' : ' scaled'} · {w.best.date}</P></Card> : null}

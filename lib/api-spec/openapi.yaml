@@ -1131,8 +1131,9 @@ components:
         scaleIf: { type: [string, "null"] }
     AppPlanned:
       type: object
-      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log, summary]
+      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log, summary, demos]
       properties:
+        demos: { type: array, items: { $ref: "#/components/schemas/AppDemo" } }
         summary: { $ref: "#/components/schemas/AppSummary" }
         dayId: { type: string }
         workoutId: { type: string }
@@ -1163,6 +1164,15 @@ components:
         previousCount: { type: integer }
         best: { oneOf: [{ $ref: "#/components/schemas/AppResult" }, { type: "null" }] }
         log: { $ref: "#/components/schemas/AppLogForm" }
+    AppDemo:
+      type: object
+      description: One of Olga's demo clips for a movement in this workout (short silent loop and its still).
+      required: [name, slug, video, poster]
+      properties:
+        name: { type: string, description: "The movement as this workout names it" }
+        slug: { type: string }
+        video: { type: string, description: "MP4 URL" }
+        poster: { type: string, description: "JPEG still URL" }
     AppSummary:
       type: object
       description: The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
@@ -1373,8 +1383,9 @@ components:
         total: { type: integer }
     AppWorkout:
       type: object
-      required: [id, title, lines, asWritten, published, results, best, log]
+      required: [id, title, lines, asWritten, published, results, best, log, demos]
       properties:
+        demos: { type: array, items: { $ref: "#/components/schemas/AppDemo" } }
         id: { type: string }
         title: { type: string }
         lines: { type: array, items: { type: string } }

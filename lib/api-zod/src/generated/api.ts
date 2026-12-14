@@ -603,6 +603,12 @@ export const GetAppTodayResponse = zod.object({
   "date": zod.string(),
   "checkIn": zod.int().nullable(),
   "workouts": zod.array(zod.object({
+  "demos": zod.array(zod.object({
+  "name": zod.string().describe('The movement as this workout names it'),
+  "slug": zod.string(),
+  "video": zod.string().describe('MP4 URL'),
+  "poster": zod.string().describe('JPEG still URL')
+}).describe('One of Olga\'s demo clips for a movement in this workout (short silent loop and its still).')),
   "summary": zod.object({
   "effort": zod.string().nullable(),
   "minutes": zod.int().nullable(),
@@ -1048,6 +1054,12 @@ export const GetAppWorkoutQueryParams = zod.object({
 })
 
 export const GetAppWorkoutResponse = zod.object({
+  "demos": zod.array(zod.object({
+  "name": zod.string().describe('The movement as this workout names it'),
+  "slug": zod.string(),
+  "video": zod.string().describe('MP4 URL'),
+  "poster": zod.string().describe('JPEG still URL')
+}).describe('One of Olga\'s demo clips for a movement in this workout (short silent loop and its still).')),
   "id": zod.string(),
   "title": zod.string(),
   "lines": zod.array(zod.string()),

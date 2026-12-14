@@ -38,6 +38,7 @@ function Gate() {
         <Stack.Screen name="history" options={{ title: 'History' }} />
         <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
         <Stack.Screen name="session" options={{ title: '' }} />
+        <Stack.Screen name="demo" options={{ title: '', presentation: 'modal', headerStyle: { backgroundColor: '#000' }, headerTintColor: '#fff' }} />
         <Stack.Screen name="log" options={{ title: 'Log your result', presentation: 'modal' }} />
       </Stack>
     </>

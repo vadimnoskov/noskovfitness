@@ -8,6 +8,7 @@
 
 export * from './appCoachMessage';
 export * from './appCoachThread';
+export * from './appDemo';
 export * from './appHistory';
 export * from './appLogForm';
 export * from './appLogFormLiftsItem';

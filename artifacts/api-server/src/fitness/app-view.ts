@@ -3,9 +3,9 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFor, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { sql, syncFollower } from '@workspace/fitness-db';
-import type { AppProgress, AppHistory, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
+import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
 import * as data from './data';
 import * as accounts from './accounts';
@@ -94,6 +94,21 @@ export async function weekOf(date: string, athleteId: string): Promise<AppToday[
   return days.map((x) => ({ date: x, planned: n.get(x) ?? 0, done: logged.has(x) }));
 }
 
+/** Olga's demo clips for this version's movements, once each, in workout order. Empty until MEDIA_BASE_URL is set. */
+export function demosOf(w: Workout): AppDemo[] {
+  const base = process.env.MEDIA_BASE_URL?.replace(/\/+$/, '');
+  if (!base) return [];
+  const seen = new Set<string>();
+  const out: AppDemo[] = [];
+  for (const m of w.movements) {
+    const clip = demoFor(m.movement);
+    if (!clip || seen.has(clip.slug)) continue;
+    seen.add(clip.slug);
+    out.push({ name: nameOf(m.movement), slug: clip.slug, video: `${base}/demos/${clip.slug}.mp4`, poster: `${base}/demos/${clip.slug}.jpg` });
+  }
+  return out;
+}
+
 const asWrittenOf = (w: Workout) => w.originalText?.trim() ? w.originalText.trim() : null;
 
 export async function today(date: string, athleteId: string): Promise<AppToday> {
@@ -115,6 +130,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       previous: p.previous.map((x) => pastOf(x, p.standard)), previousCount: p.previousCount,
       best: p.best ? pastOf(p.best as Past, p.standard) : null,
       log: logFormOf(p.workout, sex),
+      demos: demosOf(p.workout),
       summary: summaryOf(p.workout, p.tags as WorkoutTags | undefined, p.warmUp.minutes, p.stimulus),
     };
   });
@@ -135,7 +151,7 @@ export async function workout(workoutId: string, athleteId: string): Promise<App
   const best = bestOf(w.scoreType, d.results.map((r) => ({ id: r.id, date: r.date, score: r.score, rx: !!r.rx, completed: !!r.completed })));
   return {
     id: w.id, title: workoutTitle(w), lines: workoutLines(w, { sex }), asWritten: asWrittenOf(d.workout), published: d.published,
-    results, best: best ? results.find((r) => r.id === (best as { id: string }).id) ?? null : null, log: logFormOf(d.workout, sex),
+    demos: demosOf(w), results, best: best ? results.find((r) => r.id === (best as { id: string }).id) ?? null : null, log: logFormOf(d.workout, sex),
   };
 }
 

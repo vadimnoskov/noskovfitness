@@ -389,6 +389,19 @@ export type AppPlannedWeaknessWork = {
 } | null;
 
 /**
+ * One of Olga's demo clips for a movement in this workout (short silent loop and its still).
+ */
+export interface AppDemo {
+  /** The movement as this workout names it */
+  name: string;
+  slug: string;
+  /** MP4 URL */
+  video: string;
+  /** JPEG still URL */
+  poster: string;
+}
+
+/**
  * The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
  */
 export interface AppSummary {
@@ -405,6 +418,7 @@ export interface AppSummary {
 }
 
 export interface AppPlanned {
+  demos: AppDemo[];
   summary: AppSummary;
   dayId: string;
   workoutId: string;
@@ -634,6 +648,7 @@ export interface AppHistory {
 }
 
 export interface AppWorkout {
+  demos: AppDemo[];
   id: string;
   title: string;
   lines: string[];
