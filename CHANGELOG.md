@@ -6,6 +6,8 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+- New console Program: show 1, 2, 3 or 4 weeks at once (the choice is remembered); from 3 weeks the days are compact (title and status only).
+
 ### Minimal Equipment: you can change any day
 
 - On the Minimal Equipment program you can now approve, swap to an alternative (the family day's alternatives in home versions) or any library workout (it goes in as its home version), move, skip, set a time cap or warm-up, and add a workout on a rest day. A day you change there is marked **yours**, and the family's re-plans leave it alone. **Use the family's version again** (under More…) undoes that (decision 0026). New table `follow_holds`.

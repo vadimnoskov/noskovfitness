@@ -4,7 +4,7 @@
  * workout, move, skip, and on home days "Use the family's version again". Tags are plain words; the planner's scores sit
  * inside "Why this workout". Warm-ups, repeats, time caps and drafts stay in the full planner (the old page) for now.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFitnessPage, fitnessAction, useGetPeople, getGetPeopleQueryKey } from '@workspace/api-client-react';
@@ -74,14 +74,17 @@ export default function ProgramScreen() {
   const today = localToday();
   const raw = sp.get('from');
   const from = weekStart(raw && /^\d{4}-\d\d-\d\d$/.test(raw) ? raw : today);
-  const to = addDays(from, 6);
+  // The number of weeks shown sticks between visits (1 to 4).
+  const weeks = Math.min(4, Math.max(1, Number(sp.get('weeks')) || Number(localStorage.getItem('cx.weeks')) || 1));
+  useEffect(() => { localStorage.setItem('cx.weeks', String(weeks)); }, [weeks]);
+  const to = addDays(from, weeks * 7 - 1);
   const view = (VIEWS as readonly string[]).includes(sp.get('view') ?? '') ? sp.get('view') as View : 'Both tracks';
   const { family, home, loading } = usePrograms();
   const fam = useWeek(view !== 'Minimal Equipment' ? family?.id : undefined, from, to);
   const min = useWeek(view !== 'Family' ? home?.id : undefined, from, to);
   const run = useRun();
   const [pick, setPick] = useState<Pick | null>(null);
-  const go = (o: { from?: string; view?: View }) => navigate(`/program?from=${o.from ?? from}&view=${encodeURIComponent(o.view ?? view)}`);
+  const go = (o: { from?: string; view?: View; weeks?: number }) => navigate(`/program?from=${o.from ?? from}&weeks=${o.weeks ?? weeks}&view=${encodeURIComponent(o.view ?? view)}`);
 
   const live = (q: typeof fam) => (q.data?.days ?? []).filter((d) => d.status !== 'skipped');
   const famDays = live(fam), homeDays = live(min);
@@ -94,22 +97,23 @@ export default function ProgramScreen() {
   const training = new Set(fam.data?.group.training_days ?? min.data?.group.training_days ?? []);
   const loadingAny = loading || fam.isLoading || min.isLoading;
   const failed = fam.isError || min.isError;
-  const fullPlanner = (p: string) => { setProgram(p); navigate(`/program/full?from=${from}`); };
+  const fullPlanner = (p: string) => { setProgram(p); navigate(`/program/full?from=${from}&weeks=${weeks}`); };
 
   return (
     <div className="x" style={{ display: 'contents' }}>
       <div className="row sp">
         <h1>Program</h1>
         <div className="row">
-          <button className="b sm" type="button" disabled={!proposed.length || run.isPending} onClick={approveAll}>Approve {proposed.length || ''} proposed this week</button>
+          <button className="b sm" type="button" disabled={!proposed.length || run.isPending} onClick={approveAll}>Approve {proposed.length || ''} proposed {weeks > 1 ? `in these ${weeks} weeks` : 'this week'}</button>
         </div>
       </div>
       <div className="row sp">
         <div className="tabs" role="group" aria-label="Show">{VIEWS.map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go({ view: v })}>{v}</button>)}</div>
         <div className="row">
-          <button className="b g sm" type="button" onClick={() => go({ from: addDays(from, -7) })} aria-label="Previous week">←</button>
+          <div className="tabs" role="group" aria-label="Weeks shown">{[1, 2, 3, 4].map((w) => <button key={w} type="button" aria-pressed={weeks === w} onClick={() => go({ weeks: w })}>{w} wk</button>)}</div>
+          <button className="b g sm" type="button" onClick={() => go({ from: addDays(from, -7 * weeks) })} aria-label="Earlier">←</button>
           <b>{shortDay(from)} – {shortDay(to)}</b>
-          <button className="b g sm" type="button" onClick={() => go({ from: addDays(from, 7) })} aria-label="Next week">→</button>
+          <button className="b g sm" type="button" onClick={() => go({ from: addDays(from, 7 * weeks) })} aria-label="Later">→</button>
           {from !== weekStart(today) ? <button className="b g sm" type="button" onClick={() => go({ from: weekStart(today) })}>This week</button> : null}
         </div>
       </div>
@@ -120,9 +124,11 @@ export default function ProgramScreen() {
       </p>
       {run.isError ? <div className="warnbox" role="alert">{errText(run.error)}</div> : null}
       {failed ? <div className="warnbox">Couldn't load the program. {errText(fam.error ?? min.error)}</div> : loadingAny ? <p className="sub">Loading…</p> : (
-        <div className="pg-week" aria-busy={run.isPending}>
+        <div className={`pg-weeks${weeks > 2 ? ' compact' : ''}`} aria-busy={run.isPending}>
+        {Array.from({ length: weeks }, (_, w) => addDays(from, w * 7)).map((ws) => (
+        <div key={ws} className="pg-week">
           {DOW.map((dow, i) => {
-            const date = addDays(from, i);
+            const date = addDays(ws, i);
             const f = famDays.filter((d) => d.date === date), h = homeDays.filter((d) => d.date === date);
             const rest = !f.length && !h.length;
             return (
@@ -136,6 +142,8 @@ export default function ProgramScreen() {
               </section>
             );
           })}
+        </div>
+        ))}
         </div>
       )}
       <p className="note">Warm-ups, repeats, time caps, workout drafts and planning several weeks at once are still in the full planner:{' '}
@@ -164,7 +172,7 @@ function DayTile({ d, home, onOpen }: { d: Day; home?: boolean; onOpen: () => vo
         {d.benchmark && d.benchmark.category !== 'lift' ? <span className="pg-bm" title="Benchmark">★</span> : null}
       </span>
       <b>{home ? titleOf(d).replace(/ \(minimal equipment\)$/, '') : titleOf(d)}</b>
-      <span className="note">{plainTags(d.tags)}</span>
+      <span className="note pg-tags">{plainTags(d.tags)}</span>
       {same ? <span className="note">Same as the family's</span> : null}
       {d.ruleIssue ? <span className="pg-flag">Breaks a planning rule</span> : null}
     </button>
