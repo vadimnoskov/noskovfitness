@@ -8,7 +8,7 @@ How the Noskov Fitness pieces fit together: which folder does what, how the apps
    Members and family                    Olga and Vadim
    ┌───────────────────────┐             ┌──────────────────────────┐
    │ Phone app (Expo)      │             │ Coach console (web)      │
-   │ apps/mobile           │             │ artifacts/noskov-fitness │
+   │ artifacts/mobile           │             │ artifacts/noskov-fitness │
    │ iPhone, Android, web  │             │ today's web app,         │
    │ build for review      │             │ regrouped                │
    └──────────┬────────────┘             └────────────┬─────────────┘
@@ -38,7 +38,7 @@ Everything talks to one API server, the one we already have. Chalkboard stays th
 
 | Folder | What it is | Status |
 |---|---|---|
-| `apps/mobile` | The phone app: Expo (React Native). Runs in Expo Go on our phones during development and as a web build hosted on Replit. | Coming in Phase 1 |
+| `artifacts/mobile` | The phone app: Expo (React Native), Expo Router, SDK 58. Runs in Expo Go on our phones during development and as a web build at `/app` on Replit. (The build plan said `apps/mobile`; it lives next to the other Replit artifacts instead.) | Phase 1, in progress |
 | `artifacts/noskov-fitness` | Today's web app (Vite, React). Becomes the coach console. | Running |
 | `artifacts/api-server` | The API (Express 5). Sign-in, sessions, all reads and coach actions, AI calls. | Running |
 | `artifacts/mockup-sandbox` | Replit's component preview sandbox. Not part of the product. | Tooling |
@@ -55,6 +55,16 @@ Everything talks to one API server, the one we already have. Chalkboard stays th
 - **Phone routes** live under `/api/fitness/app/` (`me`, `today`, `history`, `workout`, `results`). They return plain typed shapes built in `artifacts/api-server/src/fitness/app-view.ts`: workout lines already written BTWB style, scores as text, and what the log form needs, so the phone never handles the engine's internal objects. Every response is checked against the spec before it is sent.
 - **Saving results twice:** the phone gives each new result its own `clientId`; sending it again returns the first save (`duplicate: true`), so offline retries are safe.
 - **One contract:** both use the OpenAPI spec in `lib/api-spec`. Routes the phone uses get typed responses, so a change to the API that breaks the app shows up as a type error in the same pull request.
+
+## Inside the phone app
+
+| Path | What it does |
+|---|---|
+| `src/app/` | Screens (Expo Router: a file is a screen). `(tabs)/` holds Today, Pod, Progress and Profile; `log.tsx` is the log sheet; `history.tsx` and `workout/[id].tsx` open from Today. |
+| `src/lib/api.ts` | Calls `/api/fitness/app/...` with the token; types come from `@workspace/api-zod`. |
+| `src/lib/auth.tsx`, `storage.ts` | Sign-in; the token is kept in the phone's secure storage (browser storage on the web build). |
+| `src/lib/outbox.ts` | Results are saved on the phone first with their own id, then sent; offline ones are sent later. |
+| `src/lib/theme.tsx` | Brand colors and night colors (on by default in the evening). |
 
 ## Where data lives
 

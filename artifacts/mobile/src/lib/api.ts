@@ -1,0 +1,66 @@
+/**
+ * Talks to the Noskov Fitness API (/api/fitness/app/...). Types come from the API spec (lib/api-spec), so a change
+ * on the server that would break the app shows up as a type error here.
+ */
+import { Platform } from 'react-native';
+import type { AppHistory, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
+
+/**
+ * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
+ * phone (Expo Go), EXPO_PUBLIC_API_URL, or the Replit dev domain the dev server was started with.
+ */
+export function apiBase(): string {
+  const explicit = process.env.EXPO_PUBLIC_API_URL;
+  if (explicit) return explicit.replace(/\/+$/, '');
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  return domain ? `https://${domain}` : '';
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
+let token: string | null = null;
+let onSignedOut: (() => void) | null = null;
+export const setToken = (t: string | null) => { token = t; };
+export const setSignedOutHandler = (fn: (() => void) | null) => { onSignedOut = fn; };
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) };
+  if (token) headers.authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/api/fitness${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+  } catch {
+    throw new ApiError("Can't reach Noskov Fitness. Check your connection.", 0);
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && token && path !== '/app/login') onSignedOut?.();
+    throw new ApiError((body as { error?: string }).error ?? `Something went wrong (${res.status}).`, res.status);
+  }
+  return body as T;
+}
+
+const q = (params: Record<string, string | number | undefined>) => {
+  const s = Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
+  return s ? `?${s}` : '';
+};
+
+export const api = {
+  login: (name: string, password: string) => call<AppSession>('/app/login', { method: 'POST', body: JSON.stringify({ name, password }) }),
+  logout: () => call<{ ok: boolean }>('/app/logout', { method: 'POST' }),
+  me: () => call<AppMe>('/app/me'),
+  today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
+  history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),
+  workout: (workoutId: string) => call<AppWorkout>(`/app/workout${q({ workoutId })}`),
+  logResult: (input: LogResultInput) => call<AppLogResultOutput>('/app/results', { method: 'POST', body: JSON.stringify(input) }),
+  /** One-tap check-in, 1 to 5 (0 clears it). */
+  checkIn: (athleteId: string, date: string, feeling: number) => call<{ ok: boolean }>('/checkin', { method: 'POST', body: JSON.stringify({ athleteId, date, feeling }) }),
+};
+
+/** Today's date on this phone, YYYY-MM-DD. */
+export function localDate(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
