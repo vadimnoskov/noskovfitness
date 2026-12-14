@@ -1,0 +1,92 @@
+/** Small building blocks in the brand style: screen, card, headings, buttons, chips, inputs. */
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts, useTheme } from '@/lib/theme';
+
+export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: 40, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.mute} /> : undefined}>
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: 'teal' | 'accent' }) {
+  const { c } = useTheme();
+  const bg = tone === 'teal' ? c.tealSoft : tone === 'accent' ? c.accentSoft : c.card;
+  return <View style={[{ backgroundColor: bg, borderRadius: 18, padding: 16, gap: 8, borderWidth: 1, borderColor: tone ? 'transparent' : c.line }, style]}>{children}</View>;
+}
+
+export function H1({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  return <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: c.ink }}>{children}</Text>;
+}
+export function H2({ children, style }: { children: ReactNode; style?: TextStyle }) {
+  const { c } = useTheme();
+  return <Text accessibilityRole="header" style={[{ fontFamily: fonts.bold, fontSize: 18, color: c.ink }, style]}>{children}</Text>;
+}
+export function P({ children, mute, style, selectable }: { children: ReactNode; mute?: boolean; style?: TextStyle; selectable?: boolean }) {
+  const { c } = useTheme();
+  return <Text selectable={selectable} style={[{ fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: mute ? c.mute : c.ink }, style]}>{children}</Text>;
+}
+export function Small({ children, style }: { children: ReactNode; style?: TextStyle }) {
+  const { c } = useTheme();
+  return <Text style={[{ fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: c.mute }, style]}>{children}</Text>;
+}
+
+export function Button({ title, onPress, kind = 'primary', disabled, busy }: { title: string; onPress: () => void; kind?: 'primary' | 'quiet' | 'teal'; disabled?: boolean; busy?: boolean }) {
+  const { c } = useTheme();
+  const bg = kind === 'primary' ? c.accent : kind === 'teal' ? c.teal : c.sand;
+  const fg = kind === 'primary' ? c.accentInk : kind === 'teal' ? '#FFFFFF' : c.ink;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy }} disabled={disabled || busy} onPress={onPress}
+      style={({ pressed }) => ({ backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1, borderRadius: 14, minHeight: 48, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' })}>
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: fg }}>{title}</Text>}
+    </Pressable>
+  );
+}
+
+export function Chip({ label, tone }: { label: string; tone?: 'teal' | 'accent' }) {
+  const { c } = useTheme();
+  const bg = tone === 'teal' ? c.tealSoft : tone === 'accent' ? c.accentSoft : c.sand;
+  const fg = tone === 'teal' ? c.tealInk : tone === 'accent' ? c.accentSoftInk : c.ink;
+  return <Text style={{ alignSelf: 'flex-start', backgroundColor: bg, color: fg, fontFamily: fonts.medium, fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{label}</Text>;
+}
+
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 4, flexGrow: 1, flexBasis: 90 }}>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.mute }}>{label}</Text>
+      <TextInput placeholderTextColor={c.mute} accessibilityLabel={label} {...props}
+        style={[{ fontFamily: fonts.body, fontSize: 18, color: c.ink, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 48, paddingHorizontal: 12 }, props.style]} />
+    </View>
+  );
+}
+
+/** A tappable header that shows or hides what is under it (warm-up, plan, stimulus). */
+export function Fold({ title, right, open, onToggle, children }: { title: string; right?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <Card>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
+        <H2>{title}</H2>
+        <Text style={{ fontFamily: fonts.medium, color: c.mute }}>{right ? `${right}  ` : ''}{open ? '▲' : '▼'}</Text>
+      </Pressable>
+      {open ? children : null}
+    </Card>
+  );
+}
+
+export function Loading() {
+  const { c } = useTheme();
+  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.teal} /></View>;
+}
+
+export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return <Card tone="accent"><P>{message}</P>{onRetry ? <Button kind="quiet" title="Try again" onPress={onRetry} /> : null}</Card>;
+}

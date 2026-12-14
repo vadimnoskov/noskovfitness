@@ -1,0 +1,7 @@
+/** What the log sheet is for: handed over from Today or a workout page when "Log result" is tapped. */
+import type { AppLogForm } from '@workspace/api-zod';
+
+export type LogTarget = { athleteId: string; date: string; workoutId: string; dayId?: string; title: string; lines: string[]; log: AppLogForm; units: 'lb' | 'kg' };
+let current: LogTarget | null = null;
+export const setLogTarget = (t: LogTarget) => { current = t; };
+export const logTarget = () => current;

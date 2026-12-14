@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Noskov Fitness",
+    "slug": "noskov-fitness",
+    "scheme": "noskovfitness",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F7F4EF",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.noskovfitness.app" },
+    "android": { "package": "com.noskovfitness.app" },
+    "web": { "output": "single", "bundler": "metro", "name": "Noskov Fitness", "shortName": "Noskov", "themeColor": "#2F5D62", "backgroundColor": "#F7F4EF" },
+    "plugins": ["expo-router", "expo-secure-store", "expo-font"],
+    "experiments": { "typedRoutes": false, "baseUrl": "/app" }
+  }
+}
