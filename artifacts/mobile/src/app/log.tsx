@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { LogResultInput } from '@workspace/api-zod';
 import { logTarget } from '@/lib/log-target';
+import { useAuth } from '@/lib/auth';
 import { newClientId, submit } from '@/lib/outbox';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
@@ -25,6 +26,11 @@ export default function Log() {
   const [distance, setDistance] = useState(''); const [calories, setCalories] = useState('');
   const [rx, setRx] = useState(true);
   const [notes, setNotes] = useState('');
+  // Share a new result of your own with your pod (on by default; the pod sees the score and these words, not your notes).
+  const { me } = useAuth();
+  const own = !!me && t?.athleteId === me.user.id;
+  const [share, setShare] = useState(true);
+  const [podMessage, setPodMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ lines: string[]; queued: boolean } | null>(null);
@@ -66,6 +72,7 @@ export default function Log() {
         athleteId: t.athleteId, date: t.date, workoutId: t.workoutId, ...(t.dayId ? { dayId: t.dayId } : {}),
         asPrescribed: rx, completed: type !== 'time' || !capped, score, ...(scaled.length ? { loads: scaled } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(own && share ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false });
     } catch (e) { setError((e as Error).message); }
@@ -126,8 +133,14 @@ export default function Log() {
         <Card><Toggle label="As prescribed (Rx)" value={rx} onChange={setRx} /></Card>
       )}
       <Card>
-        <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
+        <Field label="Notes (optional, for you and your coach)" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
       </Card>
+      {own ? (
+        <Card>
+          <Toggle label="Share with my pod" value={share} onChange={setShare} />
+          {share ? <Field label="Say something to your pod (optional)" value={podMessage} onChangeText={setPodMessage} placeholder="Done before work!" /> : <Small>Only you and your coach will see this result.</Small>}
+        </Card>
+      ) : null}
       {error ? <ErrorNote message={error} /> : null}
       <Button title="Save result" onPress={save} busy={busy} />
       <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}><Text style={{ fontFamily: fonts.medium, color: c.mute }}>Cancel</Text></Pressable>

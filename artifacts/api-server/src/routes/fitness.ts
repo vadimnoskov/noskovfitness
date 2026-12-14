@@ -3,12 +3,13 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
 import * as logging from '../fitness/logging';
 import * as data from '../fitness/data';
+import * as pods from '../fitness/pods';
 import { getPlannedDays } from '../fitness/program';
 import * as program from '../fitness/program-actions';
 import * as settings from '../fitness/settings-actions';
@@ -516,6 +517,32 @@ router.get('/fitness/app/progress', wrap(async (req, res) => {
   return GetAppProgressResponse.parse(await app.progress(await subject(res, p.data.athleteId), p.data.date));
 }));
 
+router.get('/fitness/app/pod', wrap(async (req, res) => {
+  const p = GetAppPodQueryParams.safeParse(req.query);
+  const today = p.success && p.data.date && date(p.data.date) ? p.data.date : new Date().toISOString().slice(0, 10);
+  return GetAppPodResponse.parse(await pods.view(userOf(res)!, today));
+}));
+router.post('/fitness/app/pod/posts', wrap(async (req, res) => {
+  const p = AppPodPostBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Write something first (up to 1,000 characters).');
+  return AppPodPostResponse.parse(await pods.post(userOf(res)!, p.data.body));
+}));
+router.post('/fitness/app/pod/cheer', wrap(async (req, res) => {
+  const p = AppPodCheerBody.safeParse(req.body);
+  if (!p.success || !UUID.test(p.data.postId)) throw new logging.InputError('Post not found.');
+  return AppPodCheerResponse.parse(await pods.cheer(userOf(res)!, p.data.postId));
+}));
+router.post('/fitness/app/pod/comments', wrap(async (req, res) => {
+  const p = AppPodCommentBody.safeParse(req.body);
+  if (!p.success || !UUID.test(p.data.postId)) throw new logging.InputError('Write something first (up to 1,000 characters).');
+  return AppPodCommentResponse.parse(await pods.comment(userOf(res)!, p.data.postId, p.data.body));
+}));
+router.post('/fitness/app/pod/delete', wrap(async (req, res) => {
+  const p = AppPodDeleteBody.safeParse(req.body);
+  if (!p.success || (p.data.postId && !UUID.test(p.data.postId)) || (p.data.commentId && !UUID.test(p.data.commentId))) throw new logging.InputError('Nothing to delete.');
+  return AppPodDeleteResponse.parse(await pods.remove(userOf(res)!, p.data));
+}));
+
 router.get('/fitness/app/workout', wrap(async (req, res) => {
   const p = GetAppWorkoutQueryParams.safeParse(req.query);
   if (!p.success || !UUID.test(p.data.workoutId)) throw new logging.InputError('Invalid workout.');
@@ -530,7 +557,11 @@ router.post('/fitness/app/results', wrap(async (req, res) => {
   if (d.date > new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)) throw new logging.InputError("You can't log a result in the future.");
   if (!UUID.test(d.workoutId) || (d.dayId && !UUID.test(d.dayId)) || (d.resultId && !UUID.test(d.resultId))) throw new logging.InputError('Invalid workout.');
   if (d.clientId !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(d.clientId)) throw new logging.InputError('Invalid result id.');
-  const out = await logging.logResult(userOf(res)!, { ...d, scaling: d.scaling?.slice(0, 500), notes: d.notes?.slice(0, 1500) } as logging.LogInput);
+  const { shareToPod, podMessage, ...input } = d;
+  const user = userOf(res)!;
+  const out = await logging.logResult(user, { ...input, scaling: d.scaling?.slice(0, 500), notes: d.notes?.slice(0, 1500) } as logging.LogInput);
+  // "Share with my pod": a new result of your own, once (a retried save is a duplicate and posts nothing). Never fails the save.
+  if (shareToPod && !out.duplicate && !d.resultId && d.athleteId === user.id) await pods.post(user, podMessage ?? '', out.id).catch(() => undefined);
   return AppLogResultResponse.parse({ ok: true, id: out.id, duplicate: out.duplicate, comparison: app.comparisonLines(out.comparison) });
 }));
 

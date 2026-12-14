@@ -655,6 +655,83 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppProgress" }
+  /fitness/app/pod:
+    get:
+      operationId: getAppPod
+      tags: [app]
+      summary: "The person's pod: members, who trained this week, the chat"
+      parameters:
+        - { in: query, name: date, description: "The phone's today (YYYY-MM-DD).", schema: { type: string } }
+      responses:
+        "200":
+          description: Pod
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPod" }
+  /fitness/app/pod/posts:
+    post:
+      operationId: appPodPost
+      tags: [app]
+      summary: Post in the pod chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodPostInput" }
+      responses:
+        "200":
+          description: Posted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPodPost" }
+  /fitness/app/pod/cheer:
+    post:
+      operationId: appPodCheer
+      tags: [app]
+      summary: Cheer a post (or take the cheer back)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodCheerInput" }
+      responses:
+        "200":
+          description: Cheer state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPodCheerState" }
+  /fitness/app/pod/comments:
+    post:
+      operationId: appPodComment
+      tags: [app]
+      summary: Comment on a post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodCommentInput" }
+      responses:
+        "200":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPodComment" }
+  /fitness/app/pod/delete:
+    post:
+      operationId: appPodDelete
+      tags: [app]
+      summary: Delete your own post or comment (the coach can delete any)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodDeleteInput" }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppOk" }
   /fitness/app/history:
     get:
       operationId: getAppHistory
@@ -870,6 +947,8 @@ components:
         scaling: { type: string }
         notes: { type: string }
         clientId: { type: string, maxLength: 64, description: "Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)" }
+        shareToPod: { type: boolean, description: "Phone app: also post this result in the person's pod (new results only)." }
+        podMessage: { type: string, maxLength: 1000, description: "Words to go with the shared result." }
     NewWorkoutInput:
       type: object
       required: [text]
@@ -1078,6 +1157,97 @@ components:
               title: { type: string }
               best: { $ref: "#/components/schemas/AppScoreAt" }
               times: { type: integer }
+    PodPostInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, maxLength: 1000 }
+    PodCheerInput:
+      type: object
+      required: [postId]
+      properties:
+        postId: { type: string }
+    PodCommentInput:
+      type: object
+      required: [postId, body]
+      properties:
+        postId: { type: string }
+        body: { type: string, maxLength: 1000 }
+    PodDeleteInput:
+      type: object
+      properties:
+        postId: { type: string }
+        commentId: { type: string }
+    AppPodCheerState:
+      type: object
+      required: [cheered, cheers]
+      properties:
+        cheered: { type: boolean }
+        cheers: { type: integer }
+    AppOk:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    AppPerson2:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    AppPodComment:
+      type: object
+      required: [id, author, body, createdAt, mine]
+      properties:
+        id: { type: string }
+        author: { $ref: "#/components/schemas/AppPerson2" }
+        body: { type: string }
+        createdAt: { type: string }
+        mine: { type: boolean }
+    AppPodPost:
+      type: object
+      required: [id, author, body, result, createdAt, cheers, cheered, comments, mine]
+      properties:
+        id: { type: string }
+        author: { $ref: "#/components/schemas/AppPerson2" }
+        body: { type: string }
+        result:
+          type: [object, "null"]
+          required: [workoutId, title, score]
+          properties:
+            workoutId: { type: string }
+            title: { type: string }
+            score: { type: string }
+        createdAt: { type: string }
+        cheers: { type: integer }
+        cheered: { type: boolean }
+        comments: { type: array, items: { $ref: "#/components/schemas/AppPodComment" } }
+        mine: { type: boolean }
+    AppPod:
+      type: object
+      required: [pod, week, weekStart, posts]
+      properties:
+        pod:
+          type: [object, "null"]
+          required: [id, name, kind, members]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            kind: { type: string, enum: [family, members] }
+            members: { type: array, items: { $ref: "#/components/schemas/AppPerson2" } }
+        week:
+          type: array
+          description: "Each member, Monday to Sunday of this week: trained, and rest days (nothing planned)."
+          items:
+            type: object
+            required: [athleteId, name, trained, rest]
+            properties:
+              athleteId: { type: string }
+              name: { type: string }
+              trained: { type: array, items: { type: boolean } }
+              rest: { type: array, items: { type: boolean } }
+        weekStart: { type: string }
+        posts: { type: array, items: { $ref: "#/components/schemas/AppPodPost" } }
     AppToday:
       type: object
       required: [date, checkIn, workouts, results, week]
