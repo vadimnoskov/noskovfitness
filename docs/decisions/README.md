@@ -32,6 +32,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0023](0023-coach-tab.md) | Coach tab instead of Profile; Ask Coach answered by people first | 2026-12-14 |
 | [0024](0024-demo-clips-r2.md) | Olga's demo clips as small MP4s on Cloudflare R2 | 2026-12-14 |
 | [0025](0025-new-coach-console.md) | A new coach console at /coach, next to the old one | 2026-12-14 |
+| [0026](0026-minimal-days-editable.md) | Minimal Equipment days are editable; a switch to plan it alone comes later | 2026-12-14 |
 
 ## Template
 

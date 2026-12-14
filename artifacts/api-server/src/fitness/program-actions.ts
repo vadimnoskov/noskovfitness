@@ -1,4 +1,4 @@
-import { sql, proposeRange, planRange, getGroup, getEquipmentProfiles, getPolicy, refreshAlternatives } from '@workspace/fitness-db';
+import { sql, proposeRange, planRange, getGroup, getEquipmentProfiles, getPolicy, refreshAlternatives, homeVersionId, releaseDate } from '@workspace/fitness-db';
 import { pushForward, checkEquipment, withCap, type SlotDay, type Workout } from '@workspace/fitness-core';
 import { GROUP_ID as FAMILY } from './data';
 import { useDraft as saveDraft } from './designer';
@@ -39,8 +39,10 @@ export async function unapprove(f: FormData) {
 
 /** Coach picks one of the engine's alternatives (or any library workout by id). */
 export async function swap(f: FormData) {
-  const id = str(f, 'id'), workoutId = str(f, 'workoutId');
-  if (!workoutId) return;
+  const id = str(f, 'id');
+  if (!str(f, 'workoutId')) return;
+  // On the Minimal Equipment program a library pick becomes its home version (if it needs more than the home has).
+  const workoutId = await homeVersionId(G(f), str(f, 'workoutId'));
   await sql`UPDATE program_days SET main_workout_id = ${workoutId}, origin = ${sql.json({ by: 'coach', swappedFrom: 'engine-alternative' })}, updated_at = now() WHERE id = ${id}`;
   done();
 }
@@ -130,7 +132,8 @@ async function bringBack(f: FormData) {
 export async function insert(f: FormData) {
   const date = str(f, 'date');
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
-  const workoutId = str(f, 'workoutId');
+  // Minimal Equipment: a library workout goes in as its home version.
+  const workoutId = str(f, 'workoutId') ? await homeVersionId(G(f), str(f, 'workoutId')) : '';
   if (workoutId) {
     const [w] = await sql`SELECT id FROM workouts WHERE id = ${workoutId}`;
     if (!w) return;
@@ -245,4 +248,10 @@ export async function setRepeat(f: FormData) {
     repeat_until = ${on && DAY.test(until) ? until : null},
     repeat_times = ${on && times ? times : null}, repeat_since = ${on ? str(f, 'today') || new Date().toISOString().slice(0, 10) : null}
     WHERE id = ${str(f, 'workoutId')}`;
+}
+
+/** Minimal Equipment: drop the coach's change on this day and take the family's day (in its home version) again. */
+export async function followFamily(f: FormData) {
+  const [d] = await sql`SELECT date::text AS date FROM program_days WHERE id = ${str(f, 'id')} AND group_id = ${G(f)}`;
+  if (d) await releaseDate(G(f), FAMILY, d.date as string);
 }
