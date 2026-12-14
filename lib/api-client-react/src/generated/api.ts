@@ -44,6 +44,10 @@ import type {
   CoachInbox,
   CoachMessageInput,
   CoachOverview,
+  CoachPodActionInput,
+  CoachPodActionResult,
+  CoachPodPosts,
+  CoachPods,
   CoachReplyInput,
   ConditioningPriorInput,
   FamilyCredentials,
@@ -57,6 +61,8 @@ import type {
   GetAppWorkoutParams,
   GetAthletePictureParams,
   GetCoachOverviewParams,
+  GetCoachPodPostsParams,
+  GetCoachPodsParams,
   GetCoachThreadParams,
   GetCoachingNoteParams,
   GetDraftsParams,
@@ -5251,6 +5257,310 @@ export function useGetCoachThread<TData = Awaited<ReturnType<typeof getCoachThre
 
 
 
+
+export const getGetCoachPodsUrl = (params: GetCoachPodsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-pods?${stringifiedParams}` : `/api/fitness/coach-pods`
+}
+
+/**
+ * @summary Console: every pod with its members and activity, and the people in no pod
+ */
+export const getCoachPods = async (params: GetCoachPodsParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachPods> => {
+
+  return customFetch<CoachPods>(getGetCoachPodsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachPodsQueryKey = (params?: GetCoachPodsParams,) => {
+    return [
+    `/api/fitness/coach-pods`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachPodsQueryOptions = <TData = Awaited<ReturnType<typeof getCoachPods>>, TError = ErrorType<unknown>>(params: GetCoachPodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachPodsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachPods>>> = ({ signal }) => getCoachPods(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachPodsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachPods>>>
+export type GetCoachPodsQueryError = ErrorType<unknown>
+
+
+export function useGetCoachPods<TData = Awaited<ReturnType<typeof getCoachPods>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPods>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPods<TData = Awaited<ReturnType<typeof getCoachPods>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPods>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPods<TData = Awaited<ReturnType<typeof getCoachPods>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: every pod with its members and activity, and the people in no pod
+ */
+
+export function useGetCoachPods<TData = Awaited<ReturnType<typeof getCoachPods>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachPodsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachPodPostsUrl = (params: GetCoachPodPostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-pods/posts?${stringifiedParams}` : `/api/fitness/coach-pods/posts`
+}
+
+/**
+ * @summary Console: one pod's chat
+ */
+export const getCoachPodPosts = async (params: GetCoachPodPostsParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachPodPosts> => {
+
+  return customFetch<CoachPodPosts>(getGetCoachPodPostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachPodPostsQueryKey = (params?: GetCoachPodPostsParams,) => {
+    return [
+    `/api/fitness/coach-pods/posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachPodPostsQueryOptions = <TData = Awaited<ReturnType<typeof getCoachPodPosts>>, TError = ErrorType<unknown>>(params: GetCoachPodPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachPodPostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachPodPosts>>> = ({ signal }) => getCoachPodPosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachPodPostsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachPodPosts>>>
+export type GetCoachPodPostsQueryError = ErrorType<unknown>
+
+
+export function useGetCoachPodPosts<TData = Awaited<ReturnType<typeof getCoachPodPosts>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodPostsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPodPosts>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPodPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPodPosts<TData = Awaited<ReturnType<typeof getCoachPodPosts>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPodPosts>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPodPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPodPosts<TData = Awaited<ReturnType<typeof getCoachPodPosts>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: one pod's chat
+ */
+
+export function useGetCoachPodPosts<TData = Awaited<ReturnType<typeof getCoachPodPosts>>, TError = ErrorType<unknown>>(
+ params: GetCoachPodPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPodPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachPodPostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCoachPodActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-pods/action`
+}
+
+/**
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ */
+export const coachPodAction = async (coachPodActionInput: CoachPodActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachPodActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachPodActionResult>(getCoachPodActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachPodActionInput)
+  }
+);}
+
+
+
+
+
+export const getCoachPodActionMutationKey = () => ['coachPodAction'] as const;
+
+export const getCoachPodActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachPodAction>>, TError,CoachPodActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachPodAction>>, TError,CoachPodActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachPodActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachPodAction>>, CoachPodActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachPodAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachPodActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachPodAction>>>
+    export type CoachPodActionMutationBody = BodyType<CoachPodActionInput>
+    export type CoachPodActionMutationError = ErrorType<unknown>
+    export type CoachPodActionMutationVariables = {data: BodyType<CoachPodActionInput>}
+
+    /**
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ */
+export const useCoachPodAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachPodAction>>, TError,CoachPodActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachPodAction>>,
+        TError,
+        CoachPodActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachPodActionMutationOptions(options), queryClient);
+    }
 
 export const getCoachReplyUrl = () => {
 

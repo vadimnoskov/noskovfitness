@@ -795,6 +795,48 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppCoachThread" }
+  /fitness/coach-pods:
+    get:
+      operationId: getCoachPods
+      tags: [fitness]
+      summary: "Console: every pod with its members and activity, and the people in no pod"
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string }, description: "The coach's local date (YYYY-MM-DD)" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPods" }
+  /fitness/coach-pods/posts:
+    get:
+      operationId: getCoachPodPosts
+      tags: [fitness]
+      summary: "Console: one pod's chat"
+      parameters:
+        - { in: query, name: podId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPodPosts" }
+  /fitness/coach-pods/action:
+    post:
+      operationId: coachPodAction
+      tags: [fitness]
+      summary: "Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachPodActionInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPodActionResult" }
   /fitness/coach-reply:
     post:
       operationId: coachReply
@@ -1383,6 +1425,64 @@ components:
               athlete: { $ref: "#/components/schemas/AppPerson2" }
               last: { $ref: "#/components/schemas/AppCoachMessage" }
               waiting: { type: boolean }
+    CoachPods:
+      type: object
+      required: [pods, unplaced]
+      properties:
+        pods:
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, members, trainedWeek, lastActivity, posts7d, quiet]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              kind: { type: string, enum: [family, members] }
+              members:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, programName, daysSince]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    programName: { type: string }
+                    daysSince: { type: [integer, "null"], description: "Days since their last logged result" }
+              trainedWeek: { type: integer, description: "Members with a result in the last 7 days" }
+              lastActivity: { type: [string, "null"], description: "Last post, comment or cheer (ISO time)" }
+              posts7d: { type: integer }
+              quiet: { type: [string, "null"], description: "Why the pod looks quiet, or null" }
+        unplaced:
+          type: array
+          items:
+            type: object
+            required: [id, name, programName]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              programName: { type: string }
+    CoachPodPosts:
+      type: object
+      required: [posts]
+      properties:
+        posts: { type: array, items: { $ref: "#/components/schemas/AppPodPost" } }
+    CoachPodActionInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [create, rename, delete, place, takeOut, post, deletePost, deleteComment] }
+        podId: { type: string }
+        name: { type: string }
+        athleteId: { type: string }
+        body: { type: string }
+        postId: { type: string }
+        commentId: { type: string }
+    CoachPodActionResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
     AppPerson2:
       type: object
       required: [id, name]

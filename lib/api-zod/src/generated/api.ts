@@ -1040,6 +1040,94 @@ export const GetCoachThreadResponse = zod.object({
 
 
 /**
+ * @summary Console: every pod with its members and activity, and the people in no pod
+ */
+export const GetCoachPodsQueryParams = zod.object({
+  "date": zod.coerce.string().describe('The coach\'s local date (YYYY-MM-DD)')
+})
+
+export const GetCoachPodsResponse = zod.object({
+  "pods": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['family', 'members']),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "programName": zod.string(),
+  "daysSince": zod.int().nullable().describe('Days since their last logged result')
+})),
+  "trainedWeek": zod.int().describe('Members with a result in the last 7 days'),
+  "lastActivity": zod.string().nullable().describe('Last post, comment or cheer (ISO time)'),
+  "posts7d": zod.int(),
+  "quiet": zod.string().nullable().describe('Why the pod looks quiet, or null')
+})),
+  "unplaced": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "programName": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: one pod's chat
+ */
+export const GetCoachPodPostsQueryParams = zod.object({
+  "podId": zod.coerce.string()
+})
+
+export const GetCoachPodPostsResponse = zod.object({
+  "posts": zod.array(zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "result": zod.object({
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "score": zod.string()
+}).nullable(),
+  "createdAt": zod.string(),
+  "cheers": zod.int(),
+  "cheered": zod.boolean(),
+  "comments": zod.array(zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "mine": zod.boolean()
+})),
+  "mine": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ */
+export const CoachPodActionBody = zod.object({
+  "action": zod.enum(['create', 'rename', 'delete', 'place', 'takeOut', 'post', 'deletePost', 'deleteComment']),
+  "podId": zod.string().optional(),
+  "name": zod.string().optional(),
+  "athleteId": zod.string().optional(),
+  "body": zod.string().optional(),
+  "postId": zod.string().optional(),
+  "commentId": zod.string().optional()
+})
+
+export const CoachPodActionResponse = zod.object({
+  "ok": zod.boolean(),
+  "id": zod.string().optional()
+})
+
+
+/**
  * @summary Console: answer a member
  */
 export const coachReplyBodyBodyMax = 4000;

@@ -26,6 +26,7 @@ import { CoachShell, Legacy } from '@/coach/Shell';
 import NeedsYou from '@/coach/NeedsYou';
 import Members from '@/coach/Members';
 import CoachProgram from '@/coach/Program';
+import CoachPods from '@/coach/Pods';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -131,6 +132,7 @@ function CoachRouter() {
         <Switch>
           <Route path="/"><NeedsYou /></Route>
           <Route path="/members"><Members /></Route>
+          <Route path="/pods"><CoachPods /></Route>
           <Route path="/messages">{old(<MessagesPage />)}</Route>
           <Route path="/today">{old(<Today />)}</Route>
           <Route path="/history">{old(<History />)}</Route>
