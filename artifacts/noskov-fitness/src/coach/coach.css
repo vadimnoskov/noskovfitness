@@ -82,3 +82,22 @@
 .cx .pm{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;text-align:left}
 .cx .pm:first-child{border-top:0}
 .cx label.f{text-align:left}
+/* Calendar */
+.cx .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cx .cal-hd{font-size:12px;font-weight:600;color:var(--mute);padding:0 6px}
+.cx .cal-cell{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:12px;padding:6px 8px;min-height:96px;display:flex;flex-direction:column;gap:3px;border:1.5px solid transparent;font-size:12.5px;line-height:1.3;min-width:0;box-shadow:0 1px 2px rgba(26,26,26,.06)}
+.cx .cal-cell:hover,.cx .cal-cell:focus-visible{border-color:var(--or)}
+.cx .cal-cell.out{opacity:.45}
+.cx .cal-cell.empty{background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.cx .cal-cell.proposed .cal-w{opacity:.6}
+.cx .cal-cell.today{border-color:var(--or)}
+.cx .cal-n{font-weight:700;font-size:13px}
+.cx .cal-cell.today .cal-n{color:var(--orInk)}
+.cx .cal-w{font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cx .cal-logged{margin-top:auto;font-size:11px;font-weight:700;color:var(--teal)}
+.cx-night .cal-logged{color:#8CC3BE}
+.cx .cal-res{list-style:none;margin:4px 0 0;padding:0;font-size:13px}
+.cx .cal-res li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}
+/* Log results */
+.cx .lg-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px}
+.cx .lg-person{padding:8px 16px 18px}

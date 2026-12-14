@@ -12,12 +12,12 @@ type Item = [href: string, label: string, opts?: { old?: boolean; coachOnly?: bo
 /** "old" = still the old page inside the new layout; its redesign comes in a later step. */
 const NAV: [string | null, Item[]][] = [
   [null, [['/', 'Needs you']]],
-  ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/messages', 'Messages'], ['/today', 'Log results', { old: true }]]],
-  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar', { old: true }], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
+  ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/messages', 'Messages'], ['/log', 'Log results']]],
+  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness', { old: true }], ['/analysis', 'Analysis', { old: true }], ['/benchmarks', 'Benchmarks', { old: true }]]],
   ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
 ];
-const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/messages': 'Messages', '/today': 'Log results', '/program': 'Program', '/calendar': 'Calendar',
+const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/messages': 'Messages', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
   '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Analysis', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
 
 type Night = 'auto' | 'day' | 'night';
