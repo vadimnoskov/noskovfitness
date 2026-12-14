@@ -629,6 +629,56 @@ export interface CoachInbox {
   threads: CoachInboxThreadsItem[];
 }
 
+export type CoachPodsPodsItemKind = typeof CoachPodsPodsItemKind[keyof typeof CoachPodsPodsItemKind];
+
+
+export const CoachPodsPodsItemKind = {
+  family: 'family',
+  members: 'members',
+} as const;
+
+export type CoachPodsPodsItemMembersItem = {
+  id: string;
+  name: string;
+  programName: string;
+  /**
+     * Days since their last logged result
+     * @nullable
+     */
+  daysSince: number | null;
+};
+
+export type CoachPodsPodsItem = {
+  id: string;
+  name: string;
+  kind: CoachPodsPodsItemKind;
+  members: CoachPodsPodsItemMembersItem[];
+  /** Members with a result in the last 7 days */
+  trainedWeek: number;
+  /**
+     * Last post, comment or cheer (ISO time)
+     * @nullable
+     */
+  lastActivity: string | null;
+  posts7d: number;
+  /**
+     * Why the pod looks quiet, or null
+     * @nullable
+     */
+  quiet: string | null;
+};
+
+export type CoachPodsUnplacedItem = {
+  id: string;
+  name: string;
+  programName: string;
+};
+
+export interface CoachPods {
+  pods: CoachPodsPodsItem[];
+  unplaced: CoachPodsUnplacedItem[];
+}
+
 export interface AppPodComment {
   id: string;
   author: AppPerson2;
@@ -657,6 +707,39 @@ export interface AppPodPost {
   cheered: boolean;
   comments: AppPodComment[];
   mine: boolean;
+}
+
+export interface CoachPodPosts {
+  posts: AppPodPost[];
+}
+
+export type CoachPodActionInputAction = typeof CoachPodActionInputAction[keyof typeof CoachPodActionInputAction];
+
+
+export const CoachPodActionInputAction = {
+  create: 'create',
+  rename: 'rename',
+  delete: 'delete',
+  place: 'place',
+  takeOut: 'takeOut',
+  post: 'post',
+  deletePost: 'deletePost',
+  deleteComment: 'deleteComment',
+} as const;
+
+export interface CoachPodActionInput {
+  action: CoachPodActionInputAction;
+  podId?: string;
+  name?: string;
+  athleteId?: string;
+  body?: string;
+  postId?: string;
+  commentId?: string;
+}
+
+export interface CoachPodActionResult {
+  ok: boolean;
+  id?: string;
 }
 
 export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];
@@ -911,6 +994,17 @@ date: string;
 
 export type GetCoachThreadParams = {
 athleteId: string;
+};
+
+export type GetCoachPodsParams = {
+/**
+ * The coach's local date (YYYY-MM-DD)
+ */
+date: string;
+};
+
+export type GetCoachPodPostsParams = {
+podId: string;
 };
 
 export type GetAppHistoryParams = {
