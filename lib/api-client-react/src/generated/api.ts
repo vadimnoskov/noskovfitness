@@ -43,6 +43,7 @@ import type {
   CheckInInput,
   CoachInbox,
   CoachMessageInput,
+  CoachOverview,
   CoachReplyInput,
   ConditioningPriorInput,
   FamilyCredentials,
@@ -55,6 +56,7 @@ import type {
   GetAppTodayParams,
   GetAppWorkoutParams,
   GetAthletePictureParams,
+  GetCoachOverviewParams,
   GetCoachThreadParams,
   GetCoachingNoteParams,
   GetDraftsParams,
@@ -4932,6 +4934,114 @@ export const useAppAskCoach = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getAppAskCoachMutationOptions(options), queryClient);
     }
+
+export const getGetCoachOverviewUrl = (params: GetCoachOverviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-overview?${stringifiedParams}` : `/api/fitness/coach-overview`
+}
+
+/**
+ * @summary New console: everyone you coach, and what needs a person (Needs you)
+ */
+export const getCoachOverview = async (params: GetCoachOverviewParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachOverview> => {
+
+  return customFetch<CoachOverview>(getGetCoachOverviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachOverviewQueryKey = (params?: GetCoachOverviewParams,) => {
+    return [
+    `/api/fitness/coach-overview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getCoachOverview>>, TError = ErrorType<unknown>>(params: GetCoachOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachOverviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachOverview>>> = ({ signal }) => getCoachOverview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachOverview>>>
+export type GetCoachOverviewQueryError = ErrorType<unknown>
+
+
+export function useGetCoachOverview<TData = Awaited<ReturnType<typeof getCoachOverview>>, TError = ErrorType<unknown>>(
+ params: GetCoachOverviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachOverview<TData = Awaited<ReturnType<typeof getCoachOverview>>, TError = ErrorType<unknown>>(
+ params: GetCoachOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachOverview<TData = Awaited<ReturnType<typeof getCoachOverview>>, TError = ErrorType<unknown>>(
+ params: GetCoachOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary New console: everyone you coach, and what needs a person (Needs you)
+ */
+
+export function useGetCoachOverview<TData = Awaited<ReturnType<typeof getCoachOverview>>, TError = ErrorType<unknown>>(
+ params: GetCoachOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachOverviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetCoachInboxUrl = () => {
 

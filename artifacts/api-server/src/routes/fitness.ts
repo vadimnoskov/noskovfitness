@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -11,6 +11,7 @@ import * as logging from '../fitness/logging';
 import * as data from '../fitness/data';
 import * as pods from '../fitness/pods';
 import * as askCoach from '../fitness/ask-coach';
+import { overview } from '../fitness/overview';
 import { getPlannedDays } from '../fitness/program';
 import * as program from '../fitness/program-actions';
 import * as settings from '../fitness/settings-actions';
@@ -550,6 +551,13 @@ router.post('/fitness/app/coach', wrap(async (req, res) => {
   if (!p.success) throw new logging.InputError('Write your question first (up to 2,000 characters).');
   return AppAskCoachResponse.parse(await askCoach.ask(userOf(res)!, p.data.body));
 }));
+router.get('/fitness/coach-overview', wrap(async (req, res) => {
+  const p = GetCoachOverviewQueryParams.safeParse(req.query);
+  if (!p.success || !/^\d{4}-\d\d-\d\d$/.test(p.data.date)) throw new logging.InputError('Choose a date.');
+  const user = userOf(res)!;
+  if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403);
+  return GetCoachOverviewResponse.parse(await overview(user, p.data.date));
+}));
 router.get('/fitness/coach-inbox', wrap(async (_req, res) => GetCoachInboxResponse.parse(await askCoach.inbox(userOf(res)!))));
 router.get('/fitness/coach-thread', wrap(async (req, res) => {
   const p = GetCoachThreadQueryParams.safeParse(req.query);
@@ -585,7 +593,7 @@ router.post('/fitness/app/results', wrap(async (req, res) => {
 }));
 
 router.use((err: any, req: any, res: any, _next: any) => {
-  req.log.error({ code: err.code }, 'Fitness request failed');
+  req.log.error({ code: err.code, detail: String(err?.stack ?? err).slice(0, 800) }, 'Fitness request failed');
   const missing = ['42P01', '42703'].includes(err.code);
   res.status(missing ? 503 : 500).json({ error: missing
     ? 'The fitness database is not initialized. Apply the original schema and restore the family database export.'

@@ -555,6 +555,68 @@ export interface AppCoachThread {
   waiting: boolean;
 }
 
+export type CoachOverviewMembersItem = {
+  id: string;
+  name: string;
+  sex: string;
+  units: string;
+  isCoach: boolean;
+  hasPassword: boolean;
+  programId: string;
+  programName: string;
+  /** Full equipment or Minimal Equipment */
+  track: string;
+  /** @nullable */
+  pod: string | null;
+  /** @nullable */
+  lastTrained: string | null;
+  /** @nullable */
+  daysSince: number | null;
+};
+
+export type CoachOverviewNeedsWaitingItem = {
+  athlete: AppPerson2;
+  body: string;
+  createdAt: string;
+};
+
+export type CoachOverviewNeedsProposedItem = {
+  programId: string;
+  programName: string;
+  days: number;
+  /** @nullable */
+  from: string | null;
+};
+
+export type CoachOverviewNeedsWarningsItem = {
+  programId: string;
+  programName: string;
+  date: string;
+  text: string;
+};
+
+export type CoachOverviewNeedsQuietItem = {
+  id: string;
+  name: string;
+  /**
+     * null = never logged
+     * @nullable
+     */
+  daysSince: number | null;
+};
+
+export type CoachOverviewNeeds = {
+  waiting: CoachOverviewNeedsWaitingItem[];
+  proposed: CoachOverviewNeedsProposedItem[];
+  warnings: CoachOverviewNeedsWarningsItem[];
+  quiet: CoachOverviewNeedsQuietItem[];
+};
+
+export interface CoachOverview {
+  members: CoachOverviewMembersItem[];
+  needs: CoachOverviewNeeds;
+}
+
 export type CoachInboxThreadsItem = {
   athlete: AppPerson2;
   last: AppCoachMessage;
@@ -838,6 +900,13 @@ export type GetAppPodParams = {
  * The phone's today (YYYY-MM-DD).
  */
 date?: string;
+};
+
+export type GetCoachOverviewParams = {
+/**
+ * The coach's local date (YYYY-MM-DD)
+ */
+date: string;
 };
 
 export type GetCoachThreadParams = {
