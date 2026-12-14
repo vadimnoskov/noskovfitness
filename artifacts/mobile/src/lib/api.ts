@@ -3,7 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
-import type { AppHistory, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
+import type { AppHistory, AppProgress, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -54,6 +54,7 @@ export const api = {
   me: () => call<AppMe>('/app/me'),
   today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
   history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),
+  progress: (date: string) => call<AppProgress>(`/app/progress${q({ date })}`),
   workout: (workoutId: string) => call<AppWorkout>(`/app/workout${q({ workoutId })}`),
   logResult: (input: LogResultInput) => call<AppLogResultOutput>('/app/results', { method: 'POST', body: JSON.stringify(input) }),
   /** One-tap check-in, 1 to 5 (0 clears it). */
