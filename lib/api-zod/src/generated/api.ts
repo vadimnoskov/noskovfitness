@@ -591,9 +591,20 @@ export const GetAppTodayQueryParams = zod.object({
 })
 
 export const GetAppTodayResponse = zod.object({
+  "week": zod.array(zod.object({
+  "date": zod.string(),
+  "planned": zod.int().describe('Workouts planned for the day (0 = rest day).'),
+  "done": zod.boolean().describe('The person logged a result that day.')
+})).describe('Monday to Sunday of the week of this date.'),
   "date": zod.string(),
   "checkIn": zod.int().nullable(),
   "workouts": zod.array(zod.object({
+  "summary": zod.object({
+  "effort": zod.string().nullable(),
+  "minutes": zod.int().nullable(),
+  "equipment": zod.array(zod.string()),
+  "countdownMin": zod.number().nullable().describe('Minutes on a countdown clock (AMRAP, EMOM); null = the clock counts up.')
+}).describe('The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.'),
   "dayId": zod.string(),
   "workoutId": zod.string(),
   "status": zod.enum(['proposed', 'approved', 'done']),

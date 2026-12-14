@@ -972,8 +972,9 @@ components:
         scaleIf: { type: [string, "null"] }
     AppPlanned:
       type: object
-      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log]
+      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log, summary]
       properties:
+        summary: { $ref: "#/components/schemas/AppSummary" }
         dayId: { type: string }
         workoutId: { type: string }
         status: { type: string, enum: [proposed, approved, done] }
@@ -1003,10 +1004,27 @@ components:
         previousCount: { type: integer }
         best: { oneOf: [{ $ref: "#/components/schemas/AppResult" }, { type: "null" }] }
         log: { $ref: "#/components/schemas/AppLogForm" }
+    AppSummary:
+      type: object
+      description: The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
+      required: [effort, minutes, equipment, countdownMin]
+      properties:
+        effort: { type: [string, "null"] }
+        minutes: { type: [integer, "null"] }
+        equipment: { type: array, items: { type: string } }
+        countdownMin: { type: [number, "null"], description: "Minutes on a countdown clock (AMRAP, EMOM); null = the clock counts up." }
+    AppWeekDay:
+      type: object
+      required: [date, planned, done]
+      properties:
+        date: { type: string }
+        planned: { type: integer, description: "Workouts planned for the day (0 = rest day)." }
+        done: { type: boolean, description: "The person logged a result that day." }
     AppToday:
       type: object
-      required: [date, checkIn, workouts, results]
+      required: [date, checkIn, workouts, results, week]
       properties:
+        week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
         date: { type: string }
         checkIn: { type: [integer, "null"] }
         workouts: { type: array, items: { $ref: "#/components/schemas/AppPlanned" } }

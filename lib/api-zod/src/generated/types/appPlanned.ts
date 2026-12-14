@@ -11,8 +11,10 @@ import type { AppPlannedWarmUp } from './appPlannedWarmUp';
 import type { AppPlannedWeaknessWork } from './appPlannedWeaknessWork';
 import type { AppResult } from './appResult';
 import type { AppStimulus } from './appStimulus';
+import type { AppSummary } from './appSummary';
 
 export interface AppPlanned {
+  summary: AppSummary;
   dayId: string;
   workoutId: string;
   status: AppPlannedStatus;

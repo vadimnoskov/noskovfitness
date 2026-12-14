@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useKeepAwake } from 'expo-keep-awake';
+import { useScreenOn } from '@/lib/keep-awake';
 import type { LogResultInput } from '@workspace/api-zod';
 import { logTarget } from '@/lib/log-target';
 import { newClientId, submit } from '@/lib/outbox';
@@ -12,13 +12,16 @@ const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.tri
 
 /** The log sheet: the score the workout asks for, Rx or scaled (with the weights used), notes. Saved offline first. */
 export default function Log() {
-  useKeepAwake();
+  useScreenOn();
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
-  const [min, setMin] = useState(''); const [sec, setSec] = useState('');
-  const [capped, setCapped] = useState(false);
-  const [rounds, setRounds] = useState(''); const [reps, setReps] = useState('');
+  // Filled in from the workout clock when the person comes from "Let's go".
+  const pre = t?.prefill;
+  const preTime = pre?.timeSec && t?.log.scoreType === 'time' ? pre.timeSec : undefined;
+  const [min, setMin] = useState(preTime ? String(Math.floor(preTime / 60)) : ''); const [sec, setSec] = useState(preTime ? String(preTime % 60) : '');
+  const [capped, setCapped] = useState(!!(preTime && t?.log.capMin && preTime > t.log.capMin * 60));
+  const [rounds, setRounds] = useState(pre?.rounds ? String(pre.rounds) : ''); const [reps, setReps] = useState('');
   const [distance, setDistance] = useState(''); const [calories, setCalories] = useState('');
   const [rx, setRx] = useState(true);
   const [notes, setNotes] = useState('');
