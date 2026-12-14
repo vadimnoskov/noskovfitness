@@ -29,6 +29,7 @@ CrossFit workout programming and tracking for the family. This is a faithful por
 - `docs/MANUAL.md`: the app manual (architecture, features, how to use them). Update it with every change; a copy is kept as a Google Doc.
 - `docs/ARCHITECTURE.md`: how the phone app, coach console, API and Chalkboard fit together. `docs/decisions/`: one file per product decision. `CHANGELOG.md`: plain-words release notes (phone app era).
 
+- `artifacts/mobile` — the phone app (Expo SDK 58, Expo Router). Dev: `pnpm --filter @workspace/mobile run dev` (Metro; Expo Go). Web build: `pnpm --filter @workspace/mobile run build:web` → `artifacts/mobile/dist`, served at `/app` (app.json `experiments.baseUrl`). It uses its own React 19.3 (not the workspace catalog's 19.1, which the web app keeps). Native builds go through Expo's EAS from GitHub, not Replit.
 - `artifacts/noskov-fitness` — original screens ported to Vite/React.
 - `artifacts/api-server/src/fitness` — original SQL readers and coaching actions.
 - `lib/fitness-core` — original pure domain engine and tests.
