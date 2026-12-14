@@ -193,3 +193,37 @@ export const coachCards = pgTable('coach_cards', {
   active: boolean('active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Pods: small accountability groups (decision log 2026-12-13: coach-placed, no rotation, invited friends join the
+ * inviter's pod). Phase 1 has one, the family's, made on first use from the family program's members.
+ */
+export const pods = pgTable('pods', {
+  id: uuid('id').primaryKey().defaultRandom(), name: text('name').notNull(), kind: text('kind').notNull().default('members'),
+  /** The program a pod was made from (the family pod: 'family'); null for pods the coach builds by hand. */
+  groupId: text('group_id').references(() => groups.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [check('pods_kind_check', sql`${t.kind} IN ('family','members')`)]);
+export const podMembers = pgTable('pod_members', {
+  podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.podId, t.athleteId] }), index('pod_members_athlete_id_idx').on(t.athleteId)]);
+/** A post in the pod chat: words, and optionally a result it shares ("Done! 8:50"). */
+export const podPosts = pgTable('pod_posts', {
+  id: uuid('id').primaryKey().defaultRandom(), podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  body: text('body').notNull().default(''), resultId: uuid('result_id').references(() => results.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('pod_posts_pod_id_created_at_idx').on(t.podId, t.createdAt)]);
+/** One 💪 per person per post. */
+export const podCheers = pgTable('pod_cheers', {
+  postId: uuid('post_id').notNull().references(() => podPosts.id, { onDelete: 'cascade' }),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.postId, t.athleteId] })]);
+export const podComments = pgTable('pod_comments', {
+  id: uuid('id').primaryKey().defaultRandom(), postId: uuid('post_id').notNull().references(() => podPosts.id, { onDelete: 'cascade' }),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('pod_comments_post_id_idx').on(t.postId)]);

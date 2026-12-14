@@ -28,6 +28,11 @@ import type {
   AppHistory,
   AppLogResultOutput,
   AppMe,
+  AppOk,
+  AppPod,
+  AppPodCheerState,
+  AppPodComment,
+  AppPodPost,
   AppProgress,
   AppSession,
   AppToday,
@@ -40,6 +45,7 @@ import type {
   FitnessForm,
   FitnessPage,
   GetAppHistoryParams,
+  GetAppPodParams,
   GetAppProgressParams,
   GetAppTodayParams,
   GetAppWorkoutParams,
@@ -63,6 +69,10 @@ import type {
   PasswordChange,
   PasswordSet,
   PlanNoteInput,
+  PodCheerInput,
+  PodCommentInput,
+  PodDeleteInput,
+  PodPostInput,
   SearchWorkoutsParams,
   TeachDecision,
   TeachInput,
@@ -4267,6 +4277,466 @@ export function useGetAppProgress<TData = Awaited<ReturnType<typeof getAppProgre
 
 
 
+
+export const getGetAppPodUrl = (params?: GetAppPodParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/pod?${stringifiedParams}` : `/api/fitness/app/pod`
+}
+
+/**
+ * @summary The person's pod: members, who trained this week, the chat
+ */
+export const getAppPod = async (params?: GetAppPodParams, options?: Parameters<typeof customFetch>[1]): Promise<AppPod> => {
+
+  return customFetch<AppPod>(getGetAppPodUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppPodQueryKey = (params?: GetAppPodParams,) => {
+    return [
+    `/api/fitness/app/pod`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppPodQueryOptions = <TData = Awaited<ReturnType<typeof getAppPod>>, TError = ErrorType<unknown>>(params?: GetAppPodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppPodQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppPod>>> = ({ signal }) => getAppPod(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppPodQueryResult = NonNullable<Awaited<ReturnType<typeof getAppPod>>>
+export type GetAppPodQueryError = ErrorType<unknown>
+
+
+export function useGetAppPod<TData = Awaited<ReturnType<typeof getAppPod>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAppPodParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPod>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPod>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPod<TData = Awaited<ReturnType<typeof getAppPod>>, TError = ErrorType<unknown>>(
+ params?: GetAppPodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPod>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPod>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPod<TData = Awaited<ReturnType<typeof getAppPod>>, TError = ErrorType<unknown>>(
+ params?: GetAppPodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The person's pod: members, who trained this week, the chat
+ */
+
+export function useGetAppPod<TData = Awaited<ReturnType<typeof getAppPod>>, TError = ErrorType<unknown>>(
+ params?: GetAppPodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPod>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppPodQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAppPodPostUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/posts`
+}
+
+/**
+ * @summary Post in the pod chat
+ */
+export const appPodPost = async (podPostInput: PodPostInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodPost> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPodPost>(getAppPodPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podPostInput)
+  }
+);}
+
+
+
+
+
+export const getAppPodPostMutationKey = () => ['appPodPost'] as const;
+
+export const getAppPodPostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodPost>>, TError,AppPodPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPodPost>>, TError,AppPodPostMutationVariables, TContext> => {
+
+const mutationKey = getAppPodPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPodPost>>, AppPodPostMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPodPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPodPostMutationResult = NonNullable<Awaited<ReturnType<typeof appPodPost>>>
+    export type AppPodPostMutationBody = BodyType<PodPostInput>
+    export type AppPodPostMutationError = ErrorType<unknown>
+    export type AppPodPostMutationVariables = {data: BodyType<PodPostInput>}
+
+    /**
+ * @summary Post in the pod chat
+ */
+export const useAppPodPost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodPost>>, TError,AppPodPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPodPost>>,
+        TError,
+        AppPodPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPodPostMutationOptions(options), queryClient);
+    }
+
+export const getAppPodCheerUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/cheer`
+}
+
+/**
+ * @summary Cheer a post (or take the cheer back)
+ */
+export const appPodCheer = async (podCheerInput: PodCheerInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodCheerState> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPodCheerState>(getAppPodCheerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podCheerInput)
+  }
+);}
+
+
+
+
+
+export const getAppPodCheerMutationKey = () => ['appPodCheer'] as const;
+
+export const getAppPodCheerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodCheer>>, TError,AppPodCheerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPodCheer>>, TError,AppPodCheerMutationVariables, TContext> => {
+
+const mutationKey = getAppPodCheerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPodCheer>>, AppPodCheerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPodCheer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPodCheerMutationResult = NonNullable<Awaited<ReturnType<typeof appPodCheer>>>
+    export type AppPodCheerMutationBody = BodyType<PodCheerInput>
+    export type AppPodCheerMutationError = ErrorType<unknown>
+    export type AppPodCheerMutationVariables = {data: BodyType<PodCheerInput>}
+
+    /**
+ * @summary Cheer a post (or take the cheer back)
+ */
+export const useAppPodCheer = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodCheer>>, TError,AppPodCheerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPodCheer>>,
+        TError,
+        AppPodCheerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPodCheerMutationOptions(options), queryClient);
+    }
+
+export const getAppPodCommentUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/comments`
+}
+
+/**
+ * @summary Comment on a post
+ */
+export const appPodComment = async (podCommentInput: PodCommentInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodComment> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPodComment>(getAppPodCommentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podCommentInput)
+  }
+);}
+
+
+
+
+
+export const getAppPodCommentMutationKey = () => ['appPodComment'] as const;
+
+export const getAppPodCommentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodComment>>, TError,AppPodCommentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPodComment>>, TError,AppPodCommentMutationVariables, TContext> => {
+
+const mutationKey = getAppPodCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPodComment>>, AppPodCommentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPodComment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPodCommentMutationResult = NonNullable<Awaited<ReturnType<typeof appPodComment>>>
+    export type AppPodCommentMutationBody = BodyType<PodCommentInput>
+    export type AppPodCommentMutationError = ErrorType<unknown>
+    export type AppPodCommentMutationVariables = {data: BodyType<PodCommentInput>}
+
+    /**
+ * @summary Comment on a post
+ */
+export const useAppPodComment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodComment>>, TError,AppPodCommentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPodComment>>,
+        TError,
+        AppPodCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPodCommentMutationOptions(options), queryClient);
+    }
+
+export const getAppPodDeleteUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/delete`
+}
+
+/**
+ * @summary Delete your own post or comment (the coach can delete any)
+ */
+export const appPodDelete = async (podDeleteInput: PodDeleteInput, options?: Parameters<typeof customFetch>[1]): Promise<AppOk> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppOk>(getAppPodDeleteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podDeleteInput)
+  }
+);}
+
+
+
+
+
+export const getAppPodDeleteMutationKey = () => ['appPodDelete'] as const;
+
+export const getAppPodDeleteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodDelete>>, TError,AppPodDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPodDelete>>, TError,AppPodDeleteMutationVariables, TContext> => {
+
+const mutationKey = getAppPodDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPodDelete>>, AppPodDeleteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPodDelete(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPodDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof appPodDelete>>>
+    export type AppPodDeleteMutationBody = BodyType<PodDeleteInput>
+    export type AppPodDeleteMutationError = ErrorType<unknown>
+    export type AppPodDeleteMutationVariables = {data: BodyType<PodDeleteInput>}
+
+    /**
+ * @summary Delete your own post or comment (the coach can delete any)
+ */
+export const useAppPodDelete = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodDelete>>, TError,AppPodDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPodDelete>>,
+        TError,
+        AppPodDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPodDeleteMutationOptions(options), queryClient);
+    }
 
 export const getGetAppHistoryUrl = (params?: GetAppHistoryParams,) => {
   const normalizedParams = new URLSearchParams();

@@ -26,4 +26,11 @@ export interface LogResultInput {
      * @maxLength 64
      */
   clientId?: string;
+  /** Phone app: also post this result in the person's pod (new results only). */
+  shareToPod?: boolean;
+  /**
+     * Words to go with the shared result.
+     * @maxLength 1000
+     */
+  podMessage?: string;
 }

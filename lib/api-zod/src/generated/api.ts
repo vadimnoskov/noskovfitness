@@ -473,6 +473,8 @@ export const CreateWorkoutResponse = zod.object({
  */
 export const logResultBodyClientIdMax = 64;
 
+export const logResultBodyPodMessageMax = 1000;
+
 
 
 export const LogResultBody = zod.object({
@@ -498,7 +500,9 @@ export const LogResultBody = zod.object({
 })).optional(),
   "scaling": zod.string().optional(),
   "notes": zod.string().optional(),
-  "clientId": zod.string().max(logResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)')
+  "clientId": zod.string().max(logResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
+  "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
+  "podMessage": zod.string().max(logResultBodyPodMessageMax).optional().describe('Words to go with the shared result.')
 })
 
 export const LogResultResponse = zod.object({
@@ -738,6 +742,150 @@ export const GetAppProgressResponse = zod.object({
 
 
 /**
+ * @summary The person's pod: members, who trained this week, the chat
+ */
+export const GetAppPodQueryParams = zod.object({
+  "date": zod.coerce.string().optional().describe('The phone\'s today (YYYY-MM-DD).')
+})
+
+export const GetAppPodResponse = zod.object({
+  "pod": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['family', 'members']),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
+}).nullable(),
+  "week": zod.array(zod.object({
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "trained": zod.array(zod.boolean()),
+  "rest": zod.array(zod.boolean())
+})).describe('Each member, Monday to Sunday of this week: trained, and rest days (nothing planned).'),
+  "weekStart": zod.string(),
+  "posts": zod.array(zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "result": zod.object({
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "score": zod.string()
+}).nullable(),
+  "createdAt": zod.string(),
+  "cheers": zod.int(),
+  "cheered": zod.boolean(),
+  "comments": zod.array(zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "mine": zod.boolean()
+})),
+  "mine": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Post in the pod chat
+ */
+export const appPodPostBodyBodyMax = 1000;
+
+
+
+export const AppPodPostBody = zod.object({
+  "body": zod.string().max(appPodPostBodyBodyMax)
+})
+
+export const AppPodPostResponse = zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "result": zod.object({
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "score": zod.string()
+}).nullable(),
+  "createdAt": zod.string(),
+  "cheers": zod.int(),
+  "cheered": zod.boolean(),
+  "comments": zod.array(zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "mine": zod.boolean()
+})),
+  "mine": zod.boolean()
+})
+
+
+/**
+ * @summary Cheer a post (or take the cheer back)
+ */
+export const AppPodCheerBody = zod.object({
+  "postId": zod.string()
+})
+
+export const AppPodCheerResponse = zod.object({
+  "cheered": zod.boolean(),
+  "cheers": zod.int()
+})
+
+
+/**
+ * @summary Comment on a post
+ */
+export const appPodCommentBodyBodyMax = 1000;
+
+
+
+export const AppPodCommentBody = zod.object({
+  "postId": zod.string(),
+  "body": zod.string().max(appPodCommentBodyBodyMax)
+})
+
+export const AppPodCommentResponse = zod.object({
+  "id": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "mine": zod.boolean()
+})
+
+
+/**
+ * @summary Delete your own post or comment (the coach can delete any)
+ */
+export const AppPodDeleteBody = zod.object({
+  "postId": zod.string().optional(),
+  "commentId": zod.string().optional()
+})
+
+export const AppPodDeleteResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * @summary A person's results, newest first
  */
 export const getAppHistoryQueryOffsetMin = 0;
@@ -834,6 +982,8 @@ export const GetAppWorkoutResponse = zod.object({
  */
 export const appLogResultBodyClientIdMax = 64;
 
+export const appLogResultBodyPodMessageMax = 1000;
+
 
 
 export const AppLogResultBody = zod.object({
@@ -859,7 +1009,9 @@ export const AppLogResultBody = zod.object({
 })).optional(),
   "scaling": zod.string().optional(),
   "notes": zod.string().optional(),
-  "clientId": zod.string().max(appLogResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)')
+  "clientId": zod.string().max(appLogResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
+  "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
+  "podMessage": zod.string().max(appLogResultBodyPodMessageMax).optional().describe('Words to go with the shared result.')
 })
 
 export const AppLogResultResponse = zod.object({
