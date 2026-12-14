@@ -3,9 +3,9 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, estimateMinutes, workMinutes, FAMILY_BY_ID, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { sql, syncFollower } from '@workspace/fitness-db';
-import type { AppHistory, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
+import type { AppProgress, AppHistory, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
 import * as data from './data';
 import * as accounts from './accounts';
@@ -161,4 +161,40 @@ export async function me(user: accounts.User): Promise<AppMe> {
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },
     logFor, today: new Date().toISOString().slice(0, 10),
   };
+}
+
+/** Progress from the person's own results: days trained, weeks in a row, workouts that got better, benchmarks. */
+export async function progress(athleteId: string, today = new Date().toISOString().slice(0, 10)): Promise<AppProgress> {
+  const all = await logging.myResults(athleteId, sql`TRUE`, 5000);
+  const dayMs = 86400000;
+  const at = (d: string) => Date.parse(`${d}T12:00:00Z`);
+  const trained = new Set(all.map((r) => r.date));
+  const since30 = at(today) - 29 * dayMs;
+  const last30 = [...trained].filter((d) => at(d) >= since30 && at(d) <= at(today)).length;
+  const t = new Date(at(today));
+  const monday = at(today) - ((t.getUTCDay() + 6) % 7) * dayMs;
+  const weekDays = (start: number) => Array.from({ length: 7 }, (_, i) => trained.has(iso(new Date(start + i * dayMs))));
+  const weeks = Array.from({ length: 6 }, (_, k) => { const start = monday - k * 7 * dayMs; return { start: iso(new Date(start)), days: weekDays(start) }; });
+  let weeksInARow = weekDays(monday).filter(Boolean).length >= 3 ? 1 : 0;
+  for (let k = 1; k < 520; k++) { if (weekDays(monday - k * 7 * dayMs).filter(Boolean).length >= 3) weeksInARow++; else break; }
+
+  const byWorkout = new Map<string, Row[]>();
+  for (const r of all) byWorkout.set(r.workout.id, [...(byWorkout.get(r.workout.id) ?? []), r]);
+  const at2 = (r: Row) => ({ date: r.date, score: scoreText({ score: r.score, completed: r.completed }, r.performed ?? r.workout) });
+  const past = (r: Row) => ({ ...r, rx: !!r.rx, completed: !!r.completed });
+  const better: AppProgress['better'] = [];
+  const benchmarks: AppProgress['benchmarks'] = [];
+  for (const rows of byWorkout.values()) {
+    const w = rows[0]!.workout;
+    const pool = rows.filter((r) => r.rx).length >= 2 ? rows.filter((r) => r.rx) : rows;
+    const best = bestOf(w.scoreType, pool.map(past));
+    if (w.benchmark && best) benchmarks.push({ workoutId: w.id, title: workoutTitle(w), best: at2(best), times: rows.length });
+    if (pool.length < 2 || !best) continue;
+    const first = pool[pool.length - 1]!; // rows are newest first
+    const fv = scoreValue(w.scoreType, past(first)), bv = scoreValue(w.scoreType, best);
+    if (best.id !== first.id && fv !== undefined && bv !== undefined && bv > fv) better.push({ workoutId: w.id, title: workoutTitle(w), first: at2(first), best: at2(best), times: rows.length });
+  }
+  better.sort((a, b) => b.best.date.localeCompare(a.best.date));
+  benchmarks.sort((a, b) => a.title.localeCompare(b.title));
+  return { total: all.length, last30, weeksInARow, weeks, better: better.slice(0, 8), benchmarks: benchmarks.slice(0, 12) };
 }

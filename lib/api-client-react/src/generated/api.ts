@@ -28,6 +28,7 @@ import type {
   AppHistory,
   AppLogResultOutput,
   AppMe,
+  AppProgress,
   AppSession,
   AppToday,
   AppWorkout,
@@ -39,6 +40,7 @@ import type {
   FitnessForm,
   FitnessPage,
   GetAppHistoryParams,
+  GetAppProgressParams,
   GetAppTodayParams,
   GetAppWorkoutParams,
   GetAthletePictureParams,
@@ -4146,6 +4148,114 @@ export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAppTodayQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAppProgressUrl = (params?: GetAppProgressParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/progress?${stringifiedParams}` : `/api/fitness/app/progress`
+}
+
+/**
+ * @summary A person's progress: weeks trained, workouts that got better, benchmarks
+ */
+export const getAppProgress = async (params?: GetAppProgressParams, options?: Parameters<typeof customFetch>[1]): Promise<AppProgress> => {
+
+  return customFetch<AppProgress>(getGetAppProgressUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppProgressQueryKey = (params?: GetAppProgressParams,) => {
+    return [
+    `/api/fitness/app/progress`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppProgressQueryOptions = <TData = Awaited<ReturnType<typeof getAppProgress>>, TError = ErrorType<unknown>>(params?: GetAppProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppProgressQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppProgress>>> = ({ signal }) => getAppProgress(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppProgressQueryResult = NonNullable<Awaited<ReturnType<typeof getAppProgress>>>
+export type GetAppProgressQueryError = ErrorType<unknown>
+
+
+export function useGetAppProgress<TData = Awaited<ReturnType<typeof getAppProgress>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAppProgressParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getAppProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppProgress<TData = Awaited<ReturnType<typeof getAppProgress>>, TError = ErrorType<unknown>>(
+ params?: GetAppProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getAppProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppProgress<TData = Awaited<ReturnType<typeof getAppProgress>>, TError = ErrorType<unknown>>(
+ params?: GetAppProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A person's progress: weeks trained, workouts that got better, benchmarks
+ */
+
+export function useGetAppProgress<TData = Awaited<ReturnType<typeof getAppProgress>>, TError = ErrorType<unknown>>(
+ params?: GetAppProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppProgressQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -641,6 +641,20 @@ paths:
               schema: { $ref: "#/components/schemas/AppToday" }
         "400": { description: Invalid date }
         "403": { description: Not allowed for this athlete }
+  /fitness/app/progress:
+    get:
+      operationId: getAppProgress
+      tags: [app]
+      summary: "A person's progress: weeks trained, workouts that got better, benchmarks"
+      parameters:
+        - { in: query, name: athleteId, schema: { type: string } }
+        - { in: query, name: date, description: "The phone's today (YYYY-MM-DD).", schema: { type: string } }
+      responses:
+        "200":
+          description: Progress
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppProgress" }
   /fitness/app/history:
     get:
       operationId: getAppHistory
@@ -1020,6 +1034,50 @@ components:
         date: { type: string }
         planned: { type: integer, description: "Workouts planned for the day (0 = rest day)." }
         done: { type: boolean, description: "The person logged a result that day." }
+    AppScoreAt:
+      type: object
+      required: [date, score]
+      properties:
+        date: { type: string }
+        score: { type: string }
+    AppProgress:
+      type: object
+      required: [total, last30, weeksInARow, weeks, better, benchmarks]
+      properties:
+        total: { type: integer }
+        last30: { type: integer, description: "Days trained in the last 30 days." }
+        weeksInARow: { type: integer, description: "Weeks in a row with 3 or more training days (this week counts once it has 3)." }
+        weeks:
+          type: array
+          description: The last 6 weeks, newest first; days Monday to Sunday, true = trained.
+          items:
+            type: object
+            required: [start, days]
+            properties:
+              start: { type: string }
+              days: { type: array, items: { type: boolean } }
+        better:
+          type: array
+          description: Workouts done more than once whose best beats the first time, most recent best first.
+          items:
+            type: object
+            required: [workoutId, title, first, best, times]
+            properties:
+              workoutId: { type: string }
+              title: { type: string }
+              first: { $ref: "#/components/schemas/AppScoreAt" }
+              best: { $ref: "#/components/schemas/AppScoreAt" }
+              times: { type: integer }
+        benchmarks:
+          type: array
+          items:
+            type: object
+            required: [workoutId, title, best, times]
+            properties:
+              workoutId: { type: string }
+              title: { type: string }
+              best: { $ref: "#/components/schemas/AppScoreAt" }
+              times: { type: integer }
     AppToday:
       type: object
       required: [date, checkIn, workouts, results, week]

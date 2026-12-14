@@ -1,43 +1,62 @@
 import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme, type NightMode } from '@/lib/theme';
-import { Button, Card, H1, H2, P, Screen, Small } from '@/components/ui';
+import { Card, H2, Screen, Seg, Small } from '@/components/ui';
 
-const MODES: { key: NightMode; label: string; note: string }[] = [
-  { key: 'auto', label: 'Evening', note: 'Black background from 7 PM to 6 AM' },
-  { key: 'night', label: 'Always night', note: 'Black background all the time' },
-  { key: 'day', label: 'Always day', note: 'Light background all the time' },
-];
-
+/** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
   const { me, signOut } = useAuth();
   const { c, mode, setMode } = useTheme();
+  const router = useRouter();
+  const name = me?.user.name ?? '';
+  const row = (left: string, right: string, onPress?: () => void, danger?: boolean) => (
+    <Pressable key={left} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: c.sand }}>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: danger ? c.danger : c.ink }}>{left}</Text>
+      <Text style={{ fontFamily: fonts.body, fontSize: 15, color: c.mute }}>{right}{onPress ? '  ›' : ''}</Text>
+    </Pressable>
+  );
   return (
     <Screen>
-      <H1>{me?.user.name ?? 'Profile'}</H1>
-      {me ? <P mute>Program: {me.program.name}</P> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.tealBtn, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: '#FFFFFF' }}>{name.slice(0, 1).toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, color: c.ink }}>{name}</Text>
+          <Small>{me?.user.isCoach ? 'Coach' : 'Family and staff'}</Small>
+        </View>
+      </View>
+
       <Card>
-        <H2>Night colors</H2>
-        <View style={{ gap: 8 }}>
-          {MODES.map((m) => {
-            const on = mode === m.key;
-            return (
-              <Pressable key={m.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setMode(m.key)}
-                style={{ borderWidth: 1.5, borderColor: on ? c.teal : c.line, backgroundColor: on ? c.tealSoft : 'transparent', borderRadius: 12, padding: 12 }}>
-                <Text style={{ fontFamily: fonts.bold, color: on ? c.tealInk : c.ink, fontSize: 16 }}>{m.label}</Text>
-                <Small>{m.note}</Small>
-              </Pressable>
-            );
-          })}
+        <H2>Display</H2>
+        <View>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>Night colors</Text>
+          <Small>Black background and softer colors in the evening</Small>
+        </View>
+        <Seg<NightMode> label="Night colors" value={mode} onChange={setMode}
+          options={[{ value: 'auto', label: 'Evening' }, { value: 'night', label: 'Always' }, { value: 'day', label: 'Off' }]} />
+        <Small>The screen stays on while a workout is open, so the clock stays visible.</Small>
+      </Card>
+
+      <Card>
+        <H2>Program</H2>
+        <View>
+          {row('Current program', me?.program.name ?? '')}
+          {row('Units', me?.user.units ?? 'lb')}
+          {row('History', '', () => router.push('/history'))}
         </View>
       </Card>
+
       <Card>
-        <H2>Programs</H2>
-        <P mute>Your program and the others you can follow will show here.</P>
+        <H2>Account</H2>
+        <View>
+          {row('Sign out', '', () => { void signOut(); }, true)}
+        </View>
       </Card>
-      <Button kind="quiet" title="Sign out" onPress={() => { void signOut(); }} />
-      <Small>Noskov Fitness {Constants.expoConfig?.version ?? ''} · family alpha</Small>
+      <Small style={{ textAlign: 'center' }}>Noskov Fitness {Constants.expoConfig?.version ?? ''} · family alpha</Small>
     </Screen>
   );
 }

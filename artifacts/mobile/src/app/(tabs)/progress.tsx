@@ -1,39 +1,101 @@
 import { useCallback, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import type { AppResult } from '@workspace/api-zod';
-import { api } from '@/lib/api';
-import { Card, ErrorNote, H1, H2, P, Screen, Small } from '@/components/ui';
+import type { AppProgress } from '@workspace/api-zod';
+import { api, localDate } from '@/lib/api';
+import { fonts, useTheme } from '@/lib/theme';
+import { Button, Card, ErrorNote, H1, H2, Screen, Small } from '@/components/ui';
+
+const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /**
- * Progress (decision 0016: a recent win with evidence, not a fixed claim). For now: your latest results; wins and
- * your own benchmarks come next. The full Fitness page stays in the console (decision 0022).
+ * Progress (decision 0016: wins with evidence, not a fixed claim): days trained, weeks in a row, the last six weeks,
+ * workouts that got better since the first time (first → best, with dates), and benchmarks. Rest days never break a run.
  */
 export default function Progress() {
   const router = useRouter();
-  const [results, setResults] = useState<AppResult[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const { c } = useTheme();
+  const [p, setP] = useState<AppProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const today = localDate();
   const load = useCallback(async () => {
     setLoading(true); setError(null);
-    try { const h = await api.history({}); setResults(h.results.slice(0, 15)); setTotal(h.total); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
-  }, []);
+    try { setP(await api.progress(today)); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
+  }, [today]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const stat = (n: number, label: string, tone?: 'accent') => (
+    <View style={{ flex: 1, backgroundColor: tone ? c.accentSoft : c.card, borderRadius: 16, borderWidth: tone ? 0 : 1, borderColor: c.line, padding: 12, gap: 2 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 26, color: tone ? c.accentSoftInk : c.ink }}>{n}</Text>
+      <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: tone ? c.accentSoftInk : c.mute }}>{label}</Text>
+    </View>
+  );
+  const row = (key: string, left: string, sub: string, right: string, onPress?: () => void) => (
+    <Pressable key={key} onPress={onPress} accessibilityRole={onPress ? 'link' : undefined}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.sand, minHeight: 48 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>{left}</Text>
+        {sub ? <Small>{sub}</Small> : null}
+      </View>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: c.ink, fontVariant: ['tabular-nums'] }}>{right}</Text>
+    </Pressable>
+  );
+
   return (
     <Screen refreshing={loading} onRefresh={load}>
       <H1>Progress</H1>
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
-      {results ? <Small>{total} results logged. Wins and benchmarks are coming next.</Small> : null}
-      {results?.map((r) => (
-        <Pressable key={r.id} onPress={() => router.push(`/workout/${r.workoutId}`)} accessibilityRole="link">
+      {p ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {stat(p.last30, 'days trained in the last 30')}
+            {stat(p.weeksInARow, 'weeks in a row, 3+ days', 'accent')}
+            {stat(p.total, 'results logged')}
+          </View>
+
           <Card>
-            <H2>{r.title}</H2>
-            <P>{r.score}{r.rx ? ' Rx' : ' scaled'}{r.completed ? '' : ' (capped)'}</P>
-            <Small>{r.date}</Small>
+            <H2>Weeks trained</H2>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ width: 64 }} />
+                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
+              </View>
+              {p.weeks.map((w) => (
+                <View key={w.start} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`Week of ${short(w.start)}: ${w.days.filter(Boolean).length} days trained`}>
+                  <Text style={{ width: 64, fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{short(w.start)}</Text>
+                  {w.days.map((on, i) => {
+                    const d = new Date(`${w.start}T12:00:00`); d.setDate(d.getDate() + i);
+                    const isToday = localDate(d) === today;
+                    return (
+                      <View key={i} style={{ flex: 1, alignItems: 'center' }}>
+                        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: on ? c.teal : c.sand, borderWidth: isToday ? 2 : 0, borderColor: c.accent }} />
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+            <Small>Rest days never break your run of weeks.</Small>
           </Card>
-        </Pressable>
-      ))}
+
+          <Card>
+            <H2>Getting better</H2>
+            <Small>Workouts you have done more than once: the first time, then your best.</Small>
+            {p.better.length ? p.better.map((b) => row(b.workoutId, b.title, `${short(b.first.date)} → ${short(b.best.date)} · ${b.times} times`, `${b.first.score} → ${b.best.score}`, () => router.push(`/workout/${b.workoutId}`)))
+              : <Small style={{ marginTop: 4 }}>Do a workout a second time and you'll see how you improved here.</Small>}
+          </Card>
+
+          {p.benchmarks.length ? (
+            <Card>
+              <H2>Benchmarks</H2>
+              {p.benchmarks.map((b) => row(b.workoutId, b.title, `${short(b.best.date)}${b.times > 1 ? ` · ${b.times} times` : ''}`, b.best.score, () => router.push(`/workout/${b.workoutId}`)))}
+            </Card>
+          ) : null}
+
+          <Button kind="quiet" title="All my workouts" onPress={() => router.push('/history')} />
+        </>
+      ) : null}
     </Screen>
   );
 }
