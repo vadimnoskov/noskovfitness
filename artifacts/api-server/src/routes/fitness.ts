@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -531,6 +531,12 @@ router.get('/fitness/app/pod', wrap(async (req, res) => {
   const p = GetAppPodQueryParams.safeParse(req.query);
   const today = p.success && p.data.date && date(p.data.date) ? p.data.date : new Date().toISOString().slice(0, 10);
   return GetAppPodResponse.parse(await pods.view(userOf(res)!, today));
+}));
+router.get('/fitness/app/pod/unread', wrap(async (_req, res) => GetAppPodUnreadResponse.parse(await pods.unread(userOf(res)!))));
+router.post('/fitness/app/pod/notify', wrap(async (req, res) => {
+  const p = SetAppPodNotifyBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Choose all, mine or none.');
+  return SetAppPodNotifyResponse.parse(await pods.setNotify(userOf(res)!, p.data.notify));
 }));
 router.post('/fitness/app/pod/posts', wrap(async (req, res) => {
   const p = AppPodPostBody.safeParse(req.body);

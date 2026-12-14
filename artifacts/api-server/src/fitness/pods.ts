@@ -6,7 +6,7 @@
  */
 import { scoreText, workoutTitle, type Result, type Workout } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
-import type { AppPod, AppPodComment, AppPodPost, CoachPods } from '@workspace/api-zod';
+import type { AppPod, AppPodComment, AppPodPost, AppPodUnread, CoachPods, PodNotify } from '@workspace/api-zod';
 import { GROUP_ID, programOfAthlete } from './data';
 import { InputError } from './logging';
 import type { User } from './accounts';
@@ -40,20 +40,29 @@ async function requirePod(user: User): Promise<string> {
   return id;
 }
 
-const commentOf = (r: Record<string, any>, me: string): AppPodComment => ({
+/** Someone else's post or comment is new when it came after the person last opened the Pod. */
+const isNewFor = (r: Record<string, any>, me: string, seen: Date | null) => !!seen && r.athlete_id !== me && new Date(r.created_at) > seen;
+const commentOf = (r: Record<string, any>, me: string, seen: Date | null = null): AppPodComment => ({
   id: r.id, author: { id: r.athlete_id, name: r.name }, body: r.body, createdAt: new Date(r.created_at).toISOString(), mine: r.athlete_id === me,
+  isNew: isNewFor(r, me, seen),
 });
 
-export async function postsOf(podId: string, me: string, where = sql`TRUE`, limit = 50): Promise<AppPodPost[]> {
+/**
+ * The chat, the post with the latest activity (a new post or a new comment) first, like Facebook groups; a cheer
+ * doesn't move a post up. `seen` marks what's new for the person.
+ */
+export async function postsOf(podId: string, me: string, where = sql`TRUE`, limit = 50, seen: Date | null = null): Promise<AppPodPost[]> {
   const rows = await sql`
     SELECT p.id, p.athlete_id, a.name, p.body, p.created_at, p.result_id,
            r.score, r.completed, r.performed, w.id AS workout_id, w.name AS workout_name, w.structure, w.movements, w.score_type,
            (SELECT count(*)::int FROM pod_cheers c WHERE c.post_id = p.id) AS cheers,
-           EXISTS (SELECT 1 FROM pod_cheers c WHERE c.post_id = p.id AND c.athlete_id = ${me}) AS cheered
+           EXISTS (SELECT 1 FROM pod_cheers c WHERE c.post_id = p.id AND c.athlete_id = ${me}) AS cheered,
+           ARRAY(SELECT split_part(ca.name, ' ', 1) FROM pod_cheers c JOIN athletes ca ON ca.id = c.athlete_id WHERE c.post_id = p.id ORDER BY c.created_at) AS cheered_by,
+           GREATEST(p.created_at, (SELECT max(cm.created_at) FROM pod_comments cm WHERE cm.post_id = p.id)) AS last_activity
     FROM pod_posts p JOIN athletes a ON a.id = p.athlete_id
     LEFT JOIN results r ON r.id = p.result_id LEFT JOIN workouts w ON w.id = r.workout_id
     WHERE p.pod_id = ${podId} AND ${where}
-    ORDER BY p.created_at DESC LIMIT ${limit}`;
+    ORDER BY last_activity DESC LIMIT ${limit}`;
   const ids = rows.map((r) => r.id as string);
   const comments = ids.length ? await sql`SELECT c.id, c.post_id, c.athlete_id, a.name, c.body, c.created_at FROM pod_comments c
     JOIN athletes a ON a.id = c.athlete_id WHERE c.post_id = ANY(${ids}::uuid[]) ORDER BY c.created_at` : [];
@@ -62,8 +71,9 @@ export async function postsOf(podId: string, me: string, where = sql`TRUE`, limi
     return {
       id: r.id, author: { id: r.athlete_id, name: r.name }, body: r.body ?? '', createdAt: new Date(r.created_at).toISOString(),
       result: w ? { workoutId: w.id, title: workoutTitle(w), score: scoreText({ score: r.score as Result['score'], completed: !!r.completed }, (r.performed as Workout | null) ?? w) } : null,
-      cheers: r.cheers, cheered: !!r.cheered, mine: r.athlete_id === me,
-      comments: comments.filter((c) => c.post_id === r.id).map((c) => commentOf(c, me)),
+      cheers: r.cheers, cheered: !!r.cheered, cheeredBy: (r.cheered_by ?? []) as string[], mine: r.athlete_id === me,
+      comments: comments.filter((c) => c.post_id === r.id).map((c) => commentOf(c, me, seen)),
+      isNew: isNewFor(r, me, seen), lastActivity: new Date(r.last_activity).toISOString(),
     };
   });
 }
@@ -74,7 +84,12 @@ export async function view(user: User, today: string): Promise<AppPod> {
   const d = new Date(`${today}T12:00:00Z`);
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(monday); x.setUTCDate(monday.getUTCDate() + i); return iso(x); });
-  if (!podId) return { pod: null, week: [], weekStart: days[0]!, posts: [] };
+  const notify = await notifyOf(user.id);
+  if (!podId) return { pod: null, week: [], weekStart: days[0]!, posts: [], notify };
+  // Opening the Pod marks everything seen (the badge clears); this visit still shows what was new.
+  const [seenRow] = await sql`SELECT COALESCE(seen_at, joined_at) AS seen FROM pod_members WHERE pod_id = ${podId} AND athlete_id = ${user.id}`;
+  await sql`UPDATE pod_members SET seen_at = now() WHERE pod_id = ${podId} AND athlete_id = ${user.id}`;
+  const seen = seenRow ? new Date(seenRow.seen) : null;
   const [pod] = await sql`SELECT id, name, kind FROM pods WHERE id = ${podId}`;
   const members = await sql`SELECT a.id, a.name FROM pod_members m JOIN athletes a ON a.id = m.athlete_id WHERE m.pod_id = ${podId}
     ORDER BY (a.id = ${user.id}) DESC, a.is_coach DESC, a.birth_year NULLS FIRST, a.name`;
@@ -94,8 +109,39 @@ export async function view(user: User, today: string): Promise<AppPod> {
   }));
   return {
     pod: { id: pod!.id, name: pod!.name, kind: pod!.kind, members: members.map((m) => ({ id: m.id as string, name: m.name as string })) },
-    week, weekStart: days[0]!, posts: await postsOf(podId, user.id),
+    week, weekStart: days[0]!, posts: await postsOf(podId, user.id, sql`TRUE`, 50, seen), notify,
   };
+}
+
+async function notifyOf(athleteId: string): Promise<PodNotify> {
+  const [a] = await sql`SELECT pod_notify FROM athletes WHERE id = ${athleteId}`;
+  return (a?.pod_notify ?? 'all') as PodNotify;
+}
+
+/**
+ * The Pod tab's badge: what others did since the person last opened the Pod. 'all' = new posts, comments, and cheers on
+ * your posts; 'mine' = comments on your posts or in conversations you commented in, and cheers on your posts.
+ */
+export async function unread(user: User): Promise<AppPodUnread> {
+  const notify = await notifyOf(user.id);
+  const podId = await podOf(user.id);
+  if (!podId || notify === 'none') return { count: 0, notify };
+  const me = user.id;
+  const [r] = await sql`
+    WITH s AS (SELECT COALESCE(seen_at, joined_at) AS t FROM pod_members WHERE pod_id = ${podId} AND athlete_id = ${me})
+    SELECT
+      (SELECT count(*)::int FROM pod_posts p, s WHERE p.pod_id = ${podId} AND p.athlete_id <> ${me} AND p.created_at > s.t) AS posts,
+      (SELECT count(*)::int FROM pod_comments c JOIN pod_posts p ON p.id = c.post_id, s WHERE p.pod_id = ${podId} AND c.athlete_id <> ${me} AND c.created_at > s.t) AS comments,
+      (SELECT count(*)::int FROM pod_comments c JOIN pod_posts p ON p.id = c.post_id, s WHERE p.pod_id = ${podId} AND c.athlete_id <> ${me} AND c.created_at > s.t
+        AND (p.athlete_id = ${me} OR EXISTS (SELECT 1 FROM pod_comments x WHERE x.post_id = p.id AND x.athlete_id = ${me}))) AS my_comments,
+      (SELECT count(*)::int FROM pod_cheers ch JOIN pod_posts p ON p.id = ch.post_id, s WHERE p.pod_id = ${podId} AND p.athlete_id = ${me} AND ch.athlete_id <> ${me} AND ch.created_at > s.t) AS cheers`;
+  const count = notify === 'all' ? r!.posts + r!.comments + r!.cheers : r!.my_comments + r!.cheers;
+  return { count, notify };
+}
+
+export async function setNotify(user: User, notify: PodNotify): Promise<AppPodUnread> {
+  await sql`UPDATE athletes SET pod_notify = ${notify} WHERE id = ${user.id}`;
+  return unread(user);
 }
 
 const clean = (s: string) => s.replace(/\r\n/g, '\n').trim().slice(0, 1000);

@@ -35,6 +35,7 @@ import type {
   AppPodCheerState,
   AppPodComment,
   AppPodPost,
+  AppPodUnread,
   AppProgress,
   AppSession,
   AppToday,
@@ -86,6 +87,7 @@ import type {
   PodCheerInput,
   PodCommentInput,
   PodDeleteInput,
+  PodNotifyInput,
   PodPostInput,
   SearchWorkoutsParams,
   TeachDecision,
@@ -4399,6 +4401,195 @@ export function useGetAppPod<TData = Awaited<ReturnType<typeof getAppPod>>, TErr
 
 
 
+
+export const getGetAppPodUnreadUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/unread`
+}
+
+/**
+ * @summary How much is new in the pod since the person last opened it (the Pod tab's badge)
+ */
+export const getAppPodUnread = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppPodUnread> => {
+
+  return customFetch<AppPodUnread>(getGetAppPodUnreadUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppPodUnreadQueryKey = () => {
+    return [
+    `/api/fitness/app/pod/unread`
+    ] as const;
+    }
+
+
+export const getGetAppPodUnreadQueryOptions = <TData = Awaited<ReturnType<typeof getAppPodUnread>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppPodUnreadQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppPodUnread>>> = ({ signal }) => getAppPodUnread({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppPodUnreadQueryResult = NonNullable<Awaited<ReturnType<typeof getAppPodUnread>>>
+export type GetAppPodUnreadQueryError = ErrorType<unknown>
+
+
+export function useGetAppPodUnread<TData = Awaited<ReturnType<typeof getAppPodUnread>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPodUnread>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPodUnread>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPodUnread<TData = Awaited<ReturnType<typeof getAppPodUnread>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPodUnread>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPodUnread>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPodUnread<TData = Awaited<ReturnType<typeof getAppPodUnread>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary How much is new in the pod since the person last opened it (the Pod tab's badge)
+ */
+
+export function useGetAppPodUnread<TData = Awaited<ReturnType<typeof getAppPodUnread>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPodUnread>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppPodUnreadQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetAppPodNotifyUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/notify`
+}
+
+/**
+ * @summary Choose what counts on the Pod tab's badge
+ */
+export const setAppPodNotify = async (podNotifyInput: PodNotifyInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodUnread> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPodUnread>(getSetAppPodNotifyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podNotifyInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppPodNotifyMutationKey = () => ['setAppPodNotify'] as const;
+
+export const getSetAppPodNotifyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPodNotify>>, TError,SetAppPodNotifyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppPodNotify>>, TError,SetAppPodNotifyMutationVariables, TContext> => {
+
+const mutationKey = getSetAppPodNotifyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppPodNotify>>, SetAppPodNotifyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppPodNotify(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppPodNotifyMutationResult = NonNullable<Awaited<ReturnType<typeof setAppPodNotify>>>
+    export type SetAppPodNotifyMutationBody = BodyType<PodNotifyInput>
+    export type SetAppPodNotifyMutationError = ErrorType<unknown>
+    export type SetAppPodNotifyMutationVariables = {data: BodyType<PodNotifyInput>}
+
+    /**
+ * @summary Choose what counts on the Pod tab's badge
+ */
+export const useSetAppPodNotify = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPodNotify>>, TError,SetAppPodNotifyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppPodNotify>>,
+        TError,
+        SetAppPodNotifyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppPodNotifyMutationOptions(options), queryClient);
+    }
 
 export const getAppPodPostUrl = () => {
 

@@ -18,6 +18,12 @@ export interface AppPodPost {
   createdAt: string;
   cheers: number;
   cheered: boolean;
+  /** First names of the people who cheered, oldest first. */
+  cheeredBy: string[];
   comments: AppPodComment[];
   mine: boolean;
+  /** Someone else posted it since you last opened the Pod. */
+  isNew: boolean;
+  /** The post's or its latest comment's time; the chat is sorted by it, newest first. */
+  lastActivity: string;
 }
