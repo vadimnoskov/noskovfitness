@@ -7,8 +7,11 @@
  */
 import type { AppPlanned } from './appPlanned';
 import type { AppResult } from './appResult';
+import type { AppWeekDay } from './appWeekDay';
 
 export interface AppToday {
+  /** Monday to Sunday of the week of this date. */
+  week: AppWeekDay[];
   date: string;
   /** @nullable */
   checkIn: number | null;

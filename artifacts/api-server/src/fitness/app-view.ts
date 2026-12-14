@@ -3,12 +3,13 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison } from '@workspace/fitness-core';
-import { sql } from '@workspace/fitness-db';
+import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, estimateMinutes, workMinutes, FAMILY_BY_ID, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { sql, syncFollower } from '@workspace/fitness-db';
 import type { AppHistory, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
 import * as data from './data';
 import * as accounts from './accounts';
+import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
 type Past = Awaited<ReturnType<typeof logging.previousOn>>[number];
@@ -48,6 +49,51 @@ const stimulusOf = (s: Stimulus | undefined): AppPlanned['stimulus'] => s ? {
   checkpoints: s.checkpoints, scaleIf: s.scaleIf ?? null,
 } : null;
 
+
+/** How it should feel, in plain words (the chip over the workout). */
+const EFFORT: Record<string, string> = {
+  heavy: 'Heavy and slow', short: 'Fast and breathy', medium: 'Hard and fast', long: 'Steady and hard', endurance: 'Long and steady',
+};
+const GEAR: Partial<Record<Implement, string>> = {
+  barbell: 'Barbell', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', medball: 'Med ball', sandbag: 'Sandbag', plate: 'Plate',
+  rings: 'Rings', bar: 'Pull-up bar', parallettes: 'Parallettes', box: 'Box', rope: 'Rope', ghd: 'GHD', wall: 'Wall', sled: 'Sled',
+  rower: 'Rower', 'air-bike': 'Bike', 'bike-erg': 'Bike', 'ski-erg': 'Ski erg', 'jump-rope': 'Jump rope', bench: 'Bench',
+};
+
+/** The chips over a workout: effort, about how long with the warm-up (to 5 minutes), what it needs; and the clock. */
+export function summaryOf(w: Workout, tags: WorkoutTags | undefined, warmUpMin: number, stimulus: Stimulus | undefined): AppPlanned['summary'] {
+  const s = w.structure;
+  const sets = s.kind === 'sets' || s.kind === 'max';
+  const effort = tags?.timeDomain && !(sets && tags.timeDomain !== 'heavy') ? EFFORT[tags.timeDomain] ?? null : sets ? 'Quality sets' : null;
+  const work = stimulus?.window?.max ?? workMinutes(w) ?? (tags?.timeDomain === 'heavy' || sets ? 20 : estimateMinutes(w));
+  const minutes = work !== undefined ? Math.max(5, Math.round((work + warmUpMin) / 5) * 5) : null;
+  const gear = new Set<string>();
+  for (const m of w.movements) {
+    const imp = m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
+    const name = imp ? GEAR[imp] : undefined;
+    if (name) gear.add(name);
+    if (m.movement.variant && /box/.test(m.movement.variant)) gear.add('Box');
+  }
+  const countdownMin = s.kind === 'amrap' || s.kind === 'emom' ? s.minutes ?? null : null;
+  return { effort, minutes, equipment: gear.size ? [...gear] : ['No equipment'], countdownMin };
+}
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** Monday to Sunday around a date: how many workouts are planned each day and whether the person logged one. */
+export async function weekOf(date: string, athleteId: string): Promise<AppToday['week']> {
+  const d = new Date(`${date}T12:00:00Z`);
+  const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(monday); x.setUTCDate(monday.getUTCDate() + i); return iso(x); });
+  const group = await programOfAthlete(athleteId);
+  await syncFollower(group, GROUP_ID, days[0]!, days[6]!);
+  const planned = await sql`SELECT date::text AS date, count(*)::int AS n FROM program_days
+    WHERE group_id = ${group} AND date BETWEEN ${days[0]!} AND ${days[6]!} AND status IN ('proposed','approved','done') GROUP BY date`;
+  const done = await sql`SELECT DISTINCT date::text AS date FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${days[0]!} AND ${days[6]!}`;
+  const n = new Map(planned.map((r) => [String(r.date).slice(0, 10), Number(r.n)]));
+  const logged = new Set(done.map((r) => String(r.date).slice(0, 10)));
+  return days.map((x) => ({ date: x, planned: n.get(x) ?? 0, done: logged.has(x) }));
+}
+
 const asWrittenOf = (w: Workout) => w.originalText?.trim() ? w.originalText.trim() : null;
 
 export async function today(date: string, athleteId: string): Promise<AppToday> {
@@ -69,9 +115,10 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       previous: p.previous.map((x) => pastOf(x, p.standard)), previousCount: p.previousCount,
       best: p.best ? pastOf(p.best as Past, p.standard) : null,
       log: logFormOf(p.workout, sex),
+      summary: summaryOf(p.workout, p.tags as WorkoutTags | undefined, p.warmUp.minutes, p.stimulus),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

@@ -10,12 +10,12 @@ export type NightMode = 'auto' | 'day' | 'night';
 const day = {
   bg: '#F7F4EF', card: '#FFFFFF', ink: '#1A1A1A', mute: '#5C5650', line: '#E7E1D8', sand: '#EEEAE3',
   accent: '#FF6A2B', accentInk: '#1A1A1A', accentSoft: '#FFE3D6', accentSoftInk: '#8A2E07',
-  teal: '#2F5D62', tealSoft: '#E3ECEC', tealInk: '#1F4246', danger: '#B3261E',
+  teal: '#2F5D62', tealBtn: '#2F5D62', tealSoft: '#E3ECEC', tealInk: '#1F4246', danger: '#B3261E',
 };
 const night: typeof day = {
-  bg: '#000000', card: '#161514', ink: '#F2EEE8', mute: '#B5ADA4', line: '#2E2B28', sand: '#22201E',
-  accent: '#E8743F', accentInk: '#1A1A1A', accentSoft: '#3A1E10', accentSoftInk: '#FFC3A6',
-  teal: '#6E9A9E', tealSoft: '#1E3437', tealInk: '#BFD8D6', danger: '#F2B8B5',
+  bg: '#0B0B0B', card: '#171615', ink: '#E6E0D6', mute: '#9C948A', line: '#2E2B28', sand: '#22201E',
+  accent: '#D9733F', accentInk: '#1A1A1A', accentSoft: '#3A1E10', accentSoftInk: '#FFC3A6',
+  teal: '#86B7BA', tealBtn: '#2E5559', tealSoft: '#1E3437', tealInk: '#BFD8D6', danger: '#F2B8B5',
 };
 export type Colors = typeof day;
 

@@ -1,29 +1,31 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useKeepAwake } from 'expo-keep-awake';
+import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flush, pending } from '@/lib/outbox';
 import { setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
-import { Button, Card, Chip, ErrorNote, Fold, H1, H2, P, Screen, Small } from '@/components/ui';
+import { Button, Card, Chip, ErrorNote, Fold, H2, P, Screen, Seg, Small } from '@/components/ui';
 
-const shift = (date: string, days: number) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days); return localDate(d); };
-const dayLabel = (date: string) => {
-  const today = localDate();
-  if (date === today) return 'Today';
-  if (date === shift(today, -1)) return 'Yesterday';
-  if (date === shift(today, 1)) return 'Tomorrow';
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-};
+const noon = (date: string) => new Date(`${date}T12:00:00`);
+const longDate = (date: string) => noon(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const shortDate = (date: string) => noon(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 
+/**
+ * Today, laid out like the prototype (layout A): date and greeting, the week, the check-in, then the workout card with
+ * its chips and a "Let's go" button that opens the workout clock. The family's full view keeps the warm-up, skill work,
+ * their version, the stimulus, the plan and earlier results, folded so the workout stays on top.
+ */
 export default function Today() {
   const { me } = useAuth();
   const { c } = useTheme();
   const router = useRouter();
-  const [date, setDate] = useState(localDate());
+  const today = localDate();
+  const [date, setDate] = useState(today);
   const [data, setData] = useState<AppToday | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -39,7 +41,7 @@ export default function Today() {
     finally { setLoading(false); }
   }, [date]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
-  useEffect(() => { setData(null); }, [date]);
+  useEffect(() => { setData((d) => (d && d.week.some((w) => w.date === date) ? { ...d, workouts: [], results: [], checkIn: null, date } : null)); }, [date]);
 
   const checkIn = async (n: number) => {
     if (!me || !data) return;
@@ -48,105 +50,210 @@ export default function Today() {
     await api.checkIn(me.user.id, date, next).catch(() => undefined);
   };
 
+  const target = (w: AppPlanned) => me ? {
+    athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: w.title, lines: w.lines, log: w.log, units: me.user.units,
+    countdownMin: w.summary.countdownMin,
+  } : null;
+  const name = me?.user.name.split(' ')[0] ?? '';
+
   return (
     <Screen refreshing={loading} onRefresh={load}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setDate(shift(date, -1))} hitSlop={12}><Text style={{ fontSize: 24, color: c.mute }}>‹</Text></Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <H1>{dayLabel(date)}</H1>
-          {date !== localDate() ? <Pressable onPress={() => setDate(localDate())}><Small>Back to today</Small></Pressable> : <Small>{me ? `Hi, ${me.user.name}` : ''}</Small>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Small style={{ fontSize: 14 }}>{longDate(date)}</Small>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.ink }}>{greeting()}, {name}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => setDate(shift(date, 1))} hitSlop={12}><Text style={{ fontSize: 24, color: c.mute }}>›</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/profile')}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.tealBtn, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: '#FFFFFF' }}>{name.slice(0, 1).toUpperCase()}</Text>
+        </Pressable>
       </View>
+
+      {data ? <Week week={data.week} date={date} today={today} onPick={setDate} /> : null}
+      {date !== today ? <Pressable accessibilityRole="button" onPress={() => setDate(today)}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>Back to today</Small></Pressable> : null}
 
       {waiting ? <Card tone="accent"><P>{waiting === 1 ? '1 result is' : `${waiting} results are`} saved on this phone and will be sent when you're back online.</P></Card> : null}
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
 
-      {data ? (
-        <>
-          <Card>
+      {data && date === today ? (
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <H2>How do you feel today?</H2>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[1, 2, 3, 4, 5].map((n) => {
-                const on = data.checkIn === n;
-                return (
-                  <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${n} of 5`} onPress={() => checkIn(n)}
-                    style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.teal : c.sand }}>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: on ? '#FFFFFF' : c.ink }}>{n}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Small>1 rough, 5 great. Optional.</Small>
-          </Card>
+            <Small>1 rough, 5 great</Small>
+          </View>
+          <Seg label="How do you feel today, 1 rough to 5 great" value={data.checkIn} onChange={checkIn}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))} />
+        </Card>
+      ) : null}
 
-          {data.workouts.length && date === localDate() ? <KeepAwake /> : null}
-          {data.workouts.length === 0 ? <Card><H2>Rest day</H2><P mute>Nothing is planned. Recover, walk, stretch.</P></Card> : null}
+      {data && data.date === date ? (
+        <>
+          {data.workouts.length && date === today ? <KeepAwake /> : null}
+          {data.workouts.length === 0 && !loading ? (
+            <Card>
+              <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>Rest day</Text>
+              <P>Walk, stretch, sleep. If you missed a day this week, you can do it today instead.</P>
+            </Card>
+          ) : null}
           {data.workouts.map((w) => (
-            <Planned key={w.dayId} w={w} done={data.results.filter((r) => r.workoutId === w.workoutId)} onLog={() => {
-              if (!me) return;
-              setLogTarget({ athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: w.title, lines: w.lines, log: w.log, units: me.user.units });
-              router.push('/log');
-            }} onOpen={() => router.push(`/workout/${w.workoutId}`)} />
+            <Planned key={w.dayId} w={w} when={date < today ? 'past' : date > today ? 'future' : 'today'}
+              done={data.results.filter((r) => r.workoutId === w.workoutId)}
+              onStart={() => { const t = target(w); if (t) { setLogTarget(t); router.push('/session'); } }}
+              onLog={() => { const t = target(w); if (t) { setLogTarget(t); router.push('/log'); } }}
+              onOpen={() => router.push(`/workout/${w.workoutId}`)} />
           ))}
 
           {data.results.filter((r) => !data.workouts.some((w) => w.workoutId === r.workoutId)).map((r) => (
             <Card key={r.id}><H2>{r.title}</H2><P>{r.score}{r.rx ? ' Rx' : ' scaled'}</P></Card>
           ))}
 
-          <Button kind="quiet" title="History" onPress={() => router.push('/history')} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button kind="quiet" title="History" style={{ flex: 1 }} onPress={() => router.push('/history')} />
+          </View>
         </>
       ) : null}
     </Screen>
   );
 }
 
-function Planned({ w, done, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; onLog: () => void; onOpen: () => void }) {
+/** Monday to Sunday: tap a day to see it. A check means you logged that day; "rest" means nothing is planned. */
+function Week({ week, date, today, onPick }: { week: AppToday['week']; date: string; today: string; onPick: (d: string) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {week.map((d) => {
+        const on = d.date === date;
+        const isToday = d.date === today;
+        const day = noon(d.date);
+        const mark = d.done ? '✓' : d.planned === 0 ? 'rest' : isToday ? 'today' : ' ';
+        const fg = on ? '#FFFFFF' : c.ink;
+        return (
+          <Pressable key={d.date} accessibilityRole="button" accessibilityState={{ selected: on }}
+            accessibilityLabel={`${day.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}${d.done ? ', done' : d.planned === 0 ? ', rest day' : ''}`}
+            onPress={() => onPick(d.date)}
+            style={{ flex: 1, minHeight: 58, borderRadius: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', gap: 1,
+              backgroundColor: on ? c.tealBtn : c.card, borderWidth: isToday && !on ? 2 : 1, borderColor: isToday && !on ? c.accent : c.line }}>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 11, color: on ? '#FFFFFF' : c.mute }}>{day.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 3)}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: fg }}>{day.getDate()}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 10, color: on ? '#FFFFFF' : d.done ? c.teal : c.mute }}>{mark}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 'accent' }) {
+  const { c } = useTheme();
+  const bg = tone === 'teal' ? c.tealSoft : tone === 'accent' ? c.accentSoft : c.sand;
+  return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
+}
+
+function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: () => void; onLog: () => void; onOpen: () => void }) {
+  const { c } = useTheme();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const s = w.stimulus;
+  const sm = w.summary;
+  const tealText = { color: c.tealInk };
+  const lines = w.asWritten ? w.asWritten.split('\n').filter((l) => l.trim()) : w.lines;
   return (
     <View style={{ gap: 10 }}>
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Pressable onPress={onOpen} accessibilityRole="link" style={{ flex: 1 }}><H2 style={{ fontSize: 22 }}>{w.title}</H2></Pressable>
-          {w.status === 'proposed' ? <Chip label="Not approved yet" tone="accent" /> : null}
-        </View>
-        {w.asWritten ? <P selectable>{w.asWritten}</P> : w.lines.map((l, i) => <P key={i} selectable style={i === 0 ? { fontWeight: '600' } : undefined}>{l}</P>)}
-        {w.location ? <Small>{w.location}</Small> : null}
-        {s ? <P mute>{s.intent}{s.window ? ` Expect about ${s.window.min}–${s.window.max} min.` : ''}{s.rounds ? ` About ${s.rounds.min}–${s.rounds.max} rounds.` : ''}</P> : null}
-        {w.volumeWarnings.length ? <Card tone="accent"><P>Build up gradually: {w.volumeWarnings.join('; ')}. Consider fewer reps or rounds today.</P></Card> : null}
-        {done.length ? done.map((r) => <Chip key={r.id} tone="teal" label={`Logged: ${r.score}${r.rx ? ' Rx' : ' scaled'}`} />) : null}
-        <Button title={done.length ? 'Log another result' : 'Log result'} onPress={onLog} />
-      </Card>
-
-      {w.changes.length || w.suggestions.length ? (
-        <Fold title="Your version" open={!!open.v} onToggle={() => toggle('v')}>
-          {w.changes.map((t, i) => <P key={i}>• {t}</P>)}
-          {w.suggestions.map((t, i) => <P key={`s${i}`} mute>• {t}</P>)}
-        </Fold>
-      ) : null}
-      <Fold title="Warm-up" right={`${w.warmUp.minutes} min`} open={!!open.w} onToggle={() => toggle('w')}>
+      <Fold title="Warm-up" right={`about ${w.warmUp.minutes} min`} open={!!open.w} onToggle={() => toggle('w')}>
         <WarmUpText text={w.warmUp.text} />
       </Fold>
       {w.weaknessWork ? (
-        <Fold title={w.weaknessWork.title} open={!!open.k} onToggle={() => toggle('k')}>
+        <Fold title={w.weaknessWork.title} right="in the warm-up" open={!!open.k} onToggle={() => toggle('k')}>
+          <P mute>Why: {w.weaknessWork.why}.</P>
           {w.weaknessWork.lines.map((l, i) => <P key={i}>• {l}</P>)}
-          <Small>Why: {w.weaknessWork.why}.</Small>
         </Fold>
       ) : null}
-      <Fold title="Plan for today" open={!!open.p} onToggle={() => toggle('p')}>
-        {w.tips.map((t, i) => <P key={i}>• {t}</P>)}
-        {s?.checkpoints.length ? <P>Checkpoints: {s.checkpoints.join(', ')}.</P> : null}
-        {s?.scaleIf ? <P mute>Scale {s.scaleIf}.</P> : null}
-        {w.best ? <Small>Best: {w.best.score} ({w.best.date}). Done {w.previousCount} time{w.previousCount === 1 ? '' : 's'} before.</Small> : null}
-      </Fold>
+
+      <Card>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {sm.effort ? <Chip label={sm.effort} tone="accent" /> : null}
+          {sm.minutes ? <Chip label={`About ${sm.minutes} min total`} tone="teal" /> : null}
+          <Chip label={sm.equipment.join(', ')} />
+          {w.status === 'proposed' ? <Chip label="Not approved yet" tone="accent" /> : null}
+        </View>
+        <Pressable onPress={onOpen} accessibilityRole="link" accessibilityHint="Opens the workout's page with all your results">
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: c.ink }}>{w.title}</Text>
+        </Pressable>
+        <View style={{ gap: 4 }}>
+          {lines.map((l, i) => <Text key={i} selectable style={{ fontFamily: i === 0 ? fonts.medium : fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{l}</Text>)}
+        </View>
+        {w.location ? <Small>{w.location}</Small> : null}
+
+        {w.changes.length || w.suggestions.length ? (
+          <Box tone="teal">
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, ...tealText }}>Your version</Text>
+            {w.changes.map((t, i) => <Text key={i} style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, ...tealText }}>• {t}</Text>)}
+            {w.suggestions.map((t, i) => <Text key={`s${i}`} style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, ...tealText }}>• {t}</Text>)}
+          </Box>
+        ) : null}
+        {s ? (
+          <Box tone="sand">
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>Stimulus</Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: c.ink }}>
+              {s.intent}{s.window ? ` Aim to finish in about ${s.window.min}–${s.window.max} min.` : ''}{s.rounds ? ` About ${s.rounds.min}–${s.rounds.max} rounds.` : ''}
+            </Text>
+          </Box>
+        ) : null}
+        {w.volumeWarnings.length ? <Box tone="accent"><Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: c.accentSoftInk }}>Build up gradually: {w.volumeWarnings.join('; ')}. Consider fewer reps or rounds today.</Text></Box> : null}
+
+        {w.tips.length || s?.checkpoints.length || s?.scaleIf ? (
+          <Inner title="Plan for today" right="coach notes" open={!!open.p} onToggle={() => toggle('p')}>
+            {w.tips.map((t, i) => <P key={i}>• {t}</P>)}
+            {s?.checkpoints.length ? <P>Checkpoints: {s.checkpoints.join(', ')}.</P> : null}
+            {s?.scaleIf ? <P mute>Scale {s.scaleIf}.</P> : null}
+          </Inner>
+        ) : null}
+        {w.previousCount ? (
+          <Inner title="Earlier results" right={`${w.previousCount} time${w.previousCount === 1 ? '' : 's'}`} open={!!open.e} onToggle={() => toggle('e')}>
+            {w.previous.map((r) => <P key={r.id}>{shortDate(r.date)}: {r.score}{r.rx ? ' Rx' : ' scaled'}</P>)}
+            {w.best ? <Small>Best: {w.best.score} ({shortDate(w.best.date)})</Small> : null}
+          </Inner>
+        ) : null}
+
+        {done.length ? (
+          <>
+            <Box tone="teal">
+              {done.map((r) => <Text key={r.id} style={{ fontFamily: fonts.bold, fontSize: 16, ...tealText }}>Done: {r.score}{r.rx ? ' Rx' : ' scaled'}</Text>)}
+              <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>Nice work.</Text>
+            </Box>
+            <Button kind="quiet" title="Log another result" onPress={onLog} />
+          </>
+        ) : when === 'future' ? (
+          <Small>Coming up.</Small>
+        ) : (
+          <>
+            <Button title={when === 'today' ? "Let's go" : 'Do it now'} onPress={onStart} />
+            <Pressable accessibilityRole="button" onPress={onLog} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.teal }}>Already done? Log your result</Text>
+            </Pressable>
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+
+/** A fold inside the workout card (plan, earlier results), on the page color. */
+function Inner({ title, right, open, onToggle, children }: { title: string; right?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ backgroundColor: c.bg, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 6 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{title}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.mute }}>{right ? `${right}  ` : ''}{open ? '▲' : '▼'}</Text>
+      </Pressable>
+      {open ? children : null}
     </View>
   );
 }
 
 /** The screen stays on while today's workout is open, so the workout stays visible (decision 0016). */
-function KeepAwake() { useKeepAwake(); return null; }
+function KeepAwake() { useScreenOn(); return null; }
 
 /** Warm-up text: heading lines, "- " items, plain paragraphs. */
 function WarmUpText({ text }: { text: string }) {
