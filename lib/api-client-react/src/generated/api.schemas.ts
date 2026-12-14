@@ -193,6 +193,13 @@ export interface LogResultInput {
      * @maxLength 64
      */
   clientId?: string;
+  /** Phone app: also post this result in the person's pod (new results only). */
+  shareToPod?: boolean;
+  /**
+     * Words to go with the shared result.
+     * @maxLength 1000
+     */
+  podMessage?: string;
 }
 
 export interface NewWorkoutInput {
@@ -473,6 +480,104 @@ export interface AppProgress {
   benchmarks: AppProgressBenchmarksItem[];
 }
 
+export interface PodPostInput {
+  /** @maxLength 1000 */
+  body: string;
+}
+
+export interface PodCheerInput {
+  postId: string;
+}
+
+export interface PodCommentInput {
+  postId: string;
+  /** @maxLength 1000 */
+  body: string;
+}
+
+export interface PodDeleteInput {
+  postId?: string;
+  commentId?: string;
+}
+
+export interface AppPodCheerState {
+  cheered: boolean;
+  cheers: number;
+}
+
+export interface AppOk {
+  ok: boolean;
+}
+
+export interface AppPerson2 {
+  id: string;
+  name: string;
+}
+
+export interface AppPodComment {
+  id: string;
+  author: AppPerson2;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type AppPodPostResult = {
+  workoutId: string;
+  title: string;
+  score: string;
+} | null;
+
+export interface AppPodPost {
+  id: string;
+  author: AppPerson2;
+  body: string;
+  /** @nullable */
+  result: AppPodPostResult;
+  createdAt: string;
+  cheers: number;
+  cheered: boolean;
+  comments: AppPodComment[];
+  mine: boolean;
+}
+
+export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];
+
+
+export const AppPodPodKind = {
+  family: 'family',
+  members: 'members',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AppPodPod = {
+  id: string;
+  name: string;
+  kind: AppPodPodKind;
+  members: AppPerson2[];
+} | null;
+
+export type AppPodWeekItem = {
+  athleteId: string;
+  name: string;
+  trained: boolean[];
+  rest: boolean[];
+};
+
+export interface AppPod {
+  /** @nullable */
+  pod: AppPodPod;
+  /** Each member, Monday to Sunday of this week: trained, and rest days (nothing planned). */
+  week: AppPodWeekItem[];
+  weekStart: string;
+  posts: AppPodPost[];
+}
+
 export interface AppToday {
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
@@ -668,6 +773,13 @@ athleteId?: string;
 
 export type GetAppProgressParams = {
 athleteId?: string;
+/**
+ * The phone's today (YYYY-MM-DD).
+ */
+date?: string;
+};
+
+export type GetAppPodParams = {
 /**
  * The phone's today (YYYY-MM-DD).
  */
