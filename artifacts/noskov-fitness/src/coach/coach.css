@@ -73,3 +73,8 @@
 .cx .pg-lines ul{margin:4px 0 0;padding-left:18px}
 .cx .pg-pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:4px 0 0}
 .cx .cx-drawer h2,.cx-drawer h2{font-size:17px;margin:0}
+.cx .pg-weeks{display:flex;flex-direction:column;gap:18px}
+.cx .pg-weeks .pg-week+.pg-week{border-top:1px solid var(--line);padding-top:14px}
+.cx .pg-weeks.compact .pg-tile{padding:7px 9px;font-size:13px;gap:2px}
+.cx .pg-weeks.compact .pg-tags{display:none}
+.cx .pg-weeks.compact .pg-day{gap:5px}
