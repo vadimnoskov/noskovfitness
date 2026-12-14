@@ -34,3 +34,12 @@ describe('minimal-equipment track', () => {
     expect(text).toMatch(/10 Double Dumbbell Bent-over Row/);
   });
 });
+
+describe('minimal-equipment names', () => {
+  it('names a converted workout after what it is when the old name says what was swapped away', () => {
+    const row = { id: 'r', name: 'Row 2 km TT', structure: { kind: 'for-time' }, movements: [{ movement: { family: 'row' }, distanceM: 2000 }], scoreType: 'time' } as never;
+    expect(toMinimal(row)!.workout.name).toBe('Run 1.6 km TT');
+    const jackie = { id: 'j', name: 'Jackie', structure: { kind: 'for-time' }, movements: [{ movement: { family: 'row' }, distanceM: 1000 }, { movement: { family: 'thruster' }, reps: 50 }], scoreType: 'time' } as never;
+    expect(toMinimal(jackie)!.workout.name).toBe('Jackie (minimal equipment)');
+  });
+});

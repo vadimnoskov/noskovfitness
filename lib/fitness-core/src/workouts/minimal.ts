@@ -162,11 +162,20 @@ export function toMinimal(w: Workout, opts: MinimalOptions = {}): MinimalVersion
     movements.push(out);
   }
   const structure = heavy ? minimalStructure(w.structure) : w.structure;
+  // A name that says what was swapped away ("Row 2 km TT" now a run) would mislead: name it after what it is.
+  const gone = w.movements.filter((m, i) => m.movement.family !== movements[i]!.movement.family).map((m) => FAMILY_BY_ID[m.movement.family]?.name ?? m.movement.family);
+  const misleading = !!w.name && gone.some((g) => new RegExp(`\\b${g.split(/[\s-]/)[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(w.name!));
+  const one = movements.length === 1 ? movements[0]! : undefined;
+  const dist = (d: number) => (d >= 1000 && d % 100 === 0 ? `${d / 1000} km` : `${d} m`);
+  const name = !w.name ? undefined
+    : !misleading ? `${w.name} (minimal equipment)`
+    : one && (one.distanceM || one.seconds) ? `${nameOf(one.movement)} ${one.distanceM ? dist(one.distanceM) : `${Math.round(one.seconds! / 60)} min`}${/\bTT$/.test(w.name) ? ' TT' : ''}`
+    : undefined;
   if (heavy) for (const [i, m] of movements.entries()) if (m.sets) movements[i] = { ...m, sets: m.sets.map((r) => Math.max(5, r)) };
   if (heavy) changes.push(`Heavy day as slow sets (${SLOW_TEXT}) with the heaviest dumbbells that allow good form`);
   else if (movements.some((m) => m.load === MIN_RX)) changes.push(`Dumbbells: ${MIN_RX.male}/${MIN_RX.female} lb per hand, or the heaviest pair you have`);
   return {
-    workout: { ...w, structure, movements, scoreType: heavy ? 'load' : w.scoreType, name: w.name ? `${w.name} (minimal equipment)` : undefined, originalText: undefined, benchmark: undefined },
+    workout: { ...w, structure, movements, scoreType: heavy ? 'load' : w.scoreType, name, originalText: undefined, benchmark: undefined },
     changes,
   };
 }

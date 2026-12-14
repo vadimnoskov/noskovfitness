@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Minimal Equipment: you can change any day
+
+- On the Minimal Equipment program you can now approve, swap to an alternative (the family day's alternatives in home versions) or any library workout (it goes in as its home version), move, skip, set a time cap or warm-up, and add a workout on a rest day. A day you change there is marked **yours**, and the family's re-plans leave it alone. **Use the family's version again** (under More…) undoes that (decision 0026). New table `follow_holds`.
+- Home versions are named after what they are: the family's "Row 2 km TT" is "Run 1.6 km TT" on Minimal Equipment.
+
 ### New coach console (at /coach; the old console stays)
 
 - Step 1: a sidebar like the coach admin prototype, night colors in the evening, and links between the old and new consoles (decision 0025). **Needs you** lists questions waiting for an answer, days to approve, rule checks and people with no result in 4+ days. **Members** shows everyone you coach in one table (program, track, pod, last trained, sign-in) with filters, **Add member**, and a panel per person: set password, change track, and links to History, Log a result, Fitness and Messages. Every other screen is the old page inside the new layout for now. API `GET /api/fitness/coach-overview` (no database change). Server errors now log their cause.

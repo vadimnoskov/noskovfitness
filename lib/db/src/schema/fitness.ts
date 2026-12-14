@@ -245,3 +245,13 @@ export const coachMessages = pgTable('coach_messages', {
   /** When the other side saw it (member: a coach answer; coach: a member question). */
   readAt: timestamp('read_at', { withTimezone: true }),
 }, t => [index('coach_messages_athlete_id_created_at_idx').on(t.athleteId, t.createdAt), check('coach_messages_status_check', sql`${t.status} IN ('sent','draft')`)]);
+/**
+ * Days a following program (Minimal Equipment) no longer takes from the program it follows: the coach changed that
+ * day here (swap, move, skip, approve…), so the family's re-plans leave it alone. "Use the family's version again"
+ * removes the hold.
+ */
+export const followHolds = pgTable('follow_holds', {
+  groupId: text('group_id').notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  date: date('date', { mode: 'string' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.groupId, t.date] })]);

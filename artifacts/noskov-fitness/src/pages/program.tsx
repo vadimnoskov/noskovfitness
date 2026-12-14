@@ -11,7 +11,7 @@ import { usePage, PageStatus, ActionForm } from '@/lib/api';
 import { ProgramPicker } from '@/lib/program';
 import { AsWritten } from '@/pages/today';
 
-type PlannedDay = BasePlannedDay & { writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null; from?: string | null } | null; warmUp: DayWarmUp };
+type PlannedDay = BasePlannedDay & { held?: boolean; writtenText?: string | null; repeat?: { everyDays: number; until: string | null; times: number | null; from?: string | null } | null; warmUp: DayWarmUp };
 type ProgramData = { days: PlannedDay[]; profiles: { id: string; name: string }[]; group: { training_days: number[]; default_equipment_id?: string | null; track?: string } };
 type Profile = { id: string; name: string };
 
@@ -58,7 +58,8 @@ export default function ProgramPage() {
 
       {following ? (
         <div className="panel">
-          <p><b>This program follows the family's program.</b> Each day is the family's workout in its minimal-equipment version: dumbbells at 25/15 lb per hand (or the heaviest pair you have), running instead of machines, single-unders or jumping jacks instead of double-unders, no muscle-ups, handstands, rope climbs or other high-skill gymnastics, and heavy days as slow sets (about 4 seconds down, a 2-second pause, then up fast). Each card shows the family's workout and what changed. To change a day, change the family's program.</p>
+          <p><b>This program follows the family's program.</b> Each day is the family's workout in its minimal-equipment version: dumbbells at 25/15 lb per hand (or the heaviest pair you have), running instead of machines, single-unders or jumping jacks instead of double-unders, no muscle-ups, handstands, rope climbs or other high-skill gymnastics, and heavy days as slow sets (about 4 seconds down, a 2-second pause, then up fast). Each card shows the family's workout and what changed.</p>
+          <p>You can change any day here too: approve, swap to an alternative or any library workout (it becomes its home version), move, skip, time cap, warm-up. A day you change here is <b>yours</b>: the family's re-plans no longer touch it. "Use the family's version again" under More… undoes that.</p>
         </div>
       ) : null}
       <div className="panel">
@@ -69,7 +70,7 @@ export default function ProgramPage() {
           <button className="btn primary" type="submit">Propose workouts</button>
         </ActionForm>}
         <div className="bar">
-          {following ? null : <ActionForm action="approveAll"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Approve all {proposed} proposed</button></ActionForm>}
+          <ActionForm action="approveAll"><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Approve all {proposed} proposed</button></ActionForm>
           {following ? null : <ActionForm action="replan"><input type="hidden" name="today" value={today} /><input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} /><button className="btn" disabled={!proposed}>Re-plan proposed days</button></ActionForm>}
           <span style={{ flex: 1 }} />
           <span className="zoom" role="group" aria-label="Zoom">
@@ -108,9 +109,9 @@ export default function ProgramPage() {
                   {!here.length ? (
                     <div className="pw-rest">
                       <span className="small">Rest{skipped.length ? ' (skipped)' : ''}</span>
-                      {date >= today && !following ? <>
+                      {date >= today ? <>
                         <button className="btn sm" type="button" disabled={pending} onClick={() => run('insert', { date })}>+ Add</button>
-                        <button className="btn ghost sm" type="button" disabled={pending} title="A run, row, bike or other single machine piece" onClick={() => run('insert', { date, mono: '1' })}>+ Run/row</button>
+                        <button className="btn ghost sm" type="button" disabled={pending} title="A run, row, bike or other single machine piece" onClick={() => run('insert', { date, mono: '1' })}>{following ? '+ Run' : '+ Run/row'}</button>
                       </> : null}
                     </div>
                   ) : null}
@@ -237,8 +238,8 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
 }) {
   const title = workoutTitle({ ...d.workout, benchmark: d.benchmark as never });
   const isBm = d.benchmark && d.benchmark.category !== 'lift';
-  // A day that follows the family's is changed there, not here.
-  const open = (d.status === 'proposed' || d.status === 'approved') && !following;
+  // Days on a following program can be changed here too; that day is then held (the family's changes skip it).
+  const open = d.status === 'proposed' || d.status === 'approved';
   const cap = d.workout.structure.kind === 'for-time' ? d.workout.structure.capMin : undefined;
   return (
     <article className={`pday ${d.status}`}>
@@ -246,6 +247,7 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
         {open ? <span className="grip" aria-hidden="true">⠿</span> : null}
         <span className={`status ${d.status}`}>{d.status}</span>
         {d.origin.by === 'coach' ? <span className="small">your choice</span> : null}
+        {following && d.held ? <span className="small" title="You changed this day here; the family's re-plans leave it alone">yours</span> : null}
         {d.repeat ? <span className="small" title="Repeats on a schedule you set">↻ {d.repeat.everyDays}d{d.repeat.times ? ` ×${d.repeat.times}` : ''}</span> : null}
       </div>
       <Chips mods={d.tags.modalityPattern} load={d.tags.load} volume={d.tags.volume} priority={d.tags.priority} />
@@ -270,12 +272,19 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
       {zoom >= 1 && open ? <WhyCard d={d} /> : null}
       {zoom === 2 && d.origin.by === 'engine' ? <ScoreBars s={d.origin.score} /> : null}
       <div className="actions">
-        {d.status === 'proposed' && !following ? <ActionForm action="approve"><input type="hidden" name="id" value={d.id} /><button className="btn primary sm">Approve</button></ActionForm> : null}
-        {d.status === 'approved' && !following ? <ActionForm action="unapprove"><input type="hidden" name="id" value={d.id} /><button className="btn sm">Unapprove</button></ActionForm> : null}
+        {d.status === 'proposed' ? <ActionForm action="approve"><input type="hidden" name="id" value={d.id} /><button className="btn primary sm">Approve</button></ActionForm> : null}
+        {d.status === 'approved' ? <ActionForm action="unapprove"><input type="hidden" name="id" value={d.id} /><button className="btn sm">Unapprove</button></ActionForm> : null}
       </div>
       {open ? (
         <details className="more">
           <summary>More…</summary>
+          {following && d.held ? (
+            <ActionForm action="followFamily" className="row">
+              <input type="hidden" name="id" value={d.id} />
+              <button className="btn sm">Use the family's version again</button>
+              <span className="small">Drops your change on this day.</span>
+            </ActionForm>
+          ) : null}
           <details className="wu">
             <summary>Warm-up{d.warmUp.source !== 'suggested' ? ' (coach\'s)' : ''}</summary>
             <WarmUpEditor dayId={d.id} warmUp={d.warmUp} reload />

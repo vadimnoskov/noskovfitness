@@ -1,7 +1,7 @@
 import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
-import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
+import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
   AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
@@ -166,7 +166,7 @@ router.get('/fitness/pages', async (req, res) => {
       if (!group) { res.status(503).json({ error: 'The family data has not been imported yet. Restore the existing private database export to use Program and Settings. No training records have been created or changed.' }); return; }
       const profiles = await getEquipmentProfiles(g);
       payload = screen === 'program'
-        ? { days: await getPlannedDays(g, start, end), profiles, group }
+        ? { days: await (async () => { const days = await getPlannedDays(g, start, end); const held = await heldDates(g, start, end); return days.map((d) => ({ ...d, held: held.has(d.date) })); })(), profiles, group }
         : { policy: await getPolicy(g), profiles, group, published: getPublishedProfile() };
       break;
     }
@@ -184,7 +184,7 @@ router.post('/fitness/actions/:action', async (req, res) => {
   for (const [key, values] of Object.entries(body.data)) for (const value of Array.isArray(values) ? values : [values]) f.append(key, value);
   for (const key of ['date', 'from', 'to']) if (f.has(key) && !date(f.get(key))) { res.status(400).json({ error: 'Choose a valid date.' }); return; }
   for (const key of ['id', 'workoutId']) if (f.has(key) && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(String(f.get(key)))) { res.status(400).json({ error: 'Invalid workout or day identifier.' }); return; }
-  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move', 'useDraft'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
+  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move', 'useDraft', 'followFamily'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
   if (action === 'setWarmUp' && (!f.get('id') || String(f.get('text') ?? '').length > warmups.MAX_WARM_UP)) { res.status(400).json({ error: 'Select a day and keep the warm-up under 4000 characters.' }); return; }
   if (action === 'saveWarmUpTemplate' && (!String(f.get('name') ?? '').trim() || !String(f.get('text') ?? '').trim())) { res.status(400).json({ error: 'Give the warm-up a name and some text.' }); return; }
   if (action === 'deleteWarmUpTemplate' && !/^[\da-f-]{36}$/i.test(String(f.get('templateId') ?? ''))) { res.status(400).json({ error: 'Select a saved warm-up.' }); return; }
@@ -213,7 +213,15 @@ router.post('/fitness/actions/:action', async (req, res) => {
   }
   if (['propose', 'approveAll', 'replan'].includes(action) && !date(f.get('from'))) { res.status(400).json({ error: 'Choose a start date.' }); return; }
   if (['approveAll', 'replan'].includes(action) && (!date(f.get('to')) || String(f.get('from')) > String(f.get('to')))) { res.status(400).json({ error: 'Choose a valid end date.' }); return; }
+  // On a following program (Minimal Equipment), every day the coach changes is held: the family's re-plans leave it alone.
+  const follower = (await getGroup(g))?.track === 'minimal' && !['followFamily', 'propose', 'replan'].includes(action);
+  const snap = async () => follower ? new Map((await sql`SELECT date::text AS date, string_agg(id::text || main_workout_id::text || status || seq::text, ',' ORDER BY seq) AS s FROM program_days WHERE group_id = ${g} GROUP BY date`).map((r) => [r.date as string, r.s as string])) : new Map<string, string>();
+  const before = await snap();
   await actions[action](f);
+  if (follower) {
+    const after = await snap();
+    await holdDates(g, [...new Set([...before.keys(), ...after.keys()])].filter((d) => before.get(d) !== after.get(d)));
+  }
   // A workout the coach added to a day: open that day on Today, where it is ready to log.
   if (action === 'insert' && f.get('workoutId')) { res.json({ ok: true, redirect: `/today?d=${String(f.get('date'))}` }); return; }
   res.json({ ok: true, ...(['savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction'].includes(action) ? { redirect: '/settings?saved=1' } : {}) });
