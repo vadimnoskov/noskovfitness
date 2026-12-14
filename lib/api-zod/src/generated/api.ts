@@ -697,6 +697,47 @@ export const GetAppTodayResponse = zod.object({
 
 
 /**
+ * @summary A person's progress: weeks trained, workouts that got better, benchmarks
+ */
+export const GetAppProgressQueryParams = zod.object({
+  "athleteId": zod.coerce.string().optional(),
+  "date": zod.coerce.string().optional().describe('The phone\'s today (YYYY-MM-DD).')
+})
+
+export const GetAppProgressResponse = zod.object({
+  "total": zod.int(),
+  "last30": zod.int().describe('Days trained in the last 30 days.'),
+  "weeksInARow": zod.int().describe('Weeks in a row with 3 or more training days (this week counts once it has 3).'),
+  "weeks": zod.array(zod.object({
+  "start": zod.string(),
+  "days": zod.array(zod.boolean())
+})).describe('The last 6 weeks, newest first; days Monday to Sunday, true = trained.'),
+  "better": zod.array(zod.object({
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "first": zod.object({
+  "date": zod.string(),
+  "score": zod.string()
+}),
+  "best": zod.object({
+  "date": zod.string(),
+  "score": zod.string()
+}),
+  "times": zod.int()
+})).describe('Workouts done more than once whose best beats the first time, most recent best first.'),
+  "benchmarks": zod.array(zod.object({
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "best": zod.object({
+  "date": zod.string(),
+  "score": zod.string()
+}),
+  "times": zod.int()
+}))
+})
+
+
+/**
  * @summary A person's results, newest first
  */
 export const getAppHistoryQueryOffsetMin = 0;

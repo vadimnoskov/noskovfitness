@@ -435,6 +435,44 @@ export interface AppWeekDay {
   done: boolean;
 }
 
+export interface AppScoreAt {
+  date: string;
+  score: string;
+}
+
+export type AppProgressWeeksItem = {
+  start: string;
+  days: boolean[];
+};
+
+export type AppProgressBetterItem = {
+  workoutId: string;
+  title: string;
+  first: AppScoreAt;
+  best: AppScoreAt;
+  times: number;
+};
+
+export type AppProgressBenchmarksItem = {
+  workoutId: string;
+  title: string;
+  best: AppScoreAt;
+  times: number;
+};
+
+export interface AppProgress {
+  total: number;
+  /** Days trained in the last 30 days. */
+  last30: number;
+  /** Weeks in a row with 3 or more training days (this week counts once it has 3). */
+  weeksInARow: number;
+  /** The last 6 weeks, newest first; days Monday to Sunday, true = trained. */
+  weeks: AppProgressWeeksItem[];
+  /** Workouts done more than once whose best beats the first time, most recent best first. */
+  better: AppProgressBetterItem[];
+  benchmarks: AppProgressBenchmarksItem[];
+}
+
 export interface AppToday {
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
@@ -626,6 +664,14 @@ export const SearchWorkoutsSort = {
 export type GetAppTodayParams = {
 date: string;
 athleteId?: string;
+};
+
+export type GetAppProgressParams = {
+athleteId?: string;
+/**
+ * The phone's today (YYYY-MM-DD).
+ */
+date?: string;
 };
 
 export type GetAppHistoryParams = {
