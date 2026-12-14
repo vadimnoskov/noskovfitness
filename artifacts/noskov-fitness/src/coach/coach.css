@@ -50,3 +50,26 @@
 .cx .legacy main{padding:0;max-width:none}
 .cx .legacy-note{font-size:13px;color:var(--mute)}
 @media(max-width:860px){.cx{grid-template-columns:minmax(0,1fr)}.cx .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px}.cx .side h4,.cx .side .who,.cx .side .foot p{display:none}.cx .side .brand{width:100%}}
+/* Program: one week, both tracks */
+.cx .pg-week{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.cx .pg-day{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cx .pg-day>header{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;padding:0 4px}
+.cx .pg-day.today>header b{color:var(--orInk)}
+.cx .pg-tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 3px rgba(26,26,26,.07);border:1.5px solid transparent;font-size:14px;line-height:1.35}
+.cx .pg-tile:hover,.cx .pg-tile:focus-visible{border-color:var(--or)}
+.cx .pg-tile.home{background:var(--tealSoft);color:var(--tealInk)}
+.cx .pg-tile.home .note{color:var(--tealInk);opacity:.85}
+.cx .pg-tile.rest{background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.cx .pg-tile.proposed:not(.home){border-color:var(--line)}
+.cx .pg-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cx .pg-st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.cx .pg-st.approved{color:var(--teal)}.cx-night .pg-st.approved{color:#8CC3BE}
+.cx .pg-st.proposed{color:var(--orInk)}
+.cx .pg-bm{color:var(--or)}
+.cx .pg-flag{font-size:12px;font-weight:600;color:var(--orInk)}
+.cx .pg-add{font-size:13px;font-weight:700;color:var(--mute)}
+.cx .pg-home-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);padding:0 4px}
+.cx-night .pg-home-label{color:#8CC3BE}
+.cx .pg-lines ul{margin:4px 0 0;padding-left:18px}
+.cx .pg-pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:4px 0 0}
+.cx .cx-drawer h2,.cx-drawer h2{font-size:17px;margin:0}
