@@ -1,0 +1,71 @@
+# Architecture
+
+How the Noskov Fitness pieces fit together: which folder does what, how the apps talk to the API, and where data lives. For the detailed tour of today's screens, tables and the engine, see [MANUAL.md §2](MANUAL.md#2-architecture). Decisions behind this layout are in [decisions/](decisions/README.md).
+
+## The picture
+
+```
+   Members and family                    Olga and Vadim
+   ┌───────────────────────┐             ┌──────────────────────────┐
+   │ Phone app (Expo)      │             │ Coach console (web)      │
+   │ apps/mobile           │             │ artifacts/noskov-fitness │
+   │ iPhone, Android, web  │             │ today's web app,         │
+   │ build for review      │             │ regrouped                │
+   └──────────┬────────────┘             └────────────┬─────────────┘
+              │  HTTPS, JSON, bearer token            │  HTTPS, JSON, cookie
+              └──────────────────┬────────────────────┘
+                                 ▼
+                ┌───────────────────────────────────┐        ┌──────────────────────┐
+                │ API server (Express)              │◀──────▶│ Stripe (Phase 2)     │
+                │ artifacts/api-server              │webhook │ who has paid         │
+                │ sign-in, access, every read and   │        └──────────────────────┘
+                │ action, AI calls                  │        ┌──────────────────────┐
+                └──────┬──────────────┬─────────────┘───────▶│ Claude API           │
+                       │              │                      │ notes, Ask, drafts   │
+                       ▼              ▼                      └──────────────────────┘
+        ┌────────────────────┐  ┌────────────────────┐       ┌──────────────────────┐
+        │ Chalkboard engine  │  │ lib/fitness-db     │       │ Video service        │
+        │ lib/fitness-core   │  │ planner I/O, SQL   │       │ Olga's demo clips    │
+        │ pure TS, tested    │  └─────────┬──────────┘       │ (played by the app   │
+        └────────────────────┘            ▼                  │ directly)            │
+                                  PostgreSQL (Replit)        └──────────────────────┘
+                                  schema: lib/db
+```
+
+Everything talks to one API server, the one we already have. Chalkboard stays the engine that plans and scales workouts. The phone app is a new front end on top of it, and the existing web app becomes the coach console. Later, Stripe tells the API who has paid, and the API decides what each person can see from their client type, plan and any comp.
+
+## Folders
+
+| Folder | What it is | Status |
+|---|---|---|
+| `apps/mobile` | The phone app: Expo (React Native). Runs in Expo Go on our phones during development and as a web build hosted on Replit. | Coming in Phase 1 |
+| `artifacts/noskov-fitness` | Today's web app (Vite, React). Becomes the coach console. | Running |
+| `artifacts/api-server` | The API (Express 5). Sign-in, sessions, all reads and coach actions, AI calls. | Running |
+| `artifacts/mockup-sandbox` | Replit's component preview sandbox. Not part of the product. | Tooling |
+| `lib/fitness-core` | Chalkboard: movement catalog, workout parser, tags, estimates, planner, scaling, warm-ups, knowledge cards. Pure TypeScript with tests. | Running |
+| `lib/fitness-db` | SQL for the planner, library import, history import, tag refresh. | Running |
+| `lib/db` | Database schema (Drizzle). Replit applies changes on Publish. | Running |
+| `lib/api-spec` | OpenAPI spec, the contract between the API and its clients. Generates `lib/api-client-react` (hooks) and `lib/api-zod` (checks). | Running; most responses still untyped |
+| `docs` | This file, the manual, decisions. | |
+
+## How the apps talk to the API
+
+- **Coach console:** same origin as the API, signs in with a cookie session (`nf_sid`), as today.
+- **Phone app:** a different origin (and no browser cookies in a native app), so it signs in with a bearer token. Phase 1 step 3 adds email-code login and tokens.
+- **One contract:** both use the OpenAPI spec in `lib/api-spec`. Routes the phone uses get typed responses, so a change to the API that breaks the app shows up as a type error in the same pull request.
+
+## Where data lives
+
+- **PostgreSQL** on Replit: people, programs, workouts, the plan, results, settings, Chalkboard's knowledge state. Table list in [MANUAL.md §2.2](MANUAL.md#22-main-data).
+- **The repo** holds code, the cleaned workout library, methodology cards and docs. Never personal data (names, results, measurements).
+- **The phone** keeps a small cache: the week's plan, unsent results (offline logging), and the sign-in token in secure storage.
+- **Video service** (Phase 1 step 6) holds Olga's demo clips; the database stores only which clip goes with which movement.
+
+## How a change ships
+
+1. Claude opens a pull request on GitHub with code, tests and docs.
+2. Vadim merges it into `main`.
+3. The Replit agent pulls `main`, installs, typechecks, runs the tests, pushes the schema in development and checks the screens. It changes no code and does not publish.
+4. Vadim publishes in Replit. Replit's commits come back on the `replit-local` branch and are merged into `main` at the start of the next change.
+
+Phone builds for TestFlight and Google Play internal testing come from Expo's build service (EAS) once the developer accounts are ready; small changes can go out as EAS Updates without a new build.

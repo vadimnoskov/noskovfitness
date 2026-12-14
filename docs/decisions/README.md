@@ -1,0 +1,48 @@
+# Decisions
+
+One short file per decision: what we decided, why, and when. Numbered in order.
+When a decision changes, add a new file that says which one it replaces, and mark the old one "Replaced by". Don't rewrite old files.
+
+The readable hub for people is the [decisions and build plan doc](https://claude.ai/artifact/XqFEup6kr8orxfTEsPBR9W); these files keep the same facts next to the code.
+
+| # | Decision | Date |
+|---|---|---|
+| [0001](0001-programming-style.md) | Program like Glassman-era CrossFit.com | 2026-12-09 |
+| [0002](0002-one-app.md) | One app for everyone, Chalkboard behind it | 2026-12-11 |
+| [0003](0003-name.md) | The app is called Noskov Fitness | 2026-12-12 |
+| [0004](0004-native-expo.md) | Native app with Expo | 2026-12-12 |
+| [0005](0005-payments.md) | Sell on the website with Stripe | 2026-12-12 |
+| [0006](0006-pricing.md) | Founders $19, then $29 | 2026-12-12 |
+| [0007](0007-client-types.md) | Client type is a per-person switch | 2026-12-12 |
+| [0008](0008-retire-tools.md) | Retire Playbook and Skool | 2026-12-12 |
+| [0009](0009-phases.md) | Phases 0 to 4 | 2026-12-12 |
+| [0010](0010-library-tab.md) | No Library tab | 2026-12-12 |
+| [0011](0011-ask-coach.md) | Ask Coach with human review first | 2026-12-12 |
+| [0012](0012-pods.md) | Small accountability pods, not a big feed | 2026-12-12 |
+| [0013](0013-layout-a.md) | Main layout A: today first | 2026-12-13 |
+| [0014](0014-first-run.md) | Four first-run questions, no tests in setup | 2026-12-13 |
+| [0015](0015-pod-rules.md) | How pods work | 2026-12-13 |
+| [0016](0016-app-details.md) | Night colors, progress, pause, screen on | 2026-12-13 |
+| [0017](0017-later.md) | Decided for later | 2026-12-13 |
+| [0018](0018-apple-org.md) | Apple and Google accounts under Hot Savages LLC | 2026-12-13 |
+| [0019](0019-dev-before-apple.md) | Develop with Expo Go and a web build while Apple is pending | 2026-12-14 |
+| [0020](0020-console.md) | The current web app becomes the coach console | 2026-12-14 |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- Date: YYYY-MM-DD
+- Status: Accepted (or Replaced by NNNN)
+- Decided by: name
+- Replaces: NNNN (if any)
+
+## Decision
+
+What we decided, in plain words.
+
+## Why
+
+The reason, and what we gave up.
+```
