@@ -4,6 +4,9 @@
  * minimal.ts). The days are kept in step whenever the program is read, so a re-plan, a swap or an approval in the
  * family's program shows up here too. Done and skipped days here are never touched.
  *
+ * The coach can change any day here (swap, pick a workout, move, skip, approve…). That date is then held
+ * (follow_holds) and the family's changes no longer reach it, until "Use the family's version again".
+ *
  * A minimal version is saved as a workout of its own (signature "min:<workout id>", not proposed by the planner), so
  * its results are its own. When the family's workout has no home version, the day's alternatives are tried in order.
  */
@@ -11,6 +14,8 @@ import { toMinimal, checkEquipment, deriveTags, movementModality, keyOf, nameOf,
 import { sql } from './client';
 
 const SIG = 'min:';
+/** jsonb comes back with its keys reordered: compare by content. */
+const stable = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 
 async function saveMinimal(source: Workout, version: Workout): Promise<string> {
   const sig = `${SIG}${source.id}`;
@@ -41,6 +46,42 @@ const workoutOfRow = (r: Record<string, unknown>): Workout => ({
   scoreType: r.score_type as never, ...(r.benchmark ? { benchmark: r.benchmark as never } : {}),
 });
 
+/** Hold dates so the program it follows no longer changes them here (the coach changed them). */
+export async function holdDates(groupId: string, dates: string[]) {
+  const ds = [...new Set(dates.filter(Boolean))];
+  if (!ds.length) return;
+  const [g] = await sql`SELECT track FROM groups WHERE id = ${groupId}`;
+  if (g?.track !== 'minimal') return;
+  for (const d of ds) await sql`INSERT INTO follow_holds (group_id, date) VALUES (${groupId}, ${d}) ON CONFLICT DO NOTHING`;
+}
+
+/** "Use the family's version again" for one date: drop what the coach set there (unless done) and follow again. */
+export async function releaseDate(groupId: string, leaderId: string, date: string) {
+  await sql`DELETE FROM follow_holds WHERE group_id = ${groupId} AND date = ${date}`;
+  await sql`DELETE FROM program_days WHERE group_id = ${groupId} AND date = ${date} AND status IN ('proposed','approved')`;
+  await syncFollower(groupId, leaderId, date, date);
+}
+
+export async function heldDates(groupId: string, from: string, to: string): Promise<Set<string>> {
+  const rows = await sql`SELECT date::text AS date FROM follow_holds WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
+  return new Set(rows.map((r) => r.date as string));
+}
+
+/** The home version of a workout for a following program's location (saved), or the workout itself if it already fits. */
+export async function homeVersionId(groupId: string, workoutId: string): Promise<string> {
+  const [g] = await sql`SELECT track, default_equipment_id FROM groups WHERE id = ${groupId}`;
+  if (g?.track !== 'minimal') return workoutId;
+  const [r] = await sql`SELECT id, name, structure, movements, score_type, benchmark, original_text, signature FROM workouts WHERE id = ${workoutId}`;
+  if (!r || String(r.signature ?? '').startsWith(SIG)) return workoutId;
+  const profiles = (await sql`SELECT id, name, items FROM equipment_profiles WHERE group_id = ${groupId}`) as unknown as EquipmentProfile[];
+  const profile = profiles.find((p) => p.id === g.default_equipment_id) ?? profiles[0];
+  const w = workoutOfRow(r);
+  if (profile && checkEquipment(w, profile, 1).ok) return workoutId;
+  const jumpRope = !!profile?.items.some((i) => i.implement === 'jump-rope' && i.quantity > 0);
+  const v = toMinimal(w, { jumpRope });
+  return v ? saveMinimal(w, v.workout) : workoutId;
+}
+
 /** Keep a following program's days in [from, to] in step with the program it follows. Returns how many days changed. */
 export async function syncFollower(groupId: string, leaderId: string, from: string, to: string): Promise<number> {
   const [g] = await sql`SELECT track, default_equipment_id FROM groups WHERE id = ${groupId}`;
@@ -52,41 +93,48 @@ export async function syncFollower(groupId: string, leaderId: string, from: stri
     SELECT d.date::text AS date, d.seq, d.status, d.alternatives, w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.original_text
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${leaderId} AND d.status IN ('proposed','approved') AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
-  const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
+  const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin, alternatives FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
+  const held = await heldDates(groupId, from, to);
   const altIds = [...new Set(lead.flatMap((r) => ((r.alternatives ?? []) as { candidateId: string }[]).map((a) => a.candidateId)))];
   const alts = new Map((altIds.length ? await sql`SELECT id, name, structure, movements, score_type, benchmark, original_text FROM workouts WHERE id = ANY(${altIds})` : []).map((r) => [r.id as string, workoutOfRow(r)]));
   let changed = 0;
   const wanted = new Set<string>();
   for (const r of lead) {
     const key = `${r.date}|${r.seq}`;
+    if (held.has(r.date as string)) continue;
     const here = mine.find((m) => `${m.date}|${m.seq}` === key);
     if (here && (here.status === 'done' || here.status === 'skipped')) { wanted.add(key); continue; }
     const family = workoutOfRow(r);
     const tries = [family, ...((r.alternatives ?? []) as { candidateId: string }[]).map((a) => alts.get(a.candidateId)).filter((w): w is Workout => !!w)];
     let pick: { source: Workout; id: string; changes: string[] } | undefined;
+    const others: string[] = [];
     for (const w of tries) {
       const v = toMinimal(w, { jumpRope });
       // It has to be doable at the program's home location (no box, no bar…), or the next alternative is tried.
-      if (v && (!profile || checkEquipment(v.workout, profile, 1).ok)) { pick = { source: w, id: await saveMinimal(w, v.workout), changes: v.changes }; break; }
+      if (!v || (profile && !checkEquipment(v.workout, profile, 1).ok)) continue;
+      if (!pick) pick = { source: w, id: await saveMinimal(w, v.workout), changes: v.changes };
+      // The family day's other alternatives, in their home versions: the coach's choices under More….
+      else if (others.length < 4) others.push(await saveMinimal(w, v.workout));
     }
     if (!pick) continue;
+    const alternatives = others.filter((id) => id !== pick!.id).map((candidateId) => ({ candidateId, score: 0 }));
     wanted.add(key);
     const origin = {
       by: 'minimal', follows: leaderId, from: family.id, fromTitle: workoutTitle(family), changes: pick.changes,
       ...(pick.source.id !== family.id ? { alternative: workoutTitle(pick.source) } : {}),
     };
     if (here) {
-      if (here.main_workout_id === pick.id && here.status === r.status && JSON.stringify(here.origin) === JSON.stringify(origin)) continue;
-      await sql`UPDATE program_days SET main_workout_id = ${pick.id}, status = ${r.status}, origin = ${sql.json(origin as never)}, alternatives = '[]'::jsonb, warnings = '[]'::jsonb, updated_at = now() WHERE id = ${here.id}`;
+      if (here.main_workout_id === pick.id && here.status === r.status && stable(here.origin) === stable(origin) && stable(here.alternatives) === stable(alternatives)) continue;
+      await sql`UPDATE program_days SET main_workout_id = ${pick.id}, status = ${r.status}, origin = ${sql.json(origin as never)}, alternatives = ${sql.json(alternatives as never)}, warnings = '[]'::jsonb, updated_at = now() WHERE id = ${here.id}`;
     } else {
       await sql`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
-        VALUES (${groupId}, ${r.date}, ${r.seq}, ${r.status}, ${profile?.id ?? null}, ${pick.id}, ${sql.json(origin as never)}, '[]'::jsonb, '[]'::jsonb)`;
+        VALUES (${groupId}, ${r.date}, ${r.seq}, ${r.status}, ${profile?.id ?? null}, ${pick.id}, ${sql.json(origin as never)}, ${sql.json(alternatives as never)}, '[]'::jsonb)`;
     }
     changed++;
   }
   // Days the family no longer has (moved, skipped, re-planned away) go here too, unless done or skipped.
   for (const m of mine) {
-    if (wanted.has(`${m.date}|${m.seq}`) || m.status === 'done' || m.status === 'skipped') continue;
+    if (wanted.has(`${m.date}|${m.seq}`) || m.status === 'done' || m.status === 'skipped' || held.has(m.date as string)) continue;
     await sql`DELETE FROM program_days WHERE id = ${m.id}`;
     changed++;
   }

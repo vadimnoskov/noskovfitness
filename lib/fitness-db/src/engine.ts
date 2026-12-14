@@ -81,8 +81,9 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
  * approved and done days are kept and taken into account.
  */
 export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; monoOnly?: boolean } = {}) {
-  // A program that follows another (the minimal-equipment track) gets its days from that program, not the planner.
-  if ((await getGroup(groupId))?.track === 'minimal') return { planned: 0, skippedDates: 0 };
+  // A program that follows another (the minimal-equipment track) gets its days from that program, not the planner,
+  // except an extra day the coach adds there by hand ("+ Add" on a rest day).
+  if ((await getGroup(groupId))?.track === 'minimal' && !(opts.extraDates?.length && from === to)) return { planned: 0, skippedDates: 0 };
   const { proposals, policy, dates, profileFor } = await planRange(groupId, from, to, opts);
   await sql.begin(async (tx) => {
     await tx`DELETE FROM program_days WHERE group_id = ${groupId} AND status = 'proposed' AND date BETWEEN ${from} AND ${to}`;

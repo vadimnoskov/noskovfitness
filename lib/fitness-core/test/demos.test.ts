@@ -26,3 +26,4 @@ describe("Olga's demo clips", () => {
     expect(clip('row 500 m')).toBeUndefined();
   });
 });
+
