@@ -1,0 +1,55 @@
+/**
+ * The new coach console's home ("Needs you") and Members list: everyone the coach coaches in one table, and the few
+ * things only a person should decide (questions waiting, days to approve, rule warnings, people gone quiet).
+ */
+import { sql } from '@workspace/fitness-db';
+import type { CoachOverview } from '@workspace/api-zod';
+import type { User } from './accounts';
+import { getPeople } from './people';
+import { inbox } from './ask-coach';
+
+const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minimal Equipment', minimal: 'Minimal Equipment' };
+/** Days without a logged result before someone shows under "Gone quiet". */
+export const QUIET_DAYS = 4;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+
+export async function overview(user: User, today: string): Promise<CoachOverview> {
+  const people = await getPeople(user);
+  const all = people.programs.flatMap((p) => p.members.map((m) => ({ ...m, program: p })));
+  const ids = [...new Set(all.map((m) => m.id))];
+  const programIds = people.programs.map((p) => p.id);
+  const [last, pods, days, box] = await Promise.all([
+    ids.length ? sql`SELECT athlete_id, max(date)::text AS d FROM results WHERE athlete_id IN ${sql(ids)} AND date <= ${today} GROUP BY athlete_id` : [],
+    ids.length ? sql`SELECT pm.athlete_id, p.name FROM pod_members pm JOIN pods p ON p.id = pm.pod_id WHERE pm.athlete_id IN ${sql(ids)}` : [],
+    programIds.length ? sql`SELECT group_id, date::text AS date, status, warnings FROM program_days
+      WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : [],
+    inbox(user),
+  ]);
+  const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));
+  const podOf = new Map(pods.map((r) => [r.athlete_id as string, r.name as string]));
+  const seen = new Set<string>();
+  const members = all.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true))).map((m) => {
+    const lastTrained = lastOf.get(m.id) ?? null;
+    return {
+      id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
+      programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? m.program.track] ?? 'Full equipment',
+      pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null,
+    };
+  });
+  const nameOf = (id: string) => people.programs.find((p) => p.id === id)?.name ?? id;
+  const proposed = programIds.map((id) => {
+    const mine = days.filter((d) => d.group_id === id && d.status === 'proposed');
+    return { programId: id, programName: nameOf(id), days: mine.length, from: (mine[0]?.date as string | undefined) ?? null };
+  }).filter((p) => p.days > 0);
+  const warnings = days.flatMap((d) => ((d.warnings as string[] | null) ?? []).map((text) => ({ programId: d.group_id as string, programName: nameOf(d.group_id as string), date: d.date as string, text })));
+  const quiet = members.filter((m) => !m.isCoach && (m.daysSince === null || m.daysSince >= QUIET_DAYS))
+    .map((m) => ({ id: m.id, name: m.name, daysSince: m.daysSince }))
+    .sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999));
+  return {
+    members,
+    needs: {
+      waiting: box.threads.filter((t) => t.waiting).map((t) => ({ athlete: t.athlete, body: t.last.body, createdAt: t.last.createdAt })),
+      proposed, warnings, quiet,
+    },
+  };
+}

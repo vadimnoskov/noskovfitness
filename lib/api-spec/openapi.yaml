@@ -758,6 +758,19 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppCoachMessage" }
+  /fitness/coach-overview:
+    get:
+      operationId: getCoachOverview
+      tags: [fitness]
+      summary: "New console: everyone you coach, and what needs a person (Needs you)"
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string }, description: "The coach's local date (YYYY-MM-DD)" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachOverview" }
   /fitness/coach-inbox:
     get:
       operationId: getCoachInbox
@@ -1292,6 +1305,70 @@ components:
         athlete: { $ref: "#/components/schemas/AppPerson2" }
         messages: { type: array, items: { $ref: "#/components/schemas/AppCoachMessage" }, description: "Oldest first." }
         waiting: { type: boolean, description: "The last message is the member's and has no answer yet." }
+    CoachOverview:
+      type: object
+      required: [members, needs]
+      properties:
+        members:
+          type: array
+          items:
+            type: object
+            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              sex: { type: string }
+              units: { type: string }
+              isCoach: { type: boolean }
+              hasPassword: { type: boolean }
+              programId: { type: string }
+              programName: { type: string }
+              track: { type: string, description: "Full equipment or Minimal Equipment" }
+              pod: { type: [string, "null"] }
+              lastTrained: { type: [string, "null"] }
+              daysSince: { type: [integer, "null"] }
+        needs:
+          type: object
+          required: [waiting, proposed, warnings, quiet]
+          properties:
+            waiting:
+              type: array
+              items:
+                type: object
+                required: [athlete, body, createdAt]
+                properties:
+                  athlete: { $ref: "#/components/schemas/AppPerson2" }
+                  body: { type: string }
+                  createdAt: { type: string }
+            proposed:
+              type: array
+              items:
+                type: object
+                required: [programId, programName, days, from]
+                properties:
+                  programId: { type: string }
+                  programName: { type: string }
+                  days: { type: integer }
+                  from: { type: [string, "null"] }
+            warnings:
+              type: array
+              items:
+                type: object
+                required: [programId, programName, date, text]
+                properties:
+                  programId: { type: string }
+                  programName: { type: string }
+                  date: { type: string }
+                  text: { type: string }
+            quiet:
+              type: array
+              items:
+                type: object
+                required: [id, name, daysSince]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  daysSince: { type: [integer, "null"], description: "null = never logged" }
     CoachInbox:
       type: object
       required: [threads, waiting]

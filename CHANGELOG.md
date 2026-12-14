@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### New coach console (at /coach; the old console stays)
+
+- Step 1: a sidebar like the coach admin prototype, night colors in the evening, and links between the old and new consoles (decision 0025). **Needs you** lists questions waiting for an answer, days to approve, rule checks and people with no result in 4+ days. **Members** shows everyone you coach in one table (program, track, pod, last trained, sign-in) with filters, **Add member**, and a panel per person: set password, change track, and links to History, Log a result, Fitness and Messages. Every other screen is the old page inside the new layout for now. API `GET /api/fitness/coach-overview` (no database change). Server errors now log their cause.
+
 ### Phone app, Phase 1 (family alpha)
 
 - **See how**: Olga's demo clips show as stills under the workout on Today, on the workout clock and on workout pages; tap one to watch it loop, silent, full screen (tap to pause). Clips are small MP4s on Cloudflare R2 (decision 0024), made from the Drive originals by `pnpm --filter @workspace/scripts run demo-clips`. Shown only once `MEDIA_BASE_URL` is set. API: `demos` on Today's workouts and workout pages (no database change).

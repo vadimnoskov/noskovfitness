@@ -22,6 +22,9 @@ import { SessionProvider, useMe, isCoaching } from '@/lib/session';
 import '@/lib/program';
 import AthletesPage from '@/pages/athletes';
 import MessagesPage from '@/pages/messages';
+import { CoachShell, Legacy } from '@/coach/Shell';
+import NeedsYou from '@/coach/NeedsYou';
+import Members from '@/coach/Members';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -64,6 +67,7 @@ function Layout({ children }: { children: ReactNode }) {
           {coach ? <Link href="/knowledge">Chalkboard</Link> : null}
           {coaching ? <Link href="/settings">Settings</Link> : null}
           <Link href="/account">Account</Link>
+          {coaching ? <Link href="/coach" className="newcx">New console</Link> : null}
         </nav>
       </header>
       {/* The program planner uses the whole browser width so each day gets more room on big screens. */}
@@ -111,6 +115,47 @@ function Router() {
   );
 }
 
+/**
+ * The new coach console at /coach (decision 0025). Redesigned screens are its own; the rest are the old pages inside the
+ * new layout until their redesign lands. Links inside them stay in /coach.
+ */
+function CoachRouter() {
+  const me = useMe();
+  if (!me) return <p className="empty">Loading…</p>;
+  if (!isCoaching(me)) return <Redirect to="~/today" replace />;
+  const old = (el: ReactNode) => <Legacy>{el}</Legacy>;
+  return (
+    <CoachShell>
+      <RoutedErrorBoundary>
+        <Switch>
+          <Route path="/"><NeedsYou /></Route>
+          <Route path="/members"><Members /></Route>
+          <Route path="/messages">{old(<MessagesPage />)}</Route>
+          <Route path="/today">{old(<Today />)}</Route>
+          <Route path="/history">{old(<History />)}</Route>
+          <Route path="/workout/:id">{old(<WorkoutPage />)}</Route>
+          <Route path="/workouts">{old(<WorkoutsPage />)}</Route>
+          <Route path="/account">{old(<Account />)}</Route>
+          <Route path="/benchmarks">{old(<Benchmarks />)}</Route>
+          <Route path="/fitness">{old(<FitnessPage />)}</Route>
+          <Route path="/athletes">{old(<AthletesPage />)}</Route>
+          <Route path="/calendar">{old(<CalendarPage />)}</Route>
+          <Route path="/program">{old(<ProgramPage />)}</Route>
+          <Route path="/analysis">{old(<Analysis />)}</Route>
+          <Route path="/knowledge/movements/:key"><CoachOnly>{old(<MovementPage />)}</CoachOnly></Route>
+          <Route path="/knowledge/movements"><CoachOnly>{old(<MovementsPage />)}</CoachOnly></Route>
+          <Route path="/knowledge/coach"><CoachOnly>{old(<CoachPage />)}</CoachOnly></Route>
+          <Route path="/knowledge/ask"><CoachOnly>{old(<KnowledgeAsk />)}</CoachOnly></Route>
+          <Route path="/knowledge/:id"><CoachOnly>{old(<KnowledgeCardPage />)}</CoachOnly></Route>
+          <Route path="/knowledge"><CoachOnly>{old(<KnowledgeMap />)}</CoachOnly></Route>
+          <Route path="/settings">{old(<Settings />)}</Route>
+          <Route>{old(<NotFound />)}</Route>
+        </Switch>
+      </RoutedErrorBoundary>
+    </CoachShell>
+  );
+}
+
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
@@ -121,7 +166,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <SessionProvider>
-          <Layout><Router /></Layout>
+          <Switch>
+            <Route path="/coach" nest><CoachRouter /></Route>
+            <Route><Layout><Router /></Layout></Route>
+          </Switch>
         </SessionProvider>
       </WouterRouter>
     </QueryClientProvider>
