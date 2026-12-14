@@ -12,7 +12,7 @@
  * downloading) and demos/<slug>.jpg (a still 1 s in, 640 px). Then demos/index.json lists what was uploaded.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
@@ -66,8 +66,13 @@ for (const [i, c] of clips.entries()) {
     if (!existsSync(src)) await download(c, src);
     convert(src, mp4, jpg);
     const kb = Math.round(statSync(mp4).size / 1024);
-    if (s3) { await put(`demos/${c.slug}.mp4`, mp4, 'video/mp4'); await put(`demos/${c.slug}.jpg`, jpg, 'image/jpeg'); }
-    console.log(`${tag}: ${Math.round(statSync(src).size / 1048576)} MB -> ${kb} KB${s3 ? ', uploaded' : ''}`);
+    const mb = Math.round(statSync(src).size / 1048576);
+    if (s3) {
+      await put(`demos/${c.slug}.mp4`, mp4, 'video/mp4'); await put(`demos/${c.slug}.jpg`, jpg, 'image/jpeg');
+      // Keep disk use to one clip at a time (the originals are 1.6 GB together).
+      for (const f of [src, mp4, jpg]) rmSync(f, { force: true });
+    }
+    console.log(`${tag}: ${mb} MB -> ${kb} KB${s3 ? ', uploaded' : ''}`);
     done.push({ slug: c.slug, title: c.title, key: c.key, kb });
   } catch (e) {
     console.error(`${tag}: FAILED ${(e as Error).message}`);
