@@ -7,7 +7,7 @@
 
 ## Decision
 
-The phone app opens on today's workout. Olga's weekly note sits under the workout and above Explore and History. Tabs: Today, Pod, Progress, Profile.
+The phone app opens on today's workout. Olga's weekly note sits under the workout and above Explore and History. Tabs: Today, Pod, Progress, Profile (changed by [0023](0023-coach-tab.md): Coach replaces Profile).
 
 ## Why
 

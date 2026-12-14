@@ -389,6 +389,19 @@ export type AppPlannedWeaknessWork = {
 } | null;
 
 /**
+ * One of Olga's demo clips for a movement in this workout (short silent loop and its still).
+ */
+export interface AppDemo {
+  /** The movement as this workout names it */
+  name: string;
+  slug: string;
+  /** MP4 URL */
+  video: string;
+  /** JPEG still URL */
+  poster: string;
+}
+
+/**
  * The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
  */
 export interface AppSummary {
@@ -405,6 +418,7 @@ export interface AppSummary {
 }
 
 export interface AppPlanned {
+  demos: AppDemo[];
   summary: AppSummary;
   dayId: string;
   workoutId: string;
@@ -509,9 +523,48 @@ export interface AppOk {
   ok: boolean;
 }
 
+export interface CoachMessageInput {
+  /** @maxLength 2000 */
+  body: string;
+}
+
+export interface CoachReplyInput {
+  athleteId: string;
+  /** @maxLength 4000 */
+  body: string;
+}
+
 export interface AppPerson2 {
   id: string;
   name: string;
+}
+
+export interface AppCoachMessage {
+  id: string;
+  fromCoach: boolean;
+  author: AppPerson2;
+  body: string;
+  createdAt: string;
+}
+
+export interface AppCoachThread {
+  athlete: AppPerson2;
+  /** Oldest first. */
+  messages: AppCoachMessage[];
+  /** The last message is the member's and has no answer yet. */
+  waiting: boolean;
+}
+
+export type CoachInboxThreadsItem = {
+  athlete: AppPerson2;
+  last: AppCoachMessage;
+  waiting: boolean;
+};
+
+export interface CoachInbox {
+  /** Members waiting for an answer. */
+  waiting: number;
+  threads: CoachInboxThreadsItem[];
 }
 
 export interface AppPodComment {
@@ -595,6 +648,7 @@ export interface AppHistory {
 }
 
 export interface AppWorkout {
+  demos: AppDemo[];
   id: string;
   title: string;
   lines: string[];
@@ -784,6 +838,10 @@ export type GetAppPodParams = {
  * The phone's today (YYYY-MM-DD).
  */
 date?: string;
+};
+
+export type GetCoachThreadParams = {
+athleteId: string;
 };
 
 export type GetAppHistoryParams = {

@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '@/lib/theme';
-import { PodIcon, ProfileIcon, ProgressIcon, TodayIcon } from '@/components/icons';
+import { CoachIcon, PodIcon, ProgressIcon, TodayIcon } from '@/components/icons';
 
-/** Four tabs, today first (decision 0013): Today, Pod, Progress, Profile. */
+/** Four tabs, today first, as in the prototype: Today, Pod, Progress, Coach. Profile opens from your initial on Today. */
 export default function TabsLayout() {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -18,7 +18,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: ({ color }) => <TodayIcon color={color} /> }} />
       <Tabs.Screen name="pod" options={{ title: 'Pod', tabBarIcon: ({ color }) => <PodIcon color={color} /> }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color }) => <ProgressIcon color={color} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }} />
+      <Tabs.Screen name="coach" options={{ title: 'Coach', tabBarIcon: ({ color }) => <CoachIcon color={color} /> }} />
     </Tabs>
   );
 }

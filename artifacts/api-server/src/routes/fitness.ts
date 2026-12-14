@@ -3,13 +3,14 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
 import * as logging from '../fitness/logging';
 import * as data from '../fitness/data';
 import * as pods from '../fitness/pods';
+import * as askCoach from '../fitness/ask-coach';
 import { getPlannedDays } from '../fitness/program';
 import * as program from '../fitness/program-actions';
 import * as settings from '../fitness/settings-actions';
@@ -541,6 +542,24 @@ router.post('/fitness/app/pod/delete', wrap(async (req, res) => {
   const p = AppPodDeleteBody.safeParse(req.body);
   if (!p.success || (p.data.postId && !UUID.test(p.data.postId)) || (p.data.commentId && !UUID.test(p.data.commentId))) throw new logging.InputError('Nothing to delete.');
   return AppPodDeleteResponse.parse(await pods.remove(userOf(res)!, p.data));
+}));
+
+router.get('/fitness/app/coach', wrap(async (_req, res) => GetAppCoachResponse.parse(await askCoach.mine(userOf(res)!))));
+router.post('/fitness/app/coach', wrap(async (req, res) => {
+  const p = AppAskCoachBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Write your question first (up to 2,000 characters).');
+  return AppAskCoachResponse.parse(await askCoach.ask(userOf(res)!, p.data.body));
+}));
+router.get('/fitness/coach-inbox', wrap(async (_req, res) => GetCoachInboxResponse.parse(await askCoach.inbox(userOf(res)!))));
+router.get('/fitness/coach-thread', wrap(async (req, res) => {
+  const p = GetCoachThreadQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Choose a person.');
+  return GetCoachThreadResponse.parse(await askCoach.threadFor(userOf(res)!, p.data.athleteId));
+}));
+router.post('/fitness/coach-reply', wrap(async (req, res) => {
+  const p = CoachReplyBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Write your answer first (up to 4,000 characters).');
+  return CoachReplyResponse.parse(await askCoach.reply(userOf(res)!, p.data.athleteId, p.data.body));
 }));
 
 router.get('/fitness/app/workout', wrap(async (req, res) => {
