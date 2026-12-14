@@ -1,0 +1,40 @@
+kind = "mobile"
+previewPath = "/app"
+title = "Noskov Fitness Mobile"
+description = "Expo SDK 58 phone app for Noskov Fitness, with Expo Go preview and static web build at /app."
+version = "1.0.0"
+id = "artifacts/mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+localPort = 23742
+paths = [ "/mobile" ]
+ensurePreviewReachable = "/status"
+
+[services.development]
+run = "pnpm --filter @workspace/mobile run dev"
+
+[services.env]
+PORT = "23742"
+
+[[services]]
+name = "web"
+localPort = 23743
+paths = [ "/app" ]
+
+[services.development]
+run = "pnpm --filter @workspace/mobile run serve:web"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mobile", "run", "build:web" ]
+serve = "static"
+publicDir = "artifacts/mobile/dist"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23743"
+BASE_PATH = "/app"
