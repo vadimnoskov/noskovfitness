@@ -10,8 +10,10 @@
  * A minimal version is saved as a workout of its own (signature "min:<workout id>", not proposed by the planner), so
  * its results are its own. When the family's workout has no home version, the day's alternatives are tried in order.
  */
-import { toMinimal, checkEquipment, deriveTags, movementModality, keyOf, nameOf, workoutTitle, withCap, FAMILY_BY_ID, type Workout, type MovementRef, type EquipmentProfile } from '@workspace/fitness-core';
+import { toMinimal, checkEquipment, deriveTags, movementModality, keyOf, nameOf, workoutTitle, withCap, FAMILY_BY_ID, type Workout, type MovementRef, type EquipmentProfile, type ScoreBreakdown } from '@workspace/fitness-core';
 import { sql } from './client';
+
+const NO_SCORE: ScoreBreakdown = { variety: 0, freshness: 0, weakness: 0, benchmark: 0, penalty: 0, total: 0, notes: [] };
 
 const SIG = 'min:';
 /** jsonb comes back with its keys reordered: compare by content. */
@@ -105,19 +107,21 @@ export async function syncFollower(groupId: string, leaderId: string, from: stri
     const here = mine.find((m) => `${m.date}|${m.seq}` === key);
     if (here && (here.status === 'done' || here.status === 'skipped')) { wanted.add(key); continue; }
     const family = workoutOfRow(r);
-    const tries = [family, ...((r.alternatives ?? []) as { candidateId: string }[]).map((a) => alts.get(a.candidateId)).filter((w): w is Workout => !!w)];
+    const famAlts = (r.alternatives ?? []) as { candidateId: string; score?: ScoreBreakdown }[];
+    const tries = [family, ...famAlts.map((a) => alts.get(a.candidateId)).filter((w): w is Workout => !!w)];
     let pick: { source: Workout; id: string; changes: string[] } | undefined;
-    const others: string[] = [];
+    const others: { candidateId: string; score: ScoreBreakdown }[] = [];
     for (const w of tries) {
       const v = toMinimal(w, { jumpRope });
       // It has to be doable at the program's home location (no box, no bar…), or the next alternative is tried.
       if (!v || (profile && !checkEquipment(v.workout, profile, 1).ok)) continue;
       if (!pick) pick = { source: w, id: await saveMinimal(w, v.workout), changes: v.changes };
       // The family day's other alternatives, in their home versions: the coach's choices under More….
-      else if (others.length < 4) others.push(await saveMinimal(w, v.workout));
+      // Each keeps the family alternative's score (the console reads its notes), or an empty one for the family's own pick.
+      else if (others.length < 4) others.push({ candidateId: await saveMinimal(w, v.workout), score: famAlts.find((a) => a.candidateId === w.id)?.score ?? NO_SCORE });
     }
     if (!pick) continue;
-    const alternatives = others.filter((id) => id !== pick!.id).map((candidateId) => ({ candidateId, score: 0 }));
+    const alternatives = others.filter((a) => a.candidateId !== pick!.id);
     wanted.add(key);
     const origin = {
       by: 'minimal', follows: leaderId, from: family.id, fromTitle: workoutTitle(family), changes: pick.changes,

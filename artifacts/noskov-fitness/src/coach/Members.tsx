@@ -12,6 +12,7 @@ import {
 } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
 import { lastTrained } from './format';
+import { Drawer } from './Shell';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -64,17 +65,6 @@ export default function Members() {
       )}
       {person ? <PersonPanel m={person} onClose={() => navigate('/members')} /> : null}
       {adding ? <AddMember onClose={() => setAdding(false)} onAdded={(id) => { setAdding(false); navigate(`/members?m=${id}`); }} /> : null}
-    </div>
-  );
-}
-
-function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="cx-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
-      <div className="x">
-        <div className="row sp"><h1 style={{ fontSize: 28 }}>{title}</h1><button className="b g sm" type="button" onClick={onClose}>Close</button></div>
-        {children}
-      </div>
     </div>
   );
 }
