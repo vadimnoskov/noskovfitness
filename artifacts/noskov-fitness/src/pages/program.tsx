@@ -1,5 +1,5 @@
 import { useEffect, useState, type DragEvent } from 'react';
-import { Link, useSearch } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { WarmUpEditor, type DayWarmUp } from '@/components/WarmUp';
 import { useFitnessAction, useGetDrafts, getGetDraftsQueryKey } from '@workspace/api-client-react';
 import { WorkoutFinder } from '@/components/WorkoutFinder';
@@ -27,6 +27,7 @@ function useRun() {
 }
 
 export default function ProgramPage() {
+  const [here] = useLocation(); // /program, or /program/full inside the new console
   const sp = Object.fromEntries(new URLSearchParams(useSearch())) as { from?: string; weeks?: string };
   const from = weekStart(sp.from && /^\d{4}-\d\d-\d\d$/.test(sp.from) ? sp.from : localToday());
   const weeks = Math.min(8, Math.max(1, Number(sp.weeks) || 2));
@@ -80,10 +81,10 @@ export default function ProgramPage() {
           </span>
         </div>
         <div className="bar small">
-          <Link className="btn" href={`/program?from=${addDays(from, -7 * weeks)}&weeks=${weeks}`}>← Earlier</Link>
+          <Link className="btn" href={`${here}?from=${addDays(from, -7 * weeks)}&weeks=${weeks}`}>← Earlier</Link>
           <span>{longDate(from)} – {longDate(to)}</span>
-          <Link className="btn" href={`/program?from=${addDays(from, 7 * weeks)}&weeks=${weeks}`}>Later →</Link>
-          {[1, 2, 4].map((w) => <Link key={w} className="btn" aria-current={w === weeks} href={`/program?from=${from}&weeks=${w}`}>{w} wk</Link>)}
+          <Link className="btn" href={`${here}?from=${addDays(from, 7 * weeks)}&weeks=${weeks}`}>Later →</Link>
+          {[1, 2, 4].map((w) => <Link key={w} className="btn" aria-current={w === weeks} href={`${here}?from=${from}&weeks=${w}`}>{w} wk</Link>)}
         </div>
         {error ? <p className="warn" role="alert">{error.data?.error ?? 'That change could not be saved.'}</p> : null}
       </div>
@@ -345,7 +346,7 @@ function DayCard({ d, zoom, profiles, run, following, onDragStart, onDragEnd }: 
                   <div>
                     <Chips mods={a.tags.modalityPattern} load={a.tags.load} volume={a.tags.volume} priority={a.tags.priority} />
                     <b>{workoutTitle({ ...a.workout })}</b>
-                    <div className="small">{a.workout.movements.slice(0, 4).map((m) => movementLine(m)).join(' · ')}{a.score.notes.length ? ` · ${a.score.notes.join(', ')}` : ''}</div>
+                    <div className="small">{a.workout.movements.slice(0, 4).map((m) => movementLine(m)).join(' · ')}{a.score?.notes?.length ? ` · ${a.score.notes.join(', ')}` : ''}</div>
                   </div>
                   <button className="btn sm">Use</button>
                 </ActionForm>

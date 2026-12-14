@@ -13,7 +13,7 @@ type Item = [href: string, label: string, opts?: { old?: boolean; coachOnly?: bo
 const NAV: [string | null, Item[]][] = [
   [null, [['/', 'Needs you']]],
   ['Coaching', [['/members', 'Members'], ['/messages', 'Messages'], ['/today', 'Log results', { old: true }]]],
-  ['Programming', [['/program', 'Program', { old: true }], ['/calendar', 'Calendar', { old: true }], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
+  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar', { old: true }], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness', { old: true }], ['/analysis', 'Analysis', { old: true }], ['/benchmarks', 'Benchmarks', { old: true }]]],
   ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
 ];
@@ -72,4 +72,16 @@ export function CoachShell({ children }: { children: ReactNode }) {
 /** An old console page inside the new layout, marked as such. */
 export function Legacy({ children }: { children: ReactNode }) {
   return <div className="legacy">{children}</div>;
+}
+
+/** A side panel over the page (person, day…); Escape or a click outside closes it. */
+export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="cx-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <div className="x">
+        <div className="row sp"><h1 style={{ fontSize: 28 }}>{title}</h1><button className="b g sm" type="button" onClick={onClose}>Close</button></div>
+        {children}
+      </div>
+    </div>
+  );
 }
