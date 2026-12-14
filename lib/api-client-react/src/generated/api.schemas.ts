@@ -381,7 +381,24 @@ export type AppPlannedWeaknessWork = {
   why: string;
 } | null;
 
+/**
+ * The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
+ */
+export interface AppSummary {
+  /** @nullable */
+  effort: string | null;
+  /** @nullable */
+  minutes: number | null;
+  equipment: string[];
+  /**
+     * Minutes on a countdown clock (AMRAP, EMOM); null = the clock counts up.
+     * @nullable
+     */
+  countdownMin: number | null;
+}
+
 export interface AppPlanned {
+  summary: AppSummary;
   dayId: string;
   workoutId: string;
   status: AppPlannedStatus;
@@ -410,7 +427,17 @@ export interface AppPlanned {
   log: AppLogForm;
 }
 
+export interface AppWeekDay {
+  date: string;
+  /** Workouts planned for the day (0 = rest day). */
+  planned: number;
+  /** The person logged a result that day. */
+  done: boolean;
+}
+
 export interface AppToday {
+  /** Monday to Sunday of the week of this date. */
+  week: AppWeekDay[];
   date: string;
   /** @nullable */
   checkIn: number | null;
