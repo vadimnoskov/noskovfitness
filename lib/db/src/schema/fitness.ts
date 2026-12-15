@@ -268,3 +268,15 @@ export const followHolds = pgTable('follow_holds', {
   date: date('date', { mode: 'string' }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [primaryKey({ columns: [t.groupId, t.date] })]);
+/**
+ * Olga's demo clips, as the coach console keeps them (decision 0028): seeded from the built-in list
+ * (fitness-core media/demos.ts), then added to, replaced and re-linked from the console. `file` is the clip's
+ * place under MEDIA_BASE_URL without .mp4/.jpg; a replaced take gets a new file name so phones don't keep the old one.
+ */
+export const demoClips = pgTable('demo_clips', {
+  slug: text('slug').primaryKey(), title: text('title').notNull(),
+  /** The movement it shows (keyOf), or null: kept in the library, never shown on a workout. */
+  movementKey: text('movement_key'),
+  file: text('file').notNull(), hidden: boolean('hidden').notNull().default(false), builtIn: boolean('built_in').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

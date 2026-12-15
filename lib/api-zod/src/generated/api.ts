@@ -1196,6 +1196,68 @@ export const CoachPodActionResponse = zod.object({
 
 
 /**
+ * @summary Console: Olga's demo clips, movements in the next two weeks with no clip, and the movement list
+ */
+export const GetCoachDemosQueryParams = zod.object({
+  "date": zod.coerce.string()
+})
+
+export const GetCoachDemosResponse = zod.object({
+  "uploadsReady": zod.boolean(),
+  "clips": zod.array(zod.object({
+  "slug": zod.string(),
+  "title": zod.string(),
+  "key": zod.string().nullable(),
+  "keyName": zod.string().nullable(),
+  "hidden": zod.boolean(),
+  "builtIn": zod.boolean(),
+  "updatedAt": zod.string(),
+  "video": zod.string().nullable(),
+  "poster": zod.string().nullable()
+})),
+  "gaps": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "dates": zod.array(zod.string())
+})),
+  "movements": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: a short-lived link to upload an original video straight to storage
+ */
+export const CoachDemoUploadLinkBody = zod.object({
+  "contentType": zod.string()
+})
+
+export const CoachDemoUploadLinkResponse = zod.object({
+  "uploadId": zod.string(),
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Console: add or replace a clip from an upload, rename or re-link it, hide or show it
+ */
+export const CoachDemoActionBody = zod.object({
+  "action": zod.enum(['add', 'replace', 'update', 'hide', 'show']),
+  "slug": zod.string().optional(),
+  "title": zod.string().optional(),
+  "key": zod.string().nullish(),
+  "uploadId": zod.string().optional()
+})
+
+export const CoachDemoActionResponse = zod.object({
+  "ok": zod.boolean(),
+  "slug": zod.string()
+})
+
+
+/**
  * @summary Console: answer a member
  */
 export const coachReplyBodyBodyMax = 4000;

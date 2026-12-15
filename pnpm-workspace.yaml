@@ -69,6 +69,7 @@ catalog:
 autoInstallPeers: false
 
 onlyBuiltDependencies:
+  - '@ffmpeg-installer/linux-x64'
   - '@swc/core'
   - esbuild
   - msw

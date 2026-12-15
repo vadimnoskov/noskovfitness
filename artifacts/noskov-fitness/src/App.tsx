@@ -29,6 +29,7 @@ import CoachProgram from '@/coach/Program';
 import CoachPods from '@/coach/Pods';
 import CoachCalendar from '@/coach/Calendar';
 import CoachLog from '@/coach/LogResults';
+import CoachWorkouts from '@/coach/Workouts';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -139,7 +140,7 @@ function CoachRouter() {
           <Route path="/today">{old(<Today />)}</Route>
           <Route path="/history">{old(<History />)}</Route>
           <Route path="/workout/:id">{old(<WorkoutPage />)}</Route>
-          <Route path="/workouts">{old(<WorkoutsPage />)}</Route>
+          <Route path="/workouts"><CoachWorkouts /></Route>
           <Route path="/account">{old(<Account />)}</Route>
           <Route path="/benchmarks">{old(<Benchmarks />)}</Route>
           <Route path="/fitness">{old(<FitnessPage />)}</Route>

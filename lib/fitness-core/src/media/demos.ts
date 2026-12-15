@@ -6,12 +6,21 @@
  *
  * key: the catalog movement it demonstrates (keyOf), or null for a second take of the same movement
  * or a movement the catalog doesn't have yet. Null clips stay in the library but never show on a workout.
- * Coach: change a key here to pick a different take.
+ * These are the built-in clips. Since decision 0028 the coach console keeps the live list in the database (demo_clips),
+ * seeded from this one: new clips, replaced takes and changed movement links live there, not here.
  */
 import { keyOf, type MovementRef } from '../movements/resolver';
 import type { Implement } from '../movements/catalog';
 
-export interface DemoClip { slug: string; title: string; drive: string; key: string | null }
+export interface DemoClip {
+  slug: string; title: string; drive?: string; key: string | null;
+  /** Where it is stored under MEDIA_BASE_URL, without .mp4/.jpg; default demos/<slug>. A replaced take gets a new name. */
+  file?: string;
+}
+export const demoFile = (c: DemoClip) => c.file ?? `demos/${c.slug}`;
+export type DemoIndex = Map<string, DemoClip>;
+/** Clips by the movement they show (clips with no movement are left out). */
+export const demoIndex = (clips: DemoClip[]): DemoIndex => new Map(clips.filter((c) => c.key).map((c) => [c.key!, c]));
 
 export const DEMO_CLIPS: DemoClip[] = [
   { slug: "air-squat", title: "Air Squat", drive: "1Z7ukpqwoAnIsEdTHZfAXPhe-i4Rbh1Br", key: "air-squat" },
@@ -108,7 +117,7 @@ export const DEMO_CLIPS: DemoClip[] = [
   { slug: "weighted-step-ups", title: "Weighted Step Ups", drive: "1Qw8cmRw6utjK22yu8QEO3zunQTUwUX2U", key: "step-up|implement=dumbbell" },
 ];
 
-const BY_KEY = new Map(DEMO_CLIPS.filter((c) => c.key).map((c) => [c.key!, c]));
+const BUILT_IN = demoIndex(DEMO_CLIPS);
 
 /**
  * The clip that shows this movement, if Olga has one.
@@ -116,12 +125,12 @@ const BY_KEY = new Map(DEMO_CLIPS.filter((c) => c.key).map((c) => [c.key!, c]));
  * default-implement version, and the default-implement clip for a dumbbell version (Olga's "Thruster" for a DB thruster).
  * Position and variant are never dropped: a goblet lunge is not a front-rack lunge, an RDL is not a deadlift.
  */
-export function demoFor(ref: MovementRef): DemoClip | undefined {
+export function demoFor(ref: MovementRef, index: DemoIndex = BUILT_IN): DemoClip | undefined {
   const near: (Implement | undefined)[] = ref.implement === 'dumbbell' ? [undefined] : ref.implement === 'kettlebell' || !ref.implement ? ['dumbbell'] : [];
   const tries: MovementRef[] = [ref, { ...ref, count: undefined }];
   for (const implement of near) tries.push({ ...ref, implement }, { ...ref, implement, count: undefined });
   for (const t of tries) {
-    const hit = BY_KEY.get(keyOf(t));
+    const hit = index.get(keyOf(t));
     if (hit) return hit;
   }
   return undefined;
