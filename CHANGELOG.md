@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Targets from recent form
+
+- "Plan for today" sets a for-time target from your recent form: the middle of your last 3 times in the past 2 years, about 1% faster, on a :05 mark (7:35 → under 7:30). Before, it used your all-time best, even one from 2011. The all-time best is still named, and a better time within 2 years is shown as "Best in the last 2 years". AMRAP and lifting targets and the stimulus time window also use the last 2 years.
+- Single row and ski pieces show the pace for the target ("That's 1:52 per 500 m or faster"); runs show per km and per mile.
+- Earlier results and workout pages show the year on every date ("Nov 14, 2025").
+
 ### Pod: question of the week, new bests, photos, @mentions
 
 - A coach can pin a post to the top of the Pod (Olga's question of the week); the answers show under it. Pin from the phone or from the console's Pods screen.

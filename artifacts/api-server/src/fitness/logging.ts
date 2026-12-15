@@ -7,7 +7,7 @@ import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLear
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql, refreshWorkoutTags, syncFollower } from '@workspace/fitness-db';
-import { nameOf, deriveTags, personalize, withCap, coachingNotes, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
+import { nameOf, deriveTags, personalize, withCap, coachingNotes, recentResults, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { programOfAthlete, visibleAthleteIds, coachesAthlete, GROUP_ID } from './data';
 import { noteFor, type NoteArgs } from './ai-notes';
@@ -90,13 +90,14 @@ export async function getToday(date: string, athleteId: string) {
     planned.push({
       dayId: d.id, status: v.day.status, workout: v.version, standard: v.standard, changes: v.changes, override: v.override, location: v.location, tags: v.day.tags,
       totalReps: prescribedReps(v.version), previous: history.slice(0, 5), previousCount: history.length,
-      best: bestOf(v.standard.scoreType, history) ?? null, coaching: coachingNotes(v.version, history),
+      best: bestOf(v.standard.scoreType, history) ?? null, coaching: coachingNotes(v.version, history, date),
       warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: light.has(date) && planned.length === 0 }),
       rx: v.rx,
       // Personal weakness work (L2: in the warm-up, without pre-fatigue); not on done days.
       weaknessWork: v.day.status === 'done' ? null : weaknessWork(await weaknessContext(athleteId), v.version, date, skillFamiliesToday(v.standard, date)) ?? null,
       stimulus: stimulusFor(v.version, v.day.tags, {
-        bestSec: history.filter((h) => h.completed && h.score.timeSec).reduce<number | undefined>((a, h) => (a === undefined || h.score.timeSec! < a ? h.score.timeSec : a), undefined),
+        // Recent times (last two years), so a best from years ago doesn't set today's window.
+        bestSec: recentResults(history, date).filter((h) => h.completed && h.score.timeSec).reduce<number | undefined>((a, h) => (a === undefined || h.score.timeSec! < a ? h.score.timeSec : a), undefined),
         lastSec: history.find((h) => h.completed && h.score.timeSec)?.score.timeSec,
       }),
       volumeWarnings: v.day.status === 'done' ? [] : (await volumeWarningsFor([{ id: athleteId, name: v.person.name }], [{ date, workout: v.version }], date, group)).get(`${athleteId}|${date}`) ?? [],

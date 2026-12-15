@@ -35,6 +35,42 @@ export function bestOf<T extends PastResult>(type: Workout['scoreType'], results
   return best;
 }
 
+/** How far back "recent" goes: targets come from the last two years, not an all-time best from 2011 (coach, 2026-12-14). */
+export const RECENT_DAYS = 730;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b.slice(0, 10)}T12:00:00Z`) - Date.parse(`${a.slice(0, 10)}T12:00:00Z`)) / 86400000);
+
+/**
+ * The results that say where the person is now: those within RECENT_DAYS of `today` (newest first), or, if there are
+ * none, just the latest one. Rx results only when they have any Rx (like bestOf).
+ */
+export function recentResults<T extends PastResult>(previous: T[], today?: string): T[] {
+  const anchor = today ?? previous[0]?.date;
+  if (!anchor) return [];
+  const rx = previous.some((r) => r.rx) ? previous.filter((r) => r.rx) : previous;
+  const recent = rx.filter((r) => daysBetween(r.date, anchor) <= RECENT_DAYS);
+  return recent.length ? recent : rx.slice(0, 1);
+}
+
+/** Recent form on a for-time workout: the median of the last 3 finished times in the recent window (seconds). */
+export function recentFormSec(previous: PastResult[], today?: string): number | undefined {
+  const times = recentResults(previous.filter((r) => r.completed && r.score.timeSec), today).slice(0, 3).map((r) => r.score.timeSec!);
+  if (!times.length) return undefined;
+  const sorted = [...times].sort((a, b) => a - b);
+  return sorted[Math.floor((sorted.length - 1) / 2)]!;
+}
+
+/** Pace for a single row, ski or run piece: "1:52 per 500 m" (erg), "4:30 per km (7:15 per mile)" (run). */
+function paceNote(w: Workout, targetSec: number): string | undefined {
+  if (w.movements.length !== 1) return undefined;
+  const m = w.movements[0]!;
+  const d = m.distanceM;
+  if (!d || (w.structure.kind === 'for-time' && (w.structure.rounds ?? 1) > 1)) return undefined;
+  const fam = m.movement.family;
+  if (fam === 'row' || fam === 'ski') return `That's ${mmss(Math.floor(targetSec / (d / 500)))} per 500 m or faster.`;
+  if (fam === 'run' && d >= 400) return `That's about ${mmss(Math.floor(targetSec / (d / 1000)))} per km (${mmss(Math.floor(targetSec / (d / 1609.34)))} per mile).`;
+  return undefined;
+}
+
 /** Reps per round of a for-time workout, whether written as a scheme (21-15-9) or line by line (a round restarts when the first movement repeats). */
 export function roundReps(w: Workout): number[] | undefined {
   const s = w.structure;
@@ -51,10 +87,15 @@ export function roundReps(w: Workout): number[] | undefined {
   return rounds.length > 1 ? rounds : undefined;
 }
 
-/** Notes for today's attempt, from the newest-first list of this person's previous results on this workout. */
-export function coachingNotes(w: Workout, previous: PastResult[]): string[] {
+/**
+ * Notes for today's attempt, from the newest-first list of this person's previous results on this workout. Targets come
+ * from recent form (the last two years), so a best from 2011 doesn't set today's goal; the all-time best is still named.
+ */
+export function coachingNotes(w: Workout, previous: PastResult[], today?: string): string[] {
   const notes: string[] = [];
-  const last = previous[0], best = bestOf(w.scoreType, previous);
+  const last = previous[0], allBest = bestOf(w.scoreType, previous);
+  const recent = recentResults(previous, today);
+  const best = bestOf(w.scoreType, recent) ?? allBest;
   const cap = w.structure.kind === 'for-time' ? w.structure.capMin : undefined;
   if (!last) {
     notes.push('First time on this one: start at a pace you can hold, then push the second half.');
@@ -62,13 +103,19 @@ export function coachingNotes(w: Workout, previous: PastResult[]): string[] {
     if (w.scoreType === 'load') notes.push('Build in small jumps: empty bar ×10, then about 40%, 60%, 75% of your best guess for 1–3 reps before the working sets.');
     return notes;
   }
-  notes.push(`Last time (${last.date}): ${scoreText(last)}${last.rx ? '' : ' scaled'}.${best && best !== last ? ` Best: ${scoreText(best)} (${best.date}).` : ''}`);
+  const recentBest = best && best !== last && best !== allBest ? ` Best in the last 2 years: ${scoreText(best)} (${best.date}).` : '';
+  const ever = allBest && allBest !== last ? ` ${recentBest ? 'All-time best' : 'Best'}: ${scoreText(allBest)} (${allBest.date}).` : '';
+  notes.push(`Last time (${last.date}): ${scoreText(last)}${last.rx ? '' : ' scaled'}.${recentBest}${ever}`);
   const s = w.structure;
   if (w.scoreType === 'time') {
-    const ref = best?.completed && best.score.timeSec ? best.score.timeSec : last.completed ? last.score.timeSec : undefined;
-    if (ref) {
-      const target = Math.max(60, ref - 15);
-      notes.push(`Target: under ${mmss(target)}.`);
+    const form = recentFormSec(previous, today);
+    if (form) {
+      // A step up from recent form: about 1% faster, on a :05 mark (7:35 -> under 7:30).
+      const target = Math.max(60, Math.floor(Math.min(form * 0.99, form - 5) / 5) * 5);
+      const times = recentResults(previous.filter((r) => r.completed && r.score.timeSec), today).slice(0, 3).map((r) => mmss(r.score.timeSec!));
+      notes.push(`Target: under ${mmss(target)}, a step up from your recent form${times.length > 1 ? ` (${times.join(', ')})` : ''}.`);
+      const pace = paceNote(w, target);
+      if (pace) notes.push(pace);
       const segs = roundReps(w);
       if (segs && segs.length > 1) {
         const total = segs.reduce((a, b) => a + b, 0);

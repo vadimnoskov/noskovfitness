@@ -18,9 +18,25 @@ describe('coaching notes', () => {
   it('uses last and best results to set a target with checkpoints', () => {
     const notes = coachingNotes(fran, [{ date: '2025-07-13', score: { timeSec: 304 }, rx: true, completed: true }, { date: '2021-12-17', score: { timeSec: 240 }, rx: true, completed: true }]);
     expect(notes[0]).toContain('Last time (2025-07-13): 5:04');
-    expect(notes[0]).toContain('Best: 4:00');
-    expect(notes.join(' ')).toMatch(/Target: under 3:45/);
-    expect(notes.join(' ')).toMatch(/checkpoints for 3 rounds: 1:45 · 3:00 · 3:45/);
+    expect(notes[0]).toContain('Best: 4:00 (2021-12-17)');
+    // The 2021 best is too old to set today's target: a step up from recent form (5:04) instead (at least 5 s, on a :05 mark).
+    expect(notes.join(' ')).toMatch(/Target: under 4:55/);
+    expect(notes.join(' ')).toMatch(/checkpoints for 3 rounds: 2:18 · 3:56 · 4:55/);
+  });
+  it('targets recent form, not an old best, and gives the rowing split (coach, 2026-12-14)', () => {
+    const row2k = { id: 'row2k', name: 'Row 2 km TT', structure: { kind: 'for-time' }, movements: [{ movement: { family: 'row', implement: 'rower' }, distanceM: 2000 }], scoreType: 'time' } as unknown as Parameters<typeof coachingNotes>[0];
+    const r = (date: string, timeSec: number) => ({ date, score: { timeSec }, rx: true, completed: true });
+    const notes = coachingNotes(row2k, [r('2025-11-14', 455), r('2025-02-24', 485), r('2024-10-24', 447), r('2023-02-08', 447), r('2011-02-20', 430)], '2026-12-14');
+    const all = notes.join(' ');
+    expect(notes[0]).toContain('Last time (2025-11-14): 7:35.');
+    expect(notes[0]).toContain('Best: 7:10 (2011-02-20)');
+    // Only the last two years count for the target: 7:35 and 8:05 (2024-10-24 is just over two years back).
+    expect(all).toMatch(/Target: under 7:30, a step up from your recent form \(7:35, 8:05\)/);
+    expect(all).toMatch(/That's 1:52 per 500 m or faster/);
+    // A better time within two years is named as the recent best.
+    const n2 = coachingNotes(row2k, [r('2025-11-14', 455), r('2025-06-01', 447), r('2011-02-20', 430)], '2026-12-14');
+    expect(n2[0]).toContain('Best in the last 2 years: 7:27 (2025-06-01). All-time best: 7:10 (2011-02-20).');
+    expect(all).toMatch(/That's 1:52 per 500 m or faster/);
   });
   it('gives warm-up and working sets for strength from the last top set', () => {
     const bs = row('Back Squat : 5-5-5-5-5', 'Sets\n5 Back Squats', '1000 lbs');
