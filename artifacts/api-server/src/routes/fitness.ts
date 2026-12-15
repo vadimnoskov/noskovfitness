@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -535,13 +535,18 @@ router.get('/fitness/app/pod', wrap(async (req, res) => {
 router.get('/fitness/app/pod/unread', wrap(async (_req, res) => GetAppPodUnreadResponse.parse(await pods.unread(userOf(res)!))));
 router.post('/fitness/app/pod/notify', wrap(async (req, res) => {
   const p = SetAppPodNotifyBody.safeParse(req.body);
-  if (!p.success) throw new logging.InputError('Choose all, mine or none.');
-  return SetAppPodNotifyResponse.parse(await pods.setNotify(userOf(res)!, p.data.notify));
+  if (!p.success) throw new logging.InputError('Check the pod settings.');
+  return SetAppPodNotifyResponse.parse(await pods.setSettings(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/pod/pin', wrap(async (req, res) => {
+  const p = AppPodPinBody.safeParse(req.body);
+  if (!p.success || !UUID.test(p.data.postId)) throw new logging.InputError('Post not found.');
+  return AppPodPinResponse.parse(await pods.pin(userOf(res)!, p.data.postId, p.data.pinned));
 }));
 router.post('/fitness/app/pod/posts', wrap(async (req, res) => {
   const p = AppPodPostBody.safeParse(req.body);
-  if (!p.success) throw new logging.InputError('Write something first (up to 1,000 characters).');
-  return AppPodPostResponse.parse(await pods.post(userOf(res)!, p.data.body));
+  if (!p.success) throw new logging.InputError('Write something first (up to 1,000 characters; photos up to 3 MB).');
+  return AppPodPostResponse.parse(await pods.post(userOf(res)!, p.data.body, undefined, p.data.photo));
 }));
 router.post('/fitness/app/pod/cheer', wrap(async (req, res) => {
   const p = AppPodCheerBody.safeParse(req.body);
@@ -623,6 +628,8 @@ router.post('/fitness/app/results', wrap(async (req, res) => {
   const out = await logging.logResult(user, { ...input, scaling: d.scaling?.slice(0, 500), notes: d.notes?.slice(0, 1500) } as logging.LogInput);
   // "Share with my pod": a new result of your own, once (a retried save is a duplicate and posts nothing). Never fails the save.
   if (shareToPod && !out.duplicate && !d.resultId && d.athleteId === user.id) await pods.post(user, podMessage ?? '', out.id).catch(() => undefined);
+  // A new best (beating at least one earlier result) goes to their pod by itself, unless they turned that off.
+  if (!out.duplicate && !d.resultId && out.comparison.isBest && out.comparison.count > 0) await pods.postBest(d.athleteId, out.id, out.comparison.vsBest).catch(() => undefined);
   return AppLogResultResponse.parse({ ok: true, id: out.id, duplicate: out.duplicate, comparison: app.comparisonLines(out.comparison) });
 }));
 

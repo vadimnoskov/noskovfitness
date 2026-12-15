@@ -18,4 +18,6 @@ export const CoachPodActionInputAction = {
   post: 'post',
   deletePost: 'deletePost',
   deleteComment: 'deleteComment',
+  pin: 'pin',
+  unpin: 'unpin',
 } as const;

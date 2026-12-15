@@ -34,6 +34,7 @@ import type {
   AppPod,
   AppPodCheerState,
   AppPodComment,
+  AppPodPin200,
   AppPodPost,
   AppPodUnread,
   AppProgress,
@@ -88,6 +89,7 @@ import type {
   PodCommentInput,
   PodDeleteInput,
   PodNotifyInput,
+  PodPinInput,
   PodPostInput,
   SearchWorkoutsParams,
   TeachDecision,
@@ -4512,7 +4514,7 @@ export const getSetAppPodNotifyUrl = () => {
 }
 
 /**
- * @summary Choose what counts on the Pod tab's badge
+ * @summary Pod settings: what counts on the Pod tab's badge, and whether new bests are posted by themselves
  */
 export const setAppPodNotify = async (podNotifyInput: PodNotifyInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodUnread> => {
 
@@ -4578,7 +4580,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetAppPodNotifyMutationVariables = {data: BodyType<PodNotifyInput>}
 
     /**
- * @summary Choose what counts on the Pod tab's badge
+ * @summary Pod settings: what counts on the Pod tab's badge, and whether new bests are posted by themselves
  */
 export const useSetAppPodNotify = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPodNotify>>, TError,SetAppPodNotifyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -4589,6 +4591,94 @@ export const useSetAppPodNotify = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetAppPodNotifyMutationOptions(options), queryClient);
+    }
+
+export const getAppPodPinUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pod/pin`
+}
+
+/**
+ * @summary Pin a post to the top of the pod chat, or unpin it (coaches; one pinned post per pod)
+ */
+export const appPodPin = async (podPinInput: PodPinInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPodPin200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPodPin200>(getAppPodPinUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(podPinInput)
+  }
+);}
+
+
+
+
+
+export const getAppPodPinMutationKey = () => ['appPodPin'] as const;
+
+export const getAppPodPinMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodPin>>, TError,AppPodPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPodPin>>, TError,AppPodPinMutationVariables, TContext> => {
+
+const mutationKey = getAppPodPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPodPin>>, AppPodPinMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPodPin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPodPinMutationResult = NonNullable<Awaited<ReturnType<typeof appPodPin>>>
+    export type AppPodPinMutationBody = BodyType<PodPinInput>
+    export type AppPodPinMutationError = ErrorType<unknown>
+    export type AppPodPinMutationVariables = {data: BodyType<PodPinInput>}
+
+    /**
+ * @summary Pin a post to the top of the pod chat, or unpin it (coaches; one pinned post per pod)
+ */
+export const useAppPodPin = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPodPin>>, TError,AppPodPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPodPin>>,
+        TError,
+        AppPodPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPodPinMutationOptions(options), queryClient);
     }
 
 export const getAppPodPostUrl = () => {

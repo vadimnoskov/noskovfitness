@@ -18,4 +18,10 @@ export interface AppPod {
   weekStart: string;
   posts: AppPodPost[];
   notify: PodNotify;
+  /** Post new bests to the pod by themselves. */
+  shareBests: boolean;
+  /** A coach of someone in this pod: may pin a post to the top. */
+  canPin: boolean;
+  /** Photo posts are set up on the server. */
+  photos: boolean;
 }
