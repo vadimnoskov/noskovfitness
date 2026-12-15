@@ -90,7 +90,7 @@ function Overview({ person, self, onTab }: { person: Person & { program?: string
           <div className="row sp"><h2>Recent results</h2><button className="b g sm" type="button" onClick={() => onTab('results')}>All results</button></div>
           {!h ? <p className="note">Loading…</p> : !h.results.length ? <p className="note">Nothing logged yet.</p> : (
             <ul className="fx-list">{h.results.map((r) => (
-              <li key={r.id}><span><Link href={`/workout/${r.workout.id}`}>{workoutTitle(r.workout)}</Link><span className="note"> · {when(r.date)}</span></span><b>{scoreText(r as never, r.workout)}{r.rx ? '' : <span className="note"> scaled</span>}</b></li>
+              <li key={r.id}><span><Link href={`/workout/${r.workout.id}?a=${person.id}`}>{workoutTitle(r.workout)}</Link><span className="note"> · {when(r.date)}</span></span><b>{scoreText(r as never, r.workout)}{r.rx ? '' : <span className="note"> scaled</span>}</b></li>
             ))}</ul>
           )}
         </section>
@@ -98,7 +98,7 @@ function Overview({ person, self, onTab }: { person: Person & { program?: string
           <div className="row sp"><h2>Benchmark bests</h2><Link className="b g sm" href={`/benchmarks?track=${encodeURIComponent(person.program && person.program !== 'family' ? 'Minimal Equipment' : 'Family')}`}>Benchmarks</Link></div>
           {!bq.data ? <p className="note">{bq.isError ? "Couldn't load." : 'Loading…'}</p> : !bests.length ? <p className="note">No benchmarks done yet.</p> : (
             <ul className="fx-list">{bests.map((b) => (
-              <li key={b.id}><span><Link href={`/workout/${b.id}`}>{b.name}</Link><span className="note"> · best {when(b.best.date)}{b.n > 1 ? ` · ${b.n}×` : ''}</span></span><b>{scoreText(b.best)}{b.best.rx ? '' : <span className="note"> scaled</span>}</b></li>
+              <li key={b.id}><span><Link href={`/workout/${b.id}?a=${person.id}`}>{b.name}</Link><span className="note"> · best {when(b.best.date)}{b.n > 1 ? ` · ${b.n}×` : ''}</span></span><b>{scoreText(b.best)}{b.best.rx ? '' : <span className="note"> scaled</span>}</b></li>
             ))}</ul>
           )}
         </section>
