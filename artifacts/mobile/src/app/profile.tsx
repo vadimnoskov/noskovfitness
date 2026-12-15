@@ -4,12 +4,17 @@ import Constants from 'expo-constants';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme, type NightMode } from '@/lib/theme';
 import { Card, H2, Screen, Seg, Small } from '@/components/ui';
+import { useEffect } from 'react';
+import type { PodNotify } from '@workspace/api-zod';
+import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
   const { me, signOut } = useAuth();
   const { c, mode, setMode } = useTheme();
   const router = useRouter();
+  const pod = usePodUnread();
+  useEffect(() => { if (!pod.notify) void refreshPodUnread(); }, [pod.notify]);
   const name = me?.user.name ?? '';
   const row = (left: string, right: string, onPress?: () => void, danger?: boolean) => (
     <Pressable key={left} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
@@ -39,6 +44,23 @@ export default function Profile() {
         <Seg<NightMode> label="Night colors" value={mode} onChange={setMode}
           options={[{ value: 'auto', label: 'Evening' }, { value: 'night', label: 'Always' }, { value: 'day', label: 'Off' }]} />
         <Small>The screen stays on while a workout is open, so the clock stays visible.</Small>
+      </Card>
+
+      <Card>
+        <H2>Pod</H2>
+        <View>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>Badge on the Pod tab</Text>
+          <Small>What counts as new since you last opened your pod</Small>
+        </View>
+        <Seg<PodNotify> label="Pod badge" value={pod.notify} onChange={(v) => void setPodNotify(v)}
+          options={[{ value: 'all', label: 'Everything' }, { value: 'mine', label: 'Replies to me' }, { value: 'none', label: 'Off' }]} />
+        <Small>{pod.notify === 'mine' ? 'Badge: comments on your posts, in conversations you joined or that @mention you, and 💪 on your posts.' : pod.notify === 'none' ? 'Badge off. New things still show in orange when you open the Pod.' : 'Badge: new posts, comments, and 💪 on your posts.'}</Small>
+        <View style={{ marginTop: 6 }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>Share my new bests</Text>
+          <Small>When you beat your old score on a workout, it's posted to your pod so they can cheer</Small>
+        </View>
+        <Seg<string> label="Share my new bests" value={pod.shareBests === null ? null : pod.shareBests ? 'on' : 'off'} onChange={(v) => void setShareBests(v === 'on')}
+          options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
       </Card>
 
       <Card>

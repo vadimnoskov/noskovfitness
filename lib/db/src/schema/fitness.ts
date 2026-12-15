@@ -27,7 +27,12 @@ export const athletes = pgTable('athletes', {
   track: text('track'),
   /** The coach's ratings of the practice skills: { skillKey: { rating 1–5, date, note } } (fitness-core skills.ts). */
   skillRatings: jsonb('skill_ratings'),
-}, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`)]);
+  /** Which pod activity shows on the Pod tab's badge: 'all' (anything new), 'mine' (on my posts and conversations I'm in), 'none'. */
+  podNotify: text('pod_notify').notNull().default('all'),
+  /** Post a "new best" to their pod by itself when they beat their old score on a workout. */
+  podShareBests: boolean('pod_share_bests').notNull().default(true),
+}, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
+  check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 
 export const groups = pgTable('groups', {
   id: text('id').primaryKey(), name: text('name').notNull(),
@@ -208,14 +213,22 @@ export const podMembers = pgTable('pod_members', {
   podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
   athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
   joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+  /** When they last opened the Pod: what came after is "new" and counts on the tab's badge. Null = never (joined_at counts). */
+  seenAt: timestamp('seen_at', { withTimezone: true }),
 }, t => [primaryKey({ columns: [t.podId, t.athleteId] }), index('pod_members_athlete_id_idx').on(t.athleteId)]);
 /** A post in the pod chat: words, and optionally a result it shares ("Done! 8:50"). */
 export const podPosts = pgTable('pod_posts', {
   id: uuid('id').primaryKey().defaultRandom(), podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
   athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
   body: text('body').notNull().default(''), resultId: uuid('result_id').references(() => results.id, { onDelete: 'set null' }),
+  /** 'post' (written by a person) or 'best' (posted by itself when they beat their old score). */
+  kind: text('kind').notNull().default('post'),
+  /** Shown at the top of the chat (Olga's weekly question); one per pod, set by a coach. */
+  pinned: boolean('pinned').notNull().default(false),
+  /** A photo with the post: its media key (pods/<id>.jpg) under MEDIA_BASE_URL. */
+  photo: text('photo'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, t => [index('pod_posts_pod_id_created_at_idx').on(t.podId, t.createdAt)]);
+}, t => [index('pod_posts_pod_id_created_at_idx').on(t.podId, t.createdAt), check('pod_posts_kind_check', sql`${t.kind} IN ('post','best')`)]);
 /** One 💪 per person per post. */
 export const podCheers = pgTable('pod_cheers', {
   postId: uuid('post_id').notNull().references(() => podPosts.id, { onDelete: 'cascade' }),

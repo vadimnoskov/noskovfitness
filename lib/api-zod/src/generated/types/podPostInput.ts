@@ -9,4 +9,9 @@
 export interface PodPostInput {
   /** @maxLength 1000 */
   body: string;
+  /**
+     * A JPEG photo, base64 (the app resizes it to 1280 px first).
+     * @maxLength 4000000
+     */
+  photo?: string;
 }

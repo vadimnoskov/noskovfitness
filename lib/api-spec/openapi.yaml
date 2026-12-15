@@ -668,6 +668,49 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppPod" }
+  /fitness/app/pod/unread:
+    get:
+      operationId: getAppPodUnread
+      tags: [app]
+      summary: "How much is new in the pod since the person last opened it (the Pod tab's badge)"
+      responses:
+        "200":
+          description: Unread
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPodUnread" }
+  /fitness/app/pod/notify:
+    post:
+      operationId: setAppPodNotify
+      tags: [app]
+      summary: "Pod settings: what counts on the Pod tab's badge, and whether new bests are posted by themselves"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodNotifyInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppPodUnread" }
+  /fitness/app/pod/pin:
+    post:
+      operationId: appPodPin
+      tags: [app]
+      summary: "Pin a post to the top of the pod chat, or unpin it (coaches; one pinned post per pod)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodPinInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
   /fitness/app/pod/posts:
     post:
       operationId: appPodPost
@@ -1338,6 +1381,13 @@ components:
       required: [body]
       properties:
         body: { type: string, maxLength: 1000 }
+        photo: { type: string, maxLength: 4000000, description: "A JPEG photo, base64 (the app resizes it to 1280 px first)." }
+    PodPinInput:
+      type: object
+      required: [postId, pinned]
+      properties:
+        postId: { type: string }
+        pinned: { type: boolean }
     PodCheerInput:
       type: object
       required: [postId]
@@ -1515,7 +1565,8 @@ components:
       type: object
       required: [action]
       properties:
-        action: { type: string, enum: [create, rename, delete, place, takeOut, post, deletePost, deleteComment] }
+        action: { type: string, enum: [create, rename, delete, place, takeOut, post, deletePost, deleteComment, pin, unpin] }
+        pinned: { type: boolean, description: "With post: pin it to the top of the chat (this week's question)." }
         podId: { type: string }
         name: { type: string }
         athleteId: { type: string }
@@ -1599,16 +1650,17 @@ components:
         name: { type: string }
     AppPodComment:
       type: object
-      required: [id, author, body, createdAt, mine]
+      required: [id, author, body, createdAt, mine, isNew]
       properties:
         id: { type: string }
         author: { $ref: "#/components/schemas/AppPerson2" }
         body: { type: string }
         createdAt: { type: string }
         mine: { type: boolean }
+        isNew: { type: boolean, description: "Someone else wrote it since you last opened the Pod." }
     AppPodPost:
       type: object
-      required: [id, author, body, result, createdAt, cheers, cheered, comments, mine]
+      required: [id, author, body, result, createdAt, cheers, cheered, cheeredBy, comments, mine, isNew, lastActivity, kind, pinned, photo]
       properties:
         id: { type: string }
         author: { $ref: "#/components/schemas/AppPerson2" }
@@ -1623,11 +1675,17 @@ components:
         createdAt: { type: string }
         cheers: { type: integer }
         cheered: { type: boolean }
+        cheeredBy: { type: array, items: { type: string }, description: "First names of the people who cheered, oldest first." }
         comments: { type: array, items: { $ref: "#/components/schemas/AppPodComment" } }
         mine: { type: boolean }
+        isNew: { type: boolean, description: "Someone else posted it since you last opened the Pod." }
+        kind: { type: string, enum: [post, best], description: "best = posted by itself when the person beat their old score." }
+        pinned: { type: boolean, description: "Shown at the top of the chat (Olga's weekly question)." }
+        photo: { type: [string, "null"], description: "The photo's URL." }
+        lastActivity: { type: string, description: "The post's or its latest comment's time; the chat is sorted by it, newest first." }
     AppPod:
       type: object
-      required: [pod, week, weekStart, posts]
+      required: [pod, week, weekStart, posts, notify, shareBests, canPin, photos]
       properties:
         pod:
           type: [object, "null"]
@@ -1650,6 +1708,26 @@ components:
               rest: { type: array, items: { type: boolean } }
         weekStart: { type: string }
         posts: { type: array, items: { $ref: "#/components/schemas/AppPodPost" } }
+        notify: { $ref: "#/components/schemas/PodNotify" }
+        shareBests: { type: boolean, description: "Post new bests to the pod by themselves." }
+        canPin: { type: boolean, description: "A coach of someone in this pod: may pin a post to the top." }
+        photos: { type: boolean, description: "Photo posts are set up on the server." }
+    PodNotify:
+      type: string
+      enum: [all, mine, none]
+      description: "What counts on the Pod tab's badge: anything new, only activity on my posts and conversations I'm in, or nothing."
+    AppPodUnread:
+      type: object
+      required: [count, notify, shareBests]
+      properties:
+        count: { type: integer, description: "New posts, comments and cheers since you last opened the Pod, by your notify setting." }
+        notify: { $ref: "#/components/schemas/PodNotify" }
+        shareBests: { type: boolean }
+    PodNotifyInput:
+      type: object
+      properties:
+        notify: { $ref: "#/components/schemas/PodNotify" }
+        shareBests: { type: boolean }
     AppToday:
       type: object
       required: [date, checkIn, workouts, results, week]

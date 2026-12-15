@@ -786,6 +786,7 @@ export const GetAppPodResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -794,10 +795,58 @@ export const GetAppPodResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
-}))
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "kind": zod.enum(['post', 'best']).describe('best = posted by itself when the person beat their old score.'),
+  "pinned": zod.boolean().describe('Shown at the top of the chat (Olga\'s weekly question).'),
+  "photo": zod.string().nullable().describe('The photo\'s URL.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
+})),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
+  "shareBests": zod.boolean().describe('Post new bests to the pod by themselves.'),
+  "canPin": zod.boolean().describe('A coach of someone in this pod: may pin a post to the top.'),
+  "photos": zod.boolean().describe('Photo posts are set up on the server.')
+})
+
+
+/**
+ * @summary How much is new in the pod since the person last opened it (the Pod tab's badge)
+ */
+export const GetAppPodUnreadResponse = zod.object({
+  "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
+  "shareBests": zod.boolean()
+})
+
+
+/**
+ * @summary Pod settings: what counts on the Pod tab's badge, and whether new bests are posted by themselves
+ */
+export const SetAppPodNotifyBody = zod.object({
+  "notify": zod.enum(['all', 'mine', 'none']).optional().describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
+  "shareBests": zod.boolean().optional()
+})
+
+export const SetAppPodNotifyResponse = zod.object({
+  "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
+  "shareBests": zod.boolean()
+})
+
+
+/**
+ * @summary Pin a post to the top of the pod chat, or unpin it (coaches; one pinned post per pod)
+ */
+export const AppPodPinBody = zod.object({
+  "postId": zod.string(),
+  "pinned": zod.boolean()
+})
+
+export const AppPodPinResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 
@@ -806,10 +855,13 @@ export const GetAppPodResponse = zod.object({
  */
 export const appPodPostBodyBodyMax = 1000;
 
+export const appPodPostBodyPhotoMax = 4000000;
+
 
 
 export const AppPodPostBody = zod.object({
-  "body": zod.string().max(appPodPostBodyBodyMax)
+  "body": zod.string().max(appPodPostBodyBodyMax),
+  "photo": zod.string().max(appPodPostBodyPhotoMax).optional().describe('A JPEG photo, base64 (the app resizes it to 1280 px first).')
 })
 
 export const AppPodPostResponse = zod.object({
@@ -827,6 +879,7 @@ export const AppPodPostResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -835,9 +888,15 @@ export const AppPodPostResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "kind": zod.enum(['post', 'best']).describe('best = posted by itself when the person beat their old score.'),
+  "pinned": zod.boolean().describe('Shown at the top of the chat (Olga\'s weekly question).'),
+  "photo": zod.string().nullable().describe('The photo\'s URL.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
 })
 
 
@@ -874,7 +933,8 @@ export const AppPodCommentResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })
 
 
@@ -1093,6 +1153,7 @@ export const GetCoachPodPostsResponse = zod.object({
   "createdAt": zod.string(),
   "cheers": zod.int(),
   "cheered": zod.boolean(),
+  "cheeredBy": zod.array(zod.string()).describe('First names of the people who cheered, oldest first.'),
   "comments": zod.array(zod.object({
   "id": zod.string(),
   "author": zod.object({
@@ -1101,9 +1162,15 @@ export const GetCoachPodPostsResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else wrote it since you last opened the Pod.')
 })),
-  "mine": zod.boolean()
+  "mine": zod.boolean(),
+  "isNew": zod.boolean().describe('Someone else posted it since you last opened the Pod.'),
+  "kind": zod.enum(['post', 'best']).describe('best = posted by itself when the person beat their old score.'),
+  "pinned": zod.boolean().describe('Shown at the top of the chat (Olga\'s weekly question).'),
+  "photo": zod.string().nullable().describe('The photo\'s URL.'),
+  "lastActivity": zod.string().describe('The post\'s or its latest comment\'s time; the chat is sorted by it, newest first.')
 }))
 })
 
@@ -1112,7 +1179,8 @@ export const GetCoachPodPostsResponse = zod.object({
  * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
  */
 export const CoachPodActionBody = zod.object({
-  "action": zod.enum(['create', 'rename', 'delete', 'place', 'takeOut', 'post', 'deletePost', 'deleteComment']),
+  "action": zod.enum(['create', 'rename', 'delete', 'place', 'takeOut', 'post', 'deletePost', 'deleteComment', 'pin', 'unpin']),
+  "pinned": zod.boolean().optional().describe('With post: pin it to the top of the chat (this week\'s question).'),
   "podId": zod.string().optional(),
   "name": zod.string().optional(),
   "athleteId": zod.string().optional(),
