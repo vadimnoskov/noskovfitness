@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Coach console: Settings
+
+- Settings in the new console (/coach/settings) for either track: cards for Schedule (training days as tap pills, location, look-back window), Mix of workouts (each group shows its live total and the published share), How the planner picks, and Rules grouped as variety, tests, length, safety and group. Saving stays on the screen and says "Saved".
+- The workout library, usual weights and a pointer to Members for logins sit underneath; first-run questions are a placeholder until sign-up comes.
+- The Minimal Equipment tab says plainly that only its home location matters while it follows the family's plan.
+- The old page stays at /coach/settings/full.
+
 ### Targets from recent form
 
 - "Plan for today" sets a for-time target from your recent form: the middle of your last 3 times in the past 2 years, about 1% faster, on a :05 mark (7:35 → under 7:30). Before, it used your all-time best, even one from 2011. The all-time best is still named, and a better time within 2 years is shown as "Best in the last 2 years". AMRAP and lifting targets and the stimulus time window also use the last 2 years.

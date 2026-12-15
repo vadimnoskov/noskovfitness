@@ -15,7 +15,7 @@ const NAV: [string | null, Item[]][] = [
   ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/messages', 'Messages'], ['/log', 'Log results']]],
   ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness'], ['/benchmarks', 'Benchmarks']]],
-  ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
+  ['Business', [['/settings', 'Settings'], ['/account', 'Account', { old: true }]]],
 ];
 const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/messages': 'Messages', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
   '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Program mix', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
