@@ -9,6 +9,8 @@ import type { CoachPodActionInputAction } from './coachPodActionInputAction';
 
 export interface CoachPodActionInput {
   action: CoachPodActionInputAction;
+  /** With post: pin it to the top of the chat (this week's question). */
+  pinned?: boolean;
   podId?: string;
   name?: string;
   athleteId?: string;

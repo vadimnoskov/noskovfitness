@@ -8,5 +8,6 @@
 import type { PodNotify } from './podNotify';
 
 export interface PodNotifyInput {
-  notify: PodNotify;
+  notify?: PodNotify;
+  shareBests?: boolean;
 }

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { AppPod, AppPodPost } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
@@ -9,7 +11,7 @@ import { clearPodUnread } from '@/lib/pod-unread';
 import { useAuth } from '@/lib/auth';
 
 /** "Olga", "Olga and Sasha", "Olga, Sasha and Vadim". */
-const names = (n: string[]) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`);
+const nameList = (n: string[]) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`);
 
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -23,7 +25,8 @@ const ago = (iso: string) => {
 
 /**
  * Pod (decision log 2026-12-13): a small group, not a public feed. This week's grid of who trained, then the pod chat:
- * posts (shared results show their score), a 💪 cheer, comments. Phase 1: the family pod; photos come later.
+ * posts (shared results show their score), a 💪 cheer, comments. Olga's question for the week is pinned on top; new
+ * bests post by themselves; photos and @mentions (decision 0029).
  */
 export default function Pod() {
   const { c } = useTheme();
@@ -32,7 +35,9 @@ export default function Pod() {
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
+  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
   const today = localDate();
+  const names = (data?.pod?.members ?? []).map((m) => m.name.split(' ')[0]!).filter(Boolean);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -43,15 +48,34 @@ export default function Pod() {
   // Newest activity first: a new comment moves its post to the top, as in Facebook groups.
   const patch = (id: string, f: (p: AppPodPost) => AppPodPost | null) =>
     setData((d) => d ? { ...d, posts: d.posts.map((p) => (p.id === id ? f(p) : p)).filter((p): p is AppPodPost => !!p)
-      .sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity)) } : d);
+      .sort(byPinThenActivity) } : d);
 
   const send = async () => {
     const body = draft.trim();
-    if (!body) return;
+    if (!body && !photo) return;
     setPosting(true); setError(null);
-    try { const p = await api.podPost(body); setDraft(''); setData((d) => d ? { ...d, posts: [p, ...d.posts] } : d); }
-    catch (e) { setError((e as Error).message); } finally { setPosting(false); }
+    try {
+      const p = await api.podPost(body, photo?.base64); setDraft(''); setPhoto(null);
+      setData((d) => d ? { ...d, posts: [p, ...d.posts].sort(byPinThenActivity) } : d);
+    } catch (e) { setError((e as Error).message); } finally { setPosting(false); }
   };
+  // A photo from the library, made small before it's sent (1280 px on the long side, JPEG).
+  const pickPhoto = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      if (r.canceled || !r.assets[0]) return;
+      const a = r.assets[0];
+      const ctx = ImageManipulator.manipulate(a.uri);
+      if (Math.max(a.width, a.height) > 1280) ctx.resize(a.width >= a.height ? { width: 1280 } : { height: 1280 });
+      const img = await ctx.renderAsync();
+      const out = await img.saveAsync({ compress: 0.72, format: SaveFormat.JPEG, base64: true });
+      if (out.base64) setPhoto({ uri: out.uri, base64: out.base64 });
+    } catch (e) { setError(`That photo didn't work: ${(e as Error).message}`); }
+  };
+  const pin = async (id: string, pinned: boolean) => {
+    try { await api.podPin(id, pinned); await load(); } catch (e) { setError((e as Error).message); }
+  };
+  const pinned = data?.posts.find((p) => p.pinned);
 
   if (data && !data.pod) {
     return (
@@ -96,19 +120,39 @@ export default function Pod() {
             <Small>Filled = trained. Dashed = rest day.</Small>
           </Card>
 
+          {pinned ? (
+            <Card tone="accent">
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.accentSoftInk }}>📌 Pinned by {pinned.author.name.split(' ')[0]}{pinned.comments.length ? ` · ${pinned.comments.length} ${pinned.comments.length === 1 ? 'answer' : 'answers'}` : ''}</Text>
+              <Post p={pinned} patch={patch} onError={setError} names={names} canPin={data.canPin} onPin={pin} top />
+            </Card>
+          ) : null}
+
           <Card>
             <H2>Pod chat</H2>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
               <TextInput value={draft} onChangeText={setDraft} placeholder="Say something to your pod" placeholderTextColor={c.mute} accessibilityLabel="Message your pod" multiline maxLength={1000}
                 style={{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: c.ink, backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 44, paddingHorizontal: 12, paddingVertical: 10 }} />
-              <Pressable accessibilityRole="button" onPress={send} disabled={posting || !draft.trim()}
-                style={{ backgroundColor: c.tealBtn, borderRadius: 12, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', opacity: posting || !draft.trim() ? 0.5 : 1 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' }}>Post</Text>
+              <Pressable accessibilityRole="button" onPress={send} disabled={posting || (!draft.trim() && !photo)}
+                style={{ backgroundColor: c.tealBtn, borderRadius: 12, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', opacity: posting || (!draft.trim() && !photo) ? 0.5 : 1 }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' }}>{posting ? 'Posting…' : 'Post'}</Text>
               </Pressable>
             </View>
+            <Mentions text={draft} names={names} onPick={setDraft} />
+            {photo ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Image source={{ uri: photo.uri }} style={{ width: 72, height: 72, borderRadius: 10 }} accessibilityLabel="Photo to post" />
+                <Pressable accessibilityRole="button" onPress={() => setPhoto(null)} style={{ minHeight: 36, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>Remove photo</Text>
+                </Pressable>
+              </View>
+            ) : data.photos ? (
+              <Pressable accessibilityRole="button" onPress={pickPhoto} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.mute }}>📷 Add a photo</Text>
+              </Pressable>
+            ) : null}
             {data.posts.length === 0 ? <Small>No posts yet. Share a result when you log it, or say hi.</Small> : null}
             {data.posts.some((p) => p.isNew || p.comments.some((cm) => cm.isNew)) ? <Small>New since your last visit is marked in orange. Newest activity is on top.</Small> : null}
-            {data.posts.map((p) => <Post key={p.id} p={p} patch={patch} onError={setError} />)}
+            {data.posts.filter((p) => !p.pinned).map((p) => <Post key={p.id} p={p} patch={patch} onError={setError} names={names} canPin={data.canPin} onPin={pin} />)}
           </Card>
         </>
       ) : null}
@@ -125,11 +169,48 @@ function Title({ c, title, sub }: { c: ReturnType<typeof useTheme>['c']; title: 
   );
 }
 
-function Post({ p, patch, onError }: { p: AppPodPost; patch: (id: string, f: (p: AppPodPost) => AppPodPost | null) => void; onError: (m: string) => void }) {
+const byPinThenActivity = (a: AppPodPost, b: AppPodPost) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.lastActivity) - Date.parse(a.lastActivity);
+
+/** Typing "@" or "@Ol" offers the pod's names; a tap finishes the name. */
+function Mentions({ text, names, onPick }: { text: string; names: string[]; onPick: (t: string) => void }) {
+  const { c } = useTheme();
+  const m = /(^|\s)@([\p{L}\p{N}_-]*)$/u.exec(text);
+  if (!m) return null;
+  const part = m[2]!.toLowerCase();
+  const hits = names.filter((n) => n.toLowerCase().startsWith(part) && n.toLowerCase() !== part);
+  if (!hits.length) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel="Mention someone">
+      {hits.map((n) => (
+        <Pressable key={n} accessibilityRole="button" onPress={() => onPick(`${text.slice(0, text.length - m[2]!.length)}${n} `)}
+          style={{ minHeight: 32, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: c.tealSoft }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.tealInk }}>@{n}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Text with @Name of a pod member in bold teal. */
+function Rich({ body, names, style }: { body: string; names: string[]; style: object }) {
+  const { c } = useTheme();
+  const parts = body.split(/(@[\p{L}\p{N}_-]+)/u);
+  return (
+    <Text selectable style={style}>
+      {parts.map((t, i) => (t.startsWith('@') && names.some((n) => n.toLowerCase() === t.slice(1).toLowerCase())
+        ? <Text key={i} style={{ fontFamily: fonts.bold, color: c.tealInk }}>{t}</Text> : t))}
+    </Text>
+  );
+}
+
+function Post({ p, patch, onError, names, canPin, onPin, top }: {
+  p: AppPodPost; patch: (id: string, f: (p: AppPodPost) => AppPodPost | null) => void; onError: (m: string) => void;
+  names: string[]; canPin: boolean; onPin: (id: string, pinned: boolean) => void; top?: boolean;
+}) {
   const { c } = useTheme();
   const router = useRouter();
   const [open, setOpen] = useState(false); // the reply box
-  const [all, setAll] = useState(false); // every comment, not just the latest 3
+  const [all, setAll] = useState(!!top); // every comment, not just the latest 3 (all answers on the pinned question)
   const first = (useAuth().me?.user.name ?? '').split(' ')[0] ?? '';
   const [reply, setReply] = useState('');
   const [sure, setSure] = useState(false);
@@ -165,7 +246,9 @@ function Post({ p, patch, onError }: { p: AppPodPost; patch: (id: string, f: (p:
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{p.author.name} <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{ago(p.createdAt)}</Text>
             {p.isNew ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>  ● New</Text> : null}</Text>
-          {p.body ? <Text selectable style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: c.ink }}>{p.body}</Text> : null}
+          {p.kind === 'best' ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>🎉 NEW BEST</Text> : null}
+          {p.body ? <Rich body={p.body} names={names} style={{ fontFamily: fonts.body, fontSize: top ? 17 : 15, lineHeight: top ? 24 : 21, color: c.ink }} /> : null}
+          {p.photo ? <Image source={{ uri: p.photo }} resizeMode="cover" accessibilityLabel={`Photo from ${p.author.name}`} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: c.sand }} /> : null}
           {p.result ? (
             <Pressable accessibilityRole="link" onPress={() => router.push(`/workout/${p.result!.workoutId}`)} style={{ alignSelf: 'flex-start' }}>
               <Text style={{ backgroundColor: c.tealSoft, color: c.tealInk, fontFamily: fonts.bold, fontSize: 13, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>{p.result.title} · {p.result.score}</Text>
@@ -176,9 +259,10 @@ function Post({ p, patch, onError }: { p: AppPodPost; patch: (id: string, f: (p:
       <View style={{ flexDirection: 'row', gap: 6, paddingLeft: 46, flexWrap: 'wrap' }}>
         {chip(`💪 ${p.cheers}`, p.cheered, cheer, p.cheered ? 'Take back your cheer' : 'Cheer')}
         {chip('Comment', open, () => setOpen(!open))}
+        {canPin ? chip(p.pinned ? 'Unpin' : 'Pin', false, () => onPin(p.id, !p.pinned), p.pinned ? 'Unpin from the top' : 'Pin to the top as this week\'s question') : null}
         {p.mine ? chip(sure ? 'Tap again to delete' : 'Delete', false, remove) : null}
       </View>
-      {p.cheeredBy.length ? <Small style={{ paddingLeft: 46 }}>💪 from {names(p.cheeredBy)}</Small> : null}
+      {p.cheeredBy.length ? <Small style={{ paddingLeft: 46 }}>💪 from {nameList(p.cheeredBy)}</Small> : null}
       {/* Comments show open, like a Facebook group: the latest 3, and the rest a tap away. */}
       {p.comments.length || open ? (
         <View style={{ paddingLeft: 46, gap: 6 }}>
@@ -189,7 +273,8 @@ function Post({ p, patch, onError }: { p: AppPodPost; patch: (id: string, f: (p:
           ) : null}
           {(all ? p.comments : p.comments.slice(-3)).map((cm) => (
             <View key={cm.id} style={{ backgroundColor: cm.isNew ? c.accentSoft : c.sand, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: cm.isNew ? c.accentSoftInk : c.ink }}><Text style={{ fontFamily: fonts.bold }}>{cm.author.name}</Text> {cm.body}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: cm.isNew ? c.accentSoftInk : c.ink }}>{cm.author.name}</Text>
+              <Rich body={cm.body} names={names} style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: cm.isNew ? c.accentSoftInk : c.ink }} />
               <Text style={{ fontFamily: fonts.body, fontSize: 11, color: cm.isNew ? c.accentSoftInk : c.mute }}>{ago(cm.createdAt)}{cm.isNew ? ' · New' : ''}</Text>
             </View>
           ))}
@@ -207,6 +292,7 @@ function Post({ p, patch, onError }: { p: AppPodPost; patch: (id: string, f: (p:
             </Pressable>
           </View>
           )}
+          {open ? <Mentions text={reply} names={names} onPick={setReply} /> : null}
         </View>
       ) : null}
     </View>
