@@ -6,6 +6,23 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Pause membership
+
+- Profile → Pause membership: 2 weeks, 1 month, 2 months or 3 months, starting today; up to 90 days in any 12 months. "I'm back" ends it early.
+- While paused, Today says so (workouts stay visible), and the console's Members shows "Paused until …" and leaves the person out of "Gone quiet" (decision 0032). New table `membership_pauses`.
+- New `docs/BACKLOG.md`: what's left, what needs Vadim, and what's waiting.
+
+### A note for the week
+
+- Coaches write a short note for the week on the console's home (Needs you → Note for the week), for this week or next. It shows on everyone's Today under the workout, with the writer's name and picture.
+- A program (for example Minimal Equipment) can have its own note that replaces the one for everyone (decision 0031). New table `weekly_notes`.
+
+### First-run questions
+
+- The first time someone opens the app, it asks four quick questions, one per screen: what they train with, days a week, up to 3 goals, and anything to be careful with (plus a note). "Skip for now" is there; Profile → Your answers changes them any time.
+- No place to run outside, or "No running or jumping", makes Today open the indoor version of runs for that person.
+- Coaches see the answers in each person's panel on Members, and edit the questions and options in Settings → First-run questions. New column `athletes.intake`.
+
 ### App icon and splash
 
 - The app icon is the Noskov Fitness kettlebells in the logo's red on cream. Android gets an adaptive icon (and a one-color icon for themed home screens); the web build gets a favicon.

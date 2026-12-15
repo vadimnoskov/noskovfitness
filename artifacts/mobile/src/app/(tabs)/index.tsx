@@ -75,6 +75,13 @@ export default function Today() {
         </Pressable>
       </View>
 
+      {me?.pausedUntil && date === today ? (
+        <Card tone="teal">
+          <H2>You're on a pause</H2>
+          <P>Until {longDate(me.pausedUntil)}. Rest, recover, and come back when you're ready. The workouts are still here if you feel like moving.</P>
+          <Button kind="teal" title="I'm back" onPress={() => router.push('/pause')} />
+        </Card>
+      ) : null}
       {data ? <Week week={data.week} date={date} today={today} onPick={setDate} /> : null}
       {date !== today ? <Pressable accessibilityRole="button" onPress={() => setDate(today)}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>Back to today</Small></Pressable> : null}
 
@@ -102,7 +109,7 @@ export default function Today() {
             </Card>
           ) : null}
           {data.workouts.map((w) => (
-            <Planned key={w.dayId} w={w} when={date < today ? 'past' : date > today ? 'future' : 'today'}
+            <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
               onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/log'); } }}
@@ -112,6 +119,19 @@ export default function Today() {
           {data.results.filter((r) => !data.workouts.some((w) => w.workoutId === r.workoutId)).map((r) => (
             <Card key={r.id}><H2>{r.title}</H2><P>{r.score}{r.rx ? ' Rx' : ' scaled'}</P></Card>
           ))}
+
+          {data.note ? (
+            <Card tone="accent">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Avatar name={data.note.author.name} photo={data.note.author.photo} size={36} tone="teal" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.accentSoftInk }}>A note from {data.note.author.name.split(' ')[0]}</Text>
+                  <Small style={{ color: c.accentSoftInk }}>For this week</Small>
+                </View>
+              </View>
+              <Text selectable style={{ fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: c.ink }}>{data.note.body}</Text>
+            </Card>
+          ) : null}
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button kind="quiet" title="History" style={{ flex: 1 }} onPress={() => router.push('/history')} />
@@ -155,11 +175,12 @@ function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 
   return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
 }
 
-function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
+function Planned({ w, done, when, onStart, onLog, onOpen, indoorFirst }: { indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // "Can't run outside? Do this instead": shows the indoor version and logs it as that.
-  const [indoor, setIndoor] = useState(false);
+  // Opens on the indoor version for people who said they can't run (first-run answers).
+  const [indoor, setIndoor] = useState(indoorFirst);
   const v = indoor && w.indoor ? w.indoor : null;
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const s = w.stimulus;

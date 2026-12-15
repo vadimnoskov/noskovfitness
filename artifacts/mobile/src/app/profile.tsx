@@ -104,6 +104,7 @@ export default function Profile() {
         <H2>Program</H2>
         <View>
           {row('Current program', me?.program.name ?? '')}
+          {row('Your answers', 'equipment, days, goals', () => router.push('/intake'))}
           {row('Units', me?.user.units ?? 'lb')}
           {row('History', '', () => router.push('/history'))}
         </View>
@@ -112,6 +113,7 @@ export default function Profile() {
       <Card>
         <H2>Account</H2>
         <View>
+          {row('Pause membership', me?.pausedUntil ? `paused until ${new Date(`${me.pausedUntil}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : '', () => router.push('/pause'))}
           {row('Sign out', '', () => { void signOut(); }, true)}
         </View>
       </Card>

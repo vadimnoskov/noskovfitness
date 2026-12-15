@@ -14,6 +14,7 @@ import { DOW } from '@/lib/dates';
 import { LibrarySection } from '@/components/LibrarySection';
 import { UsualWeights } from '@/pages/account';
 import { usePrograms } from './Program';
+import { FirstRunEditor } from './FirstRun';
 
 type Profile = ProgrammingPolicy['targets'] & { workouts: number };
 type SettingsData = { policy: ProgrammingPolicy; group: { training_days: number[]; default_equipment_id?: string | null; track?: string }; profiles: { id: string; name: string }[];
@@ -192,9 +193,10 @@ export default function SettingsScreen() {
         </div>
         <div className="legacy"><UsualWeights /></div>
       </section>
-      <section className="card st-muted" id="st-first-run">
+      <section className="card" id="st-first-run">
         <h2>First-run questions</h2>
-        <p className="note">The four questions new members answer (equipment, days, goals, careful with) come with sign-up in the founders beta. You'll edit them here.</p>
+        <p className="note">The four questions people answer when they first open the app (and any time from Profile). Answers show in each person's panel on Members.</p>
+        <FirstRunEditor />
       </section>
     </div>
   );

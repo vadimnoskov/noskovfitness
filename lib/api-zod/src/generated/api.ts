@@ -577,6 +577,9 @@ export const GetAppMeResponse = zod.object({
   "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
 }),
   "photos": zod.boolean().describe('Picture uploads are set up on the server.'),
+  "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
+  "noRunning": zod.boolean().describe('From the first-run answers: open the indoor version of runs.'),
+  "pausedUntil": zod.string().nullable().describe('On a membership pause until this day.'),
   "program": zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -603,6 +606,260 @@ export const AppPhotoResponse = zod.object({
 
 
 /**
+ * @summary The first-run questions and the person's answers (a coach may pass athleteId)
+ */
+export const GetAppIntakeQueryParams = zod.object({
+  "athleteId": zod.coerce.string().optional()
+})
+
+export const GetAppIntakeResponse = zod.object({
+  "questions": zod.object({
+  "equipment": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "days": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "goals": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "careful": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+})
+}),
+  "answers": zod.union([zod.object({
+  "equipment": zod.array(zod.string()),
+  "days": zod.int().nullable(),
+  "goals": zod.array(zod.string()),
+  "careful": zod.array(zod.string()),
+  "note": zod.string(),
+  "answeredAt": zod.string(),
+  "skipped": zod.boolean().optional()
+}),zod.null()]),
+  "fixed": zod.array(zod.string()).describe('Option ids (question.id) the coach can\'t remove.')
+})
+
+
+/**
+ * @summary Save the first-run answers, or skip for now
+ */
+export const SaveAppIntakeBody = zod.object({
+  "athleteId": zod.string().optional(),
+  "skip": zod.boolean().optional(),
+  "equipment": zod.array(zod.string()).optional(),
+  "days": zod.int().nullish(),
+  "goals": zod.array(zod.string()).optional(),
+  "careful": zod.array(zod.string()).optional(),
+  "note": zod.string().optional()
+})
+
+export const SaveAppIntakeResponse = zod.object({
+  "answers": zod.object({
+  "equipment": zod.array(zod.string()),
+  "days": zod.int().nullable(),
+  "goals": zod.array(zod.string()),
+  "careful": zod.array(zod.string()),
+  "note": zod.string(),
+  "answeredAt": zod.string(),
+  "skipped": zod.boolean().optional()
+}),
+  "summary": zod.union([zod.object({
+  "equipment": zod.array(zod.string()),
+  "days": zod.int().nullable(),
+  "goals": zod.array(zod.string()),
+  "careful": zod.array(zod.string()),
+  "note": zod.string(),
+  "noRunning": zod.boolean().describe('Today opens the indoor version of runs.'),
+  "answeredAt": zod.string()
+}).describe('The answers in words, for the coach and the person.'),zod.null()])
+})
+
+
+/**
+ * @summary The head coach edits the first-run questions' wording and options
+ */
+export const SaveIntakeQuestionsBody = zod.object({
+  "equipment": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "days": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "goals": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "careful": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+})
+})
+
+export const SaveIntakeQuestionsResponse = zod.object({
+  "equipment": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "days": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "goals": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+}),
+  "careful": zod.object({
+  "title": zod.string(),
+  "help": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "max": zod.int().optional().describe('Goals only: how many may be picked.')
+})
+})
+
+
+/**
+ * @summary The weekly notes for one week (everyone, and each program's own)
+ */
+export const GetCoachNotesQueryParams = zod.object({
+  "week": zod.coerce.string()
+})
+
+export const GetCoachNotesResponse = zod.object({
+  "weekStart": zod.string().describe('The Monday.'),
+  "notes": zod.array(zod.object({
+  "groupId": zod.string().describe('\'*\' = everyone'),
+  "name": zod.string(),
+  "body": zod.string(),
+  "author": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Write a week's note (an empty body removes it)
+ */
+export const SaveCoachNoteBody = zod.object({
+  "weekStart": zod.string(),
+  "groupId": zod.string(),
+  "body": zod.string()
+})
+
+export const SaveCoachNoteResponse = zod.object({
+  "weekStart": zod.string().describe('The Monday.'),
+  "notes": zod.array(zod.object({
+  "groupId": zod.string().describe('\'*\' = everyone'),
+  "name": zod.string(),
+  "body": zod.string(),
+  "author": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Your pause status (up to 90 days in any 12 months)
+ */
+export const GetAppPauseQueryParams = zod.object({
+  "date": zod.coerce.string().describe('Today on the phone, YYYY-MM-DD')
+})
+
+export const GetAppPauseResponse = zod.object({
+  "current": zod.object({
+  "starts": zod.string(),
+  "ends": zod.string().describe('The day they\'re back.')
+}).nullable(),
+  "usedDays": zod.int().describe('Pause days from pauses started in the last 12 months.'),
+  "leftDays": zod.int(),
+  "maxDays": zod.int()
+})
+
+
+/**
+ * @summary Start a pause of some days from today, or end the current pause
+ */
+export const SetAppPauseBody = zod.object({
+  "date": zod.string().describe('Today on the phone'),
+  "days": zod.int().optional(),
+  "end": zod.boolean().optional()
+})
+
+export const SetAppPauseResponse = zod.object({
+  "current": zod.object({
+  "starts": zod.string(),
+  "ends": zod.string().describe('The day they\'re back.')
+}).nullable(),
+  "usedDays": zod.int().describe('Pause days from pauses started in the last 12 months.'),
+  "leftDays": zod.int(),
+  "maxDays": zod.int()
+})
+
+
+/**
  * @summary A day's workouts as this person's own version, ready to show and log
  */
 export const GetAppTodayQueryParams = zod.object({
@@ -611,6 +868,15 @@ export const GetAppTodayQueryParams = zod.object({
 })
 
 export const GetAppTodayResponse = zod.object({
+  "note": zod.union([zod.object({
+  "body": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "updatedAt": zod.string()
+}),zod.null()]).describe('The coach\'s note for this week (Olga\'s weekly note).'),
   "week": zod.array(zod.object({
   "date": zod.string(),
   "planned": zod.int().describe('Workouts planned for the day (0 = rest day).'),
@@ -1069,7 +1335,17 @@ export const GetCoachOverviewResponse = zod.object({
   "track": zod.string().describe('Full equipment or Minimal Equipment'),
   "pod": zod.string().nullable(),
   "lastTrained": zod.string().nullable(),
-  "daysSince": zod.int().nullable()
+  "daysSince": zod.int().nullable(),
+  "intake": zod.union([zod.object({
+  "equipment": zod.array(zod.string()),
+  "days": zod.int().nullable(),
+  "goals": zod.array(zod.string()),
+  "careful": zod.array(zod.string()),
+  "note": zod.string(),
+  "noRunning": zod.boolean().describe('Today opens the indoor version of runs.'),
+  "answeredAt": zod.string()
+}).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
+  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.')
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({

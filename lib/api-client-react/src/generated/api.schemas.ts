@@ -218,6 +218,139 @@ export interface FitnessActionResult {
   comparison?: FitnessActionResultComparison;
 }
 
+export interface IntakeOption {
+  id: string;
+  label: string;
+}
+
+export interface IntakeQuestion {
+  title: string;
+  help: string;
+  options: IntakeOption[];
+  /** Goals only: how many may be picked. */
+  max?: number;
+}
+
+export interface IntakeQuestions {
+  equipment: IntakeQuestion;
+  days: IntakeQuestion;
+  goals: IntakeQuestion;
+  careful: IntakeQuestion;
+}
+
+export interface IntakeAnswers {
+  equipment: string[];
+  /** @nullable */
+  days: number | null;
+  goals: string[];
+  careful: string[];
+  note: string;
+  answeredAt: string;
+  skipped?: boolean;
+}
+
+/**
+ * The answers in words, for the coach and the person.
+ */
+export interface IntakeSummary {
+  equipment: string[];
+  /** @nullable */
+  days: number | null;
+  goals: string[];
+  careful: string[];
+  note: string;
+  /** Today opens the indoor version of runs. */
+  noRunning: boolean;
+  answeredAt: string;
+}
+
+export interface AppIntake {
+  questions: IntakeQuestions;
+  answers: IntakeAnswers | null;
+  /** Option ids (question.id) the coach can't remove. */
+  fixed: string[];
+}
+
+export interface IntakeInput {
+  athleteId?: string;
+  skip?: boolean;
+  equipment?: string[];
+  /** @nullable */
+  days?: number | null;
+  goals?: string[];
+  careful?: string[];
+  note?: string;
+}
+
+export interface IntakeSaved {
+  answers: IntakeAnswers;
+  summary: IntakeSummary | null;
+}
+
+export interface AppPerson2 {
+  id: string;
+  name: string;
+  /**
+     * Profile picture URL, when they have one.
+     * @nullable
+     */
+  photo?: string | null;
+}
+
+export interface AppWeekNote {
+  body: string;
+  author: AppPerson2;
+  updatedAt: string;
+}
+
+export type CoachNotesNotesItem = {
+  /** '*' = everyone */
+  groupId: string;
+  name: string;
+  body: string;
+  /** @nullable */
+  author: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+};
+
+export interface CoachNotes {
+  /** The Monday. */
+  weekStart: string;
+  notes: CoachNotesNotesItem[];
+}
+
+export interface CoachNoteInput {
+  weekStart: string;
+  groupId: string;
+  body: string;
+}
+
+/**
+ * @nullable
+ */
+export type PauseStatusCurrent = {
+  starts: string;
+  /** The day they're back. */
+  ends: string;
+} | null;
+
+export interface PauseStatus {
+  /** @nullable */
+  current: PauseStatusCurrent;
+  /** Pause days from pauses started in the last 12 months. */
+  usedDays: number;
+  leftDays: number;
+  maxDays: number;
+}
+
+export interface PauseInput {
+  /** Today on the phone */
+  date: string;
+  days?: number;
+  end?: boolean;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -277,6 +410,15 @@ export interface AppMe {
   user: AppUser;
   /** Picture uploads are set up on the server. */
   photos: boolean;
+  /** Show the first-run questions (not answered or skipped yet). */
+  needsIntake: boolean;
+  /** From the first-run answers: open the indoor version of runs. */
+  noRunning: boolean;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil: string | null;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -574,16 +716,6 @@ export interface CoachReplyInput {
   body: string;
 }
 
-export interface AppPerson2 {
-  id: string;
-  name: string;
-  /**
-     * Profile picture URL, when they have one.
-     * @nullable
-     */
-  photo?: string | null;
-}
-
 export interface AppCoachMessage {
   id: string;
   fromCoach: boolean;
@@ -617,6 +749,12 @@ export type CoachOverviewMembersItem = {
   lastTrained: string | null;
   /** @nullable */
   daysSince: number | null;
+  intake?: IntakeSummary | null;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil?: string | null;
 };
 
 export type CoachOverviewNeedsWaitingItem = {
@@ -953,6 +1091,8 @@ export interface PodNotifyInput {
 }
 
 export interface AppToday {
+  /** The coach's note for this week (Olga's weekly note). */
+  note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
   date: string;
@@ -1147,6 +1287,21 @@ export type AppPhoto200 = {
      * @nullable
      */
   photo: string | null;
+};
+
+export type GetAppIntakeParams = {
+athleteId?: string;
+};
+
+export type GetCoachNotesParams = {
+week: string;
+};
+
+export type GetAppPauseParams = {
+/**
+ * Today on the phone, YYYY-MM-DD
+ */
+date: string;
 };
 
 export type GetAppTodayParams = {

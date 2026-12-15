@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -24,6 +24,9 @@ import * as picture from '../fitness/athlete-picture';
 import * as people from '../fitness/people';
 import * as designer from '../fitness/designer';
 import * as app from '../fitness/app-view';
+import * as intake from '../fitness/intake';
+import * as notes from '../fitness/notes';
+import * as pause from '../fitness/pause';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 
 const router: IRouter = Router();
@@ -508,6 +511,48 @@ router.delete('/fitness/results/:resultId', wrap(async (req, res) => {
 // ---------- phone app (typed shapes, see app-view.ts) ----------
 
 router.get('/fitness/app/me', wrap(async (_req, res) => GetAppMeResponse.parse(await app.me(userOf(res)!))));
+router.get('/fitness/app/intake', wrap(async (req, res) => {
+  const p = GetAppIntakeQueryParams.safeParse(req.query);
+  const user = userOf(res)!;
+  const id = (p.success && p.data.athleteId) || user.id;
+  if (id !== user.id && !(user.isCoach || (await data.coachesAthlete(user, id)))) throw new logging.InputError('You can only see your own answers.', 403);
+  return GetAppIntakeResponse.parse({ questions: await intake.questions(), answers: await intake.answersOf(id),
+    fixed: Object.entries(intake.FIXED).flatMap(([k, ids]) => ids.map((x) => `${k}.${x}`)) });
+}));
+router.post('/fitness/app/intake', wrap(async (req, res) => {
+  const p = SaveAppIntakeBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check your answers.');
+  const user = userOf(res)!;
+  return SaveAppIntakeResponse.parse(await intake.saveAnswers(user, p.data, (id) => data.coachesAthlete(user, id)));
+}));
+router.post('/fitness/coach-intake-questions', wrap(async (req, res) => {
+  const p = SaveIntakeQuestionsBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the questions.');
+  return SaveIntakeQuestionsResponse.parse(await intake.saveQuestions(userOf(res)!, p.data as intake.Questions));
+}));
+router.get('/fitness/coach-notes', wrap(async (req, res) => {
+  const p = GetCoachNotesQueryParams.safeParse(req.query);
+  if (!p.success || !/^\d{4}-\d\d-\d\d$/.test(p.data.week)) throw new logging.InputError('Choose a week.');
+  if (!(await data.isCoaching(userOf(res)!))) throw new logging.InputError('For coaches only.', 403);
+  return GetCoachNotesResponse.parse(await notes.weekNotes(p.data.week));
+}));
+router.post('/fitness/coach-notes', wrap(async (req, res) => {
+  const p = SaveCoachNoteBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Write the note first.');
+  const user = userOf(res)!;
+  return SaveCoachNoteResponse.parse(await notes.saveNote(user, p.data, await data.isCoaching(user)));
+}));
+const isDay = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+router.get('/fitness/app/pause', wrap(async (req, res) => {
+  const p = GetAppPauseQueryParams.safeParse(req.query);
+  if (!p.success || !isDay(p.data.date)) throw new logging.InputError('Choose a date.');
+  return GetAppPauseResponse.parse(await pause.status(userOf(res)!.id, p.data.date));
+}));
+router.post('/fitness/app/pause', wrap(async (req, res) => {
+  const p = SetAppPauseBody.safeParse(req.body);
+  if (!p.success || !isDay(p.data.date)) throw new logging.InputError('Choose how long.');
+  return SetAppPauseResponse.parse(await pause.setPause(userOf(res)!, p.data, p.data.date));
+}));
 router.post('/fitness/app/photo', wrap(async (req, res) => {
   const p = AppPhotoBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
