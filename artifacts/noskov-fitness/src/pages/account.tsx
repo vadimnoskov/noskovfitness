@@ -46,6 +46,13 @@ function LoadSettings({ people }: { people: Member[] }) {
   );
 }
 
+/** Usual weights for everyone in the family (the new console's Settings shows this on its own). */
+export function UsualWeights() {
+  const fam = useListFamily({ query: { queryKey: getListFamilyQueryKey() } });
+  const people = (fam.data as { athletes?: Member[] } | undefined)?.athletes ?? [];
+  return people.length ? <LoadSettings people={people} /> : null;
+}
+
 function FamilyPasswords() {
   const qc = useQueryClient();
   const fam = useListFamily({ query: { queryKey: getListFamilyQueryKey() } });

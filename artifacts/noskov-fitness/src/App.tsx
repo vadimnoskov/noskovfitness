@@ -32,6 +32,7 @@ import CoachLog from '@/coach/LogResults';
 import CoachWorkouts from '@/coach/Workouts';
 import CoachFitness from '@/coach/Fitness';
 import CoachBenchmarks from '@/coach/Benchmarks';
+import CoachSettings from '@/coach/Settings';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -160,7 +161,8 @@ function CoachRouter() {
           <Route path="/knowledge/ask"><CoachOnly>{old(<KnowledgeAsk />)}</CoachOnly></Route>
           <Route path="/knowledge/:id"><CoachOnly>{old(<KnowledgeCardPage />)}</CoachOnly></Route>
           <Route path="/knowledge"><CoachOnly>{old(<KnowledgeMap />)}</CoachOnly></Route>
-          <Route path="/settings">{old(<Settings />)}</Route>
+          <Route path="/settings/full">{old(<Settings />)}</Route>
+          <Route path="/settings"><CoachSettings /></Route>
           <Route>{old(<NotFound />)}</Route>
         </Switch>
       </RoutedErrorBoundary>
