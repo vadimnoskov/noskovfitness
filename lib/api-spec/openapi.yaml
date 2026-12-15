@@ -745,6 +745,104 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PauseStatus" }
+  /fitness/app/email-code:
+    post:
+      operationId: appEmailCode
+      tags: [app]
+      summary: Send a sign-in code by email (someone new needs an invite code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailCodeInput" }
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeSent" }
+  /fitness/app/email-login:
+    post:
+      operationId: appEmailLogin
+      tags: [app]
+      summary: Check the code; sign in, or create the account from an invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailLoginInput" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppSession" }
+  /fitness/app/invite-info:
+    get:
+      operationId: getAppInviteInfo
+      tags: [app]
+      summary: What an invite link says (for the join screen)
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Invite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteInfo" }
+  /fitness/app/invite:
+    get:
+      operationId: getAppInvite
+      tags: [app]
+      summary: Your own invite link and who joined with it
+      responses:
+        "200":
+          description: Your link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyInvite" }
+  /fitness/coach-invites:
+    get:
+      operationId: getCoachInvites
+      tags: [fitness]
+      summary: Invite links (members' own and the coaches')
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachInvites" }
+    post:
+      operationId: coachInviteAction
+      tags: [fitness]
+      summary: Create, disable or enable an invite link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachInviteInput" }
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachInvites" }
+  /fitness/coach-member-email:
+    post:
+      operationId: setMemberEmail
+      tags: [fitness]
+      summary: Add or change someone's sign-in email (null removes it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberEmailInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberEmailSaved" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1413,6 +1511,88 @@ components:
         date: { type: string, description: "Today on the phone" }
         days: { type: integer }
         end: { type: boolean }
+    EmailCodeInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string }
+        invite: { type: string }
+    EmailCodeSent:
+      type: object
+      required: [ok, isNew]
+      properties:
+        ok: { type: boolean }
+        isNew: { type: boolean, description: "No account yet: the phone asks for a name and weights before the code." }
+        devCode: { type: string, description: "Development only, when email isn't set up." }
+    EmailLoginInput:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string }
+        code: { type: string }
+        invite: { type: string }
+        name: { type: string }
+        sex: { type: string, enum: [male, female] }
+    InviteInfo:
+      type: object
+      required: [valid, inviter, label, trialDays]
+      properties:
+        valid: { type: boolean }
+        inviter: { type: [string, "null"] }
+        label: { type: [string, "null"] }
+        trialDays: { type: integer }
+    MyInvite:
+      type: object
+      required: [code, url, trialDays, joined]
+      properties:
+        code: { type: string }
+        url: { type: string }
+        trialDays: { type: integer }
+        joined: { type: array, items: { type: string }, description: "First names of friends who joined with it." }
+    CoachInvites:
+      type: object
+      required: [invites]
+      properties:
+        invites:
+          type: array
+          items:
+            type: object
+            required: [code, url, kind, label, inviter, program, pod, trialDays, maxUses, uses, disabled, createdAt]
+            properties:
+              code: { type: string }
+              url: { type: string }
+              kind: { type: string, enum: [member, coach] }
+              label: { type: [string, "null"] }
+              inviter: { type: string }
+              program: { type: [string, "null"] }
+              pod: { type: [string, "null"] }
+              trialDays: { type: integer }
+              maxUses: { type: [integer, "null"] }
+              uses: { type: integer }
+              disabled: { type: boolean }
+              createdAt: { type: string }
+    CoachInviteInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [create, disable, enable] }
+        code: { type: string }
+        label: { type: string }
+        programId: { type: [string, "null"] }
+        podId: { type: [string, "null"] }
+        trialDays: { type: integer }
+        maxUses: { type: [integer, "null"] }
+    MemberEmailInput:
+      type: object
+      required: [athleteId, email]
+      properties:
+        athleteId: { type: string }
+        email: { type: [string, "null"] }
+    MemberEmailSaved:
+      type: object
+      required: [email]
+      properties:
+        email: { type: [string, "null"] }
     PhotoInput:
       type: object
       required: [photo]
@@ -1726,6 +1906,7 @@ components:
               daysSince: { type: [integer, "null"] }
               intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
               pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
+              email: { type: [string, "null"], description: "Sign-in email." }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]

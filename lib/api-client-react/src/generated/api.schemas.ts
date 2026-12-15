@@ -351,6 +351,116 @@ export interface PauseInput {
   end?: boolean;
 }
 
+export interface EmailCodeInput {
+  email: string;
+  invite?: string;
+}
+
+export interface EmailCodeSent {
+  ok: boolean;
+  /** No account yet: the phone asks for a name and weights before the code. */
+  isNew: boolean;
+  /** Development only, when email isn't set up. */
+  devCode?: string;
+}
+
+export type EmailLoginInputSex = typeof EmailLoginInputSex[keyof typeof EmailLoginInputSex];
+
+
+export const EmailLoginInputSex = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+export interface EmailLoginInput {
+  email: string;
+  code: string;
+  invite?: string;
+  name?: string;
+  sex?: EmailLoginInputSex;
+}
+
+export interface InviteInfo {
+  valid: boolean;
+  /** @nullable */
+  inviter: string | null;
+  /** @nullable */
+  label: string | null;
+  trialDays: number;
+}
+
+export interface MyInvite {
+  code: string;
+  url: string;
+  trialDays: number;
+  /** First names of friends who joined with it. */
+  joined: string[];
+}
+
+export type CoachInvitesInvitesItemKind = typeof CoachInvitesInvitesItemKind[keyof typeof CoachInvitesInvitesItemKind];
+
+
+export const CoachInvitesInvitesItemKind = {
+  member: 'member',
+  coach: 'coach',
+} as const;
+
+export type CoachInvitesInvitesItem = {
+  code: string;
+  url: string;
+  kind: CoachInvitesInvitesItemKind;
+  /** @nullable */
+  label: string | null;
+  inviter: string;
+  /** @nullable */
+  program: string | null;
+  /** @nullable */
+  pod: string | null;
+  trialDays: number;
+  /** @nullable */
+  maxUses: number | null;
+  uses: number;
+  disabled: boolean;
+  createdAt: string;
+};
+
+export interface CoachInvites {
+  invites: CoachInvitesInvitesItem[];
+}
+
+export type CoachInviteInputAction = typeof CoachInviteInputAction[keyof typeof CoachInviteInputAction];
+
+
+export const CoachInviteInputAction = {
+  create: 'create',
+  disable: 'disable',
+  enable: 'enable',
+} as const;
+
+export interface CoachInviteInput {
+  action: CoachInviteInputAction;
+  code?: string;
+  label?: string;
+  /** @nullable */
+  programId?: string | null;
+  /** @nullable */
+  podId?: string | null;
+  trialDays?: number;
+  /** @nullable */
+  maxUses?: number | null;
+}
+
+export interface MemberEmailInput {
+  athleteId: string;
+  /** @nullable */
+  email: string | null;
+}
+
+export interface MemberEmailSaved {
+  /** @nullable */
+  email: string | null;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -755,6 +865,11 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   pausedUntil?: string | null;
+  /**
+     * Sign-in email.
+     * @nullable
+     */
+  email?: string | null;
 };
 
 export type CoachOverviewNeedsWaitingItem = {
@@ -1302,6 +1417,10 @@ export type GetAppPauseParams = {
  * Today on the phone, YYYY-MM-DD
  */
 date: string;
+};
+
+export type GetAppInviteInfoParams = {
+code: string;
 };
 
 export type GetAppTodayParams = {

@@ -29,6 +29,7 @@ const ago = (iso: string) => {
  */
 export default function Pod() {
   const { c } = useTheme();
+  const router = useRouter();
   const [data, setData] = useState<AppPod | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -81,7 +82,16 @@ export default function Pod() {
 
   return (
     <Screen refreshing={loading} onRefresh={load}>
-      <Title c={c} title={data?.pod?.name ?? 'Pod'} sub={data?.pod ? `${data.pod.kind === 'family' ? 'Family pod' : 'Your pod'} · ${data.pod.members.length} ${data.pod.members.length === 1 ? 'person' : 'people'}` : ''} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Title c={c} title={data?.pod?.name ?? 'Pod'} sub={data?.pod ? `${data.pod.kind === 'family' ? 'Family pod' : 'Your pod'} · ${data.pod.members.length} ${data.pod.members.length === 1 ? 'person' : 'people'}` : ''} />
+        </View>
+        {data?.pod && data.pod.kind !== 'family' ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/invite')} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>+ Invite a friend</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
 
       {data ? (

@@ -51,6 +51,8 @@ import type {
   CoachDemoUploadLink,
   CoachDemos,
   CoachInbox,
+  CoachInviteInput,
+  CoachInvites,
   CoachMessageInput,
   CoachNoteInput,
   CoachNotes,
@@ -61,12 +63,16 @@ import type {
   CoachPods,
   CoachReplyInput,
   ConditioningPriorInput,
+  EmailCodeInput,
+  EmailCodeSent,
+  EmailLoginInput,
   FamilyCredentials,
   FitnessActionResult,
   FitnessForm,
   FitnessPage,
   GetAppHistoryParams,
   GetAppIntakeParams,
+  GetAppInviteInfoParams,
   GetAppPauseParams,
   GetAppPodParams,
   GetAppProgressParams,
@@ -92,11 +98,15 @@ import type {
   IntakeInput,
   IntakeQuestions,
   IntakeSaved,
+  InviteInfo,
   KnowledgeCardInput,
   KnowledgeQuestionInput,
   LoadProfileInput,
   LogResultInput,
   MeasurementsInput,
+  MemberEmailInput,
+  MemberEmailSaved,
+  MyInvite,
   NewWorkoutInput,
   PasswordChange,
   PasswordSet,
@@ -4861,6 +4871,668 @@ export const useSetAppPause = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetAppPauseMutationOptions(options), queryClient);
+    }
+
+export const getAppEmailCodeUrl = () => {
+
+
+
+
+  return `/api/fitness/app/email-code`
+}
+
+/**
+ * @summary Send a sign-in code by email (someone new needs an invite code)
+ */
+export const appEmailCode = async (emailCodeInput: EmailCodeInput, options?: Parameters<typeof customFetch>[1]): Promise<EmailCodeSent> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmailCodeSent>(getAppEmailCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailCodeInput)
+  }
+);}
+
+
+
+
+
+export const getAppEmailCodeMutationKey = () => ['appEmailCode'] as const;
+
+export const getAppEmailCodeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appEmailCode>>, TError,AppEmailCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appEmailCode>>, TError,AppEmailCodeMutationVariables, TContext> => {
+
+const mutationKey = getAppEmailCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appEmailCode>>, AppEmailCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appEmailCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppEmailCodeMutationResult = NonNullable<Awaited<ReturnType<typeof appEmailCode>>>
+    export type AppEmailCodeMutationBody = BodyType<EmailCodeInput>
+    export type AppEmailCodeMutationError = ErrorType<unknown>
+    export type AppEmailCodeMutationVariables = {data: BodyType<EmailCodeInput>}
+
+    /**
+ * @summary Send a sign-in code by email (someone new needs an invite code)
+ */
+export const useAppEmailCode = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appEmailCode>>, TError,AppEmailCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appEmailCode>>,
+        TError,
+        AppEmailCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppEmailCodeMutationOptions(options), queryClient);
+    }
+
+export const getAppEmailLoginUrl = () => {
+
+
+
+
+  return `/api/fitness/app/email-login`
+}
+
+/**
+ * @summary Check the code; sign in, or create the account from an invite
+ */
+export const appEmailLogin = async (emailLoginInput: EmailLoginInput, options?: Parameters<typeof customFetch>[1]): Promise<AppSession> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppSession>(getAppEmailLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailLoginInput)
+  }
+);}
+
+
+
+
+
+export const getAppEmailLoginMutationKey = () => ['appEmailLogin'] as const;
+
+export const getAppEmailLoginMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appEmailLogin>>, TError,AppEmailLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appEmailLogin>>, TError,AppEmailLoginMutationVariables, TContext> => {
+
+const mutationKey = getAppEmailLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appEmailLogin>>, AppEmailLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appEmailLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppEmailLoginMutationResult = NonNullable<Awaited<ReturnType<typeof appEmailLogin>>>
+    export type AppEmailLoginMutationBody = BodyType<EmailLoginInput>
+    export type AppEmailLoginMutationError = ErrorType<unknown>
+    export type AppEmailLoginMutationVariables = {data: BodyType<EmailLoginInput>}
+
+    /**
+ * @summary Check the code; sign in, or create the account from an invite
+ */
+export const useAppEmailLogin = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appEmailLogin>>, TError,AppEmailLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appEmailLogin>>,
+        TError,
+        AppEmailLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppEmailLoginMutationOptions(options), queryClient);
+    }
+
+export const getGetAppInviteInfoUrl = (params: GetAppInviteInfoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/invite-info?${stringifiedParams}` : `/api/fitness/app/invite-info`
+}
+
+/**
+ * @summary What an invite link says (for the join screen)
+ */
+export const getAppInviteInfo = async (params: GetAppInviteInfoParams, options?: Parameters<typeof customFetch>[1]): Promise<InviteInfo> => {
+
+  return customFetch<InviteInfo>(getGetAppInviteInfoUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppInviteInfoQueryKey = (params?: GetAppInviteInfoParams,) => {
+    return [
+    `/api/fitness/app/invite-info`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppInviteInfoQueryOptions = <TData = Awaited<ReturnType<typeof getAppInviteInfo>>, TError = ErrorType<unknown>>(params: GetAppInviteInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppInviteInfoQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppInviteInfo>>> = ({ signal }) => getAppInviteInfo(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppInviteInfoQueryResult = NonNullable<Awaited<ReturnType<typeof getAppInviteInfo>>>
+export type GetAppInviteInfoQueryError = ErrorType<unknown>
+
+
+export function useGetAppInviteInfo<TData = Awaited<ReturnType<typeof getAppInviteInfo>>, TError = ErrorType<unknown>>(
+ params: GetAppInviteInfoParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppInviteInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getAppInviteInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppInviteInfo<TData = Awaited<ReturnType<typeof getAppInviteInfo>>, TError = ErrorType<unknown>>(
+ params: GetAppInviteInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppInviteInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getAppInviteInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppInviteInfo<TData = Awaited<ReturnType<typeof getAppInviteInfo>>, TError = ErrorType<unknown>>(
+ params: GetAppInviteInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What an invite link says (for the join screen)
+ */
+
+export function useGetAppInviteInfo<TData = Awaited<ReturnType<typeof getAppInviteInfo>>, TError = ErrorType<unknown>>(
+ params: GetAppInviteInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInviteInfo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppInviteInfoQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAppInviteUrl = () => {
+
+
+
+
+  return `/api/fitness/app/invite`
+}
+
+/**
+ * @summary Your own invite link and who joined with it
+ */
+export const getAppInvite = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyInvite> => {
+
+  return customFetch<MyInvite>(getGetAppInviteUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppInviteQueryKey = () => {
+    return [
+    `/api/fitness/app/invite`
+    ] as const;
+    }
+
+
+export const getGetAppInviteQueryOptions = <TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppInviteQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppInvite>>> = ({ signal }) => getAppInvite({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppInviteQueryResult = NonNullable<Awaited<ReturnType<typeof getAppInvite>>>
+export type GetAppInviteQueryError = ErrorType<unknown>
+
+
+export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppInvite>>,
+          TError,
+          Awaited<ReturnType<typeof getAppInvite>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppInvite>>,
+          TError,
+          Awaited<ReturnType<typeof getAppInvite>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Your own invite link and who joined with it
+ */
+
+export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppInviteQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachInvitesUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-invites`
+}
+
+/**
+ * @summary Invite links (members' own and the coaches')
+ */
+export const getCoachInvites = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachInvites> => {
+
+  return customFetch<CoachInvites>(getGetCoachInvitesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachInvitesQueryKey = () => {
+    return [
+    `/api/fitness/coach-invites`
+    ] as const;
+    }
+
+
+export const getGetCoachInvitesQueryOptions = <TData = Awaited<ReturnType<typeof getCoachInvites>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachInvitesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachInvites>>> = ({ signal }) => getCoachInvites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachInvitesQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachInvites>>>
+export type GetCoachInvitesQueryError = ErrorType<unknown>
+
+
+export function useGetCoachInvites<TData = Awaited<ReturnType<typeof getCoachInvites>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachInvites>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachInvites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachInvites<TData = Awaited<ReturnType<typeof getCoachInvites>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachInvites>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachInvites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachInvites<TData = Awaited<ReturnType<typeof getCoachInvites>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Invite links (members' own and the coaches')
+ */
+
+export function useGetCoachInvites<TData = Awaited<ReturnType<typeof getCoachInvites>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachInvites>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachInvitesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCoachInviteActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-invites`
+}
+
+/**
+ * @summary Create, disable or enable an invite link
+ */
+export const coachInviteAction = async (coachInviteInput: CoachInviteInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachInvites> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachInvites>(getCoachInviteActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachInviteInput)
+  }
+);}
+
+
+
+
+
+export const getCoachInviteActionMutationKey = () => ['coachInviteAction'] as const;
+
+export const getCoachInviteActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachInviteAction>>, TError,CoachInviteActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachInviteAction>>, TError,CoachInviteActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachInviteActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachInviteAction>>, CoachInviteActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachInviteAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachInviteActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachInviteAction>>>
+    export type CoachInviteActionMutationBody = BodyType<CoachInviteInput>
+    export type CoachInviteActionMutationError = ErrorType<unknown>
+    export type CoachInviteActionMutationVariables = {data: BodyType<CoachInviteInput>}
+
+    /**
+ * @summary Create, disable or enable an invite link
+ */
+export const useCoachInviteAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachInviteAction>>, TError,CoachInviteActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachInviteAction>>,
+        TError,
+        CoachInviteActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachInviteActionMutationOptions(options), queryClient);
+    }
+
+export const getSetMemberEmailUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-member-email`
+}
+
+/**
+ * @summary Add or change someone's sign-in email (null removes it)
+ */
+export const setMemberEmail = async (memberEmailInput: MemberEmailInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberEmailSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberEmailSaved>(getSetMemberEmailUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberEmailInput)
+  }
+);}
+
+
+
+
+
+export const getSetMemberEmailMutationKey = () => ['setMemberEmail'] as const;
+
+export const getSetMemberEmailMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberEmail>>, TError,SetMemberEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMemberEmail>>, TError,SetMemberEmailMutationVariables, TContext> => {
+
+const mutationKey = getSetMemberEmailMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMemberEmail>>, SetMemberEmailMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMemberEmail(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMemberEmailMutationResult = NonNullable<Awaited<ReturnType<typeof setMemberEmail>>>
+    export type SetMemberEmailMutationBody = BodyType<MemberEmailInput>
+    export type SetMemberEmailMutationError = ErrorType<unknown>
+    export type SetMemberEmailMutationVariables = {data: BodyType<MemberEmailInput>}
+
+    /**
+ * @summary Add or change someone's sign-in email (null removes it)
+ */
+export const useSetMemberEmail = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberEmail>>, TError,SetMemberEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMemberEmail>>,
+        TError,
+        SetMemberEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMemberEmailMutationOptions(options), queryClient);
     }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {

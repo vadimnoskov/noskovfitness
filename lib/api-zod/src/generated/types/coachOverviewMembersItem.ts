@@ -30,4 +30,9 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   pausedUntil?: string | null;
+  /**
+     * Sign-in email.
+     * @nullable
+     */
+  email?: string | null;
 };

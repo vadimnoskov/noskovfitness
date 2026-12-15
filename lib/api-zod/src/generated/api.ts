@@ -860,6 +860,137 @@ export const SetAppPauseResponse = zod.object({
 
 
 /**
+ * @summary Send a sign-in code by email (someone new needs an invite code)
+ */
+export const AppEmailCodeBody = zod.object({
+  "email": zod.string(),
+  "invite": zod.string().optional()
+})
+
+export const AppEmailCodeResponse = zod.object({
+  "ok": zod.boolean(),
+  "isNew": zod.boolean().describe('No account yet: the phone asks for a name and weights before the code.'),
+  "devCode": zod.string().optional().describe('Development only, when email isn\'t set up.')
+})
+
+
+/**
+ * @summary Check the code; sign in, or create the account from an invite
+ */
+export const AppEmailLoginBody = zod.object({
+  "email": zod.string(),
+  "code": zod.string(),
+  "invite": zod.string().optional(),
+  "name": zod.string().optional(),
+  "sex": zod.enum(['male', 'female']).optional()
+})
+
+export const AppEmailLoginResponse = zod.object({
+  "token": zod.string().describe('Send as Authorization: Bearer <token>. Valid 90 days.'),
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sex": zod.enum(['male', 'female']),
+  "units": zod.enum(['lb', 'kg']),
+  "isCoach": zod.boolean(),
+  "canLogForOthers": zod.boolean(),
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
+})
+})
+
+
+/**
+ * @summary What an invite link says (for the join screen)
+ */
+export const GetAppInviteInfoQueryParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const GetAppInviteInfoResponse = zod.object({
+  "valid": zod.boolean(),
+  "inviter": zod.string().nullable(),
+  "label": zod.string().nullable(),
+  "trialDays": zod.int()
+})
+
+
+/**
+ * @summary Your own invite link and who joined with it
+ */
+export const GetAppInviteResponse = zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "trialDays": zod.int(),
+  "joined": zod.array(zod.string()).describe('First names of friends who joined with it.')
+})
+
+
+/**
+ * @summary Invite links (members' own and the coaches')
+ */
+export const GetCoachInvitesResponse = zod.object({
+  "invites": zod.array(zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "kind": zod.enum(['member', 'coach']),
+  "label": zod.string().nullable(),
+  "inviter": zod.string(),
+  "program": zod.string().nullable(),
+  "pod": zod.string().nullable(),
+  "trialDays": zod.int(),
+  "maxUses": zod.int().nullable(),
+  "uses": zod.int(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Create, disable or enable an invite link
+ */
+export const CoachInviteActionBody = zod.object({
+  "action": zod.enum(['create', 'disable', 'enable']),
+  "code": zod.string().optional(),
+  "label": zod.string().optional(),
+  "programId": zod.string().nullish(),
+  "podId": zod.string().nullish(),
+  "trialDays": zod.int().optional(),
+  "maxUses": zod.int().nullish()
+})
+
+export const CoachInviteActionResponse = zod.object({
+  "invites": zod.array(zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "kind": zod.enum(['member', 'coach']),
+  "label": zod.string().nullable(),
+  "inviter": zod.string(),
+  "program": zod.string().nullable(),
+  "pod": zod.string().nullable(),
+  "trialDays": zod.int(),
+  "maxUses": zod.int().nullable(),
+  "uses": zod.int(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Add or change someone's sign-in email (null removes it)
+ */
+export const SetMemberEmailBody = zod.object({
+  "athleteId": zod.string(),
+  "email": zod.string().nullable()
+})
+
+export const SetMemberEmailResponse = zod.object({
+  "email": zod.string().nullable()
+})
+
+
+/**
  * @summary A day's workouts as this person's own version, ready to show and log
  */
 export const GetAppTodayQueryParams = zod.object({
@@ -1345,7 +1476,8 @@ export const GetCoachOverviewResponse = zod.object({
   "noRunning": zod.boolean().describe('Today opens the indoor version of runs.'),
   "answeredAt": zod.string()
 }).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
-  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.')
+  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.'),
+  "email": zod.string().nullish().describe('Sign-in email.')
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({

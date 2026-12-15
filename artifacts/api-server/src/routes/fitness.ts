@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -27,6 +27,7 @@ import * as app from '../fitness/app-view';
 import * as intake from '../fitness/intake';
 import * as notes from '../fitness/notes';
 import * as pause from '../fitness/pause';
+import * as signin from '../fitness/signin';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 
 const router: IRouter = Router();
@@ -93,6 +94,36 @@ router.post('/fitness/app/login', async (req, res) => {
   res.json(AppLoginResponse.parse({ token: await accounts.createSession(u.id),
     user: app.appUser(u) }));
 });
+
+// Email codes and invites (decision 0033). Public: they come before a session exists. Errors count toward the same
+// per-address limit as passwords.
+const publicWrap = (fn: (req: any) => Promise<unknown>) => async (req: any, res: any) => {
+  const key = `code:${req.ip ?? 'unknown'}`;
+  if (tooMany(key)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return; }
+  try { res.json(await fn(req)); }
+  catch (e) {
+    if (e instanceof logging.InputError) { fail(key); res.status(e.status).json({ error: e.message }); return; }
+    req.log?.error?.(e); res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+};
+router.post('/fitness/app/email-code', publicWrap(async (req) => {
+  const p = AppEmailCodeBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Enter your email.');
+  return AppEmailCodeResponse.parse(await signin.requestCode(p.data));
+}));
+router.post('/fitness/app/email-login', publicWrap(async (req) => {
+  const p = AppEmailLoginBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Enter the code from the email.');
+  const r = await signin.verifyCode(p.data);
+  return AppEmailLoginResponse.parse({ token: r.token, user: app.appUser(r.user) });
+}));
+router.get('/fitness/app/invite-info', publicWrap(async (req) => {
+  const p = GetAppInviteInfoQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Invite not found.');
+  return GetAppInviteInfoResponse.parse(await signin.invitePublic(p.data.code));
+}));
+/** The address invite links point at: PUBLIC_APP_URL, or the host the request came to. */
+const publicBase = (req: any) => process.env.PUBLIC_APP_URL || `${String(req.headers['x-forwarded-proto'] ?? req.protocol).split(',')[0]}://${req.headers['x-forwarded-host'] ?? req.get('host')}`;
 
 router.post('/fitness/app/logout', async (req, res) => {
   await accounts.endSession(bearerToken(req));
@@ -541,6 +572,25 @@ router.post('/fitness/coach-notes', wrap(async (req, res) => {
   if (!p.success) throw new logging.InputError('Write the note first.');
   const user = userOf(res)!;
   return SaveCoachNoteResponse.parse(await notes.saveNote(user, p.data, await data.isCoaching(user)));
+}));
+router.get('/fitness/app/invite', wrap(async (req, res) => GetAppInviteResponse.parse(await signin.myInvite(userOf(res)!, publicBase(req)))));
+router.get('/fitness/coach-invites', wrap(async (req, res) => {
+  if (!(await data.isCoaching(userOf(res)!))) throw new logging.InputError('For coaches only.', 403);
+  return GetCoachInvitesResponse.parse(await signin.coachInvites(publicBase(req)));
+}));
+router.post('/fitness/coach-invites', wrap(async (req, res) => {
+  const p = CoachInviteActionBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the invite form.');
+  const user = userOf(res)!;
+  if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403);
+  return CoachInviteActionResponse.parse(await signin.coachInviteAction(user, p.data, publicBase(req)));
+}));
+router.post('/fitness/coach-member-email', wrap(async (req, res) => {
+  const p = SetMemberEmailBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the email address.');
+  const user = userOf(res)!;
+  if (!(user.isCoach || (await data.coachesAthlete(user, p.data.athleteId)))) throw new logging.InputError('You can only change people you coach.', 403);
+  return SetMemberEmailResponse.parse(await signin.setEmail(p.data.athleteId, p.data.email ?? null));
 }));
 const isDay = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
 router.get('/fitness/app/pause', wrap(async (req, res) => {

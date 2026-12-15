@@ -105,6 +105,7 @@ export default function Profile() {
         <View>
           {row('Current program', me?.program.name ?? '')}
           {row('Your answers', 'equipment, days, goals', () => router.push('/intake'))}
+          {row('Invite a friend', 'they join your pod', () => router.push('/invite'))}
           {row('Units', me?.user.units ?? 'lb')}
           {row('History', '', () => router.push('/history'))}
         </View>

@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Sign in with an email code; invite a friend
+
+- The phone's sign-in asks for an email and sends a 6-digit code (no password). "Sign in with name and password" is still there for the family.
+- Joining is by invite: Profile → Invite a friend (also "+ Invite a friend" on the Pod tab) gives each member a link; a friend who joins lands on Minimal Equipment and in your pod, then answers the first-run questions.
+- Console: Members → Invite links makes links with a label, program, pod, free days and a number of uses (and turns them off); each person's panel has their sign-in email (decision 0033). New tables `login_codes`, `invites`; new columns `athletes.email`, `invited_by`, `joined_at`.
+
 ### Pause membership
 
 - Profile → Pause membership: 2 weeks, 1 month, 2 months or 3 months, starting today; up to 90 days in any 12 months. "I'm back" ends it early.
