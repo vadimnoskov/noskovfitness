@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AppDemo } from './appDemo';
+import type { AppIndoor } from './appIndoor';
 import type { AppLogForm } from './appLogForm';
 import type { AppPlannedStatus } from './appPlannedStatus';
 import type { AppPlannedWarmUp } from './appPlannedWarmUp';
@@ -15,6 +16,8 @@ import type { AppStimulus } from './appStimulus';
 import type { AppSummary } from './appSummary';
 
 export interface AppPlanned {
+  /** Home track only, when the workout has a run (Can't run outside? Do this instead). */
+  indoor: AppIndoor | null;
   demos: AppDemo[];
   summary: AppSummary;
   dayId: string;

@@ -93,6 +93,7 @@ const ROWS: Row[] = [
   ['box-jump', 'Box Jump', 'G', 'jump', 'legs', 'cardio', 'metcon', 'low', 'high', 'own (box)', 'step-up; lower box', 'higher box; box jump-over', 'One box: rotation formats only'],
   ['broad-jump', 'Broad Jump', 'G', 'jump', 'legs', 'cardio', 'metcon', 'low', 'high', 'none', '', ''],
   ['jumping-jack', 'Jumping Jack', 'G', 'jump', 'cardio', '', 'warm-up', 'low', 'medium', 'none', 'step jack', '', 'Warm-up material'],
+  ['toe-tap', 'Toe-Tap', 'G', 'locomotion', 'cardio', '', 'metcon', 'low', 'low', 'none (a step or stair)', 'march in place', 'faster feet', 'Indoor stand-in for running'],
   ['lateral-jump', 'Lateral Jump Over', 'G', 'jump', 'legs, cardio', '', 'metcon', 'low', 'high', 'none', 'lateral step-over', ''],
   ['bear-crawl', 'Crawl (bear / crab)', 'G', 'locomotion', 'midline, cardio', 'push', 'metcon', 'low', 'low', 'none', 'shorter distance', ''],
   ['muscle-up', 'Muscle-up', 'G', 'pull push', 'pull, push', 'midline, grip', 'metcon + skill', 'high', 'medium', 'own (rings or bar)', 'ring row + push-up; jumping muscle-up; low-ring transition', 'strict muscle-up'],

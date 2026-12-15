@@ -10,6 +10,7 @@ export * from './appCoachMessage';
 export * from './appCoachThread';
 export * from './appDemo';
 export * from './appHistory';
+export * from './appIndoor';
 export * from './appLogForm';
 export * from './appLogFormLiftsItem';
 export * from './appLogFormScoreType';

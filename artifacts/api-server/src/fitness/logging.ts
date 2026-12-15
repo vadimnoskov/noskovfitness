@@ -5,7 +5,7 @@
 import { volumeWarningsFor } from './volume';
 import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
-import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
+import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, toIndoor, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql, refreshWorkoutTags, syncFollower } from '@workspace/fitness-db';
 import { nameOf, deriveTags, personalize, withCap, coachingNotes, recentResults, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
@@ -141,9 +141,17 @@ export async function coachingNoteArgs(dayId: string, athleteId: string): Promis
 const workoutTitleText = (w: Workout) => [w.name, ...w.movements.map((m) => `${m.reps ?? ''} ${nameOf(m.movement)}`.trim())].filter(Boolean).join('\n');
 
 /** This person's earlier results on a workout (before a date), newest first, in the shape coaching and comparison use. */
+/** On the home track: their own track, or a member of a minimal-equipment program (they get indoor versions of runs). */
+export async function onHomeTrack(athleteId: string): Promise<boolean> {
+  const [r] = await sql`SELECT (a.track = 'minimal' OR EXISTS (SELECT 1 FROM group_members m JOIN groups g ON g.id = m.group_id WHERE m.athlete_id = a.id AND g.track = 'minimal')) AS home
+    FROM athletes a WHERE a.id = ${athleteId}`;
+  return !!r?.home;
+}
+
+/** Earlier results of this workout, leaving out indoor versions (a run swapped for indoor moves isn't comparable). */
 export async function previousOn(workoutId: string, athleteId: string, before: string): Promise<(PastResult & { id: string; notes: string | null })[]> {
   const rows = await sql`SELECT id, date::text AS date, score, as_prescribed, completed, notes FROM results
-    WHERE workout_id = ${workoutId} AND athlete_id = ${athleteId} AND date < ${before} ORDER BY date DESC, created_at DESC LIMIT 50`;
+    WHERE workout_id = ${workoutId} AND athlete_id = ${athleteId} AND date < ${before} AND COALESCE(performed->>'indoor', '') <> 'true' ORDER BY date DESC, created_at DESC LIMIT 50`;
   return rows.map((r) => ({ id: r.id, date: r.date, score: r.score, rx: r.as_prescribed, completed: r.completed, notes: r.notes }));
 }
 
@@ -271,6 +279,8 @@ export interface LogInput {
   /** What was changed when not Rx (e.g. "jumping pull-ups, 35 lb"). */
   scaling?: string;
   notes?: string;
+  /** Done as the indoor (no running) version: saved as scaled, marked in what was performed, never compared with runs. */
+  indoor?: boolean;
 }
 
 const num = (v: unknown, max: number) => {
@@ -332,7 +342,11 @@ export async function logResult(user: User, input: LogInput): Promise<{ ok: true
   const written = workoutOf(w);
   // On the dumbbell track (the athlete's own), what was done is the dumbbell version.
   const dbv = athlete.track === 'dumbbell' ? toDumbbell(written) : athlete.track === 'minimal' ? toMinimal(written)?.workout : undefined;
-  const workout = dbv ? { ...dbv, id: written.id } : written;
+  const asLogged = dbv ? { ...dbv, id: written.id } : written;
+  const indoor = input.indoor ? toIndoor(asLogged)?.workout : undefined;
+  if (input.indoor && !indoor) throw new InputError('This workout has no run, so there is no indoor version.');
+  if (indoor) input = { ...input, asPrescribed: false, scaling: ['Indoor version (no running)', input.scaling?.trim()].filter(Boolean).join('; ') };
+  const workout = indoor ?? asLogged;
   const sex = athlete.sex as 'male' | 'female';
   // What was actually done: the prescription with this athlete's loads (Rx for their sex, or the scaled loads entered).
   const movements: MovementPrescription[] = workout.movements.map((m, i) => {
@@ -347,7 +361,7 @@ export async function logResult(user: User, input: LogInput): Promise<{ ok: true
   });
   // Which version was done: their own (personal) Rx when logged "as prescribed" against a program day, else the standard.
   const mine = input.dayId && input.asPrescribed ? (await versionFor(input.dayId, input.athleteId)).version.version : undefined;
-  const performed: Workout = { ...workout, movements, ...(mine ? { version: mine } : {}) };
+  const performed: Workout = { ...workout, movements, ...(mine && !indoor ? { version: mine } : {}), ...(indoor ? { indoor: true } : {}) } as Workout;
   const score = cleanScore(workout.scoreType, input.score, input.completed);
   const tags = deriveTags(performed, { resultSec: score.timeSec, amrapRounds: score.rounds, sex });
   const notes = [input.scaling?.trim() ? `Scaled: ${input.scaling.trim()}` : '', input.notes?.trim() ?? ''].filter(Boolean).join('\n').slice(0, 2000) || null;
@@ -369,8 +383,9 @@ export async function logResult(user: User, input: LogInput): Promise<{ ok: true
   }
   // Every result updates what the person's profile has learned (weights, pace, conditioning).
   forgetLearned(input.athleteId); forgetRxContext(input.athleteId);
-  if (score.timeSec) await refreshWorkoutTags(input.workoutId);
-  const earlier = await previousOn(input.workoutId, input.athleteId, input.date);
+  // Indoor times say nothing about the workout as written (its stimulus, its tags), and aren't compared with runs.
+  if (score.timeSec && !indoor) await refreshWorkoutTags(input.workoutId);
+  const earlier = indoor ? [] : await previousOn(input.workoutId, input.athleteId, input.date);
   const comparison = compareResult(workout.scoreType, { date: input.date, score, rx: input.asPrescribed, completed: input.completed }, earlier);
   return { ok: true, id: row.id as string, comparison, duplicate: false };
 }

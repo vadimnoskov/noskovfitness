@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Can't run outside? Indoor version
+
+- Home-track workouts with a run show "Can't run outside? Do this instead" on Today. Tap it and each run becomes a short mix of jumping jacks, toe-taps and mountain climbers, plus 5 m shuttles and light dumbbell swings for longer runs. Each mix takes about as long as the run at an easy pace. A run-only workout becomes rounds for time of the mix.
+- Start the clock or log it as usual. It's saved as scaled ("Indoor version") and never compared with your run times.
+
 ### Coach console: Settings
 
 - Settings in the new console (/coach/settings) for either track: cards for Schedule (training days as tap pills, location, look-back window), Mix of workouts (each group shows its live total and the published share), How the planner picks, and Rules grouped as variety, tests, length, safety and group. Saving stays on the screen and says "Saved".
