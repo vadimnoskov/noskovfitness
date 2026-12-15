@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
-import { api, localDate } from '@/lib/api';
+import { api, dateWithYear, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flush, pending } from '@/lib/outbox';
 import { setLogTarget } from '@/lib/log-target';
@@ -212,8 +212,8 @@ function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; don
         ) : null}
         {w.previousCount ? (
           <Inner title="Earlier results" right={`${w.previousCount} time${w.previousCount === 1 ? '' : 's'}`} open={!!open.e} onToggle={() => toggle('e')}>
-            {w.previous.map((r) => <P key={r.id}>{shortDate(r.date)}: {r.score}{r.rx ? ' Rx' : ' scaled'}</P>)}
-            {w.best ? <Small>Best: {w.best.score} ({shortDate(w.best.date)})</Small> : null}
+            {w.previous.map((r) => <P key={r.id}>{dateWithYear(r.date)}: {r.score}{r.rx ? ' Rx' : ' scaled'}</P>)}
+            {w.best ? <Small>Best: {w.best.score} ({dateWithYear(w.best.date)})</Small> : null}
           </Inner>
         ) : null}
 

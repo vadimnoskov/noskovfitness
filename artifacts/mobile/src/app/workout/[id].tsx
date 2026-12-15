@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { AppWorkout } from '@workspace/api-zod';
-import { api, localDate } from '@/lib/api';
+import { api, dateWithYear, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { setLogTarget } from '@/lib/log-target';
 import { Button, Card, ErrorNote, H1, H2, P, Screen, Small } from '@/components/ui';
@@ -28,7 +28,7 @@ export default function WorkoutPage() {
         <DemoStrip demos={w.demos} />
         {w.published ? <Small>Published {w.published}</Small> : null}
       </Card>
-      {w.best ? <Card tone="teal"><H2>Your best</H2><P>{w.best.score}{w.best.rx ? ' Rx' : ' scaled'} · {w.best.date}</P></Card> : null}
+      {w.best ? <Card tone="teal"><H2>Your best</H2><P>{w.best.score}{w.best.rx ? ' Rx' : ' scaled'} · {dateWithYear(w.best.date)}</P></Card> : null}
       <Button title="Log it for today" onPress={() => {
         if (!me) return;
         setLogTarget({ athleteId: me.user.id, date: localDate(), workoutId: w.id, title: w.title, lines: w.lines, log: w.log, units: me.user.units });
@@ -36,7 +36,7 @@ export default function WorkoutPage() {
       }} />
       {w.results.length ? <H2>Your results</H2> : <P mute>You haven't done this one yet.</P>}
       {w.results.map((r) => (
-        <Card key={r.id}><P>{r.score}{r.rx ? ' Rx' : ' scaled'}{r.completed ? '' : ' (capped)'}</P><Small>{r.date}{r.notes ? ` · ${r.notes}` : ''}</Small></Card>
+        <Card key={r.id}><P>{r.score}{r.rx ? ' Rx' : ' scaled'}{r.completed ? '' : ' (capped)'}</P><Small>{dateWithYear(r.date)}{r.notes ? ` · ${r.notes}` : ''}</Small></Card>
       ))}
     </Screen>
   );
