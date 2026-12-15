@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Profile picture
+
+- Tap your initial on Today to open Profile, then "Add a picture" (or tap the circle). The phone cuts it to a square and makes it small (512 px) before sending. "Change picture" and "Remove" are next to your name.
+- Your picture shows on Today, next to your posts and comments in the Pod, and in the pod's "This week" grid. Stored on Cloudflare R2 under `avatars/`, like pod photos. New column `athletes.photo`; new endpoint `POST /api/fitness/app/photo`.
+
 ### Targets from recent form
 
 - "Plan for today" sets a for-time target from your recent form: the middle of your last 3 times in the past 2 years, about 1% faster, on a :05 mark (7:35 → under 7:30). Before, it used your all-time best, even one from 2011. The all-time best is still named, and a better time within 2 years is shown as "Best in the last 2 years". AMRAP and lifting targets and the stimulus time window also use the last 2 years.

@@ -11,6 +11,8 @@ import type { AppUser } from './appUser';
 
 export interface AppMe {
   user: AppUser;
+  /** Picture uploads are set up on the server. */
+  photos: boolean;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];

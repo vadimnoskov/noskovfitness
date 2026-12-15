@@ -31,6 +31,7 @@ import type {
   AppLogResultOutput,
   AppMe,
   AppOk,
+  AppPhoto200,
   AppPod,
   AppPodCheerState,
   AppPodComment,
@@ -90,6 +91,7 @@ import type {
   NewWorkoutInput,
   PasswordChange,
   PasswordSet,
+  PhotoInput,
   PlanNoteInput,
   PodCheerInput,
   PodCommentInput,
@@ -4085,6 +4087,94 @@ export function useGetAppMe<TData = Awaited<ReturnType<typeof getAppMe>>, TError
 
 
 
+
+export const getAppPhotoUrl = () => {
+
+
+
+
+  return `/api/fitness/app/photo`
+}
+
+/**
+ * @summary Set your profile picture (a small square JPEG, base64), or remove it with null
+ */
+export const appPhoto = async (photoInput: PhotoInput, options?: Parameters<typeof customFetch>[1]): Promise<AppPhoto200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppPhoto200>(getAppPhotoUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(photoInput)
+  }
+);}
+
+
+
+
+
+export const getAppPhotoMutationKey = () => ['appPhoto'] as const;
+
+export const getAppPhotoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPhoto>>, TError,AppPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appPhoto>>, TError,AppPhotoMutationVariables, TContext> => {
+
+const mutationKey = getAppPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appPhoto>>, AppPhotoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appPhoto(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof appPhoto>>>
+    export type AppPhotoMutationBody = BodyType<PhotoInput>
+    export type AppPhotoMutationError = ErrorType<unknown>
+    export type AppPhotoMutationVariables = {data: BodyType<PhotoInput>}
+
+    /**
+ * @summary Set your profile picture (a small square JPEG, base64), or remove it with null
+ */
+export const useAppPhoto = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appPhoto>>, TError,AppPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appPhoto>>,
+        TError,
+        AppPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppPhotoMutationOptions(options), queryClient);
+    }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {
   const normalizedParams = new URLSearchParams();

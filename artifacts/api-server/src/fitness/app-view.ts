@@ -10,6 +10,8 @@ import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, A
 import * as logging from './logging';
 import * as data from './data';
 import * as accounts from './accounts';
+import { randomBytes } from 'node:crypto';
+import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
@@ -165,6 +167,26 @@ export function comparisonLines(c: Comparison): string[] {
   ].filter(Boolean);
 }
 
+/** The signed-in person as the phone sees them (login and "me"). */
+export const appUser = (u: accounts.User) => ({ id: u.id, name: u.name, sex: u.sex, units: u.units, isCoach: u.isCoach, canLogForOthers: u.canLogForOthers, photo: mediaUrl(u.photo) });
+
+/**
+ * Sets or removes your profile picture. The phone sends a small square JPEG; each new picture gets a new file name
+ * (the files are cached for a year), and the old file is left in the bucket.
+ */
+export async function setPhoto(user: accounts.User, photo: string | null): Promise<{ photo: string | null }> {
+  let key: string | null = null;
+  if (photo) {
+    if (!photosEnabled()) throw new logging.InputError("Photos aren't set up on the server yet.", 503);
+    const bytes = jpegFrom(photo);
+    if (!bytes) throw new logging.InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+    key = `avatars/${user.id}-${randomBytes(4).toString('hex')}.jpg`;
+    await putJpeg(key, bytes);
+  }
+  await sql`UPDATE athletes SET photo = ${key} WHERE id = ${user.id}`;
+  return { photo: mediaUrl(key) };
+}
+
 export async function me(user: accounts.User): Promise<AppMe> {
   const visible = await data.visibleAthleteIds(user);
   const programs = await data.allPrograms();
@@ -174,7 +196,7 @@ export async function me(user: accounts.User): Promise<AppMe> {
     .map((a) => ({ id: a.id, name: a.name, programId: programOf.get(a.id) ?? mine }));
   const logFor = [...people.filter((p) => p.id === user.id), ...people.filter((p) => p.id !== user.id)];
   return {
-    user: { id: user.id, name: user.name, sex: user.sex, units: user.units, isCoach: user.isCoach, canLogForOthers: user.canLogForOthers },
+    user: appUser(user), photos: photosEnabled(),
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },
     logFor, today: new Date().toISOString().slice(0, 10),
   };
