@@ -13,7 +13,7 @@ type Item = [href: string, label: string, opts?: { old?: boolean; coachOnly?: bo
 const NAV: [string | null, Item[]][] = [
   [null, [['/', 'Needs you']]],
   ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/messages', 'Messages'], ['/log', 'Log results']]],
-  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts', { old: true }], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
+  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness', { old: true }], ['/analysis', 'Analysis', { old: true }], ['/benchmarks', 'Benchmarks', { old: true }]]],
   ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
 ];

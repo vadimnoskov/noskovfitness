@@ -837,6 +837,51 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachPodActionResult" }
+  /fitness/coach-demos:
+    get:
+      operationId: getCoachDemos
+      tags: [fitness]
+      summary: "Console: Olga's demo clips, movements in the next two weeks with no clip, and the movement list"
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Clips
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachDemos" }
+  /fitness/coach-demos/upload-link:
+    post:
+      operationId: coachDemoUploadLink
+      tags: [fitness]
+      summary: "Console: a short-lived link to upload an original video straight to storage"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachDemoUploadInput" }
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachDemoUploadLink" }
+  /fitness/coach-demos/action:
+    post:
+      operationId: coachDemoAction
+      tags: [fitness]
+      summary: "Console: add or replace a clip from an upload, rename or re-link it, hide or show it"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachDemoActionInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachDemoActionResult" }
   /fitness/coach-reply:
     post:
       operationId: coachReply
@@ -1483,6 +1528,69 @@ components:
       properties:
         ok: { type: boolean }
         id: { type: string }
+    CoachDemos:
+      type: object
+      required: [uploadsReady, clips, gaps, movements]
+      properties:
+        uploadsReady: { type: boolean }
+        clips:
+          type: array
+          items:
+            type: object
+            required: [slug, title, key, keyName, hidden, builtIn, updatedAt, video, poster]
+            properties:
+              slug: { type: string }
+              title: { type: string }
+              key: { type: string, nullable: true }
+              keyName: { type: string, nullable: true }
+              hidden: { type: boolean }
+              builtIn: { type: boolean }
+              updatedAt: { type: string }
+              video: { type: string, nullable: true }
+              poster: { type: string, nullable: true }
+        gaps:
+          type: array
+          items:
+            type: object
+            required: [key, name, dates]
+            properties:
+              key: { type: string }
+              name: { type: string }
+              dates: { type: array, items: { type: string } }
+        movements:
+          type: array
+          items:
+            type: object
+            required: [key, name]
+            properties:
+              key: { type: string }
+              name: { type: string }
+    CoachDemoUploadInput:
+      type: object
+      required: [contentType]
+      properties:
+        contentType: { type: string }
+    CoachDemoUploadLink:
+      type: object
+      required: [uploadId, url]
+      properties:
+        uploadId: { type: string }
+        url: { type: string }
+    CoachDemoActionInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [add, replace, update, hide, show] }
+        slug: { type: string }
+        title: { type: string }
+        key: { type: string, nullable: true }
+        uploadId: { type: string }
+    CoachDemoActionResult:
+      type: object
+      required: [ok, slug]
+      properties:
+        ok: { type: boolean }
+        slug: { type: string }
     AppPerson2:
       type: object
       required: [id, name]

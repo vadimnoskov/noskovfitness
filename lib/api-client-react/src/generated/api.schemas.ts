@@ -742,6 +742,74 @@ export interface CoachPodActionResult {
   id?: string;
 }
 
+export type CoachDemosClipsItem = {
+  slug: string;
+  title: string;
+  /** @nullable */
+  key: string | null;
+  /** @nullable */
+  keyName: string | null;
+  hidden: boolean;
+  builtIn: boolean;
+  updatedAt: string;
+  /** @nullable */
+  video: string | null;
+  /** @nullable */
+  poster: string | null;
+};
+
+export type CoachDemosGapsItem = {
+  key: string;
+  name: string;
+  dates: string[];
+};
+
+export type CoachDemosMovementsItem = {
+  key: string;
+  name: string;
+};
+
+export interface CoachDemos {
+  uploadsReady: boolean;
+  clips: CoachDemosClipsItem[];
+  gaps: CoachDemosGapsItem[];
+  movements: CoachDemosMovementsItem[];
+}
+
+export interface CoachDemoUploadInput {
+  contentType: string;
+}
+
+export interface CoachDemoUploadLink {
+  uploadId: string;
+  url: string;
+}
+
+export type CoachDemoActionInputAction = typeof CoachDemoActionInputAction[keyof typeof CoachDemoActionInputAction];
+
+
+export const CoachDemoActionInputAction = {
+  add: 'add',
+  replace: 'replace',
+  update: 'update',
+  hide: 'hide',
+  show: 'show',
+} as const;
+
+export interface CoachDemoActionInput {
+  action: CoachDemoActionInputAction;
+  slug?: string;
+  title?: string;
+  /** @nullable */
+  key?: string | null;
+  uploadId?: string;
+}
+
+export interface CoachDemoActionResult {
+  ok: boolean;
+  slug: string;
+}
+
 export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];
 
 
@@ -1005,6 +1073,10 @@ date: string;
 
 export type GetCoachPodPostsParams = {
 podId: string;
+};
+
+export type GetCoachDemosParams = {
+date: string;
 };
 
 export type GetAppHistoryParams = {

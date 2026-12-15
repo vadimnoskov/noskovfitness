@@ -101,3 +101,18 @@
 /* Log results */
 .cx .lg-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px}
 .cx .lg-person{padding:8px 16px 18px}
+/* Workouts: demo clips */
+.cx .dm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.cx .dm-card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(26,26,26,.07);display:flex;flex-direction:column}
+.cx .dm-card.hidden{opacity:.55}
+.cx .dm-media{aspect-ratio:9/16;max-height:300px;background:var(--sand);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cx .dm-media video,.cx .dm-media img{width:100%;height:100%;object-fit:cover;display:block}
+.cx .dm-play{all:unset;cursor:pointer;position:relative;width:100%;height:100%;display:block}
+.cx .dm-play span{position:absolute;inset:auto 10px 10px auto;background:rgba(26,26,26,.6);color:#fff;border-radius:999px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.cx .dm-none{padding:12px;text-align:center}
+.cx .dm-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.cx .dm-gaps{columns:2 320px;column-gap:24px}
+.cx .dm-gaps .pm{break-inside:avoid}
+.cx-drawer .dm-big{width:100%;max-height:420px;border-radius:14px;background:#000}
+.cx label.f,.cx-drawer label.f{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:13px;font-weight:600;text-align:left}
+.cx-drawer label.f .note{font-weight:400;text-align:left}

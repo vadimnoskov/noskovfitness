@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEMO_CLIPS, demoFor, resolve } from '../src';
+import { DEMO_CLIPS, demoFor, demoIndex, demoFile, refOfKey, keyOf, resolve } from '../src';
 
 const clip = (text: string) => { const r = resolve(text); return r.ref ? demoFor(r.ref)?.slug : undefined; };
 
@@ -25,5 +25,14 @@ describe("Olga's demo clips", () => {
     expect(clip('bench dips')).toBe('dips');
     expect(clip('row 500 m')).toBeUndefined();
   });
+  it('uses the coach\'s list when given one (decision 0028)', () => {
+    const r = resolve('dumbbell thrusters').ref!;
+    const mine = demoIndex([...DEMO_CLIPS.filter((c) => c.slug !== 'thruster'), { slug: 'db-thruster', title: 'DB Thruster', key: 'thruster|implement=dumbbell', file: 'demos/db-thruster-2' }]);
+    expect(demoFor(r, mine)?.slug).toBe('db-thruster');
+    expect(demoFile(demoFor(r, mine)!)).toBe('demos/db-thruster-2');
+    expect(demoFile(DEMO_CLIPS[0]!)).toBe('demos/air-squat');
+  });
+  it('reads a movement key back', () => {
+    for (const c of DEMO_CLIPS.filter((x) => x.key)) expect(keyOf(refOfKey(c.key!))).toBe(c.key);
+  });
 });
-

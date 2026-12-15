@@ -34,6 +34,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0025](0025-new-coach-console.md) | A new coach console at /coach, next to the old one | 2026-12-14 |
 | [0026](0026-minimal-days-editable.md) | Minimal Equipment days are editable; a switch to plan it alone comes later | 2026-12-14 |
 | [0027](0027-pods-coach-placed.md) | Pods are made and filled by the coach in the console | 2026-12-14 |
+| [0028](0028-demo-clips-in-console.md) | Demo clips are managed in the console | 2026-12-15 |
 
 ## Template
 
