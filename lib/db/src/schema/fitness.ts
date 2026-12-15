@@ -31,6 +31,8 @@ export const athletes = pgTable('athletes', {
   podNotify: text('pod_notify').notNull().default('all'),
   /** Post a "new best" to their pod by itself when they beat their old score on a workout. */
   podShareBests: boolean('pod_share_bests').notNull().default(true),
+  /** Profile picture: its media key (avatars/<id>-<random>.jpg) under MEDIA_BASE_URL; null = the initial on teal. */
+  photo: text('photo'),
 }, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 

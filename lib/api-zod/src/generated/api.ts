@@ -546,7 +546,8 @@ export const AppLoginResponse = zod.object({
   "sex": zod.enum(['male', 'female']),
   "units": zod.enum(['lb', 'kg']),
   "isCoach": zod.boolean(),
-  "canLogForOthers": zod.boolean()
+  "canLogForOthers": zod.boolean(),
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
 })
 })
 
@@ -572,8 +573,10 @@ export const GetAppMeResponse = zod.object({
   "sex": zod.enum(['male', 'female']),
   "units": zod.enum(['lb', 'kg']),
   "isCoach": zod.boolean(),
-  "canLogForOthers": zod.boolean()
+  "canLogForOthers": zod.boolean(),
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
 }),
+  "photos": zod.boolean().describe('Picture uploads are set up on the server.'),
   "program": zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -584,6 +587,18 @@ export const GetAppMeResponse = zod.object({
   "programId": zod.string()
 })).describe('People this person may see and log for (themselves first)'),
   "today": zod.string().describe('The server\'s date, YYYY-MM-DD (UTC)')
+})
+
+
+/**
+ * @summary Set your profile picture (a small square JPEG, base64), or remove it with null
+ */
+export const AppPhotoBody = zod.object({
+  "photo": zod.string().nullable().describe('Base64 JPEG, up to 3 MB; null removes the picture.')
+})
+
+export const AppPhotoResponse = zod.object({
+  "photo": zod.string().nullable().describe('The picture\'s URL.')
 })
 
 
@@ -790,7 +805,8 @@ export const GetAppPodResponse = zod.object({
   "kind": zod.enum(['family', 'members']),
   "members": zod.array(zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }))
 }).nullable(),
   "week": zod.array(zod.object({
@@ -804,7 +820,8 @@ export const GetAppPodResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "result": zod.object({
@@ -820,7 +837,8 @@ export const GetAppPodResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
@@ -897,7 +915,8 @@ export const AppPodPostResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "result": zod.object({
@@ -913,7 +932,8 @@ export const AppPodPostResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
@@ -958,7 +978,8 @@ export const AppPodCommentResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
@@ -986,14 +1007,16 @@ export const AppPodDeleteResponse = zod.object({
 export const GetAppCoachResponse = zod.object({
   "athlete": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "messages": zod.array(zod.object({
   "id": zod.string(),
   "fromCoach": zod.boolean(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()
@@ -1018,7 +1041,8 @@ export const AppAskCoachResponse = zod.object({
   "fromCoach": zod.boolean(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()
@@ -1051,7 +1075,8 @@ export const GetCoachOverviewResponse = zod.object({
   "waiting": zod.array(zod.object({
   "athlete": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()
@@ -1085,14 +1110,16 @@ export const GetCoachInboxResponse = zod.object({
   "threads": zod.array(zod.object({
   "athlete": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "last": zod.object({
   "id": zod.string(),
   "fromCoach": zod.boolean(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()
@@ -1112,14 +1139,16 @@ export const GetCoachThreadQueryParams = zod.object({
 export const GetCoachThreadResponse = zod.object({
   "athlete": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "messages": zod.array(zod.object({
   "id": zod.string(),
   "fromCoach": zod.boolean(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()
@@ -1171,7 +1200,8 @@ export const GetCoachPodPostsResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "result": zod.object({
@@ -1187,7 +1217,8 @@ export const GetCoachPodPostsResponse = zod.object({
   "id": zod.string(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string(),
@@ -1303,7 +1334,8 @@ export const CoachReplyResponse = zod.object({
   "fromCoach": zod.boolean(),
   "author": zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
 }),
   "body": zod.string(),
   "createdAt": zod.string()

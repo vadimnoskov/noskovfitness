@@ -3,19 +3,36 @@ import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme, type NightMode } from '@/lib/theme';
-import { Card, H2, Screen, Seg, Small } from '@/components/ui';
-import { useEffect } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { Avatar, Card, H2, Screen, Seg, Small } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { pickPhoto } from '@/lib/pick-photo';
 import type { PodNotify } from '@workspace/api-zod';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
-  const { me, signOut } = useAuth();
+  const { me, signOut, refresh } = useAuth();
   const { c, mode, setMode } = useTheme();
   const router = useRouter();
   const pod = usePodUnread();
   useEffect(() => { if (!pod.notify) void refreshPodUnread(); }, [pod.notify]);
   const name = me?.user.name ?? '';
+  const photo = me?.user.photo ?? null;
+  const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  // Profile picture: a 512 px square, shown on Today, in the pod chat and to your coach.
+  const changePhoto = async (remove = false) => {
+    setPhotoError(null);
+    try {
+      const picked = remove ? null : await pickPhoto({ square: true, max: 512, compress: 0.8 });
+      if (!remove && !picked) return;
+      setBusy(true);
+      await api.setPhoto(picked ? picked.base64 : null);
+      await refresh();
+    } catch (e) { setPhotoError((e as Error).message); } finally { setBusy(false); }
+  };
   const row = (left: string, right: string, onPress?: () => void, danger?: boolean) => (
     <Pressable key={left} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: c.sand }}>
@@ -26,14 +43,34 @@ export default function Profile() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.tealBtn, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: '#FFFFFF' }}>{name.slice(0, 1).toUpperCase()}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Change your picture' : 'Add a picture'} disabled={busy || !me?.photos}
+          onPress={() => void changePhoto()} style={{ width: 72, height: 72 }}>
+          <Avatar name={name} photo={photo} size={72} tone="teal" />
+          {busy ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#FFFFFF" /></View> : null}
+          {me?.photos && !busy ? (
+            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: c.accent, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 17, color: c.accentInk }}>+</Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <View style={{ flex: 1, gap: 2 }}>
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, color: c.ink }}>{name}</Text>
           <Small>{me?.user.isCoach ? 'Coach' : 'Family and staff'}</Small>
+          {me?.photos ? (
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => void changePhoto()} style={{ minHeight: 32, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>{photo ? 'Change picture' : 'Add a picture'}</Text>
+              </Pressable>
+              {photo ? (
+                <Pressable accessibilityRole="button" disabled={busy} onPress={() => void changePhoto(true)} style={{ minHeight: 32, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.mute }}>Remove</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
+      {photoError ? <Small style={{ color: c.danger }}>{photoError}</Small> : null}
 
       <Card>
         <H2>Display</H2>

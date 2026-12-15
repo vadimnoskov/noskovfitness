@@ -15,4 +15,9 @@ export interface AppUser {
   units: AppUserUnits;
   isCoach: boolean;
   canLogForOthers: boolean;
+  /**
+     * Profile picture URL; null shows the initial.
+     * @nullable
+     */
+  photo?: string | null;
 }

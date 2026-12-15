@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Profile picture
+
+- Tap your initial on Today to open Profile, then "Add a picture" (or tap the circle). The phone cuts it to a square and makes it small (512 px) before sending. "Change picture" and "Remove" are next to your name.
+- Your picture shows on Today, next to your posts and comments in the Pod, and in the pod's "This week" grid. Stored on Cloudflare R2 under `avatars/`, like pod photos. New column `athletes.photo`; new endpoint `POST /api/fitness/app/photo`.
+
 ### Workout page: anyone's results
 
 - Opening a workout from someone's history, Fitness page or results now shows that person's results, not yours.
