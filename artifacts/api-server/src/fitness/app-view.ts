@@ -3,7 +3,7 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, toIndoor, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { liveDemoFor, mediaBase } from './demos';
 import { sql, syncFollower } from '@workspace/fitness-db';
 import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
@@ -118,6 +118,12 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
   const t = await logging.getToday(date, athleteId);
   const [person] = await sql`SELECT sex FROM athletes WHERE id = ${athleteId}`;
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
+  const home = await logging.onHomeTrack(athleteId);
+  // "Can't run outside? Do this instead": the indoor version of a home-track workout with a run.
+  const indoorOf = (w: Workout): AppPlanned['indoor'] => {
+    const v = home ? toIndoor(w) : undefined;
+    return v ? { title: v.workout.name ? workoutTitle(v.workout) : `${workoutTitle(w)} (indoor)`, lines: workoutLines(v.workout, { sex }), changes: v.changes, log: logFormOf(v.workout, sex), demos: demosOf(v.workout) } : null;
+  };
   const workouts = t.planned.map((p): AppPlanned => {
     const loadChanges = p.changes.map((c) => {
       const name = nameOf(p.workout.movements[c.index]!.movement);
@@ -135,6 +141,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       log: logFormOf(p.workout, sex),
       demos: demosOf(p.workout),
       summary: summaryOf(p.workout, p.tags as WorkoutTags | undefined, p.warmUp.minutes, p.stimulus),
+      indoor: indoorOf(p.workout),
     };
   });
   return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId) };

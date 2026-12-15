@@ -7,7 +7,9 @@ export type LogTarget = { athleteId: string; date: string; workoutId: string; da
   /** Minutes on a countdown clock (AMRAP, EMOM); none = the clock counts up. */
   countdownMin?: number | null;
   /** Olga's demo clips for the movements ("See how" on the workout clock). */
-  demos?: AppDemo[] };
+  demos?: AppDemo[];
+  /** The indoor (no running) version of a home-track workout: saved as scaled, not compared with runs. */
+  indoor?: boolean };
 let current: LogTarget | null = null;
 export const setLogTarget = (t: LogTarget) => { current = t; };
 export const logTarget = () => current;

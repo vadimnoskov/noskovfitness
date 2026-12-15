@@ -200,6 +200,8 @@ export interface LogResultInput {
      * @maxLength 1000
      */
   podMessage?: string;
+  /** Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs. */
+  indoor?: boolean;
 }
 
 export interface NewWorkoutInput {
@@ -380,6 +382,30 @@ export interface AppStimulus {
   scaleIf: string | null;
 }
 
+/**
+ * One of Olga's demo clips for a movement in this workout (short silent loop and its still).
+ */
+export interface AppDemo {
+  /** The movement as this workout names it */
+  name: string;
+  slug: string;
+  /** MP4 URL */
+  video: string;
+  /** JPEG still URL */
+  poster: string;
+}
+
+/**
+ * The indoor (no running) version of a home-track workout with a run.
+ */
+export interface AppIndoor {
+  title: string;
+  lines: string[];
+  changes: string[];
+  log: AppLogForm;
+  demos: AppDemo[];
+}
+
 export type AppPlannedStatus = typeof AppPlannedStatus[keyof typeof AppPlannedStatus];
 
 
@@ -404,19 +430,6 @@ export type AppPlannedWeaknessWork = {
 } | null;
 
 /**
- * One of Olga's demo clips for a movement in this workout (short silent loop and its still).
- */
-export interface AppDemo {
-  /** The movement as this workout names it */
-  name: string;
-  slug: string;
-  /** MP4 URL */
-  video: string;
-  /** JPEG still URL */
-  poster: string;
-}
-
-/**
  * The chips over a workout (how it should feel, about how long with the warm-up, what it needs) and the workout clock.
  */
 export interface AppSummary {
@@ -433,6 +446,8 @@ export interface AppSummary {
 }
 
 export interface AppPlanned {
+  /** Home track only, when the workout has a run (Can't run outside? Do this instead). */
+  indoor: AppIndoor | null;
   demos: AppDemo[];
   summary: AppSummary;
   dayId: string;

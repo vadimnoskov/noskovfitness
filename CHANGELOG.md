@@ -11,6 +11,23 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - Tap your initial on Today to open Profile, then "Add a picture" (or tap the circle). The phone cuts it to a square and makes it small (512 px) before sending. "Change picture" and "Remove" are next to your name.
 - Your picture shows on Today, next to your posts and comments in the Pod, and in the pod's "This week" grid. Stored on Cloudflare R2 under `avatars/`, like pod photos. New column `athletes.photo`; new endpoint `POST /api/fitness/app/photo`.
 
+### Workout page: anyone's results
+
+- Opening a workout from someone's history, Fitness page or results now shows that person's results, not yours.
+- The workout page has an Athlete picker, and an Everyone table (times done, best, latest) where each name opens that person's results.
+
+### Can't run outside? Indoor version
+
+- Home-track workouts with a run show "Can't run outside? Do this instead" on Today. Tap it and each run becomes a short mix of jumping jacks, toe-taps and mountain climbers, plus 5 m shuttles and light dumbbell swings for longer runs. Each mix takes about as long as the run at an easy pace. A run-only workout becomes rounds for time of the mix.
+- Start the clock or log it as usual. It's saved as scaled ("Indoor version") and never compared with your run times.
+
+### Coach console: Settings
+
+- Settings in the new console (/coach/settings) for either track: cards for Schedule (training days as tap pills, location, look-back window), Mix of workouts (each group shows its live total and the published share), How the planner picks, and Rules grouped as variety, tests, length, safety and group. Saving stays on the screen and says "Saved".
+- The workout library, usual weights and a pointer to Members for logins sit underneath; first-run questions are a placeholder until sign-up comes.
+- The Minimal Equipment tab says plainly that only its home location matters while it follows the family's plan.
+- The old page stays at /coach/settings/full.
+
 ### Targets from recent form
 
 - "Plan for today" sets a for-time target from your recent form: the middle of your last 3 times in the past 2 years, about 1% faster, on a :05 mark (7:35 → under 7:30). Before, it used your all-time best, even one from 2011. The all-time best is still named, and a better time within 2 years is shown as "Best in the last 2 years". AMRAP and lifting targets and the stimulus time window also use the last 2 years.
@@ -38,6 +55,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ### New coach console (at /coach; the old console stays)
 
+- Step 4 (first part): **Fitness** and **Benchmarks**. Fitness is one page with a person picker and four tabs. **Overview** shows conditioning level, the last 3 weeks against their usual, training days a week, results logged, recent results, benchmark bests and repeated workouts. **Fitness details** is the full fitness page (measurements, curve, skills, weaknesses). **Results** is their history with search and edit. **Program mix** is the old Analysis page (/coach/analysis opens it). **Benchmarks** is one table, benchmarks down the side and people across the top, with each person's best (Rx first), when they did it, their latest if different, and Due. It works for either track, with kind tabs, "only ones someone has done" and search. The old page is at /coach/benchmarks/full. No API or database change.
 - Step 3 (last part): **Workouts** with two tabs. **Library** is the old Workouts page for now. **Demo clips** shows all of Olga's clips with a preview and the movement each one shows, filters for clips shown on workouts, not linked and hidden, and the movements in the next two weeks' plans that have no clip. The head coach can add a clip, replace a take, rename it, change its movement or hide it. The video goes from the browser straight to R2, then the server shrinks it like the first 92 (decision 0028). New table `demo_clips`, seeded from the built-in list at startup. API `GET /api/fitness/coach-demos`, `POST /api/fitness/coach-demos/upload-link`, `POST /api/fitness/coach-demos/action`. New server packages: `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@ffmpeg-installer/ffmpeg`.
 - Step 3 (second part): **Calendar** and **Log results**. Calendar shows a month (or a week) for either track: past days with what was done and how many people logged, days ahead with the plan, proposed days faded. Click a day for the full workout and everyone's result, with links to change it in Program or log results for it. The old calendar with its year view is at /coach/calendar/full. Log results shows one day for everyone: each program's workout and a row per person with what they logged; click a person to log their own version (their weights), edit or delete what they logged, or log a different workout for them. The paper-journal entry and per-person plan edits stay on the old Today page (/coach/today). No API or database change.
 - Step 3 (first part): **Pods**. Create pods and place people (one pod per person; moving someone takes them out of their old pod), see who trained in the last 7 days and how active each pod's chat is, with quiet pods flagged (no post, comment or cheer in 7 days, or fewer than half trained). Open a pod to read its chat, post to it as the coach, and (head coach) rename it, delete posts or comments, or delete the pod. The family pod no longer pulls back people the coach placed elsewhere (decision 0027). API `GET /api/fitness/coach-pods`, `GET /api/fitness/coach-pods/posts`, `POST /api/fitness/coach-pods/action`; no database change.

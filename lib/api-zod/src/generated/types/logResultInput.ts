@@ -33,4 +33,6 @@ export interface LogResultInput {
      * @maxLength 1000
      */
   podMessage?: string;
+  /** Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs. */
+  indoor?: boolean;
 }

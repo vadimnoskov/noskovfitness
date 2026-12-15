@@ -51,10 +51,15 @@ export default function Today() {
     await api.checkIn(me.user.id, date, next).catch(() => undefined);
   };
 
-  const target = (w: AppPlanned) => me ? {
-    athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: w.title, lines: w.lines, log: w.log, units: me.user.units,
-    countdownMin: w.summary.countdownMin, demos: w.demos,
-  } : null;
+  // Indoor: the "Can't run outside?" version, chosen on the card.
+  const target = (w: AppPlanned, indoor: boolean) => {
+    if (!me) return null;
+    const v = indoor && w.indoor ? w.indoor : null;
+    return {
+      athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: v?.title ?? w.title, lines: v?.lines ?? w.lines, log: v?.log ?? w.log, units: me.user.units,
+      countdownMin: v ? (v.log.scoreType === 'rounds-reps' ? w.summary.countdownMin : null) : w.summary.countdownMin, demos: v?.demos ?? w.demos, ...(v ? { indoor: true } : {}),
+    };
+  };
   const name = me?.user.name.split(' ')[0] ?? '';
 
   return (
@@ -99,8 +104,8 @@ export default function Today() {
           {data.workouts.map((w) => (
             <Planned key={w.dayId} w={w} when={date < today ? 'past' : date > today ? 'future' : 'today'}
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
-              onStart={() => { const t = target(w); if (t) { setLogTarget(t); router.push('/session'); } }}
-              onLog={() => { const t = target(w); if (t) { setLogTarget(t); router.push('/log'); } }}
+              onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
+              onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/log'); } }}
               onOpen={() => router.push(`/workout/${w.workoutId}`)} />
           ))}
 
@@ -150,14 +155,17 @@ function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 
   return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
 }
 
-function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: () => void; onLog: () => void; onOpen: () => void }) {
+function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // "Can't run outside? Do this instead": shows the indoor version and logs it as that.
+  const [indoor, setIndoor] = useState(false);
+  const v = indoor && w.indoor ? w.indoor : null;
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const s = w.stimulus;
   const sm = w.summary;
   const tealText = { color: c.tealInk };
-  const lines = w.asWritten ? w.asWritten.split('\n').filter((l) => l.trim()) : w.lines;
+  const lines = v ? v.lines : w.asWritten ? w.asWritten.split('\n').filter((l) => l.trim()) : w.lines;
   return (
     <View style={{ gap: 10 }}>
       <Fold title="Warm-up" right={`about ${w.warmUp.minutes} min`} open={!!open.w} onToggle={() => toggle('w')}>
@@ -178,14 +186,26 @@ function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; don
           {w.status === 'proposed' ? <Chip label="Not approved yet" tone="accent" /> : null}
         </View>
         <Pressable onPress={onOpen} accessibilityRole="link" accessibilityHint="Opens the workout's page with all your results">
-          <Text style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: c.ink }}>{w.title}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: c.ink }}>{v?.title ?? w.title}</Text>
         </Pressable>
         <View style={{ gap: 4 }}>
           {lines.map((l, i) => <Text key={i} selectable style={{ fontFamily: i === 0 ? fonts.medium : fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{l}</Text>)}
         </View>
         {w.location ? <Small>{w.location}</Small> : null}
-        <DemoStrip demos={w.demos} />
+        {w.indoor ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: indoor }} onPress={() => setIndoor((x) => !x)}
+            style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: indoor ? c.teal : c.line, backgroundColor: indoor ? c.tealSoft : 'transparent' }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: indoor ? c.tealInk : c.teal }}>{indoor ? 'Back to the run' : "Can't run outside? Do this instead"}</Text>
+          </Pressable>
+        ) : null}
+        <DemoStrip demos={v?.demos ?? w.demos} />
 
+        {v ? (
+          <Box tone="teal">
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, ...tealText }}>Indoor version</Text>
+            {v.changes.map((t, i) => <Text key={i} style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, ...tealText }}>• {t}</Text>)}
+          </Box>
+        ) : null}
         {w.changes.length || w.suggestions.length ? (
           <Box tone="teal">
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, ...tealText }}>Your version</Text>
@@ -223,14 +243,14 @@ function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; don
               {done.map((r) => <Text key={r.id} style={{ fontFamily: fonts.bold, fontSize: 16, ...tealText }}>Done: {r.score}{r.rx ? ' Rx' : ' scaled'}</Text>)}
               <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>Nice work.</Text>
             </Box>
-            <Button kind="quiet" title="Log another result" onPress={onLog} />
+            <Button kind="quiet" title="Log another result" onPress={() => onLog(indoor)} />
           </>
         ) : when === 'future' ? (
           <Small>Coming up.</Small>
         ) : (
           <>
-            <Button title={when === 'today' ? "Let's go" : 'Do it now'} onPress={onStart} />
-            <Pressable accessibilityRole="button" onPress={onLog} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
+            <Button title={when === 'today' ? "Let's go" : 'Do it now'} onPress={() => onStart(indoor)} />
+            <Pressable accessibilityRole="button" onPress={() => onLog(indoor)} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.teal }}>Already done? Log your result</Text>
             </Pressable>
           </>

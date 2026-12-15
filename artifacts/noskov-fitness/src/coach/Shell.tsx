@@ -14,11 +14,11 @@ const NAV: [string | null, Item[]][] = [
   [null, [['/', 'Needs you']]],
   ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/messages', 'Messages'], ['/log', 'Log results']]],
   ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
-  ['Data', [['/fitness', 'Fitness', { old: true }], ['/analysis', 'Analysis', { old: true }], ['/benchmarks', 'Benchmarks', { old: true }]]],
-  ['Business', [['/settings', 'Settings', { old: true }], ['/account', 'Account', { old: true }]]],
+  ['Data', [['/fitness', 'Fitness'], ['/benchmarks', 'Benchmarks']]],
+  ['Business', [['/settings', 'Settings'], ['/account', 'Account', { old: true }]]],
 ];
 const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/messages': 'Messages', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
-  '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Analysis', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
+  '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Program mix', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
 
 type Night = 'auto' | 'day' | 'night';
 const NIGHT_KEY = 'cx.night';
@@ -64,7 +64,7 @@ export function CoachShell({ children }: { children: ReactNode }) {
           <p>"old page" = the old console's page, shown here until its redesign is built.</p>
         </div>
       </nav>
-      <main className={key === '/program' || key === '/calendar' ? 'wide' : undefined}>{children}</main>
+      <main className={key === '/program' || key === '/calendar' || key === '/benchmarks' ? 'wide' : undefined}>{children}</main>
     </div>
   );
 }

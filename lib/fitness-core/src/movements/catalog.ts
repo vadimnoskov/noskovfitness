@@ -177,6 +177,8 @@ export const FAMILIES: Family[] = [
   { id: 'mountain-climber', name: 'Mountain Climber', modality: 'G', pattern: 'core', implements: ['bodyweight'], unit: 'reps', match: ['mountain climber'] },
   { id: 'bear-crawl', name: 'Crawl (bear / crab)', modality: 'G', pattern: 'locomotion', implements: ['bodyweight'], unit: 'distance', match: ['bear crawl', 'crab walk'] },
   { id: 'jumping-jack', name: 'Jumping Jack', modality: 'G', pattern: 'jump', implements: ['bodyweight'], unit: 'reps', match: ['jumping jack'] },
+  /** Alternating toe taps on a step or stair, quick feet (indoor stand-in for running). Not parsed from text: "toe taps" there is the gymnastics drill. */
+  { id: 'toe-tap', name: 'Toe-Tap', modality: 'G', pattern: 'locomotion', implements: ['bodyweight'], unit: 'reps', match: ['toe[- ]taps? on (a|the) (step|stair)'] },
   { id: 'skill-drill', name: 'Gymnastics Skill Drill', modality: 'G', pattern: 'skill', implements: ['parallettes', 'rings', 'bodyweight', 'bar'],
     variants: ['pass-through', 'toe-taps', 'skin-the-cat', 'shoot-through', 'forward-roll', 'ring-out', 'candlestick', 'leg-throws', 'hands-to-feet', 'support-hold', 'iron-cross'], unit: 'reps',
     match: ['pass[- ]?through', 'toe taps?', 'skin[- ]the[- ]cat', 'shoot[- ]?through', 'forward rolls?', 'ring outs?', 'candle ?sticks?', 'leg throws?', 'hands[- ]to[- ]feet', 'support hold', 'iron cross'] },

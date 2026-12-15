@@ -1178,6 +1178,7 @@ components:
         clientId: { type: string, maxLength: 64, description: "Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)" }
         shareToPod: { type: boolean, description: "Phone app: also post this result in the person's pod (new results only)." }
         podMessage: { type: string, maxLength: 1000, description: "Words to go with the shared result." }
+        indoor: { type: boolean, description: "Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs." }
     NewWorkoutInput:
       type: object
       required: [text]
@@ -1299,10 +1300,21 @@ components:
             max: { type: number }
         checkpoints: { type: array, items: { type: string } }
         scaleIf: { type: [string, "null"] }
+    AppIndoor:
+      type: object
+      description: The indoor (no running) version of a home-track workout with a run.
+      required: [title, lines, changes, log, demos]
+      properties:
+        title: { type: string }
+        lines: { type: array, items: { type: string } }
+        changes: { type: array, items: { type: string } }
+        log: { $ref: "#/components/schemas/AppLogForm" }
+        demos: { type: array, items: { $ref: "#/components/schemas/AppDemo" } }
     AppPlanned:
       type: object
-      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log, summary, demos]
+      required: [dayId, workoutId, status, title, lines, asWritten, location, changes, suggestions, stimulus, warmUp, weaknessWork, tips, volumeWarnings, previous, previousCount, best, log, summary, demos, indoor]
       properties:
+        indoor: { description: "Home track only, when the workout has a run (Can't run outside? Do this instead).", oneOf: [{ $ref: "#/components/schemas/AppIndoor" }, { type: "null" }] }
         demos: { type: array, items: { $ref: "#/components/schemas/AppDemo" } }
         summary: { $ref: "#/components/schemas/AppSummary" }
         dayId: { type: string }
