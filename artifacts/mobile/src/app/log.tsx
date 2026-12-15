@@ -24,7 +24,7 @@ export default function Log() {
   const [capped, setCapped] = useState(!!(preTime && t?.log.capMin && preTime > t.log.capMin * 60));
   const [rounds, setRounds] = useState(pre?.rounds ? String(pre.rounds) : ''); const [reps, setReps] = useState('');
   const [distance, setDistance] = useState(''); const [calories, setCalories] = useState('');
-  const [rx, setRx] = useState(true);
+  const [rx, setRx] = useState(!t?.indoor);
   const [notes, setNotes] = useState('');
   // Share a new result of your own with your pod (on by default; the pod sees the score and these words, not your notes).
   const { me } = useAuth();
@@ -70,7 +70,7 @@ export default function Log() {
       const out = await submit({
         clientId, title: t.title, queuedAt: new Date().toISOString(),
         athleteId: t.athleteId, date: t.date, workoutId: t.workoutId, ...(t.dayId ? { dayId: t.dayId } : {}),
-        asPrescribed: rx, completed: type !== 'time' || !capped, score, ...(scaled.length ? { loads: scaled } : {}),
+        asPrescribed: rx && !t.indoor, ...(t.indoor ? { indoor: true } : {}), completed: type !== 'time' || !capped, score, ...(scaled.length ? { loads: scaled } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(own && share ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
@@ -121,7 +121,9 @@ export default function Log() {
           </>
         ) : null}
       </Card>
-      {weighted.length ? (
+      {t.indoor ? (
+        <Card tone="teal"><P>Indoor version. It's saved as scaled and kept apart from your run times.</P></Card>
+      ) : weighted.length ? (
         <Card>
           <Toggle label="As prescribed (Rx)" value={rx} onChange={setRx} />
           {!rx ? weighted.map((w, i) => (
