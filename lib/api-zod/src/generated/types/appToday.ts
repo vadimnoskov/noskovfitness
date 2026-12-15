@@ -8,8 +8,11 @@
 import type { AppPlanned } from './appPlanned';
 import type { AppResult } from './appResult';
 import type { AppWeekDay } from './appWeekDay';
+import type { AppWeekNote } from './appWeekNote';
 
 export interface AppToday {
+  /** The coach's note for this week (Olga's weekly note). */
+  note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
   date: string;

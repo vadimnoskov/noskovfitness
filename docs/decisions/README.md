@@ -36,6 +36,8 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0027](0027-pods-coach-placed.md) | Pods are made and filled by the coach in the console | 2026-12-14 |
 | [0028](0028-demo-clips-in-console.md) | Demo clips are managed in the console | 2026-12-15 |
 | [0030](0030-indoor-no-run-versions.md) | Indoor (no running) versions on the home track | 2026-12-15 |
+| [0031](0031-weekly-note.md) | The coach's weekly note on Today | 2026-12-15 |
+| [0032](0032-pause-membership.md) | Pause membership (up to 90 days in 12 months) | 2026-12-15 |
 
 ## Template
 

@@ -3,7 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -52,6 +52,10 @@ export const api = {
   login: (name: string, password: string) => call<AppSession>('/app/login', { method: 'POST', body: JSON.stringify({ name, password }) }),
   logout: () => call<{ ok: boolean }>('/app/logout', { method: 'POST' }),
   me: () => call<AppMe>('/app/me'),
+  intake: () => call<AppIntake>('/app/intake'),
+  pause: (date: string) => call<PauseStatus>(`/app/pause?date=${date}`),
+  setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),
+  saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
   today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
   history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),

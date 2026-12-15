@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { useGetCoachOverview, getGetCoachOverviewQueryKey, type CoachOverview } from '@workspace/api-client-react';
 import { localToday } from '@/lib/session';
 import { niceDate, since } from './format';
+import { WeekNote } from './WeekNote';
 
 export default function NeedsYou() {
   const date = localToday();
@@ -26,6 +27,7 @@ export default function NeedsYou() {
               </div>
             )) : <div className="note">No one is waiting. Questions from the phone's Coach tab show here.</div>}
           </div>
+          <WeekNote />
           <div className="grid">
             <div className="card">
               <h2>Program to approve</h2>

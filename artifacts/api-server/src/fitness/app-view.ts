@@ -12,6 +12,9 @@ import * as data from './data';
 import * as accounts from './accounts';
 import { randomBytes } from 'node:crypto';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
+import * as intake from './intake';
+import { noteFor } from './notes';
+import { currentPause } from './pause';
 import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
@@ -144,7 +147,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId), note: await noteFor(athleteId, date) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {
@@ -202,8 +205,10 @@ export async function me(user: accounts.User): Promise<AppMe> {
   const people = (await accounts.listAthletes()).filter((a) => visible.has(a.id))
     .map((a) => ({ id: a.id, name: a.name, programId: programOf.get(a.id) ?? mine }));
   const logFor = [...people.filter((p) => p.id === user.id), ...people.filter((p) => p.id !== user.id)];
+  const answers = await intake.answersOf(user.id);
   return {
-    user: appUser(user), photos: photosEnabled(),
+    user: appUser(user), photos: photosEnabled(), needsIntake: !answers && !user.isCoach, noRunning: intake.noRunning(answers),
+    pausedUntil: (await currentPause(user.id, new Date().toISOString().slice(0, 10)))?.ends ?? null,
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },
     logFor, today: new Date().toISOString().slice(0, 10),
   };

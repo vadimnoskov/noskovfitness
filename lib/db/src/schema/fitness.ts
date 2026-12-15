@@ -33,6 +33,8 @@ export const athletes = pgTable('athletes', {
   podShareBests: boolean('pod_share_bests').notNull().default(true),
   /** Profile picture: its media key (avatars/<id>-<random>.jpg) under MEDIA_BASE_URL; null = the initial on teal. */
   photo: text('photo'),
+  /** First-run answers (decision 0014): { equipment[], days, goals[], careful[], note, answeredAt, skipped? }; null = not asked yet. */
+  intake: jsonb('intake'),
 }, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 
@@ -282,3 +284,27 @@ export const demoClips = pgTable('demo_clips', {
   file: text('file').notNull(), hidden: boolean('hidden').notNull().default(false), builtIn: boolean('built_in').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The coach's note for a week (Olga's weekly note, decision 0031): shown on Today under the workout, Monday to Sunday.
+ * group_id '*' = everyone; a program's own note wins over it.
+ */
+export const weeklyNotes = pgTable('weekly_notes', {
+  weekStart: date('week_start').notNull(),
+  groupId: text('group_id').notNull().default('*'),
+  body: text('body').notNull(),
+  authorId: text('author_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.weekStart, t.groupId] })]);
+
+/**
+ * Membership pauses (decision 0032): up to 90 days in any 12 months. While paused, Today says so and the person
+ * doesn't show as "gone quiet". Billing pauses with it once subscriptions exist.
+ */
+export const membershipPauses = pgTable('membership_pauses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  starts: date('starts').notNull(),
+  ends: date('ends').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('membership_pauses_athlete_idx').on(t.athleteId, t.ends)]);

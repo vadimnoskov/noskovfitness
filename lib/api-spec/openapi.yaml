@@ -645,6 +645,106 @@ paths:
                 required: [photo]
                 properties:
                   photo: { type: [string, "null"], description: "The picture's URL." }
+  /fitness/app/intake:
+    get:
+      operationId: getAppIntake
+      tags: [app]
+      summary: The first-run questions and the person's answers (a coach may pass athleteId)
+      parameters:
+        - { name: athleteId, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Questions and answers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppIntake" }
+    post:
+      operationId: saveAppIntake
+      tags: [app]
+      summary: Save the first-run answers, or skip for now
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeSaved" }
+  /fitness/coach-intake-questions:
+    post:
+      operationId: saveIntakeQuestions
+      tags: [fitness]
+      summary: The head coach edits the first-run questions' wording and options
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeQuestions" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeQuestions" }
+  /fitness/coach-notes:
+    get:
+      operationId: getCoachNotes
+      tags: [fitness]
+      summary: The weekly notes for one week (everyone, and each program's own)
+      parameters:
+        - { name: week, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachNotes" }
+    post:
+      operationId: saveCoachNote
+      tags: [fitness]
+      summary: Write a week's note (an empty body removes it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachNoteInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachNotes" }
+  /fitness/app/pause:
+    get:
+      operationId: getAppPause
+      tags: [app]
+      summary: Your pause status (up to 90 days in any 12 months)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string }, description: "Today on the phone, YYYY-MM-DD" }
+      responses:
+        "200":
+          description: Pause status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PauseStatus" }
+    post:
+      operationId: setAppPause
+      tags: [app]
+      summary: Start a pause of some days from today, or end the current pause
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PauseInput" }
+      responses:
+        "200":
+          description: Pause status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PauseStatus" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1195,6 +1295,124 @@ components:
         comparison:
           type: object
           additionalProperties: true
+    IntakeOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    IntakeQuestion:
+      type: object
+      required: [title, help, options]
+      properties:
+        title: { type: string }
+        help: { type: string }
+        options: { type: array, items: { $ref: "#/components/schemas/IntakeOption" } }
+        max: { type: integer, description: "Goals only: how many may be picked." }
+    IntakeQuestions:
+      type: object
+      required: [equipment, days, goals, careful]
+      properties:
+        equipment: { $ref: "#/components/schemas/IntakeQuestion" }
+        days: { $ref: "#/components/schemas/IntakeQuestion" }
+        goals: { $ref: "#/components/schemas/IntakeQuestion" }
+        careful: { $ref: "#/components/schemas/IntakeQuestion" }
+    IntakeAnswers:
+      type: object
+      required: [equipment, days, goals, careful, note, answeredAt]
+      properties:
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+        answeredAt: { type: string }
+        skipped: { type: boolean }
+    IntakeSummary:
+      type: object
+      description: "The answers in words, for the coach and the person."
+      required: [equipment, days, goals, careful, note, noRunning, answeredAt]
+      properties:
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+        noRunning: { type: boolean, description: "Today opens the indoor version of runs." }
+        answeredAt: { type: string }
+    AppIntake:
+      type: object
+      required: [questions, answers, fixed]
+      properties:
+        questions: { $ref: "#/components/schemas/IntakeQuestions" }
+        answers: { oneOf: [{ $ref: "#/components/schemas/IntakeAnswers" }, { type: "null" }] }
+        fixed: { type: array, items: { type: string }, description: "Option ids (question.id) the coach can't remove." }
+    IntakeInput:
+      type: object
+      properties:
+        athleteId: { type: string }
+        skip: { type: boolean }
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+    IntakeSaved:
+      type: object
+      required: [answers, summary]
+      properties:
+        answers: { $ref: "#/components/schemas/IntakeAnswers" }
+        summary: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
+    AppWeekNote:
+      type: object
+      required: [body, author, updatedAt]
+      properties:
+        body: { type: string }
+        author: { $ref: "#/components/schemas/AppPerson2" }
+        updatedAt: { type: string }
+    CoachNotes:
+      type: object
+      required: [weekStart, notes]
+      properties:
+        weekStart: { type: string, description: "The Monday." }
+        notes:
+          type: array
+          items:
+            type: object
+            required: [groupId, name, body, author, updatedAt]
+            properties:
+              groupId: { type: string, description: "'*' = everyone" }
+              name: { type: string }
+              body: { type: string }
+              author: { type: [string, "null"] }
+              updatedAt: { type: [string, "null"] }
+    CoachNoteInput:
+      type: object
+      required: [weekStart, groupId, body]
+      properties:
+        weekStart: { type: string }
+        groupId: { type: string }
+        body: { type: string }
+    PauseStatus:
+      type: object
+      required: [current, usedDays, leftDays, maxDays]
+      properties:
+        current:
+          type: [object, "null"]
+          required: [starts, ends]
+          properties:
+            starts: { type: string }
+            ends: { type: string, description: "The day they're back." }
+        usedDays: { type: integer, description: "Pause days from pauses started in the last 12 months." }
+        leftDays: { type: integer }
+        maxDays: { type: integer }
+    PauseInput:
+      type: object
+      required: [date]
+      properties:
+        date: { type: string, description: "Today on the phone" }
+        days: { type: integer }
+        end: { type: boolean }
     PhotoInput:
       type: object
       required: [photo]
@@ -1226,10 +1444,13 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
+        needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
+        noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
+        pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
         program:
           type: object
           required: [id, name]
@@ -1503,6 +1724,8 @@ components:
               pod: { type: [string, "null"] }
               lastTrained: { type: [string, "null"] }
               daysSince: { type: [integer, "null"] }
+              intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
+              pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]
@@ -1770,8 +1993,9 @@ components:
         shareBests: { type: boolean }
     AppToday:
       type: object
-      required: [date, checkIn, workouts, results, week]
+      required: [date, checkIn, workouts, results, week, note]
       properties:
+        note: { description: "The coach's note for this week (Olga's weekly note).", oneOf: [{ $ref: "#/components/schemas/AppWeekNote" }, { type: "null" }] }
         week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
         date: { type: string }
         checkIn: { type: [integer, "null"] }

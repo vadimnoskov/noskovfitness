@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { IntakeSummary } from './intakeSummary';
 
 export type CoachOverviewMembersItem = {
   id: string;
@@ -23,4 +24,10 @@ export type CoachOverviewMembersItem = {
   lastTrained: string | null;
   /** @nullable */
   daysSince: number | null;
+  intake?: IntakeSummary | null;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil?: string | null;
 };
