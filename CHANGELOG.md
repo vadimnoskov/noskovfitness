@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### App icon and splash
+
+- The app icon is the Noskov Fitness kettlebells in the logo's red on cream. Android gets an adaptive icon (and a one-color icon for themed home screens); the web build gets a favicon.
+- The splash screen shows the kettlebells on cream, or on black when the phone is in dark mode. Expo Go shows its own icon; these appear in real builds (TestFlight and Play testing).
+
 ### Profile picture
 
 - Tap your initial on Today to open Profile, then "Add a picture" (or tap the circle). The phone cuts it to a square and makes it small (512 px) before sending. "Change picture" and "Remove" are next to your name.
