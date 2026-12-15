@@ -46,3 +46,18 @@ export default function History() {
     </div>
   );
 }
+
+/** One person's results with search and "Show more" (the new console's Fitness page uses it). */
+export function HistoryList({ athlete, self }: { athlete: Person; self: boolean }) {
+  const [q, setQ] = useState('');
+  const [pages, setPages] = useState(1);
+  const term = q.trim();
+  return (
+    <>
+      <label className="searchbox">Search<input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPages(1); }} placeholder="Workout or movement, e.g. Helen, deadlift" /></label>
+      {Array.from({ length: pages }, (_, i) => (
+        <Chunk key={`${athlete.id}|${term}|${i}`} athlete={athlete} self={self} q={term} page={i} last={i === pages - 1} onMore={() => setPages(pages + 1)} />
+      ))}
+    </>
+  );
+}
