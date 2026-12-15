@@ -5,10 +5,10 @@ import { ProgramPicker } from '@/lib/program';
 
 const CATS = [['girl', 'The Girls'], ['hero', 'Heroes'], ['test', 'Tests and notable workouts'], ['lift', 'Lifts'], ['open', 'CrossFit Open']] as const;
 
-type R = { athlete: string; athleteId: string; date: string; score: any; rx: boolean; completed: boolean };
+export type R = { athlete: string; athleteId: string; date: string; score: any; rx: boolean; completed: boolean };
 
-type BenchmarkRow = { id: string; name: string; benchmark: { category: string; label?: string; retestEveryDays: number }; structure: any; movements: any[]; score_type: string; results: unknown };
-type BenchmarksData = { rows: BenchmarkRow[]; athletes: { id: string; name: string; sex?: string }[]; today: string };
+export type BenchmarkRow = { id: string; name: string; benchmark: { category: string; label?: string; retestEveryDays: number }; structure: any; movements: any[]; score_type: string; results: unknown };
+export type BenchmarksData = { rows: BenchmarkRow[]; athletes: { id: string; name: string; sex?: string }[]; today: string };
 
 export default function Benchmarks() {
   const q = usePage<BenchmarksData>({ screen: 'benchmarks' });
@@ -50,7 +50,7 @@ export default function Benchmarks() {
   );
 }
 
-function bestOf(rs: R[], type: string): R | undefined {
+export function bestOf(rs: R[], type: string): R | undefined {
   const rx = rs.filter((r) => r.rx && r.completed);
   const pool = rx.length ? rx : rs;
   const val = (r: R) => type === 'time' ? -(r.score.timeSec ?? Infinity) : type === 'rounds-reps' ? (r.score.rounds ?? 0) * 1000 + (r.score.reps ?? 0) : type === 'load' ? Math.max(0, ...(r.score.loads ?? [0])) : (r.score.reps ?? r.score.distanceM ?? 0);

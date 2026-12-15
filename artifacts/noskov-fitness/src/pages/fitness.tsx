@@ -44,7 +44,7 @@ export default function FitnessPage() {
   );
 }
 
-function Body({ athleteId, lengthUnit, weightUnit }: { athleteId: string; lengthUnit: 'in' | 'cm'; weightUnit: 'lb' | 'kg' }) {
+export function Body({ athleteId, lengthUnit, weightUnit }: { athleteId: string; lengthUnit: 'in' | 'cm'; weightUnit: 'lb' | 'kg' }) {
   const q = useGetAthletePicture({ athleteId }, { query: { queryKey: getGetAthletePictureQueryKey({ athleteId }) } });
   const p = q.data as Picture | undefined;
   if (q.isLoading) return <p className="empty">Loading…</p>;
