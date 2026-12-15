@@ -35,4 +35,6 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   email?: string | null;
+  /** Membership in words: Family, 5 free days left, $19 a month, On the house… */
+  membership: string;
 };

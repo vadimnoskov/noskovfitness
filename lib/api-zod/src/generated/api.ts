@@ -580,6 +580,17 @@ export const GetAppMeResponse = zod.object({
   "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
   "noRunning": zod.boolean().describe('From the first-run answers: open the indoor version of runs.'),
   "pausedUntil": zod.string().nullable().describe('On a membership pause until this day.'),
+  "membership": zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+}),
   "program": zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -987,6 +998,86 @@ export const SetMemberEmailBody = zod.object({
 
 export const SetMemberEmailResponse = zod.object({
   "email": zod.string().nullable()
+})
+
+
+/**
+ * @summary Your membership (free days, subscription, comp) and whether the app is locked
+ */
+export const GetAppMembershipResponse = zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+})
+
+
+/**
+ * @summary A Stripe Checkout link for the current price
+ */
+export const AppMembershipCheckoutResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Stripe's customer portal (cancel, card, invoices)
+ */
+export const AppMembershipPortalResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Comp someone (no payment needed) or stop it
+ */
+export const SetMemberCompBody = zod.object({
+  "athleteId": zod.string(),
+  "comped": zod.boolean(),
+  "note": zod.string().nullish()
+})
+
+export const SetMemberCompResponse = zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+})
+
+
+/**
+ * @summary The price new members subscribe at, and whether Stripe is set up
+ */
+export const GetCoachPriceResponse = zod.object({
+  "plan": zod.enum(['founders', 'standard']),
+  "label": zod.string(),
+  "billingEnabled": zod.boolean().describe('STRIPE_SECRET_KEY is set.'),
+  "required": zod.boolean().describe('BILLING_REQUIRED=1: people whose free days are over must subscribe.')
+})
+
+
+/**
+ * @summary Switch new subscriptions between the founders and the standard price
+ */
+export const SetCoachPriceBody = zod.object({
+  "plan": zod.enum(['founders', 'standard'])
+})
+
+export const SetCoachPriceResponse = zod.object({
+  "plan": zod.enum(['founders', 'standard']),
+  "label": zod.string(),
+  "billingEnabled": zod.boolean().describe('STRIPE_SECRET_KEY is set.'),
+  "required": zod.boolean().describe('BILLING_REQUIRED=1: people whose free days are over must subscribe.')
 })
 
 
@@ -1477,7 +1568,8 @@ export const GetCoachOverviewResponse = zod.object({
   "answeredAt": zod.string()
 }).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
   "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.'),
-  "email": zod.string().nullish().describe('Sign-in email.')
+  "email": zod.string().nullish().describe('Sign-in email.'),
+  "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…')
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({

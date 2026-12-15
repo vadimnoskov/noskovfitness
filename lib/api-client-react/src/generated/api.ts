@@ -31,6 +31,7 @@ import type {
   AppIntake,
   AppLogResultOutput,
   AppMe,
+  AppMembership,
   AppOk,
   AppPhoto200,
   AppPod,
@@ -61,7 +62,10 @@ import type {
   CoachPodActionResult,
   CoachPodPosts,
   CoachPods,
+  CoachPrice,
+  CoachPriceInput,
   CoachReplyInput,
+  CompInput,
   ConditioningPriorInput,
   EmailCodeInput,
   EmailCodeSent,
@@ -123,6 +127,7 @@ import type {
   SearchWorkoutsParams,
   TeachDecision,
   TeachInput,
+  UrlOut,
   WeaknessesInput,
   WeightImportInput
 } from './api.schemas';
@@ -5533,6 +5538,532 @@ export const useSetMemberEmail = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetMemberEmailMutationOptions(options), queryClient);
+    }
+
+export const getGetAppMembershipUrl = () => {
+
+
+
+
+  return `/api/fitness/app/membership`
+}
+
+/**
+ * @summary Your membership (free days, subscription, comp) and whether the app is locked
+ */
+export const getAppMembership = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppMembership> => {
+
+  return customFetch<AppMembership>(getGetAppMembershipUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppMembershipQueryKey = () => {
+    return [
+    `/api/fitness/app/membership`
+    ] as const;
+    }
+
+
+export const getGetAppMembershipQueryOptions = <TData = Awaited<ReturnType<typeof getAppMembership>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppMembershipQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppMembership>>> = ({ signal }) => getAppMembership({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppMembershipQueryResult = NonNullable<Awaited<ReturnType<typeof getAppMembership>>>
+export type GetAppMembershipQueryError = ErrorType<unknown>
+
+
+export function useGetAppMembership<TData = Awaited<ReturnType<typeof getAppMembership>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppMembership>>,
+          TError,
+          Awaited<ReturnType<typeof getAppMembership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppMembership<TData = Awaited<ReturnType<typeof getAppMembership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppMembership>>,
+          TError,
+          Awaited<ReturnType<typeof getAppMembership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppMembership<TData = Awaited<ReturnType<typeof getAppMembership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Your membership (free days, subscription, comp) and whether the app is locked
+ */
+
+export function useGetAppMembership<TData = Awaited<ReturnType<typeof getAppMembership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppMembership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppMembershipQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAppMembershipCheckoutUrl = () => {
+
+
+
+
+  return `/api/fitness/app/membership/checkout`
+}
+
+/**
+ * @summary A Stripe Checkout link for the current price
+ */
+export const appMembershipCheckout = async ( options?: Parameters<typeof customFetch>[1]): Promise<UrlOut> => {
+
+  return customFetch<UrlOut>(getAppMembershipCheckoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAppMembershipCheckoutMutationKey = () => ['appMembershipCheckout'] as const;
+
+export const getAppMembershipCheckoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appMembershipCheckout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appMembershipCheckout>>, TError,void, TContext> => {
+
+const mutationKey = getAppMembershipCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appMembershipCheckout>>, void> = () => {
+
+
+          return  appMembershipCheckout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppMembershipCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof appMembershipCheckout>>>
+
+    export type AppMembershipCheckoutMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary A Stripe Checkout link for the current price
+ */
+export const useAppMembershipCheckout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appMembershipCheckout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appMembershipCheckout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAppMembershipCheckoutMutationOptions(options), queryClient);
+    }
+
+export const getAppMembershipPortalUrl = () => {
+
+
+
+
+  return `/api/fitness/app/membership/portal`
+}
+
+/**
+ * @summary Stripe's customer portal (cancel, card, invoices)
+ */
+export const appMembershipPortal = async ( options?: Parameters<typeof customFetch>[1]): Promise<UrlOut> => {
+
+  return customFetch<UrlOut>(getAppMembershipPortalUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAppMembershipPortalMutationKey = () => ['appMembershipPortal'] as const;
+
+export const getAppMembershipPortalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appMembershipPortal>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appMembershipPortal>>, TError,void, TContext> => {
+
+const mutationKey = getAppMembershipPortalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appMembershipPortal>>, void> = () => {
+
+
+          return  appMembershipPortal(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppMembershipPortalMutationResult = NonNullable<Awaited<ReturnType<typeof appMembershipPortal>>>
+
+    export type AppMembershipPortalMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Stripe's customer portal (cancel, card, invoices)
+ */
+export const useAppMembershipPortal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appMembershipPortal>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appMembershipPortal>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAppMembershipPortalMutationOptions(options), queryClient);
+    }
+
+export const getSetMemberCompUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-membership`
+}
+
+/**
+ * @summary Comp someone (no payment needed) or stop it
+ */
+export const setMemberComp = async (compInput: CompInput, options?: Parameters<typeof customFetch>[1]): Promise<AppMembership> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppMembership>(getSetMemberCompUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(compInput)
+  }
+);}
+
+
+
+
+
+export const getSetMemberCompMutationKey = () => ['setMemberComp'] as const;
+
+export const getSetMemberCompMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberComp>>, TError,SetMemberCompMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMemberComp>>, TError,SetMemberCompMutationVariables, TContext> => {
+
+const mutationKey = getSetMemberCompMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMemberComp>>, SetMemberCompMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMemberComp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMemberCompMutationResult = NonNullable<Awaited<ReturnType<typeof setMemberComp>>>
+    export type SetMemberCompMutationBody = BodyType<CompInput>
+    export type SetMemberCompMutationError = ErrorType<unknown>
+    export type SetMemberCompMutationVariables = {data: BodyType<CompInput>}
+
+    /**
+ * @summary Comp someone (no payment needed) or stop it
+ */
+export const useSetMemberComp = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberComp>>, TError,SetMemberCompMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMemberComp>>,
+        TError,
+        SetMemberCompMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMemberCompMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachPriceUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-price`
+}
+
+/**
+ * @summary The price new members subscribe at, and whether Stripe is set up
+ */
+export const getCoachPrice = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachPrice> => {
+
+  return customFetch<CoachPrice>(getGetCoachPriceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachPriceQueryKey = () => {
+    return [
+    `/api/fitness/coach-price`
+    ] as const;
+    }
+
+
+export const getGetCoachPriceQueryOptions = <TData = Awaited<ReturnType<typeof getCoachPrice>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachPriceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachPrice>>> = ({ signal }) => getCoachPrice({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachPriceQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachPrice>>>
+export type GetCoachPriceQueryError = ErrorType<unknown>
+
+
+export function useGetCoachPrice<TData = Awaited<ReturnType<typeof getCoachPrice>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPrice>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPrice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPrice<TData = Awaited<ReturnType<typeof getCoachPrice>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachPrice>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachPrice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachPrice<TData = Awaited<ReturnType<typeof getCoachPrice>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The price new members subscribe at, and whether Stripe is set up
+ */
+
+export function useGetCoachPrice<TData = Awaited<ReturnType<typeof getCoachPrice>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachPrice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachPriceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetCoachPriceUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-price`
+}
+
+/**
+ * @summary Switch new subscriptions between the founders and the standard price
+ */
+export const setCoachPrice = async (coachPriceInput: CoachPriceInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachPrice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachPrice>(getSetCoachPriceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachPriceInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachPriceMutationKey = () => ['setCoachPrice'] as const;
+
+export const getSetCoachPriceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachPrice>>, TError,SetCoachPriceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachPrice>>, TError,SetCoachPriceMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachPrice>>, SetCoachPriceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachPrice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachPriceMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachPrice>>>
+    export type SetCoachPriceMutationBody = BodyType<CoachPriceInput>
+    export type SetCoachPriceMutationError = ErrorType<unknown>
+    export type SetCoachPriceMutationVariables = {data: BodyType<CoachPriceInput>}
+
+    /**
+ * @summary Switch new subscriptions between the founders and the standard price
+ */
+export const useSetCoachPrice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachPrice>>, TError,SetCoachPriceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachPrice>>,
+        TError,
+        SetCoachPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachPriceMutationOptions(options), queryClient);
     }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {

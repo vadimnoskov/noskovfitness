@@ -3,7 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -56,6 +56,9 @@ export const api = {
   emailLogin: (input: EmailLoginInput) => call<AppSession>('/app/email-login', { method: 'POST', body: JSON.stringify(input) }),
   inviteInfo: (code: string) => call<InviteInfo>(`/app/invite-info?code=${encodeURIComponent(code)}`),
   myInvite: () => call<MyInvite>('/app/invite'),
+  membership: () => call<AppMembership>('/app/membership'),
+  checkout: () => call<{ url: string }>('/app/membership/checkout', { method: 'POST' }),
+  billingPortal: () => call<{ url: string }>('/app/membership/portal', { method: 'POST' }),
   intake: () => call<AppIntake>('/app/intake'),
   pause: (date: string) => call<PauseStatus>(`/app/pause?date=${date}`),
   setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),

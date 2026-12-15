@@ -461,6 +461,75 @@ export interface MemberEmailSaved {
   email: string | null;
 }
 
+export type AppMembershipState = typeof AppMembershipState[keyof typeof AppMembershipState];
+
+
+export const AppMembershipState = {
+  family: 'family',
+  comped: 'comped',
+  subscribed: 'subscribed',
+  past_due: 'past_due',
+  free: 'free',
+  added: 'added',
+  ended: 'ended',
+} as const;
+
+export interface AppMembership {
+  state: AppMembershipState;
+  label: string;
+  detail: string;
+  /** @nullable */
+  daysLeft: number | null;
+  /** Free days over and BILLING_REQUIRED is on: show the subscribe screen. */
+  locked: boolean;
+  canSubscribe: boolean;
+  /** Has a Stripe customer: the portal works. */
+  canManage: boolean;
+  price: string;
+  /** @nullable */
+  compNote: string | null;
+}
+
+export interface UrlOut {
+  url: string;
+}
+
+export interface CompInput {
+  athleteId: string;
+  comped: boolean;
+  /** @nullable */
+  note?: string | null;
+}
+
+export type CoachPricePlan = typeof CoachPricePlan[keyof typeof CoachPricePlan];
+
+
+export const CoachPricePlan = {
+  founders: 'founders',
+  standard: 'standard',
+} as const;
+
+export interface CoachPrice {
+  plan: CoachPricePlan;
+  label: string;
+  /** STRIPE_SECRET_KEY is set. */
+  billingEnabled: boolean;
+  /** BILLING_REQUIRED=1: people whose free days are over must subscribe. */
+  required: boolean;
+}
+
+export type CoachPriceInputPlan = typeof CoachPriceInputPlan[keyof typeof CoachPriceInputPlan];
+
+
+export const CoachPriceInputPlan = {
+  founders: 'founders',
+  standard: 'standard',
+} as const;
+
+export interface CoachPriceInput {
+  plan: CoachPriceInputPlan;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -529,6 +598,7 @@ export interface AppMe {
      * @nullable
      */
   pausedUntil: string | null;
+  membership: AppMembership;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -870,6 +940,8 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   email?: string | null;
+  /** Membership in words: Family, 5 free days left, $19 a month, On the house… */
+  membership: string;
 };
 
 export type CoachOverviewNeedsWaitingItem = {

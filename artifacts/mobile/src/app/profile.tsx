@@ -114,6 +114,7 @@ export default function Profile() {
       <Card>
         <H2>Account</H2>
         <View>
+          {row('Membership', me?.membership.label ?? '', () => router.push('/membership'))}
           {row('Pause membership', me?.pausedUntil ? `paused until ${new Date(`${me.pausedUntil}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : '', () => router.push('/pause'))}
           {row('Sign out', '', () => { void signOut(); }, true)}
         </View>

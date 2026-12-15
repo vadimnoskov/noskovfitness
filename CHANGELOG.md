@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Membership and payments (Stripe, test mode)
+
+- Profile → Membership shows where someone stands: Family or Coach (free), On the house (comped), free days left, their subscription, or a payment problem. Subscribe opens Stripe Checkout; Manage or cancel opens Stripe's customer portal.
+- Free days come from the invite link (7 without one) and carry over as a trial if they subscribe early. Founding members pay $19 a month; the head coach can switch new subscriptions to $29 in Settings → Membership price.
+- Console: each person's panel shows their membership and a Comp button with a note. Pausing a membership pauses billing too (decision 0034). New table `memberships`; Stripe webhook at `/api/stripe/webhook`. Nothing locks unless `BILLING_REQUIRED=1`.
+
 ### Sign in with an email code; invite a friend
 
 - The phone's sign-in asks for an email and sends a 6-digit code (no password). "Sign in with name and password" is still there for the family.

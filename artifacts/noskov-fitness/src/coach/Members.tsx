@@ -15,6 +15,7 @@ import { lastTrained } from './format';
 import { Drawer } from './Shell';
 import { AnswersCard } from './FirstRun';
 import { EmailCard, InvitesDrawer } from './Invites';
+import { MembershipCard } from './Billing';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -116,6 +117,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
         </div>
       ) : null}
       <EmailCard key={m.id} athleteId={m.id} name={m.name.split(' ')[0]!} email={m.email} />
+      <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">
         <h2>More</h2>

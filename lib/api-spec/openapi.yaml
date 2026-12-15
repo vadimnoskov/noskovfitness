@@ -843,6 +843,81 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MemberEmailSaved" }
+  /fitness/app/membership:
+    get:
+      operationId: getAppMembership
+      tags: [app]
+      summary: Your membership (free days, subscription, comp) and whether the app is locked
+      responses:
+        "200":
+          description: Membership
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppMembership" }
+  /fitness/app/membership/checkout:
+    post:
+      operationId: appMembershipCheckout
+      tags: [app]
+      summary: A Stripe Checkout link for the current price
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlOut" }
+  /fitness/app/membership/portal:
+    post:
+      operationId: appMembershipPortal
+      tags: [app]
+      summary: Stripe's customer portal (cancel, card, invoices)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlOut" }
+  /fitness/coach-membership:
+    post:
+      operationId: setMemberComp
+      tags: [fitness]
+      summary: Comp someone (no payment needed) or stop it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppMembership" }
+  /fitness/coach-price:
+    get:
+      operationId: getCoachPrice
+      tags: [fitness]
+      summary: The price new members subscribe at, and whether Stripe is set up
+      responses:
+        "200":
+          description: Price
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPrice" }
+    post:
+      operationId: setCoachPrice
+      tags: [fitness]
+      summary: Switch new subscriptions between the founders and the standard price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachPriceInput" }
+      responses:
+        "200":
+          description: Price
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPrice" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1593,6 +1668,44 @@ components:
       required: [email]
       properties:
         email: { type: [string, "null"] }
+    AppMembership:
+      type: object
+      required: [state, label, detail, daysLeft, locked, canSubscribe, canManage, price, compNote]
+      properties:
+        state: { type: string, enum: [family, comped, subscribed, past_due, free, added, ended] }
+        label: { type: string }
+        detail: { type: string }
+        daysLeft: { type: [integer, "null"] }
+        locked: { type: boolean, description: "Free days over and BILLING_REQUIRED is on: show the subscribe screen." }
+        canSubscribe: { type: boolean }
+        canManage: { type: boolean, description: "Has a Stripe customer: the portal works." }
+        price: { type: string }
+        compNote: { type: [string, "null"] }
+    UrlOut:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+    CompInput:
+      type: object
+      required: [athleteId, comped]
+      properties:
+        athleteId: { type: string }
+        comped: { type: boolean }
+        note: { type: [string, "null"] }
+    CoachPrice:
+      type: object
+      required: [plan, label, billingEnabled, required]
+      properties:
+        plan: { type: string, enum: [founders, standard] }
+        label: { type: string }
+        billingEnabled: { type: boolean, description: "STRIPE_SECRET_KEY is set." }
+        required: { type: boolean, description: "BILLING_REQUIRED=1: people whose free days are over must subscribe." }
+    CoachPriceInput:
+      type: object
+      required: [plan]
+      properties:
+        plan: { type: string, enum: [founders, standard] }
     PhotoInput:
       type: object
       required: [photo]
@@ -1624,13 +1737,14 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil, membership]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
         noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
         pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
+        membership: { $ref: "#/components/schemas/AppMembership" }
         program:
           type: object
           required: [id, name]
@@ -1890,7 +2004,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince]
+            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince, membership]
             properties:
               id: { type: string }
               name: { type: string }
@@ -1907,6 +2021,7 @@ components:
               intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
               pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
               email: { type: [string, "null"], description: "Sign-in email." }
+              membership: { type: string, description: "Membership in words: Family, 5 free days left, $19 a month, On the house…" }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]

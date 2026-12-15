@@ -341,3 +341,22 @@ export const invites = pgTable('invites', {
   disabled: boolean('disabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('invites_inviter_idx').on(t.inviterId), check('invites_kind_check', sql`${t.kind} IN ('member','coach')`)]);
+
+/**
+ * Membership and billing (decision 0034): the Stripe customer and subscription, and the coach's comp. Access itself is
+ * worked out in the API (family and coaches free, comped, subscribed, or within their free days).
+ */
+export const memberships = pgTable('memberships', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  /** Stripe's subscription status: trialing, active, past_due, canceled, unpaid, incomplete, paused. */
+  status: text('status'),
+  plan: text('plan'),
+  trialEnd: timestamp('trial_end', { withTimezone: true }),
+  periodEnd: timestamp('period_end', { withTimezone: true }),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+  comped: boolean('comped').notNull().default(false),
+  compNote: text('comp_note'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('memberships_customer_idx').on(t.stripeCustomerId)]);
