@@ -113,6 +113,19 @@ export default function Today() {
             <Card key={r.id}><H2>{r.title}</H2><P>{r.score}{r.rx ? ' Rx' : ' scaled'}</P></Card>
           ))}
 
+          {data.note ? (
+            <Card tone="accent">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Avatar name={data.note.author.name} photo={data.note.author.photo} size={36} tone="teal" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.accentSoftInk }}>A note from {data.note.author.name.split(' ')[0]}</Text>
+                  <Small style={{ color: c.accentSoftInk }}>For this week</Small>
+                </View>
+              </View>
+              <Text selectable style={{ fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: c.ink }}>{data.note.body}</Text>
+            </Card>
+          ) : null}
+
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button kind="quiet" title="History" style={{ flex: 1 }} onPress={() => router.push('/history')} />
           </View>

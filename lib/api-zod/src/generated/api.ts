@@ -781,6 +781,46 @@ export const SaveIntakeQuestionsResponse = zod.object({
 
 
 /**
+ * @summary The weekly notes for one week (everyone, and each program's own)
+ */
+export const GetCoachNotesQueryParams = zod.object({
+  "week": zod.coerce.string()
+})
+
+export const GetCoachNotesResponse = zod.object({
+  "weekStart": zod.string().describe('The Monday.'),
+  "notes": zod.array(zod.object({
+  "groupId": zod.string().describe('\'*\' = everyone'),
+  "name": zod.string(),
+  "body": zod.string(),
+  "author": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Write a week's note (an empty body removes it)
+ */
+export const SaveCoachNoteBody = zod.object({
+  "weekStart": zod.string(),
+  "groupId": zod.string(),
+  "body": zod.string()
+})
+
+export const SaveCoachNoteResponse = zod.object({
+  "weekStart": zod.string().describe('The Monday.'),
+  "notes": zod.array(zod.object({
+  "groupId": zod.string().describe('\'*\' = everyone'),
+  "name": zod.string(),
+  "body": zod.string(),
+  "author": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+}))
+})
+
+
+/**
  * @summary A day's workouts as this person's own version, ready to show and log
  */
 export const GetAppTodayQueryParams = zod.object({
@@ -789,6 +829,15 @@ export const GetAppTodayQueryParams = zod.object({
 })
 
 export const GetAppTodayResponse = zod.object({
+  "note": zod.union([zod.object({
+  "body": zod.string(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "updatedAt": zod.string()
+}),zod.null()]).describe('The coach\'s note for this week (Olga\'s weekly note).'),
   "week": zod.array(zod.object({
   "date": zod.string(),
   "planned": zod.int().describe('Workouts planned for the day (0 = rest day).'),

@@ -284,3 +284,15 @@ export const demoClips = pgTable('demo_clips', {
   file: text('file').notNull(), hidden: boolean('hidden').notNull().default(false), builtIn: boolean('built_in').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The coach's note for a week (Olga's weekly note, decision 0031): shown on Today under the workout, Monday to Sunday.
+ * group_id '*' = everyone; a program's own note wins over it.
+ */
+export const weeklyNotes = pgTable('weekly_notes', {
+  weekStart: date('week_start').notNull(),
+  groupId: text('group_id').notNull().default('*'),
+  body: text('body').notNull(),
+  authorId: text('author_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.weekStart, t.groupId] })]);

@@ -287,6 +287,45 @@ export interface IntakeSaved {
   summary: IntakeSummary | null;
 }
 
+export interface AppPerson2 {
+  id: string;
+  name: string;
+  /**
+     * Profile picture URL, when they have one.
+     * @nullable
+     */
+  photo?: string | null;
+}
+
+export interface AppWeekNote {
+  body: string;
+  author: AppPerson2;
+  updatedAt: string;
+}
+
+export type CoachNotesNotesItem = {
+  /** '*' = everyone */
+  groupId: string;
+  name: string;
+  body: string;
+  /** @nullable */
+  author: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+};
+
+export interface CoachNotes {
+  /** The Monday. */
+  weekStart: string;
+  notes: CoachNotesNotesItem[];
+}
+
+export interface CoachNoteInput {
+  weekStart: string;
+  groupId: string;
+  body: string;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -645,16 +684,6 @@ export interface CoachReplyInput {
   athleteId: string;
   /** @maxLength 4000 */
   body: string;
-}
-
-export interface AppPerson2 {
-  id: string;
-  name: string;
-  /**
-     * Profile picture URL, when they have one.
-     * @nullable
-     */
-  photo?: string | null;
 }
 
 export interface AppCoachMessage {
@@ -1027,6 +1056,8 @@ export interface PodNotifyInput {
 }
 
 export interface AppToday {
+  /** The coach's note for this week (Olga's weekly note). */
+  note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
   date: string;
@@ -1225,6 +1256,10 @@ export type AppPhoto200 = {
 
 export type GetAppIntakeParams = {
 athleteId?: string;
+};
+
+export type GetCoachNotesParams = {
+week: string;
 };
 
 export type GetAppTodayParams = {

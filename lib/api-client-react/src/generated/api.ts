@@ -52,6 +52,8 @@ import type {
   CoachDemos,
   CoachInbox,
   CoachMessageInput,
+  CoachNoteInput,
+  CoachNotes,
   CoachOverview,
   CoachPodActionInput,
   CoachPodActionResult,
@@ -71,6 +73,7 @@ import type {
   GetAppWorkoutParams,
   GetAthletePictureParams,
   GetCoachDemosParams,
+  GetCoachNotesParams,
   GetCoachOverviewParams,
   GetCoachPodPostsParams,
   GetCoachPodsParams,
@@ -4463,6 +4466,202 @@ export const useSaveIntakeQuestions = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSaveIntakeQuestionsMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachNotesUrl = (params: GetCoachNotesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-notes?${stringifiedParams}` : `/api/fitness/coach-notes`
+}
+
+/**
+ * @summary The weekly notes for one week (everyone, and each program's own)
+ */
+export const getCoachNotes = async (params: GetCoachNotesParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachNotes> => {
+
+  return customFetch<CoachNotes>(getGetCoachNotesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachNotesQueryKey = (params?: GetCoachNotesParams,) => {
+    return [
+    `/api/fitness/coach-notes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachNotesQueryOptions = <TData = Awaited<ReturnType<typeof getCoachNotes>>, TError = ErrorType<unknown>>(params: GetCoachNotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachNotesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachNotes>>> = ({ signal }) => getCoachNotes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachNotesQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachNotes>>>
+export type GetCoachNotesQueryError = ErrorType<unknown>
+
+
+export function useGetCoachNotes<TData = Awaited<ReturnType<typeof getCoachNotes>>, TError = ErrorType<unknown>>(
+ params: GetCoachNotesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachNotes>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachNotes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachNotes<TData = Awaited<ReturnType<typeof getCoachNotes>>, TError = ErrorType<unknown>>(
+ params: GetCoachNotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachNotes>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachNotes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachNotes<TData = Awaited<ReturnType<typeof getCoachNotes>>, TError = ErrorType<unknown>>(
+ params: GetCoachNotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The weekly notes for one week (everyone, and each program's own)
+ */
+
+export function useGetCoachNotes<TData = Awaited<ReturnType<typeof getCoachNotes>>, TError = ErrorType<unknown>>(
+ params: GetCoachNotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachNotes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachNotesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveCoachNoteUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-notes`
+}
+
+/**
+ * @summary Write a week's note (an empty body removes it)
+ */
+export const saveCoachNote = async (coachNoteInput: CoachNoteInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachNotes> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachNotes>(getSaveCoachNoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachNoteInput)
+  }
+);}
+
+
+
+
+
+export const getSaveCoachNoteMutationKey = () => ['saveCoachNote'] as const;
+
+export const getSaveCoachNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachNote>>, TError,SaveCoachNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCoachNote>>, TError,SaveCoachNoteMutationVariables, TContext> => {
+
+const mutationKey = getSaveCoachNoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCoachNote>>, SaveCoachNoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCoachNote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCoachNoteMutationResult = NonNullable<Awaited<ReturnType<typeof saveCoachNote>>>
+    export type SaveCoachNoteMutationBody = BodyType<CoachNoteInput>
+    export type SaveCoachNoteMutationError = ErrorType<unknown>
+    export type SaveCoachNoteMutationVariables = {data: BodyType<CoachNoteInput>}
+
+    /**
+ * @summary Write a week's note (an empty body removes it)
+ */
+export const useSaveCoachNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachNote>>, TError,SaveCoachNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCoachNote>>,
+        TError,
+        SaveCoachNoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCoachNoteMutationOptions(options), queryClient);
     }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {

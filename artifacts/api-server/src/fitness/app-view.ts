@@ -13,6 +13,7 @@ import * as accounts from './accounts';
 import { randomBytes } from 'node:crypto';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import * as intake from './intake';
+import { noteFor } from './notes';
 import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
@@ -145,7 +146,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId), note: await noteFor(athleteId, date) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

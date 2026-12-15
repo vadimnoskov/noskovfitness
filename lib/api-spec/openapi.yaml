@@ -689,6 +689,34 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/IntakeQuestions" }
+  /fitness/coach-notes:
+    get:
+      operationId: getCoachNotes
+      tags: [fitness]
+      summary: The weekly notes for one week (everyone, and each program's own)
+      parameters:
+        - { name: week, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachNotes" }
+    post:
+      operationId: saveCoachNote
+      tags: [fitness]
+      summary: Write a week's note (an empty body removes it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachNoteInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachNotes" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1307,6 +1335,36 @@ components:
       properties:
         answers: { $ref: "#/components/schemas/IntakeAnswers" }
         summary: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
+    AppWeekNote:
+      type: object
+      required: [body, author, updatedAt]
+      properties:
+        body: { type: string }
+        author: { $ref: "#/components/schemas/AppPerson2" }
+        updatedAt: { type: string }
+    CoachNotes:
+      type: object
+      required: [weekStart, notes]
+      properties:
+        weekStart: { type: string, description: "The Monday." }
+        notes:
+          type: array
+          items:
+            type: object
+            required: [groupId, name, body, author, updatedAt]
+            properties:
+              groupId: { type: string, description: "'*' = everyone" }
+              name: { type: string }
+              body: { type: string }
+              author: { type: [string, "null"] }
+              updatedAt: { type: [string, "null"] }
+    CoachNoteInput:
+      type: object
+      required: [weekStart, groupId, body]
+      properties:
+        weekStart: { type: string }
+        groupId: { type: string }
+        body: { type: string }
     PhotoInput:
       type: object
       required: [photo]
@@ -1885,8 +1943,9 @@ components:
         shareBests: { type: boolean }
     AppToday:
       type: object
-      required: [date, checkIn, workouts, results, week]
+      required: [date, checkIn, workouts, results, week, note]
       properties:
+        note: { description: "The coach's note for this week (Olga's weekly note).", oneOf: [{ $ref: "#/components/schemas/AppWeekNote" }, { type: "null" }] }
         week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
         date: { type: string }
         checkIn: { type: [integer, "null"] }

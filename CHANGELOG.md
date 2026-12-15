@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### A note for the week
+
+- Coaches write a short note for the week on the console's home (Needs you → Note for the week), for this week or next. It shows on everyone's Today under the workout, with the writer's name and picture.
+- A program (for example Minimal Equipment) can have its own note that replaces the one for everyone (decision 0031). New table `weekly_notes`.
+
 ### First-run questions
 
 - The first time someone opens the app, it asks four quick questions, one per screen: what they train with, days a week, up to 3 goals, and anything to be careful with (plus a note). "Skip for now" is there; Profile → Your answers changes them any time.
