@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useParams, useSearch } from 'wouter';
-import { useGetWorkoutDetail, getGetWorkoutDetailQueryKey } from '@workspace/api-client-react';
+import { Link, useLocation, useParams, useSearch } from 'wouter';
+import { useQueries } from '@tanstack/react-query';
+import { useGetWorkoutDetail, getGetWorkoutDetailQueryKey, getWorkoutDetail } from '@workspace/api-client-react';
+import { scoreText } from '@workspace/fitness-core';
 import type { Workout, WorkoutTags } from '@workspace/fitness-core';
-import { useMe, localToday, isCoaching } from '@/lib/session';
+import { useMe, localToday, isCoaching, type Person } from '@/lib/session';
 import { ProgramPicker } from '@/lib/program';
-import { WorkoutCard } from '@/pages/today';
+import { WorkoutCard, AthletePicker } from '@/pages/today';
 import { LogForm } from '@/components/LogForm';
 import { ResultItem, type ResultRow } from '@/components/ResultItem';
 import { PageStatus, ActionForm } from '@/lib/api';
@@ -22,6 +24,7 @@ export default function WorkoutPage() {
   const me = useMe();
   const { id } = useParams<{ id: string }>();
   const sp = Object.fromEntries(new URLSearchParams(useSearch())) as { a?: string };
+  const [path, navigate] = useLocation();
   const athleteId = sp.a ?? me?.user.id ?? '';
   const athlete = me?.logFor.find((p) => p.id === athleteId) ?? me?.user;
   const params = { workoutId: id ?? '', ...(athleteId !== me?.user.id ? { athleteId } : {}) };
@@ -45,10 +48,45 @@ export default function WorkoutPage() {
       {data.published ? <p className="small">Published {data.published}.</p> : null}
       {isCoaching(me) ? <AddToDay workoutId={data.workout.id} /> : null}
       {me.user.isCoach ? <PlanAgain workoutId={data.workout.id} repeat={data.repeat} /> : null}
+      <AthletePicker value={athlete.id} onChange={(a) => navigate(a === me.user.id ? path : `${path}?a=${a}`)} />
       <h2 className="sec">{athlete.id === me.user.id ? 'My results' : `${athlete.name}'s results`} ({data.results.length})</h2>
       {data.results.length === 0 ? <p className="empty">Not done yet.</p> : null}
       <ul className="results">{data.results.map((r) => <ResultItem key={r.id} r={r} sex={athlete.sex} athlete={athlete} showWorkout={false} best={r.id === best} />)}</ul>
+      {me.logFor.length > 1 ? <Everyone workoutId={data.workout.id} type={data.workout.scoreType} people={me.logFor} meId={me.user.id} current={athlete.id} path={path} /> : null}
     </div>
+  );
+}
+
+/** Everyone you can log for, side by side on this workout: best and latest, each linking to that person's results. */
+function Everyone({ workoutId, type, people, meId, current, path }: { workoutId: string; type: string; people: Person[]; meId: string; current: string; path: string }) {
+  const qs = useQueries({
+    queries: people.map((p) => {
+      const params = { workoutId, ...(p.id !== meId ? { athleteId: p.id } : {}) };
+      return { queryKey: getGetWorkoutDetailQueryKey(params), queryFn: () => getWorkoutDetail(params) };
+    }),
+  });
+  const rows = people.map((p, i) => ({ p, results: ((qs[i]?.data as { results?: ResultRow[] } | undefined)?.results) })).filter((x) => x.results === undefined || x.results.length);
+  if (!rows.length) return null;
+  const show = (r: ResultRow) => `${scoreText(r as never, r.performed ?? r.workout)}${r.rx ? '' : ' (scaled)'}`;
+  return (
+    <>
+      <h2 className="sec">Everyone</h2>
+      <table className="everyone">
+        <thead><tr><th>Person</th><th>Times</th><th>Best</th><th>Latest</th></tr></thead>
+        <tbody>{rows.map(({ p, results }) => {
+          const b = results ? results.find((r) => r.id === bestId(results, type)) ?? results[0] : undefined;
+          const last = results?.[0];
+          return (
+            <tr key={p.id} className={p.id === current ? 'on' : undefined}>
+              <td><Link href={p.id === meId ? path : `${path}?a=${p.id}`}>{p.id === meId ? `${p.name} (me)` : p.name}</Link></td>
+              <td>{results ? results.length : '…'}</td>
+              <td>{b ? <>{show(b)} <span className="small">{b.date}</span></> : ''}</td>
+              <td>{last && last !== b ? <>{show(last)} <span className="small">{last.date}</span></> : ''}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+    </>
   );
 }
 
