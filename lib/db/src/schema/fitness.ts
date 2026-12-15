@@ -296,3 +296,15 @@ export const weeklyNotes = pgTable('weekly_notes', {
   authorId: text('author_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.weekStart, t.groupId] })]);
+
+/**
+ * Membership pauses (decision 0032): up to 90 days in any 12 months. While paused, Today says so and the person
+ * doesn't show as "gone quiet". Billing pauses with it once subscriptions exist.
+ */
+export const membershipPauses = pgTable('membership_pauses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  starts: date('starts').notNull(),
+  ends: date('ends').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('membership_pauses_athlete_idx').on(t.athleteId, t.ends)]);

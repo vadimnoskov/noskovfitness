@@ -717,6 +717,34 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachNotes" }
+  /fitness/app/pause:
+    get:
+      operationId: getAppPause
+      tags: [app]
+      summary: Your pause status (up to 90 days in any 12 months)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string }, description: "Today on the phone, YYYY-MM-DD" }
+      responses:
+        "200":
+          description: Pause status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PauseStatus" }
+    post:
+      operationId: setAppPause
+      tags: [app]
+      summary: Start a pause of some days from today, or end the current pause
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PauseInput" }
+      responses:
+        "200":
+          description: Pause status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PauseStatus" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1365,6 +1393,26 @@ components:
         weekStart: { type: string }
         groupId: { type: string }
         body: { type: string }
+    PauseStatus:
+      type: object
+      required: [current, usedDays, leftDays, maxDays]
+      properties:
+        current:
+          type: [object, "null"]
+          required: [starts, ends]
+          properties:
+            starts: { type: string }
+            ends: { type: string, description: "The day they're back." }
+        usedDays: { type: integer, description: "Pause days from pauses started in the last 12 months." }
+        leftDays: { type: integer }
+        maxDays: { type: integer }
+    PauseInput:
+      type: object
+      required: [date]
+      properties:
+        date: { type: string, description: "Today on the phone" }
+        days: { type: integer }
+        end: { type: boolean }
     PhotoInput:
       type: object
       required: [photo]
@@ -1396,12 +1444,13 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos, needsIntake, noRunning]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
         noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
+        pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
         program:
           type: object
           required: [id, name]
@@ -1676,6 +1725,7 @@ components:
               lastTrained: { type: [string, "null"] }
               daysSince: { type: [integer, "null"] }
               intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
+              pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]

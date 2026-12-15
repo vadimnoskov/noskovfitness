@@ -25,4 +25,9 @@ export type CoachOverviewMembersItem = {
   /** @nullable */
   daysSince: number | null;
   intake?: IntakeSummary | null;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil?: string | null;
 };

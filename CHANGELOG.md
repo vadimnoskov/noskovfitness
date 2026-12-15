@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Pause membership
+
+- Profile → Pause membership: 2 weeks, 1 month, 2 months or 3 months, starting today; up to 90 days in any 12 months. "I'm back" ends it early.
+- While paused, Today says so (workouts stay visible), and the console's Members shows "Paused until …" and leaves the person out of "Gone quiet" (decision 0032). New table `membership_pauses`.
+- New `docs/BACKLOG.md`: what's left, what needs Vadim, and what's waiting.
+
 ### A note for the week
 
 - Coaches write a short note for the week on the console's home (Needs you → Note for the week), for this week or next. It shows on everyone's Today under the workout, with the writer's name and picture.

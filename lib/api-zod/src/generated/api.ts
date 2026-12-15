@@ -579,6 +579,7 @@ export const GetAppMeResponse = zod.object({
   "photos": zod.boolean().describe('Picture uploads are set up on the server.'),
   "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
   "noRunning": zod.boolean().describe('From the first-run answers: open the indoor version of runs.'),
+  "pausedUntil": zod.string().nullable().describe('On a membership pause until this day.'),
   "program": zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -817,6 +818,44 @@ export const SaveCoachNoteResponse = zod.object({
   "author": zod.string().nullable(),
   "updatedAt": zod.string().nullable()
 }))
+})
+
+
+/**
+ * @summary Your pause status (up to 90 days in any 12 months)
+ */
+export const GetAppPauseQueryParams = zod.object({
+  "date": zod.coerce.string().describe('Today on the phone, YYYY-MM-DD')
+})
+
+export const GetAppPauseResponse = zod.object({
+  "current": zod.object({
+  "starts": zod.string(),
+  "ends": zod.string().describe('The day they\'re back.')
+}).nullable(),
+  "usedDays": zod.int().describe('Pause days from pauses started in the last 12 months.'),
+  "leftDays": zod.int(),
+  "maxDays": zod.int()
+})
+
+
+/**
+ * @summary Start a pause of some days from today, or end the current pause
+ */
+export const SetAppPauseBody = zod.object({
+  "date": zod.string().describe('Today on the phone'),
+  "days": zod.int().optional(),
+  "end": zod.boolean().optional()
+})
+
+export const SetAppPauseResponse = zod.object({
+  "current": zod.object({
+  "starts": zod.string(),
+  "ends": zod.string().describe('The day they\'re back.')
+}).nullable(),
+  "usedDays": zod.int().describe('Pause days from pauses started in the last 12 months.'),
+  "leftDays": zod.int(),
+  "maxDays": zod.int()
 })
 
 
@@ -1305,7 +1344,8 @@ export const GetCoachOverviewResponse = zod.object({
   "note": zod.string(),
   "noRunning": zod.boolean().describe('Today opens the indoor version of runs.'),
   "answeredAt": zod.string()
-}).describe('The answers in words, for the coach and the person.'),zod.null()]).optional()
+}).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
+  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.')
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({

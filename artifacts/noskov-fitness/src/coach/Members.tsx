@@ -18,6 +18,7 @@ import { AnswersCard } from './FirstRun';
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
 const FILTERS = ['Everyone', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
+const niceShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const errText = (e: unknown, fallback: string) => (e as { data?: { error?: string } } | null)?.data?.error ?? fallback;
 
 export default function Members() {
@@ -54,7 +55,7 @@ export default function Members() {
                     <td>{m.programName}</td>
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
                     <td>{m.pod ?? <span className="note">none</span>}</td>
-                    <td>{m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
+                    <td>{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
                     <td>{m.hasPassword ? 'Set' : <span className="pill p-or">No password</span>}</td>
                   </tr>
                 ))}
@@ -89,7 +90,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
   const setTrack = (track: string) => act.mutate({ action: 'editAthlete', data: { athleteId: m.id, track } }, { onSuccess: () => { setMsg('Track saved. Their Today follows it from the next planned day.'); refresh(); } });
   return (
     <Drawer title={m.name} onClose={onClose}>
-      <div className="sub">{m.programName === m.track ? m.programName : `${m.programName} · ${m.track}`} · {m.pod ? `pod: ${m.pod}` : 'no pod'} · last trained {lastTrained(m.daysSince).toLowerCase()}</div>
+      <div className="sub">{m.programName === m.track ? m.programName : `${m.programName} · ${m.track}`} · {m.pod ? `pod: ${m.pod}` : 'no pod'} · last trained {lastTrained(m.daysSince).toLowerCase()}{m.pausedUntil ? ` · paused until ${niceShort(m.pausedUntil)}` : ''}</div>
       {msg ? <div className="okbox" role="status">{msg}</div> : null}
       <div className="card">
         <h2>Sign-in</h2>

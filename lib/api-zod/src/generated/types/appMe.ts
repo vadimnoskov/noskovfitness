@@ -17,6 +17,11 @@ export interface AppMe {
   needsIntake: boolean;
   /** From the first-run answers: open the indoor version of runs. */
   noRunning: boolean;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil: string | null;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];

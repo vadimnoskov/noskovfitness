@@ -67,6 +67,7 @@ import type {
   FitnessPage,
   GetAppHistoryParams,
   GetAppIntakeParams,
+  GetAppPauseParams,
   GetAppPodParams,
   GetAppProgressParams,
   GetAppTodayParams,
@@ -99,6 +100,8 @@ import type {
   NewWorkoutInput,
   PasswordChange,
   PasswordSet,
+  PauseInput,
+  PauseStatus,
   PhotoInput,
   PlanNoteInput,
   PodCheerInput,
@@ -4662,6 +4665,202 @@ export const useSaveCoachNote = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSaveCoachNoteMutationOptions(options), queryClient);
+    }
+
+export const getGetAppPauseUrl = (params: GetAppPauseParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/pause?${stringifiedParams}` : `/api/fitness/app/pause`
+}
+
+/**
+ * @summary Your pause status (up to 90 days in any 12 months)
+ */
+export const getAppPause = async (params: GetAppPauseParams, options?: Parameters<typeof customFetch>[1]): Promise<PauseStatus> => {
+
+  return customFetch<PauseStatus>(getGetAppPauseUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppPauseQueryKey = (params?: GetAppPauseParams,) => {
+    return [
+    `/api/fitness/app/pause`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppPauseQueryOptions = <TData = Awaited<ReturnType<typeof getAppPause>>, TError = ErrorType<unknown>>(params: GetAppPauseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppPauseQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppPause>>> = ({ signal }) => getAppPause(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppPauseQueryResult = NonNullable<Awaited<ReturnType<typeof getAppPause>>>
+export type GetAppPauseQueryError = ErrorType<unknown>
+
+
+export function useGetAppPause<TData = Awaited<ReturnType<typeof getAppPause>>, TError = ErrorType<unknown>>(
+ params: GetAppPauseParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPause>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPause>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPause<TData = Awaited<ReturnType<typeof getAppPause>>, TError = ErrorType<unknown>>(
+ params: GetAppPauseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppPause>>,
+          TError,
+          Awaited<ReturnType<typeof getAppPause>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppPause<TData = Awaited<ReturnType<typeof getAppPause>>, TError = ErrorType<unknown>>(
+ params: GetAppPauseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Your pause status (up to 90 days in any 12 months)
+ */
+
+export function useGetAppPause<TData = Awaited<ReturnType<typeof getAppPause>>, TError = ErrorType<unknown>>(
+ params: GetAppPauseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppPause>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppPauseQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetAppPauseUrl = () => {
+
+
+
+
+  return `/api/fitness/app/pause`
+}
+
+/**
+ * @summary Start a pause of some days from today, or end the current pause
+ */
+export const setAppPause = async (pauseInput: PauseInput, options?: Parameters<typeof customFetch>[1]): Promise<PauseStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PauseStatus>(getSetAppPauseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pauseInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppPauseMutationKey = () => ['setAppPause'] as const;
+
+export const getSetAppPauseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPause>>, TError,SetAppPauseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppPause>>, TError,SetAppPauseMutationVariables, TContext> => {
+
+const mutationKey = getSetAppPauseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppPause>>, SetAppPauseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppPause(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppPauseMutationResult = NonNullable<Awaited<ReturnType<typeof setAppPause>>>
+    export type SetAppPauseMutationBody = BodyType<PauseInput>
+    export type SetAppPauseMutationError = ErrorType<unknown>
+    export type SetAppPauseMutationVariables = {data: BodyType<PauseInput>}
+
+    /**
+ * @summary Start a pause of some days from today, or end the current pause
+ */
+export const useSetAppPause = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPause>>, TError,SetAppPauseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppPause>>,
+        TError,
+        SetAppPauseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppPauseMutationOptions(options), queryClient);
     }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {

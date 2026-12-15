@@ -75,6 +75,13 @@ export default function Today() {
         </Pressable>
       </View>
 
+      {me?.pausedUntil && date === today ? (
+        <Card tone="teal">
+          <H2>You're on a pause</H2>
+          <P>Until {longDate(me.pausedUntil)}. Rest, recover, and come back when you're ready. The workouts are still here if you feel like moving.</P>
+          <Button kind="teal" title="I'm back" onPress={() => router.push('/pause')} />
+        </Card>
+      ) : null}
       {data ? <Week week={data.week} date={date} today={today} onPick={setDate} /> : null}
       {date !== today ? <Pressable accessibilityRole="button" onPress={() => setDate(today)}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>Back to today</Small></Pressable> : null}
 

@@ -326,6 +326,31 @@ export interface CoachNoteInput {
   body: string;
 }
 
+/**
+ * @nullable
+ */
+export type PauseStatusCurrent = {
+  starts: string;
+  /** The day they're back. */
+  ends: string;
+} | null;
+
+export interface PauseStatus {
+  /** @nullable */
+  current: PauseStatusCurrent;
+  /** Pause days from pauses started in the last 12 months. */
+  usedDays: number;
+  leftDays: number;
+  maxDays: number;
+}
+
+export interface PauseInput {
+  /** Today on the phone */
+  date: string;
+  days?: number;
+  end?: boolean;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -389,6 +414,11 @@ export interface AppMe {
   needsIntake: boolean;
   /** From the first-run answers: open the indoor version of runs. */
   noRunning: boolean;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil: string | null;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -720,6 +750,11 @@ export type CoachOverviewMembersItem = {
   /** @nullable */
   daysSince: number | null;
   intake?: IntakeSummary | null;
+  /**
+     * On a membership pause until this day.
+     * @nullable
+     */
+  pausedUntil?: string | null;
 };
 
 export type CoachOverviewNeedsWaitingItem = {
@@ -1260,6 +1295,13 @@ athleteId?: string;
 
 export type GetCoachNotesParams = {
 week: string;
+};
+
+export type GetAppPauseParams = {
+/**
+ * Today on the phone, YYYY-MM-DD
+ */
+date: string;
 };
 
 export type GetAppTodayParams = {
