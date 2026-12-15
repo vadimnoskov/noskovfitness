@@ -502,7 +502,8 @@ export const LogResultBody = zod.object({
   "notes": zod.string().optional(),
   "clientId": zod.string().max(logResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
   "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
-  "podMessage": zod.string().max(logResultBodyPodMessageMax).optional().describe('Words to go with the shared result.')
+  "podMessage": zod.string().max(logResultBodyPodMessageMax).optional().describe('Words to go with the shared result.'),
+  "indoor": zod.boolean().optional().describe('Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs.')
 })
 
 export const LogResultResponse = zod.object({
@@ -603,6 +604,34 @@ export const GetAppTodayResponse = zod.object({
   "date": zod.string(),
   "checkIn": zod.int().nullable(),
   "workouts": zod.array(zod.object({
+  "indoor": zod.union([zod.object({
+  "title": zod.string(),
+  "lines": zod.array(zod.string()),
+  "changes": zod.array(zod.string()),
+  "log": zod.object({
+  "scoreType": zod.enum(['time', 'rounds-reps', 'reps', 'load', 'distance', 'calories', 'none']),
+  "capMin": zod.number().nullable(),
+  "movements": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "load": zod.object({
+  "value": zod.number(),
+  "unit": zod.enum(['lb', 'kg'])
+}).nullable()
+})),
+  "lifts": zod.array(zod.object({
+  "index": zod.int(),
+  "name": zod.string(),
+  "sets": zod.int()
+})).nullable().describe('Strength days: one load box per set, lift after lift')
+}),
+  "demos": zod.array(zod.object({
+  "name": zod.string().describe('The movement as this workout names it'),
+  "slug": zod.string(),
+  "video": zod.string().describe('MP4 URL'),
+  "poster": zod.string().describe('JPEG still URL')
+}).describe('One of Olga\'s demo clips for a movement in this workout (short silent loop and its still).'))
+}).describe('The indoor (no running) version of a home-track workout with a run.'),zod.null()]).describe('Home track only, when the workout has a run (Can\'t run outside? Do this instead).'),
   "demos": zod.array(zod.object({
   "name": zod.string().describe('The movement as this workout names it'),
   "slug": zod.string(),
@@ -1413,7 +1442,8 @@ export const AppLogResultBody = zod.object({
   "notes": zod.string().optional(),
   "clientId": zod.string().max(appLogResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
   "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
-  "podMessage": zod.string().max(appLogResultBodyPodMessageMax).optional().describe('Words to go with the shared result.')
+  "podMessage": zod.string().max(appLogResultBodyPodMessageMax).optional().describe('Words to go with the shared result.'),
+  "indoor": zod.boolean().optional().describe('Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs.')
 })
 
 export const AppLogResultResponse = zod.object({
