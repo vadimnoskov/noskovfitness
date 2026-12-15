@@ -30,7 +30,7 @@ export function ResultItem({ r, sex, showWorkout = true, best = false, athlete }
         {!r.completed ? <span className="tag">Capped</span> : null}
         {best ? <span className="tag best">Best</span> : null}
       </div>
-      {showWorkout ? <Link className="rwork" href={`/workout/${r.workout.id}`}>{workoutTitle(r.workout)}</Link> : null}
+      {showWorkout ? <Link className="rwork" href={`/workout/${r.workout.id}${athlete ? `?a=${athlete.id}` : ''}`}>{workoutTitle(r.workout)}</Link> : null}
       <div className="rscore">{scoreText(r as never, r.performed ?? r.workout)}</div>
       {(() => {
         // Several lifts: each lift's sets.

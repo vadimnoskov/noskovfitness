@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Workout page: anyone's results
+
+- Opening a workout from someone's history, Fitness page or results now shows that person's results, not yours.
+- The workout page has an Athlete picker, and an Everyone table (times done, best, latest) where each name opens that person's results.
+
 ### Can't run outside? Indoor version
 
 - Home-track workouts with a run show "Can't run outside? Do this instead" on Today. Tap it and each run becomes a short mix of jumping jacks, toe-taps and mountain climbers, plus 5 m shuttles and light dumbbell swings for longer runs. Each mix takes about as long as the run at an easy pace. A run-only workout becomes rounds for time of the mix.
