@@ -497,6 +497,16 @@ export interface AppProgress {
 export interface PodPostInput {
   /** @maxLength 1000 */
   body: string;
+  /**
+     * A JPEG photo, base64 (the app resizes it to 1280 px first).
+     * @maxLength 4000000
+     */
+  photo?: string;
+}
+
+export interface PodPinInput {
+  postId: string;
+  pinned: boolean;
 }
 
 export interface PodCheerInput {
@@ -690,6 +700,17 @@ export interface AppPodComment {
 }
 
 /**
+ * best = posted by itself when the person beat their old score.
+ */
+export type AppPodPostKind = typeof AppPodPostKind[keyof typeof AppPodPostKind];
+
+
+export const AppPodPostKind = {
+  post: 'post',
+  best: 'best',
+} as const;
+
+/**
  * @nullable
  */
 export type AppPodPostResult = {
@@ -713,6 +734,15 @@ export interface AppPodPost {
   mine: boolean;
   /** Someone else posted it since you last opened the Pod. */
   isNew: boolean;
+  /** best = posted by itself when the person beat their old score. */
+  kind: AppPodPostKind;
+  /** Shown at the top of the chat (Olga's weekly question). */
+  pinned: boolean;
+  /**
+     * The photo's URL.
+     * @nullable
+     */
+  photo: string | null;
   /** The post's or its latest comment's time; the chat is sorted by it, newest first. */
   lastActivity: string;
 }
@@ -733,10 +763,14 @@ export const CoachPodActionInputAction = {
   post: 'post',
   deletePost: 'deletePost',
   deleteComment: 'deleteComment',
+  pin: 'pin',
+  unpin: 'unpin',
 } as const;
 
 export interface CoachPodActionInput {
   action: CoachPodActionInputAction;
+  /** With post: pin it to the top of the chat (this week's question). */
+  pinned?: boolean;
   podId?: string;
   name?: string;
   athleteId?: string;
@@ -795,16 +829,24 @@ export interface AppPod {
   weekStart: string;
   posts: AppPodPost[];
   notify: PodNotify;
+  /** Post new bests to the pod by themselves. */
+  shareBests: boolean;
+  /** A coach of someone in this pod: may pin a post to the top. */
+  canPin: boolean;
+  /** Photo posts are set up on the server. */
+  photos: boolean;
 }
 
 export interface AppPodUnread {
   /** New posts, comments and cheers since you last opened the Pod, by your notify setting. */
   count: number;
   notify: PodNotify;
+  shareBests: boolean;
 }
 
 export interface PodNotifyInput {
-  notify: PodNotify;
+  notify?: PodNotify;
+  shareBests?: boolean;
 }
 
 export interface AppToday {
@@ -1014,6 +1056,10 @@ export type GetAppPodParams = {
  * The phone's today (YYYY-MM-DD).
  */
 date?: string;
+};
+
+export type AppPodPin200 = {
+  ok: boolean;
 };
 
 export type GetCoachOverviewParams = {

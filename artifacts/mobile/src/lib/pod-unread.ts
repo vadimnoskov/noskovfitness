@@ -7,7 +7,7 @@ import { AppState } from 'react-native';
 import type { PodNotify } from '@workspace/api-zod';
 import { api } from './api';
 
-let state: { count: number; notify: PodNotify | null } = { count: 0, notify: null };
+let state: { count: number; notify: PodNotify | null; shareBests: boolean | null } = { count: 0, notify: null, shareBests: null };
 const listeners = new Set<() => void>();
 const set = (next: Partial<typeof state>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 
@@ -16,7 +16,8 @@ export async function refreshPodUnread() {
 }
 /** Opening the Pod marks everything seen on the server; the badge goes at once. */
 export const clearPodUnread = () => set({ count: 0 });
-export async function setPodNotify(notify: PodNotify) { set({ notify }); set(await api.podNotify(notify)); }
+export async function setPodNotify(notify: PodNotify) { set({ notify }); set(await api.podSettings({ notify })); }
+export async function setShareBests(shareBests: boolean) { set({ shareBests }); set(await api.podSettings({ shareBests })); }
 
 export function usePodUnread() {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);

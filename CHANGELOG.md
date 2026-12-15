@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Pod: question of the week, new bests, photos, @mentions
+
+- A coach can pin a post to the top of the Pod (Olga's question of the week); the answers show under it. Pin from the phone or from the console's Pods screen.
+- When you beat your old score on a workout, a "New best" post goes to your pod by itself so they can cheer (turn it off in Profile → Pod).
+- Add a photo to a post (resized on the phone, stored on Cloudflare R2).
+- Type @ to mention someone in your pod; mentions are highlighted and count as replies to them (decision 0029). New columns `pod_posts.kind`, `pod_posts.pinned`, `pod_posts.photo`, `athletes.pod_share_bests`.
+
 ### Pod: see what's new
 
 - The Pod tab has a badge when there's something new: posts, comments, and 💪 on your posts. In Profile → Pod you choose Everything, Replies to me, or Off.

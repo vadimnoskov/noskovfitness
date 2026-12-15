@@ -7,7 +7,9 @@
 import { scoreText, workoutTitle, type Result, type Workout } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
 import type { AppPod, AppPodComment, AppPodPost, AppPodUnread, CoachPods, PodNotify } from '@workspace/api-zod';
-import { GROUP_ID, programOfAthlete } from './data';
+import { randomUUID } from 'node:crypto';
+import { GROUP_ID, programOfAthlete, coachesAthlete } from './data';
+import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import { InputError } from './logging';
 import type { User } from './accounts';
 
@@ -53,7 +55,7 @@ const commentOf = (r: Record<string, any>, me: string, seen: Date | null = null)
  */
 export async function postsOf(podId: string, me: string, where = sql`TRUE`, limit = 50, seen: Date | null = null): Promise<AppPodPost[]> {
   const rows = await sql`
-    SELECT p.id, p.athlete_id, a.name, p.body, p.created_at, p.result_id,
+    SELECT p.id, p.athlete_id, a.name, p.body, p.created_at, p.result_id, p.kind, p.pinned, p.photo,
            r.score, r.completed, r.performed, w.id AS workout_id, w.name AS workout_name, w.structure, w.movements, w.score_type,
            (SELECT count(*)::int FROM pod_cheers c WHERE c.post_id = p.id) AS cheers,
            EXISTS (SELECT 1 FROM pod_cheers c WHERE c.post_id = p.id AND c.athlete_id = ${me}) AS cheered,
@@ -62,7 +64,7 @@ export async function postsOf(podId: string, me: string, where = sql`TRUE`, limi
     FROM pod_posts p JOIN athletes a ON a.id = p.athlete_id
     LEFT JOIN results r ON r.id = p.result_id LEFT JOIN workouts w ON w.id = r.workout_id
     WHERE p.pod_id = ${podId} AND ${where}
-    ORDER BY last_activity DESC LIMIT ${limit}`;
+    ORDER BY p.pinned DESC, last_activity DESC LIMIT ${limit}`;
   const ids = rows.map((r) => r.id as string);
   const comments = ids.length ? await sql`SELECT c.id, c.post_id, c.athlete_id, a.name, c.body, c.created_at FROM pod_comments c
     JOIN athletes a ON a.id = c.athlete_id WHERE c.post_id = ANY(${ids}::uuid[]) ORDER BY c.created_at` : [];
@@ -74,6 +76,7 @@ export async function postsOf(podId: string, me: string, where = sql`TRUE`, limi
       cheers: r.cheers, cheered: !!r.cheered, cheeredBy: (r.cheered_by ?? []) as string[], mine: r.athlete_id === me,
       comments: comments.filter((c) => c.post_id === r.id).map((c) => commentOf(c, me, seen)),
       isNew: isNewFor(r, me, seen), lastActivity: new Date(r.last_activity).toISOString(),
+      kind: r.kind === 'best' ? 'best' : 'post', pinned: !!r.pinned, photo: mediaUrl(r.photo),
     };
   });
 }
@@ -84,8 +87,9 @@ export async function view(user: User, today: string): Promise<AppPod> {
   const d = new Date(`${today}T12:00:00Z`);
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(monday); x.setUTCDate(monday.getUTCDate() + i); return iso(x); });
-  const notify = await notifyOf(user.id);
-  if (!podId) return { pod: null, week: [], weekStart: days[0]!, posts: [], notify };
+  const { notify, shareBests } = await settingsOf(user.id);
+  const extra = { notify, shareBests, canPin: false, photos: photosEnabled() };
+  if (!podId) return { pod: null, week: [], weekStart: days[0]!, posts: [], ...extra };
   // Opening the Pod marks everything seen (the badge clears); this visit still shows what was new.
   const [seenRow] = await sql`SELECT COALESCE(seen_at, joined_at) AS seen FROM pod_members WHERE pod_id = ${podId} AND athlete_id = ${user.id}`;
   await sql`UPDATE pod_members SET seen_at = now() WHERE pod_id = ${podId} AND athlete_id = ${user.id}`;
@@ -109,13 +113,20 @@ export async function view(user: User, today: string): Promise<AppPod> {
   }));
   return {
     pod: { id: pod!.id, name: pod!.name, kind: pod!.kind, members: members.map((m) => ({ id: m.id as string, name: m.name as string })) },
-    week, weekStart: days[0]!, posts: await postsOf(podId, user.id, sql`TRUE`, 50, seen), notify,
+    week, weekStart: days[0]!, posts: await postsOf(podId, user.id, sql`TRUE`, 50, seen), ...extra, canPin: await mayPin(user, ids),
   };
 }
 
-async function notifyOf(athleteId: string): Promise<PodNotify> {
-  const [a] = await sql`SELECT pod_notify FROM athletes WHERE id = ${athleteId}`;
-  return (a?.pod_notify ?? 'all') as PodNotify;
+/** A coach of anyone else in the pod may pin (Olga's weekly question). */
+async function mayPin(user: User, memberIds: string[]): Promise<boolean> {
+  if (user.isCoach) return true;
+  for (const id of memberIds) if (id !== user.id && (await coachesAthlete(user, id))) return true;
+  return false;
+}
+
+async function settingsOf(athleteId: string): Promise<{ notify: PodNotify; shareBests: boolean }> {
+  const [a] = await sql`SELECT pod_notify, pod_share_bests FROM athletes WHERE id = ${athleteId}`;
+  return { notify: (a?.pod_notify ?? 'all') as PodNotify, shareBests: a?.pod_share_bests ?? true };
 }
 
 /**
@@ -123,40 +134,80 @@ async function notifyOf(athleteId: string): Promise<PodNotify> {
  * your posts; 'mine' = comments on your posts or in conversations you commented in, and cheers on your posts.
  */
 export async function unread(user: User): Promise<AppPodUnread> {
-  const notify = await notifyOf(user.id);
+  const { notify, shareBests } = await settingsOf(user.id);
   const podId = await podOf(user.id);
-  if (!podId || notify === 'none') return { count: 0, notify };
+  if (!podId || notify === 'none') return { count: 0, notify, shareBests };
   const me = user.id;
+  // "@Olga" anywhere in a post or comment (not inside a word).
+  const mention = `(^|[^[:alnum:]_])@${user.name.split(' ')[0]!.replace(/[^\p{L}\p{N}_-]/gu, '')}([^[:alnum:]_]|$)`;
   const [r] = await sql`
     WITH s AS (SELECT COALESCE(seen_at, joined_at) AS t FROM pod_members WHERE pod_id = ${podId} AND athlete_id = ${me})
     SELECT
       (SELECT count(*)::int FROM pod_posts p, s WHERE p.pod_id = ${podId} AND p.athlete_id <> ${me} AND p.created_at > s.t) AS posts,
       (SELECT count(*)::int FROM pod_comments c JOIN pod_posts p ON p.id = c.post_id, s WHERE p.pod_id = ${podId} AND c.athlete_id <> ${me} AND c.created_at > s.t) AS comments,
       (SELECT count(*)::int FROM pod_comments c JOIN pod_posts p ON p.id = c.post_id, s WHERE p.pod_id = ${podId} AND c.athlete_id <> ${me} AND c.created_at > s.t
-        AND (p.athlete_id = ${me} OR EXISTS (SELECT 1 FROM pod_comments x WHERE x.post_id = p.id AND x.athlete_id = ${me}))) AS my_comments,
+        AND (p.athlete_id = ${me} OR c.body ~* ${mention} OR EXISTS (SELECT 1 FROM pod_comments x WHERE x.post_id = p.id AND x.athlete_id = ${me}))) AS my_comments,
+      (SELECT count(*)::int FROM pod_posts p, s WHERE p.pod_id = ${podId} AND p.athlete_id <> ${me} AND p.created_at > s.t AND p.body ~* ${mention}) AS my_posts,
       (SELECT count(*)::int FROM pod_cheers ch JOIN pod_posts p ON p.id = ch.post_id, s WHERE p.pod_id = ${podId} AND p.athlete_id = ${me} AND ch.athlete_id <> ${me} AND ch.created_at > s.t) AS cheers`;
-  const count = notify === 'all' ? r!.posts + r!.comments + r!.cheers : r!.my_comments + r!.cheers;
-  return { count, notify };
+  const count = notify === 'all' ? r!.posts + r!.comments + r!.cheers : r!.my_posts + r!.my_comments + r!.cheers;
+  return { count, notify, shareBests };
 }
 
-export async function setNotify(user: User, notify: PodNotify): Promise<AppPodUnread> {
-  await sql`UPDATE athletes SET pod_notify = ${notify} WHERE id = ${user.id}`;
+export async function setSettings(user: User, s: { notify?: PodNotify; shareBests?: boolean }): Promise<AppPodUnread> {
+  if (s.notify) await sql`UPDATE athletes SET pod_notify = ${s.notify} WHERE id = ${user.id}`;
+  if (s.shareBests !== undefined) await sql`UPDATE athletes SET pod_share_bests = ${s.shareBests} WHERE id = ${user.id}`;
   return unread(user);
+}
+
+/** Pin a post to the top of the chat (one per pod: pinning another unpins the old one), or unpin it. */
+export async function pin(user: User, postId: string, pinned: boolean) {
+  const podId = await requirePod(user);
+  const [p] = await sql`SELECT id FROM pod_posts WHERE id = ${postId} AND pod_id = ${podId}`;
+  if (!p) throw new InputError('Post not found.', 404);
+  const members = (await sql`SELECT athlete_id FROM pod_members WHERE pod_id = ${podId}`).map((m) => m.athlete_id as string);
+  if (!(await mayPin(user, members))) throw new InputError('Only a coach can pin posts.', 403);
+  await sql.begin(async (tx) => {
+    if (pinned) await tx`UPDATE pod_posts SET pinned = false WHERE pod_id = ${podId} AND pinned`;
+    await tx`UPDATE pod_posts SET pinned = ${pinned} WHERE id = ${postId}`;
+  });
+  return { ok: true };
+}
+
+/**
+ * A new best, posted by itself to the person's pod when they beat their old score (if they haven't turned it off in
+ * Profile). `vsBest` is how it compares, e.g. "0:38 faster". If the result is already in the pod (they shared it),
+ * that post becomes the "new best" one instead of a second post.
+ */
+export async function postBest(athleteId: string, resultId: string, vsBest: string | undefined) {
+  const podId = await podOf(athleteId);
+  if (!podId || !(await settingsOf(athleteId)).shareBests) return;
+  const note = vsBest && !/^same/.test(vsBest) ? `New best: ${vsBest}!` : 'New best!';
+  const [shared] = await sql`SELECT id, body FROM pod_posts WHERE result_id = ${resultId} AND pod_id = ${podId}`;
+  if (shared) { await sql`UPDATE pod_posts SET kind = 'best', body = ${shared.body ? shared.body : note} WHERE id = ${shared.id}`; return; }
+  await sql`INSERT INTO pod_posts (pod_id, athlete_id, body, result_id, kind) VALUES (${podId}, ${athleteId}, ${note}, ${resultId}, 'best')`;
 }
 
 const clean = (s: string) => s.replace(/\r\n/g, '\n').trim().slice(0, 1000);
 
-export async function post(user: User, body: string, resultId?: string): Promise<AppPodPost> {
+export async function post(user: User, body: string, resultId?: string, photo?: string): Promise<AppPodPost> {
   const podId = await requirePod(user);
   const text = clean(body);
-  if (!text && !resultId) throw new InputError('Write something first.');
+  if (!text && !resultId && !photo) throw new InputError('Write something first.');
+  let photoKey: string | null = null;
+  if (photo) {
+    if (!photosEnabled()) throw new InputError("Photos aren't set up on the server yet.", 503);
+    const bytes = jpegFrom(photo);
+    if (!bytes) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+    photoKey = `pods/${randomUUID()}.jpg`;
+    await putJpeg(photoKey, bytes);
+  }
   if (resultId) {
     const [r] = await sql`SELECT 1 FROM results WHERE id = ${resultId} AND athlete_id = ${user.id}`;
     if (!r) throw new InputError('You can only share your own results.', 403);
     const [already] = await sql`SELECT id FROM pod_posts WHERE result_id = ${resultId} AND pod_id = ${podId}`;
     if (already) return (await postsOf(podId, user.id, sql`p.id = ${already.id}`, 1))[0]!;
   }
-  const [p] = await sql`INSERT INTO pod_posts (pod_id, athlete_id, body, result_id) VALUES (${podId}, ${user.id}, ${text}, ${resultId ?? null}) RETURNING id`;
+  const [p] = await sql`INSERT INTO pod_posts (pod_id, athlete_id, body, result_id, photo) VALUES (${podId}, ${user.id}, ${text}, ${resultId ?? null}, ${photoKey}) RETURNING id`;
   return (await postsOf(podId, user.id, sql`p.id = ${p!.id}`, 1))[0]!;
 }
 
@@ -252,7 +303,7 @@ export async function coachPodPosts(user: User, podId: string) {
   return { posts: await postsOf(podId, user.id) };
 }
 
-export interface PodAction { action: string; podId?: string; name?: string; athleteId?: string; body?: string; postId?: string; commentId?: string }
+export interface PodAction { action: string; podId?: string; name?: string; athleteId?: string; body?: string; postId?: string; commentId?: string; pinned?: boolean }
 
 /** The coach's changes to pods. One pod per person: placing someone moves them out of the pod they were in. */
 export async function coachPodAction(user: User, a: PodAction, mayCoach: (athleteId: string) => Promise<boolean>): Promise<{ ok: true; id?: string }> {
@@ -299,8 +350,22 @@ export async function coachPodAction(user: User, a: PodAction, mayCoach: (athlet
       const p = await pod();
       const text = clean(a.body ?? '');
       if (!text) throw new InputError('Write something first.');
-      const [r] = await sql`INSERT INTO pod_posts (pod_id, athlete_id, body) VALUES (${p.id}, ${user.id}, ${text}) RETURNING id`;
-      return { ok: true, id: r!.id as string };
+      const r = await sql.begin(async (tx) => {
+        if (a.pinned) await tx`UPDATE pod_posts SET pinned = false WHERE pod_id = ${p.id} AND pinned`;
+        const [row] = await tx`INSERT INTO pod_posts (pod_id, athlete_id, body, pinned) VALUES (${p.id}, ${user.id}, ${text}, ${!!a.pinned}) RETURNING id`;
+        return row!;
+      });
+      return { ok: true, id: r.id as string };
+    }
+    case 'pin': case 'unpin': {
+      // One pinned post per pod: Olga's question for the week.
+      const [post] = a.postId ? await sql`SELECT pod_id FROM pod_posts WHERE id = ${a.postId}` : [];
+      if (!post) throw new InputError('Post not found.', 404);
+      await sql.begin(async (tx) => {
+        if (a.action === 'pin') await tx`UPDATE pod_posts SET pinned = false WHERE pod_id = ${post.pod_id} AND pinned`;
+        await tx`UPDATE pod_posts SET pinned = ${a.action === 'pin'} WHERE id = ${a.postId!}`;
+      });
+      return { ok: true };
     }
     case 'deletePost': {
       if (!a.postId) throw new InputError('Nothing to delete.');

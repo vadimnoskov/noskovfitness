@@ -7,6 +7,7 @@
  */
 import type { AppPerson2 } from './appPerson2';
 import type { AppPodComment } from './appPodComment';
+import type { AppPodPostKind } from './appPodPostKind';
 import type { AppPodPostResult } from './appPodPostResult';
 
 export interface AppPodPost {
@@ -24,6 +25,15 @@ export interface AppPodPost {
   mine: boolean;
   /** Someone else posted it since you last opened the Pod. */
   isNew: boolean;
+  /** best = posted by itself when the person beat their old score. */
+  kind: AppPodPostKind;
+  /** Shown at the top of the chat (Olga's weekly question). */
+  pinned: boolean;
+  /**
+     * The photo's URL.
+     * @nullable
+     */
+  photo: string | null;
   /** The post's or its latest comment's time; the chat is sorted by it, newest first. */
   lastActivity: string;
 }

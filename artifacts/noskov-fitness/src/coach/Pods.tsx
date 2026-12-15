@@ -116,6 +116,7 @@ function PodPanel({ pod, head, run, busy, onClose }: { pod: Pod; head: boolean; 
   const q = useGetCoachPodPosts({ podId: pod.id }, { query: { queryKey: getGetCoachPodPostsQueryKey({ podId: pod.id }) } });
   const posts = (q.data as CoachPodPosts | undefined)?.posts;
   const [text, setText] = useState('');
+  const [pinIt, setPinIt] = useState(false);
   const [name, setName] = useState(pod.name);
   return (
     <Drawer title={pod.name} onClose={onClose}>
@@ -125,20 +126,23 @@ function PodPanel({ pod, head, run, busy, onClose }: { pod: Pod; head: boolean; 
           <button className="b g sm" type="submit" disabled={busy || !name.trim() || name.trim() === pod.name}>Rename</button>
         </form>
       ) : null}
-      <form className="card" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run({ action: 'post', podId: pod.id, body: text.trim() }, () => setText('')); }}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run({ action: 'post', podId: pod.id, body: text.trim(), pinned: pinIt }, () => { setText(''); setPinIt(false); }); }}>
         <label className="f">Post to the pod as the coach
           <textarea className="in" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="A note, a question for the week, a shout-out…" />
         </label>
+        <label className="row note"><input type="checkbox" checked={pinIt} onChange={(e) => setPinIt(e.target.checked)} /> Pin to the top of the chat (this week's question; replaces the pinned one)</label>
         <div className="row"><button className="b sm" type="submit" disabled={busy || !text.trim()}>Post</button></div>
       </form>
       <h2>Chat</h2>
       {!posts ? <p className="sub">Loading…</p> : !posts.length ? <p className="note">No posts yet.</p> : posts.map((p) => (
         <div key={p.id} className="card">
-          <div className="row sp"><b>{p.author.name}</b><span className="note">{since(p.createdAt)}</span></div>
+          <div className="row sp"><b>{p.pinned ? '📌 ' : ''}{p.author.name}{p.kind === 'best' ? ' · new best' : ''}</b><span className="note">{since(p.createdAt)}</span></div>
+          {p.photo ? <img src={p.photo} alt="" style={{ maxWidth: '100%', borderRadius: 12 }} /> : null}
           {p.result ? <div className="okbox"><b>{p.result.title}</b> · {p.result.score}</div> : null}
           {p.body ? <div style={{ whiteSpace: 'pre-wrap' }}>{p.body}</div> : null}
           <div className="row sp">
             <span className="note">💪 {p.cheers} · {p.comments.length} {p.comments.length === 1 ? 'comment' : 'comments'}</span>
+            <button className="b g sm" type="button" disabled={busy} onClick={() => run({ action: p.pinned ? 'unpin' : 'pin', postId: p.id })}>{p.pinned ? 'Unpin' : 'Pin to top'}</button>
             {head ? <button className="b g sm" type="button" disabled={busy} onClick={() => { if (window.confirm('Delete this post and its comments?')) run({ action: 'deletePost', postId: p.id }); }}>Delete</button> : null}
           </div>
           {p.comments.map((c) => (

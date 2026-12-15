@@ -11,4 +11,5 @@ export interface AppPodUnread {
   /** New posts, comments and cheers since you last opened the Pod, by your notify setting. */
   count: number;
   notify: PodNotify;
+  shareBests: boolean;
 }
