@@ -51,6 +51,7 @@ import type {
   CoachDemoUploadInput,
   CoachDemoUploadLink,
   CoachDemos,
+  CoachDraftInput,
   CoachInbox,
   CoachInviteInput,
   CoachInvites,
@@ -8199,6 +8200,94 @@ export const useCoachReply = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCoachReplyMutationOptions(options), queryClient);
+    }
+
+export const getCoachDraftActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-draft`
+}
+
+/**
+ * @summary Console: write Claude's draft answer again, or discard it
+ */
+export const coachDraftAction = async (coachDraftInput: CoachDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<AppCoachThread> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppCoachThread>(getCoachDraftActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachDraftInput)
+  }
+);}
+
+
+
+
+
+export const getCoachDraftActionMutationKey = () => ['coachDraftAction'] as const;
+
+export const getCoachDraftActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDraftAction>>, TError,CoachDraftActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachDraftAction>>, TError,CoachDraftActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachDraftActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachDraftAction>>, CoachDraftActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachDraftAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachDraftActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachDraftAction>>>
+    export type CoachDraftActionMutationBody = BodyType<CoachDraftInput>
+    export type CoachDraftActionMutationError = ErrorType<unknown>
+    export type CoachDraftActionMutationVariables = {data: BodyType<CoachDraftInput>}
+
+    /**
+ * @summary Console: write Claude's draft answer again, or discard it
+ */
+export const useCoachDraftAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDraftAction>>, TError,CoachDraftActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachDraftAction>>,
+        TError,
+        CoachDraftActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachDraftActionMutationOptions(options), queryClient);
     }
 
 export const getGetAppHistoryUrl = (params?: GetAppHistoryParams,) => {

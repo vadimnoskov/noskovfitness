@@ -268,6 +268,19 @@ export const coachMessages = pgTable('coach_messages', {
   readAt: timestamp('read_at', { withTimezone: true }),
 }, t => [index('coach_messages_athlete_id_created_at_idx').on(t.athleteId, t.createdAt), check('coach_messages_status_check', sql`${t.status} IN ('sent','draft')`)]);
 /**
+ * Claude's draft answer to a member's latest Ask Coach question (decision 0035): one per thread, seen only by coaches,
+ * who edit and send it as their own answer or discard it. A new question or a coach answer makes it stale.
+ */
+export const coachDrafts = pgTable('coach_drafts', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** The member message it answers; the draft only shows while that is still the last message. */
+  forMessageId: uuid('for_message_id').notNull().references(() => coachMessages.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  noteForCoach: text('note_for_coach'),
+  model: text('model').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+/**
  * Days a following program (Minimal Equipment) no longer takes from the program it follows: the coach changed that
  * day here (swap, move, skip, approve…), so the family's re-plans leave it alone. "Use the family's version again"
  * removes the hold.

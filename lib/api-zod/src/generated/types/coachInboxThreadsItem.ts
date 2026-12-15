@@ -12,4 +12,6 @@ export type CoachInboxThreadsItem = {
   athlete: AppPerson2;
   last: AppCoachMessage;
   waiting: boolean;
+  /** Claude's draft answer is ready. */
+  drafted?: boolean;
 };

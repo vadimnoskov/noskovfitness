@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Ask Coach: Claude drafts, a coach sends
+
+- When a member asks a question, Claude drafts an answer from their program, first-run answers, today's workout and recent results. Only coaches see it, in Messages: put it in your answer and edit it, write it again, or discard it. Members only ever get what a coach sends (decision 0035).
+- Questions about pain, injuries or health get a holding answer and a note for the coach.
+- The inbox shows "draft ready". New table `coach_drafts`. Needs `ANTHROPIC_API_KEY`.
+- Console night colours: panels on Messages and other pages no longer show as white boxes in the evening.
+
 ### Membership and payments (Stripe, test mode)
 
 - Profile → Membership shows where someone stands: Family or Coach (free), On the house (comped), free days left, their subscription, or a payment problem. Subscribe opens Stripe Checkout; Manage or cancel opens Stripe's customer portal.

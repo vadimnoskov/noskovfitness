@@ -1234,6 +1234,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppCoachMessage" }
+  /fitness/coach-draft:
+    post:
+      operationId: coachDraftAction
+      tags: [fitness]
+      summary: "Console: write Claude's draft answer again, or discard it"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachDraftInput" }
+      responses:
+        "200":
+          description: The thread with its draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachThread" }
   /fitness/app/history:
     get:
       operationId: getAppHistory
@@ -1996,6 +2012,23 @@ components:
         athlete: { $ref: "#/components/schemas/AppPerson2" }
         messages: { type: array, items: { $ref: "#/components/schemas/AppCoachMessage" }, description: "Oldest first." }
         waiting: { type: boolean, description: "The last message is the member's and has no answer yet." }
+        draft: { description: "Console only: Claude's draft answer to the member's last message (never sent to members).", oneOf: [{ $ref: "#/components/schemas/CoachDraft" }, { type: "null" }] }
+        draftsOn: { type: boolean, description: "Console only: AI drafts are switched on (ANTHROPIC_API_KEY set)." }
+    CoachDraft:
+      type: object
+      required: [body, noteForCoach, forMessageId, createdAt, model]
+      properties:
+        body: { type: string }
+        noteForCoach: { type: [string, "null"], description: "A line for the coach only (what to check)." }
+        forMessageId: { type: string }
+        createdAt: { type: string }
+        model: { type: string }
+    CoachDraftInput:
+      type: object
+      required: [athleteId, action]
+      properties:
+        athleteId: { type: string }
+        action: { type: string, enum: [write, discard] }
     CoachOverview:
       type: object
       required: [members, needs]
@@ -2078,6 +2111,7 @@ components:
               athlete: { $ref: "#/components/schemas/AppPerson2" }
               last: { $ref: "#/components/schemas/AppCoachMessage" }
               waiting: { type: boolean }
+              drafted: { type: boolean, description: "Claude's draft answer is ready." }
     CoachPods:
       type: object
       required: [pods, unplaced]

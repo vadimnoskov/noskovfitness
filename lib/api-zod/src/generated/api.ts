@@ -1509,7 +1509,15 @@ export const GetAppCoachResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 })).describe('Oldest first.'),
-  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 
@@ -1624,7 +1632,8 @@ export const GetCoachInboxResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 }),
-  "waiting": zod.boolean()
+  "waiting": zod.boolean(),
+  "drafted": zod.boolean().optional().describe('Claude\'s draft answer is ready.')
 }))
 })
 
@@ -1653,7 +1662,15 @@ export const GetCoachThreadResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 })).describe('Oldest first.'),
-  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 
@@ -1839,6 +1856,43 @@ export const CoachReplyResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Console: write Claude's draft answer again, or discard it
+ */
+export const CoachDraftActionBody = zod.object({
+  "athleteId": zod.string(),
+  "action": zod.enum(['write', 'discard'])
+})
+
+export const CoachDraftActionResponse = zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})).describe('Oldest first.'),
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 

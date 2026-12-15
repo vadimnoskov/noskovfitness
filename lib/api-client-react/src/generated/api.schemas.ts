@@ -904,12 +904,41 @@ export interface AppCoachMessage {
   createdAt: string;
 }
 
+export interface CoachDraft {
+  body: string;
+  /**
+     * A line for the coach only (what to check).
+     * @nullable
+     */
+  noteForCoach: string | null;
+  forMessageId: string;
+  createdAt: string;
+  model: string;
+}
+
 export interface AppCoachThread {
   athlete: AppPerson2;
   /** Oldest first. */
   messages: AppCoachMessage[];
   /** The last message is the member's and has no answer yet. */
   waiting: boolean;
+  /** Console only: Claude's draft answer to the member's last message (never sent to members). */
+  draft?: CoachDraft | null;
+  /** Console only: AI drafts are switched on (ANTHROPIC_API_KEY set). */
+  draftsOn?: boolean;
+}
+
+export type CoachDraftInputAction = typeof CoachDraftInputAction[keyof typeof CoachDraftInputAction];
+
+
+export const CoachDraftInputAction = {
+  write: 'write',
+  discard: 'discard',
+} as const;
+
+export interface CoachDraftInput {
+  athleteId: string;
+  action: CoachDraftInputAction;
 }
 
 export type CoachOverviewMembersItem = {
@@ -991,6 +1020,8 @@ export type CoachInboxThreadsItem = {
   athlete: AppPerson2;
   last: AppCoachMessage;
   waiting: boolean;
+  /** Claude's draft answer is ready. */
+  drafted?: boolean;
 };
 
 export interface CoachInbox {
