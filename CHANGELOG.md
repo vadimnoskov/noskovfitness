@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### First-run questions
+
+- The first time someone opens the app, it asks four quick questions, one per screen: what they train with, days a week, up to 3 goals, and anything to be careful with (plus a note). "Skip for now" is there; Profile → Your answers changes them any time.
+- No place to run outside, or "No running or jumping", makes Today open the indoor version of runs for that person.
+- Coaches see the answers in each person's panel on Members, and edit the questions and options in Settings → First-run questions. New column `athletes.intake`.
+
 ### App icon and splash
 
 - The app icon is the Noskov Fitness kettlebells in the logo's red on cream. Android gets an adaptive icon (and a one-color icon for themed home screens); the web build gets a favicon.

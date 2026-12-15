@@ -645,6 +645,50 @@ paths:
                 required: [photo]
                 properties:
                   photo: { type: [string, "null"], description: "The picture's URL." }
+  /fitness/app/intake:
+    get:
+      operationId: getAppIntake
+      tags: [app]
+      summary: The first-run questions and the person's answers (a coach may pass athleteId)
+      parameters:
+        - { name: athleteId, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Questions and answers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppIntake" }
+    post:
+      operationId: saveAppIntake
+      tags: [app]
+      summary: Save the first-run answers, or skip for now
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeSaved" }
+  /fitness/coach-intake-questions:
+    post:
+      operationId: saveIntakeQuestions
+      tags: [fitness]
+      summary: The head coach edits the first-run questions' wording and options
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeQuestions" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeQuestions" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1195,6 +1239,74 @@ components:
         comparison:
           type: object
           additionalProperties: true
+    IntakeOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    IntakeQuestion:
+      type: object
+      required: [title, help, options]
+      properties:
+        title: { type: string }
+        help: { type: string }
+        options: { type: array, items: { $ref: "#/components/schemas/IntakeOption" } }
+        max: { type: integer, description: "Goals only: how many may be picked." }
+    IntakeQuestions:
+      type: object
+      required: [equipment, days, goals, careful]
+      properties:
+        equipment: { $ref: "#/components/schemas/IntakeQuestion" }
+        days: { $ref: "#/components/schemas/IntakeQuestion" }
+        goals: { $ref: "#/components/schemas/IntakeQuestion" }
+        careful: { $ref: "#/components/schemas/IntakeQuestion" }
+    IntakeAnswers:
+      type: object
+      required: [equipment, days, goals, careful, note, answeredAt]
+      properties:
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+        answeredAt: { type: string }
+        skipped: { type: boolean }
+    IntakeSummary:
+      type: object
+      description: "The answers in words, for the coach and the person."
+      required: [equipment, days, goals, careful, note, noRunning, answeredAt]
+      properties:
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+        noRunning: { type: boolean, description: "Today opens the indoor version of runs." }
+        answeredAt: { type: string }
+    AppIntake:
+      type: object
+      required: [questions, answers, fixed]
+      properties:
+        questions: { $ref: "#/components/schemas/IntakeQuestions" }
+        answers: { oneOf: [{ $ref: "#/components/schemas/IntakeAnswers" }, { type: "null" }] }
+        fixed: { type: array, items: { type: string }, description: "Option ids (question.id) the coach can't remove." }
+    IntakeInput:
+      type: object
+      properties:
+        athleteId: { type: string }
+        skip: { type: boolean }
+        equipment: { type: array, items: { type: string } }
+        days: { type: [integer, "null"] }
+        goals: { type: array, items: { type: string } }
+        careful: { type: array, items: { type: string } }
+        note: { type: string }
+    IntakeSaved:
+      type: object
+      required: [answers, summary]
+      properties:
+        answers: { $ref: "#/components/schemas/IntakeAnswers" }
+        summary: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
     PhotoInput:
       type: object
       required: [photo]
@@ -1226,10 +1338,12 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
+        needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
+        noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
         program:
           type: object
           required: [id, name]
@@ -1503,6 +1617,7 @@ components:
               pod: { type: [string, "null"] }
               lastTrained: { type: [string, "null"] }
               daysSince: { type: [integer, "null"] }
+              intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]

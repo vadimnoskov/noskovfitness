@@ -28,6 +28,7 @@ import type {
   AppCoachMessage,
   AppCoachThread,
   AppHistory,
+  AppIntake,
   AppLogResultOutput,
   AppMe,
   AppOk,
@@ -63,6 +64,7 @@ import type {
   FitnessForm,
   FitnessPage,
   GetAppHistoryParams,
+  GetAppIntakeParams,
   GetAppPodParams,
   GetAppProgressParams,
   GetAppTodayParams,
@@ -83,6 +85,9 @@ import type {
   GetTodayParams,
   GetWorkoutDetailParams,
   HealthStatus,
+  IntakeInput,
+  IntakeQuestions,
+  IntakeSaved,
   KnowledgeCardInput,
   KnowledgeQuestionInput,
   LoadProfileInput,
@@ -4174,6 +4179,290 @@ export const useAppPhoto = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAppPhotoMutationOptions(options), queryClient);
+    }
+
+export const getGetAppIntakeUrl = (params?: GetAppIntakeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/intake?${stringifiedParams}` : `/api/fitness/app/intake`
+}
+
+/**
+ * @summary The first-run questions and the person's answers (a coach may pass athleteId)
+ */
+export const getAppIntake = async (params?: GetAppIntakeParams, options?: Parameters<typeof customFetch>[1]): Promise<AppIntake> => {
+
+  return customFetch<AppIntake>(getGetAppIntakeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppIntakeQueryKey = (params?: GetAppIntakeParams,) => {
+    return [
+    `/api/fitness/app/intake`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppIntakeQueryOptions = <TData = Awaited<ReturnType<typeof getAppIntake>>, TError = ErrorType<unknown>>(params?: GetAppIntakeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppIntakeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppIntake>>> = ({ signal }) => getAppIntake(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppIntakeQueryResult = NonNullable<Awaited<ReturnType<typeof getAppIntake>>>
+export type GetAppIntakeQueryError = ErrorType<unknown>
+
+
+export function useGetAppIntake<TData = Awaited<ReturnType<typeof getAppIntake>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAppIntakeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppIntake>>,
+          TError,
+          Awaited<ReturnType<typeof getAppIntake>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppIntake<TData = Awaited<ReturnType<typeof getAppIntake>>, TError = ErrorType<unknown>>(
+ params?: GetAppIntakeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppIntake>>,
+          TError,
+          Awaited<ReturnType<typeof getAppIntake>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppIntake<TData = Awaited<ReturnType<typeof getAppIntake>>, TError = ErrorType<unknown>>(
+ params?: GetAppIntakeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The first-run questions and the person's answers (a coach may pass athleteId)
+ */
+
+export function useGetAppIntake<TData = Awaited<ReturnType<typeof getAppIntake>>, TError = ErrorType<unknown>>(
+ params?: GetAppIntakeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppIntake>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppIntakeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAppIntakeUrl = () => {
+
+
+
+
+  return `/api/fitness/app/intake`
+}
+
+/**
+ * @summary Save the first-run answers, or skip for now
+ */
+export const saveAppIntake = async (intakeInput: IntakeInput, options?: Parameters<typeof customFetch>[1]): Promise<IntakeSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<IntakeSaved>(getSaveAppIntakeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(intakeInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAppIntakeMutationKey = () => ['saveAppIntake'] as const;
+
+export const getSaveAppIntakeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAppIntake>>, TError,SaveAppIntakeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAppIntake>>, TError,SaveAppIntakeMutationVariables, TContext> => {
+
+const mutationKey = getSaveAppIntakeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAppIntake>>, SaveAppIntakeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveAppIntake(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAppIntakeMutationResult = NonNullable<Awaited<ReturnType<typeof saveAppIntake>>>
+    export type SaveAppIntakeMutationBody = BodyType<IntakeInput>
+    export type SaveAppIntakeMutationError = ErrorType<unknown>
+    export type SaveAppIntakeMutationVariables = {data: BodyType<IntakeInput>}
+
+    /**
+ * @summary Save the first-run answers, or skip for now
+ */
+export const useSaveAppIntake = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAppIntake>>, TError,SaveAppIntakeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAppIntake>>,
+        TError,
+        SaveAppIntakeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAppIntakeMutationOptions(options), queryClient);
+    }
+
+export const getSaveIntakeQuestionsUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-intake-questions`
+}
+
+/**
+ * @summary The head coach edits the first-run questions' wording and options
+ */
+export const saveIntakeQuestions = async (intakeQuestions: IntakeQuestions, options?: Parameters<typeof customFetch>[1]): Promise<IntakeQuestions> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<IntakeQuestions>(getSaveIntakeQuestionsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(intakeQuestions)
+  }
+);}
+
+
+
+
+
+export const getSaveIntakeQuestionsMutationKey = () => ['saveIntakeQuestions'] as const;
+
+export const getSaveIntakeQuestionsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveIntakeQuestions>>, TError,SaveIntakeQuestionsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveIntakeQuestions>>, TError,SaveIntakeQuestionsMutationVariables, TContext> => {
+
+const mutationKey = getSaveIntakeQuestionsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveIntakeQuestions>>, SaveIntakeQuestionsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveIntakeQuestions(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveIntakeQuestionsMutationResult = NonNullable<Awaited<ReturnType<typeof saveIntakeQuestions>>>
+    export type SaveIntakeQuestionsMutationBody = BodyType<IntakeQuestions>
+    export type SaveIntakeQuestionsMutationError = ErrorType<unknown>
+    export type SaveIntakeQuestionsMutationVariables = {data: BodyType<IntakeQuestions>}
+
+    /**
+ * @summary The head coach edits the first-run questions' wording and options
+ */
+export const useSaveIntakeQuestions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveIntakeQuestions>>, TError,SaveIntakeQuestionsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveIntakeQuestions>>,
+        TError,
+        SaveIntakeQuestionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveIntakeQuestionsMutationOptions(options), queryClient);
     }
 
 export const getGetAppTodayUrl = (params: GetAppTodayParams,) => {

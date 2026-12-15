@@ -12,6 +12,7 @@ import * as data from './data';
 import * as accounts from './accounts';
 import { randomBytes } from 'node:crypto';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
+import * as intake from './intake';
 import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
@@ -202,8 +203,9 @@ export async function me(user: accounts.User): Promise<AppMe> {
   const people = (await accounts.listAthletes()).filter((a) => visible.has(a.id))
     .map((a) => ({ id: a.id, name: a.name, programId: programOf.get(a.id) ?? mine }));
   const logFor = [...people.filter((p) => p.id === user.id), ...people.filter((p) => p.id !== user.id)];
+  const answers = await intake.answersOf(user.id);
   return {
-    user: appUser(user), photos: photosEnabled(),
+    user: appUser(user), photos: photosEnabled(), needsIntake: !answers && !user.isCoach, noRunning: intake.noRunning(answers),
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },
     logFor, today: new Date().toISOString().slice(0, 10),
   };

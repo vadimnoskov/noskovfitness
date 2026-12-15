@@ -7,6 +7,7 @@ import type { CoachOverview } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { getPeople } from './people';
 import { inbox } from './ask-coach';
+import * as intake from './intake';
 
 const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minimal Equipment', minimal: 'Minimal Equipment' };
 /** Days without a logged result before someone shows under "Gone quiet". */
@@ -20,13 +21,16 @@ export async function overview(user: User, today: string): Promise<CoachOverview
   const programIds = people.programs.map((p) => p.id);
   // Typed so an empty list (no people, no programs) reads the same as rows.
   const none: Record<string, any>[] = [];
-  const [last, pods, days, box] = await Promise.all([
+  const [last, pods, days, box, answers, questions] = await Promise.all([
     ids.length ? sql`SELECT athlete_id, max(date)::text AS d FROM results WHERE athlete_id IN ${sql(ids)} AND date <= ${today} GROUP BY athlete_id` : none,
     ids.length ? sql`SELECT pm.athlete_id, p.name FROM pod_members pm JOIN pods p ON p.id = pm.pod_id WHERE pm.athlete_id IN ${sql(ids)}` : none,
     programIds.length ? sql`SELECT group_id, date::text AS date, status, warnings FROM program_days
       WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : none,
     inbox(user),
+    ids.length ? sql`SELECT id, intake FROM athletes WHERE id IN ${sql(ids)} AND intake IS NOT NULL` : none,
+    intake.questions(),
   ]);
+  const intakeOf = new Map(answers.map((r) => [r.id as string, intake.describe(questions, r.intake as intake.Answers)]));
   const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));
   const podOf = new Map(pods.map((r) => [r.athlete_id as string, r.name as string]));
   const seen = new Set<string>();
@@ -35,7 +39,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     return {
       id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
       programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? m.program.track] ?? 'Full equipment',
-      pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null,
+      pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null,
     };
   });
   const nameOf = (id: string) => people.programs.find((p) => p.id === id)?.name ?? id;

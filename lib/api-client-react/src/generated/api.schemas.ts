@@ -218,6 +218,75 @@ export interface FitnessActionResult {
   comparison?: FitnessActionResultComparison;
 }
 
+export interface IntakeOption {
+  id: string;
+  label: string;
+}
+
+export interface IntakeQuestion {
+  title: string;
+  help: string;
+  options: IntakeOption[];
+  /** Goals only: how many may be picked. */
+  max?: number;
+}
+
+export interface IntakeQuestions {
+  equipment: IntakeQuestion;
+  days: IntakeQuestion;
+  goals: IntakeQuestion;
+  careful: IntakeQuestion;
+}
+
+export interface IntakeAnswers {
+  equipment: string[];
+  /** @nullable */
+  days: number | null;
+  goals: string[];
+  careful: string[];
+  note: string;
+  answeredAt: string;
+  skipped?: boolean;
+}
+
+/**
+ * The answers in words, for the coach and the person.
+ */
+export interface IntakeSummary {
+  equipment: string[];
+  /** @nullable */
+  days: number | null;
+  goals: string[];
+  careful: string[];
+  note: string;
+  /** Today opens the indoor version of runs. */
+  noRunning: boolean;
+  answeredAt: string;
+}
+
+export interface AppIntake {
+  questions: IntakeQuestions;
+  answers: IntakeAnswers | null;
+  /** Option ids (question.id) the coach can't remove. */
+  fixed: string[];
+}
+
+export interface IntakeInput {
+  athleteId?: string;
+  skip?: boolean;
+  equipment?: string[];
+  /** @nullable */
+  days?: number | null;
+  goals?: string[];
+  careful?: string[];
+  note?: string;
+}
+
+export interface IntakeSaved {
+  answers: IntakeAnswers;
+  summary: IntakeSummary | null;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -277,6 +346,10 @@ export interface AppMe {
   user: AppUser;
   /** Picture uploads are set up on the server. */
   photos: boolean;
+  /** Show the first-run questions (not answered or skipped yet). */
+  needsIntake: boolean;
+  /** From the first-run answers: open the indoor version of runs. */
+  noRunning: boolean;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -617,6 +690,7 @@ export type CoachOverviewMembersItem = {
   lastTrained: string | null;
   /** @nullable */
   daysSince: number | null;
+  intake?: IntakeSummary | null;
 };
 
 export type CoachOverviewNeedsWaitingItem = {
@@ -1147,6 +1221,10 @@ export type AppPhoto200 = {
      * @nullable
      */
   photo: string | null;
+};
+
+export type GetAppIntakeParams = {
+athleteId?: string;
 };
 
 export type GetAppTodayParams = {

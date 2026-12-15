@@ -158,3 +158,9 @@
 .cx .st-people{display:flex;flex-direction:column;gap:12px}
 .cx .st-muted{opacity:.75}
 .cx .st-people .loads input{width:96px}
+
+/* First-run answers in a member's panel */
+.cx .fr-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.cx .fr-dl dt { color: var(--mute); }
+.cx .fr-dl dd { margin: 0; }
+.cx .fr .st-group { display: grid; gap: 8px; margin-bottom: 12px; }

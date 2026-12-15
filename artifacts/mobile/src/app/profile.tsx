@@ -104,6 +104,7 @@ export default function Profile() {
         <H2>Program</H2>
         <View>
           {row('Current program', me?.program.name ?? '')}
+          {row('Your answers', 'equipment, days, goals', () => router.push('/intake'))}
           {row('Units', me?.user.units ?? 'lb')}
           {row('History', '', () => router.push('/history'))}
         </View>

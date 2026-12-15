@@ -33,6 +33,8 @@ export const athletes = pgTable('athletes', {
   podShareBests: boolean('pod_share_bests').notNull().default(true),
   /** Profile picture: its media key (avatars/<id>-<random>.jpg) under MEDIA_BASE_URL; null = the initial on teal. */
   photo: text('photo'),
+  /** First-run answers (decision 0014): { equipment[], days, goals[], careful[], note, answeredAt, skipped? }; null = not asked yet. */
+  intake: jsonb('intake'),
 }, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 

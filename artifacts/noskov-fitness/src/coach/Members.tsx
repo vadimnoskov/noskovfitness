@@ -13,6 +13,7 @@ import {
 import { localToday, useMe } from '@/lib/session';
 import { lastTrained } from './format';
 import { Drawer } from './Shell';
+import { AnswersCard } from './FirstRun';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -110,6 +111,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
           {act.isError ? <div className="warnbox">{errText(act.error, 'Could not save.')}</div> : null}
         </div>
       ) : null}
+      <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">
         <h2>More</h2>
         <div className="row">

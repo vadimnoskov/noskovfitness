@@ -102,7 +102,7 @@ export default function Today() {
             </Card>
           ) : null}
           {data.workouts.map((w) => (
-            <Planned key={w.dayId} w={w} when={date < today ? 'past' : date > today ? 'future' : 'today'}
+            <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
               onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/log'); } }}
@@ -155,11 +155,12 @@ function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 
   return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
 }
 
-function Planned({ w, done, when, onStart, onLog, onOpen }: { w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
+function Planned({ w, done, when, onStart, onLog, onOpen, indoorFirst }: { indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // "Can't run outside? Do this instead": shows the indoor version and logs it as that.
-  const [indoor, setIndoor] = useState(false);
+  // Opens on the indoor version for people who said they can't run (first-run answers).
+  const [indoor, setIndoor] = useState(indoorFirst);
   const v = indoor && w.indoor ? w.indoor : null;
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const s = w.stimulus;
