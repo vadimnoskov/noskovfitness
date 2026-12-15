@@ -208,6 +208,14 @@ export function keyOf(r: MovementRef): string {
   return parts.join('|');
 }
 
+/** The movement a key stands for (the reverse of keyOf): "lunge|implement=dumbbell|position=front-rack". */
+export function refOfKey(key: string): MovementRef {
+  const [family, ...rest] = key.split('|');
+  const ref: Record<string, string> = { family: family! };
+  for (const kv of rest) { const i = kv.indexOf('='); if (i > 0) ref[kv.slice(0, i)] = kv.slice(i + 1); }
+  return ref as unknown as MovementRef;
+}
+
 const title = (s: string) => s.split('-').map((w) => (['to', 'over', 'and'].includes(w) ? w : w[0]!.toUpperCase() + w.slice(1))).join(' ');
 const IMPLEMENT_LABEL: Partial<Record<Implement, string>> = {
   'air-bike': 'Air Bike', 'bike-erg': 'Bike Erg', medball: 'Med Ball', parallettes: 'Parallette', rings: 'Ring', bar: 'Bar', box: 'Bench',

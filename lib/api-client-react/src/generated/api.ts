@@ -43,6 +43,11 @@ import type {
   AppWorkout,
   AthleteVersionInput,
   CheckInInput,
+  CoachDemoActionInput,
+  CoachDemoActionResult,
+  CoachDemoUploadInput,
+  CoachDemoUploadLink,
+  CoachDemos,
   CoachInbox,
   CoachMessageInput,
   CoachOverview,
@@ -62,6 +67,7 @@ import type {
   GetAppTodayParams,
   GetAppWorkoutParams,
   GetAthletePictureParams,
+  GetCoachDemosParams,
   GetCoachOverviewParams,
   GetCoachPodPostsParams,
   GetCoachPodsParams,
@@ -5841,6 +5847,290 @@ export const useCoachPodAction = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCoachPodActionMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachDemosUrl = (params: GetCoachDemosParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-demos?${stringifiedParams}` : `/api/fitness/coach-demos`
+}
+
+/**
+ * @summary Console: Olga's demo clips, movements in the next two weeks with no clip, and the movement list
+ */
+export const getCoachDemos = async (params: GetCoachDemosParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachDemos> => {
+
+  return customFetch<CoachDemos>(getGetCoachDemosUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachDemosQueryKey = (params?: GetCoachDemosParams,) => {
+    return [
+    `/api/fitness/coach-demos`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachDemosQueryOptions = <TData = Awaited<ReturnType<typeof getCoachDemos>>, TError = ErrorType<unknown>>(params: GetCoachDemosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachDemosQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachDemos>>> = ({ signal }) => getCoachDemos(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachDemosQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachDemos>>>
+export type GetCoachDemosQueryError = ErrorType<unknown>
+
+
+export function useGetCoachDemos<TData = Awaited<ReturnType<typeof getCoachDemos>>, TError = ErrorType<unknown>>(
+ params: GetCoachDemosParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachDemos>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachDemos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachDemos<TData = Awaited<ReturnType<typeof getCoachDemos>>, TError = ErrorType<unknown>>(
+ params: GetCoachDemosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachDemos>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachDemos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachDemos<TData = Awaited<ReturnType<typeof getCoachDemos>>, TError = ErrorType<unknown>>(
+ params: GetCoachDemosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: Olga's demo clips, movements in the next two weeks with no clip, and the movement list
+ */
+
+export function useGetCoachDemos<TData = Awaited<ReturnType<typeof getCoachDemos>>, TError = ErrorType<unknown>>(
+ params: GetCoachDemosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDemos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachDemosQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCoachDemoUploadLinkUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-demos/upload-link`
+}
+
+/**
+ * @summary Console: a short-lived link to upload an original video straight to storage
+ */
+export const coachDemoUploadLink = async (coachDemoUploadInput: CoachDemoUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachDemoUploadLink> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachDemoUploadLink>(getCoachDemoUploadLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachDemoUploadInput)
+  }
+);}
+
+
+
+
+
+export const getCoachDemoUploadLinkMutationKey = () => ['coachDemoUploadLink'] as const;
+
+export const getCoachDemoUploadLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDemoUploadLink>>, TError,CoachDemoUploadLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachDemoUploadLink>>, TError,CoachDemoUploadLinkMutationVariables, TContext> => {
+
+const mutationKey = getCoachDemoUploadLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachDemoUploadLink>>, CoachDemoUploadLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachDemoUploadLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachDemoUploadLinkMutationResult = NonNullable<Awaited<ReturnType<typeof coachDemoUploadLink>>>
+    export type CoachDemoUploadLinkMutationBody = BodyType<CoachDemoUploadInput>
+    export type CoachDemoUploadLinkMutationError = ErrorType<unknown>
+    export type CoachDemoUploadLinkMutationVariables = {data: BodyType<CoachDemoUploadInput>}
+
+    /**
+ * @summary Console: a short-lived link to upload an original video straight to storage
+ */
+export const useCoachDemoUploadLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDemoUploadLink>>, TError,CoachDemoUploadLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachDemoUploadLink>>,
+        TError,
+        CoachDemoUploadLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachDemoUploadLinkMutationOptions(options), queryClient);
+    }
+
+export const getCoachDemoActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-demos/action`
+}
+
+/**
+ * @summary Console: add or replace a clip from an upload, rename or re-link it, hide or show it
+ */
+export const coachDemoAction = async (coachDemoActionInput: CoachDemoActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachDemoActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachDemoActionResult>(getCoachDemoActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachDemoActionInput)
+  }
+);}
+
+
+
+
+
+export const getCoachDemoActionMutationKey = () => ['coachDemoAction'] as const;
+
+export const getCoachDemoActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDemoAction>>, TError,CoachDemoActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachDemoAction>>, TError,CoachDemoActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachDemoActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachDemoAction>>, CoachDemoActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachDemoAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachDemoActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachDemoAction>>>
+    export type CoachDemoActionMutationBody = BodyType<CoachDemoActionInput>
+    export type CoachDemoActionMutationError = ErrorType<unknown>
+    export type CoachDemoActionMutationVariables = {data: BodyType<CoachDemoActionInput>}
+
+    /**
+ * @summary Console: add or replace a clip from an upload, rename or re-link it, hide or show it
+ */
+export const useCoachDemoAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachDemoAction>>, TError,CoachDemoActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachDemoAction>>,
+        TError,
+        CoachDemoActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachDemoActionMutationOptions(options), queryClient);
     }
 
 export const getCoachReplyUrl = () => {

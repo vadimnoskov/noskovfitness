@@ -18,11 +18,13 @@ export async function overview(user: User, today: string): Promise<CoachOverview
   const all = people.programs.flatMap((p) => p.members.map((m) => ({ ...m, program: p })));
   const ids = [...new Set(all.map((m) => m.id))];
   const programIds = people.programs.map((p) => p.id);
+  // Typed so an empty list (no people, no programs) reads the same as rows.
+  const none: Record<string, any>[] = [];
   const [last, pods, days, box] = await Promise.all([
-    ids.length ? sql`SELECT athlete_id, max(date)::text AS d FROM results WHERE athlete_id IN ${sql(ids)} AND date <= ${today} GROUP BY athlete_id` : [],
-    ids.length ? sql`SELECT pm.athlete_id, p.name FROM pod_members pm JOIN pods p ON p.id = pm.pod_id WHERE pm.athlete_id IN ${sql(ids)}` : [],
+    ids.length ? sql`SELECT athlete_id, max(date)::text AS d FROM results WHERE athlete_id IN ${sql(ids)} AND date <= ${today} GROUP BY athlete_id` : none,
+    ids.length ? sql`SELECT pm.athlete_id, p.name FROM pod_members pm JOIN pods p ON p.id = pm.pod_id WHERE pm.athlete_id IN ${sql(ids)}` : none,
     programIds.length ? sql`SELECT group_id, date::text AS date, status, warnings FROM program_days
-      WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : [],
+      WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : none,
     inbox(user),
   ]);
   const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));

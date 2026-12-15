@@ -3,12 +3,13 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
 import * as logging from '../fitness/logging';
 import * as data from '../fitness/data';
+import * as demos from '../fitness/demos';
 import * as pods from '../fitness/pods';
 import * as askCoach from '../fitness/ask-coach';
 import { overview } from '../fitness/overview';
@@ -596,6 +597,27 @@ router.post('/fitness/coach-pods/action', wrap(async (req, res) => {
   if (!d || [d.podId, d.postId, d.commentId].some((x) => x && !UUID.test(x)) || (d.body ?? '').length > 1000) throw new logging.InputError('Check the pod form.');
   const user = await coachOnly(res);
   return CoachPodActionResponse.parse(await pods.coachPodAction(user, d, (id) => data.coachesAthlete(user, id)));
+}));
+// Olga's demo clips (decision 0028): anyone coaching sees them; only the head coach changes them (they show for everyone).
+router.get('/fitness/coach-demos', wrap(async (req, res) => {
+  const p = GetCoachDemosQueryParams.safeParse(req.query);
+  if (!p.success || !/^\d{4}-\d\d-\d\d$/.test(p.data.date)) throw new logging.InputError('Choose a date.');
+  await coachOnly(res);
+  return GetCoachDemosResponse.parse(await demos.coachDemos(p.data.date));
+}));
+const headCoach = (res: any) => { if (!userOf(res)!.isCoach) throw new logging.InputError('Only the head coach can change demo clips.', 403); };
+router.post('/fitness/coach-demos/upload-link', wrap(async (req, res) => {
+  const p = CoachDemoUploadLinkBody.safeParse(req.body);
+  if (!p.success || !/^video\//.test(p.data.contentType)) throw new logging.InputError('Choose a video file.');
+  headCoach(res);
+  return CoachDemoUploadLinkResponse.parse(await demos.uploadLink(p.data.contentType));
+}));
+router.post('/fitness/coach-demos/action', wrap(async (req, res) => {
+  const p = CoachDemoActionBody.safeParse(req.body);
+  const d = p.success ? p.data : undefined;
+  if (!d || (d.title ?? '').length > 80 || (d.key ?? '').length > 200 || ((d.action === 'add' || d.action === 'replace') && !d.uploadId) || (d.action !== 'add' && !d.slug)) throw new logging.InputError('Check the clip form.');
+  headCoach(res);
+  return CoachDemoActionResponse.parse(await demos.coachDemoAction(d as demos.DemoAction));
 }));
 router.get('/fitness/coach-inbox', wrap(async (_req, res) => GetCoachInboxResponse.parse(await askCoach.inbox(userOf(res)!))));
 router.get('/fitness/coach-thread', wrap(async (req, res) => {

@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { seedDemoClips } from "./fitness/demos";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
@@ -23,6 +24,11 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // Olga's demo clips: the console's list, seeded from the built-in one (decision 0028).
+  seedDemoClips()
+    .then((n) => { if (n) logger.info({ added: n }, "Added built-in demo clips"); })
+    .catch((e) => logger.error({ err: e }, "Demo clips could not load"));
 
   // Stored tags are derived data; recompute them once when the derivation has changed (e.g. heavy days as their own category).
   rereadIntervalWorkouts()

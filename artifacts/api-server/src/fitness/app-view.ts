@@ -3,7 +3,8 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFor, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { liveDemoFor, mediaBase } from './demos';
 import { sql, syncFollower } from '@workspace/fitness-db';
 import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
@@ -96,15 +97,15 @@ export async function weekOf(date: string, athleteId: string): Promise<AppToday[
 
 /** Olga's demo clips for this version's movements, once each, in workout order. Empty until MEDIA_BASE_URL is set. */
 export function demosOf(w: Workout): AppDemo[] {
-  const base = process.env.MEDIA_BASE_URL?.replace(/\/+$/, '');
+  const base = mediaBase();
   if (!base) return [];
   const seen = new Set<string>();
   const out: AppDemo[] = [];
   for (const m of w.movements) {
-    const clip = demoFor(m.movement);
+    const clip = liveDemoFor(m.movement);
     if (!clip || seen.has(clip.slug)) continue;
     seen.add(clip.slug);
-    out.push({ name: nameOf(m.movement), slug: clip.slug, video: `${base}/demos/${clip.slug}.mp4`, poster: `${base}/demos/${clip.slug}.jpg` });
+    out.push({ name: nameOf(m.movement), slug: clip.slug, video: `${base}/${demoFile(clip)}.mp4`, poster: `${base}/${demoFile(clip)}.jpg` });
   }
   return out;
 }
