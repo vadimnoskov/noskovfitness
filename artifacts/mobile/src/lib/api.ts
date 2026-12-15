@@ -52,6 +52,7 @@ export const api = {
   login: (name: string, password: string) => call<AppSession>('/app/login', { method: 'POST', body: JSON.stringify({ name, password }) }),
   logout: () => call<{ ok: boolean }>('/app/logout', { method: 'POST' }),
   me: () => call<AppMe>('/app/me'),
+  setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
   today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
   history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),
   pod: (date: string) => call<AppPod>(`/app/pod${q({ date })}`),

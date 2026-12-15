@@ -218,6 +218,14 @@ export interface FitnessActionResult {
   comparison?: FitnessActionResultComparison;
 }
 
+export interface PhotoInput {
+  /**
+     * Base64 JPEG, up to 3 MB; null removes the picture.
+     * @nullable
+     */
+  photo: string | null;
+}
+
 export type AppUserSex = typeof AppUserSex[keyof typeof AppUserSex];
 
 
@@ -241,6 +249,11 @@ export interface AppUser {
   units: AppUserUnits;
   isCoach: boolean;
   canLogForOthers: boolean;
+  /**
+     * Profile picture URL; null shows the initial.
+     * @nullable
+     */
+  photo?: string | null;
 }
 
 export interface AppSession {
@@ -262,6 +275,8 @@ export type AppMeProgram = {
 
 export interface AppMe {
   user: AppUser;
+  /** Picture uploads are set up on the server. */
+  photos: boolean;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -562,6 +577,11 @@ export interface CoachReplyInput {
 export interface AppPerson2 {
   id: string;
   name: string;
+  /**
+     * Profile picture URL, when they have one.
+     * @nullable
+     */
+  photo?: string | null;
 }
 
 export interface AppCoachMessage {
@@ -1120,6 +1140,14 @@ export const SearchWorkoutsSort = {
   recent: 'recent',
   name: 'name',
 } as const;
+
+export type AppPhoto200 = {
+  /**
+     * The picture's URL.
+     * @nullable
+     */
+  photo: string | null;
+};
 
 export type GetAppTodayParams = {
 date: string;

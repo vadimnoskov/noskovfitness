@@ -625,6 +625,26 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AppMe" }
         "401": { description: Sign-in required }
+  /fitness/app/photo:
+    post:
+      operationId: appPhoto
+      tags: [app]
+      summary: Set your profile picture (a small square JPEG, base64), or remove it with null
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhotoInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photo]
+                properties:
+                  photo: { type: [string, "null"], description: "The picture's URL." }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1175,6 +1195,11 @@ components:
         comparison:
           type: object
           additionalProperties: true
+    PhotoInput:
+      type: object
+      required: [photo]
+      properties:
+        photo: { type: [string, "null"], description: "Base64 JPEG, up to 3 MB; null removes the picture." }
     AppUser:
       type: object
       required: [id, name, sex, units, isCoach, canLogForOthers]
@@ -1185,6 +1210,7 @@ components:
         units: { type: string, enum: [lb, kg] }
         isCoach: { type: boolean }
         canLogForOthers: { type: boolean }
+        photo: { type: [string, "null"], description: "Profile picture URL; null shows the initial." }
     AppSession:
       type: object
       required: [token, user]
@@ -1200,9 +1226,10 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today]
+      required: [user, program, logFor, today, photos]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
+        photos: { type: boolean, description: "Picture uploads are set up on the server." }
         program:
           type: object
           required: [id, name]
@@ -1660,6 +1687,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
+        photo: { type: [string, "null"], description: "Profile picture URL, when they have one." }
     AppPodComment:
       type: object
       required: [id, author, body, createdAt, mine, isNew]

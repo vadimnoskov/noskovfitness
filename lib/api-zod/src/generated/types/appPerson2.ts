@@ -9,4 +9,9 @@
 export interface AppPerson2 {
   id: string;
   name: string;
+  /**
+     * Profile picture URL, when they have one.
+     * @nullable
+     */
+  photo?: string | null;
 }

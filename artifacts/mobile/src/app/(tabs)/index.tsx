@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { flush, pending } from '@/lib/outbox';
 import { setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
-import { Button, Card, Chip, ErrorNote, Fold, H2, P, Screen, Seg, Small } from '@/components/ui';
+import { Avatar, Button, Card, Chip, ErrorNote, Fold, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { DemoStrip } from '@/components/demos';
 
 const noon = (date: string) => new Date(`${date}T12:00:00`);
@@ -70,8 +70,8 @@ export default function Today() {
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.ink }}>{greeting()}, {name}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/profile')}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.tealBtn, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: '#FFFFFF' }}>{name.slice(0, 1).toUpperCase()}</Text>
+          style={{ borderRadius: 22 }}>
+          <Avatar name={name} photo={me?.user.photo} size={44} tone="teal" />
         </Pressable>
       </View>
 

@@ -1,6 +1,6 @@
 /** Small building blocks in the brand style: screen, card, headings, buttons, chips, inputs. */
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, RefreshControl } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '@/lib/theme';
 
@@ -105,6 +105,18 @@ export function Seg<T extends string | number>({ options, value, onChange, label
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** A person's profile picture, or their initial on a colored circle when they have none. */
+export function Avatar({ name, photo, size = 36, tone = 'sand' }: { name: string; photo?: string | null; size?: number; tone?: 'sand' | 'teal' }) {
+  const { c } = useTheme();
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  if (photo) return <Image source={{ uri: photo }} accessibilityIgnoresInvertColors style={{ ...round, backgroundColor: c.sand }} />;
+  return (
+    <View style={{ ...round, backgroundColor: tone === 'teal' ? c.tealBtn : c.sand, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: Math.round(size * 0.4), color: tone === 'teal' ? '#FFFFFF' : c.ink }}>{name.trim().slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }

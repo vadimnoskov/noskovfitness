@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { AppPod, AppPodPost } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
-import { Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
+import { Avatar, Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
+import { pickPhoto as pickLibraryPhoto } from '@/lib/pick-photo';
 import { clearPodUnread } from '@/lib/pod-unread';
 import { useAuth } from '@/lib/auth';
 
@@ -62,14 +61,8 @@ export default function Pod() {
   // A photo from the library, made small before it's sent (1280 px on the long side, JPEG).
   const pickPhoto = async () => {
     try {
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      if (r.canceled || !r.assets[0]) return;
-      const a = r.assets[0];
-      const ctx = ImageManipulator.manipulate(a.uri);
-      if (Math.max(a.width, a.height) > 1280) ctx.resize(a.width >= a.height ? { width: 1280 } : { height: 1280 });
-      const img = await ctx.renderAsync();
-      const out = await img.saveAsync({ compress: 0.72, format: SaveFormat.JPEG, base64: true });
-      if (out.base64) setPhoto({ uri: out.uri, base64: out.base64 });
+      const out = await pickLibraryPhoto();
+      if (out) setPhoto(out);
     } catch (e) { setError(`That photo didn't work: ${(e as Error).message}`); }
   };
   const pin = async (id: string, pinned: boolean) => {
@@ -97,12 +90,15 @@ export default function Pod() {
             <H2>This week</H2>
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row' }}>
-                <View style={{ width: 70 }} />
+                <View style={{ width: 92 }} />
                 {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
               </View>
               {data.week.map((m) => (
                 <View key={m.athleteId} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`${m.name}: trained ${m.trained.filter(Boolean).length} days this week`}>
-                  <Text numberOfLines={1} style={{ width: 70, fontFamily: fonts.bold, fontSize: 13, color: c.ink }}>{m.name}</Text>
+                  <View style={{ width: 92, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Avatar name={m.name} photo={data.pod?.members.find((x) => x.id === m.athleteId)?.photo} size={22} />
+                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: c.ink }}>{m.name}</Text>
+                  </View>
                   {m.trained.map((on, i) => {
                     const d = new Date(`${data.weekStart}T12:00:00`); d.setDate(d.getDate() + i);
                     const isToday = localDate(d) === today;
@@ -240,9 +236,7 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: c.sand, paddingTop: 12, gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.sand, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.bold, color: c.ink }}>{p.author.name.slice(0, 1)}</Text>
-        </View>
+        <Avatar name={p.author.name} photo={p.author.photo} size={36} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{p.author.name} <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{ago(p.createdAt)}</Text>
             {p.isNew ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>  ● New</Text> : null}</Text>
@@ -272,10 +266,13 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
             </Pressable>
           ) : null}
           {(all ? p.comments : p.comments.slice(-3)).map((cm) => (
-            <View key={cm.id} style={{ backgroundColor: cm.isNew ? c.accentSoft : c.sand, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: cm.isNew ? c.accentSoftInk : c.ink }}>{cm.author.name}</Text>
-              <Rich body={cm.body} names={names} style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: cm.isNew ? c.accentSoftInk : c.ink }} />
-              <Text style={{ fontFamily: fonts.body, fontSize: 11, color: cm.isNew ? c.accentSoftInk : c.mute }}>{ago(cm.createdAt)}{cm.isNew ? ' · New' : ''}</Text>
+            <View key={cm.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+              <Avatar name={cm.author.name} photo={cm.author.photo} size={28} />
+              <View style={{ flex: 1, backgroundColor: cm.isNew ? c.accentSoft : c.sand, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: cm.isNew ? c.accentSoftInk : c.ink }}>{cm.author.name}</Text>
+                <Rich body={cm.body} names={names} style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: cm.isNew ? c.accentSoftInk : c.ink }} />
+                <Text style={{ fontFamily: fonts.body, fontSize: 11, color: cm.isNew ? c.accentSoftInk : c.mute }}>{ago(cm.createdAt)}{cm.isNew ? ' · New' : ''}</Text>
+              </View>
             </View>
           ))}
           {!open ? (
