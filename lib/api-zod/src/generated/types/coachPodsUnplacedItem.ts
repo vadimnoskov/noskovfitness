@@ -5,9 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CoachPodsUnplacedItemNearestItem } from './coachPodsUnplacedItemNearestItem';
 
 export type CoachPodsUnplacedItem = {
   id: string;
   name: string;
   programName: string;
+  /** Their ZIP's town, or empty */
+  area: string;
+  /** Up to 2 pods nearest to them within 50 miles */
+  nearest: CoachPodsUnplacedItemNearestItem[];
 };

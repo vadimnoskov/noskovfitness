@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CoachPodsPodsItem } from './coachPodsPodsItem';
+import type { CoachPodsRequestsItem } from './coachPodsRequestsItem';
 import type { CoachPodsUnplacedItem } from './coachPodsUnplacedItem';
 
 export interface CoachPods {
   pods: CoachPodsPodsItem[];
   unplaced: CoachPodsUnplacedItem[];
+  /** Members asking to join a pod near them */
+  requests: CoachPodsRequestsItem[];
 }

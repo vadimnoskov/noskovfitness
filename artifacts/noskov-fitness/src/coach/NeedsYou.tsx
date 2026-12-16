@@ -9,7 +9,7 @@ export default function NeedsYou() {
   const date = localToday();
   const q = useGetCoachOverview({ date }, { query: { queryKey: getGetCoachOverviewQueryKey({ date }), refetchInterval: 60000 } });
   const d = q.data as CoachOverview | undefined;
-  const n = d ? d.needs.waiting.length + d.needs.proposed.reduce((s, p) => s + p.days, 0) + d.needs.warnings.length + d.needs.quiet.length : 0;
+  const n = d ? d.needs.waiting.length + d.needs.proposed.reduce((s, p) => s + p.days, 0) + d.needs.warnings.length + d.needs.quiet.length + d.needs.podRequests : 0;
   return (
     <div className="x" style={{ display: 'contents' }}>
       <h1>Needs you</h1>
@@ -27,6 +27,13 @@ export default function NeedsYou() {
               </div>
             )) : <div className="note">No one is waiting. Questions from the phone's Coach tab show here.</div>}
           </div>
+          {d.needs.podRequests ? (
+            <div className="card">
+              <div className="row sp"><h2>Asking to join a pod near them</h2><span className="pill p-or">{d.needs.podRequests}</span></div>
+              <div className="note">{d.needs.podRequests === 1 ? 'One member asked' : `${d.needs.podRequests} members asked`} to join a pod close to where they live.</div>
+              <div><Link className="b t sm" href="/pods">Answer in Pods</Link></div>
+            </div>
+          ) : null}
           <WeekNote />
           <div className="grid">
             <div className="card">

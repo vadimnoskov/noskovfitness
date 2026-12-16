@@ -11,6 +11,8 @@ import type { CoachOverviewNeedsWaitingItem } from './coachOverviewNeedsWaitingI
 import type { CoachOverviewNeedsWarningsItem } from './coachOverviewNeedsWarningsItem';
 
 export type CoachOverviewNeeds = {
+  /** Members asking to join a pod near them */
+  podRequests: number;
   waiting: CoachOverviewNeedsWaitingItem[];
   proposed: CoachOverviewNeedsProposedItem[];
   warnings: CoachOverviewNeedsWarningsItem[];

@@ -883,6 +883,58 @@ export const SetAppPauseResponse = zod.object({
 
 
 /**
+ * @summary Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)
+ */
+export const GetAppNearbyPodsResponse = zod.object({
+  "zip": zod.string().nullable().describe('Your ZIP code; null = not given yet'),
+  "area": zod.string().describe('Your ZIP\'s town, e.g. Boca Raton, FL'),
+  "radiusMiles": zod.int(),
+  "inPod": zod.boolean().describe('You\'re in a pod already (asking moves you if the coach says yes)'),
+  "pods": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "people": zod.int(),
+  "distance": zod.string().describe('e.g. about 6 miles'),
+  "area": zod.string().describe('The pod\'s home town when the coach set one, else empty')
+})).describe('Listed pods within radiusMiles, nearest first (not your own)'),
+  "request": zod.object({
+  "podId": zod.string(),
+  "podName": zod.string(),
+  "createdAt": zod.string()
+}).nullable()
+})
+
+
+/**
+ * @summary Save your ZIP code, ask to join a nearby pod, or take back your ask
+ */
+export const AppNearbyPodsActionBody = zod.object({
+  "action": zod.enum(['zip', 'ask', 'cancel']),
+  "zip": zod.string().nullish().describe('With zip: 5 digits, or empty to remove it'),
+  "podId": zod.string().optional().describe('With ask')
+})
+
+export const AppNearbyPodsActionResponse = zod.object({
+  "zip": zod.string().nullable().describe('Your ZIP code; null = not given yet'),
+  "area": zod.string().describe('Your ZIP\'s town, e.g. Boca Raton, FL'),
+  "radiusMiles": zod.int(),
+  "inPod": zod.boolean().describe('You\'re in a pod already (asking moves you if the coach says yes)'),
+  "pods": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "people": zod.int(),
+  "distance": zod.string().describe('e.g. about 6 miles'),
+  "area": zod.string().describe('The pod\'s home town when the coach set one, else empty')
+})).describe('Listed pods within radiusMiles, nearest first (not your own)'),
+  "request": zod.object({
+  "podId": zod.string(),
+  "podName": zod.string(),
+  "createdAt": zod.string()
+}).nullable()
+})
+
+
+/**
  * @summary Send a sign-in code by email (someone new needs an invite code)
  */
 export const AppEmailCodeBody = zod.object({
@@ -1599,6 +1651,7 @@ export const GetCoachOverviewResponse = zod.object({
 })
 })),
   "needs": zod.object({
+  "podRequests": zod.int().describe('Members asking to join a pod near them'),
   "waiting": zod.array(zod.object({
   "athlete": zod.object({
   "id": zod.string(),
@@ -1714,13 +1767,31 @@ export const GetCoachPodsResponse = zod.object({
   "trainedWeek": zod.int().describe('Members with a result in the last 7 days'),
   "lastActivity": zod.string().nullable().describe('Last post, comment or cheer (ISO time)'),
   "posts7d": zod.int(),
-  "quiet": zod.string().nullable().describe('Why the pod looks quiet, or null')
+  "quiet": zod.string().nullable().describe('Why the pod looks quiet, or null'),
+  "zip": zod.string().nullable().describe('The pod\'s home ZIP the coach set (decision 0037)'),
+  "area": zod.string().describe('Town of that ZIP, or \'Near <town>\' from members\' ZIPs, or empty'),
+  "listed": zod.boolean().describe('Shown to members under Pods near you')
 })),
   "unplaced": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "programName": zod.string()
-}))
+  "programName": zod.string(),
+  "area": zod.string().describe('Their ZIP\'s town, or empty'),
+  "nearest": zod.array(zod.object({
+  "podId": zod.string(),
+  "name": zod.string(),
+  "distance": zod.string()
+})).describe('Up to 2 pods nearest to them within 50 miles')
+})),
+  "requests": zod.array(zod.object({
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "area": zod.string(),
+  "podId": zod.string(),
+  "podName": zod.string(),
+  "distance": zod.string(),
+  "createdAt": zod.string()
+})).describe('Members asking to join a pod near them')
 })
 
 
@@ -1772,10 +1843,11 @@ export const GetCoachPodPostsResponse = zod.object({
 
 
 /**
- * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat; answer asks to join; set a pod's area
  */
 export const CoachPodActionBody = zod.object({
-  "action": zod.enum(['create', 'rename', 'delete', 'place', 'takeOut', 'post', 'deletePost', 'deleteComment', 'pin', 'unpin']),
+  "action": zod.enum(['create', 'rename', 'delete', 'place', 'takeOut', 'post', 'deletePost', 'deleteComment', 'pin', 'unpin', 'approve', 'decline', 'setZip', 'list', 'unlist']),
+  "zip": zod.string().nullish().describe('With setZip: the pod\'s home ZIP, or empty to use its members\' ZIPs'),
   "pinned": zod.boolean().optional().describe('With post: pin it to the top of the chat (this week\'s question).'),
   "podId": zod.string().optional(),
   "name": zod.string().optional(),

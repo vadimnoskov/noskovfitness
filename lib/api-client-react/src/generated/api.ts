@@ -32,6 +32,7 @@ import type {
   AppLogResultOutput,
   AppMe,
   AppMembership,
+  AppNearbyPods,
   AppOk,
   AppPhoto200,
   AppPod,
@@ -121,6 +122,7 @@ import type {
   MemberEmailInput,
   MemberEmailSaved,
   MyInvite,
+  NearbyPodsInput,
   NewWorkoutInput,
   PasswordChange,
   PasswordSet,
@@ -4976,6 +4978,195 @@ export const useSetAppPause = <TError = ErrorType<unknown>,
       return useMutation(getSetAppPauseMutationOptions(options), queryClient);
     }
 
+export const getGetAppNearbyPodsUrl = () => {
+
+
+
+
+  return `/api/fitness/app/nearby-pods`
+}
+
+/**
+ * @summary Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)
+ */
+export const getAppNearbyPods = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppNearbyPods> => {
+
+  return customFetch<AppNearbyPods>(getGetAppNearbyPodsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppNearbyPodsQueryKey = () => {
+    return [
+    `/api/fitness/app/nearby-pods`
+    ] as const;
+    }
+
+
+export const getGetAppNearbyPodsQueryOptions = <TData = Awaited<ReturnType<typeof getAppNearbyPods>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppNearbyPodsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppNearbyPods>>> = ({ signal }) => getAppNearbyPods({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppNearbyPodsQueryResult = NonNullable<Awaited<ReturnType<typeof getAppNearbyPods>>>
+export type GetAppNearbyPodsQueryError = ErrorType<unknown>
+
+
+export function useGetAppNearbyPods<TData = Awaited<ReturnType<typeof getAppNearbyPods>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppNearbyPods>>,
+          TError,
+          Awaited<ReturnType<typeof getAppNearbyPods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppNearbyPods<TData = Awaited<ReturnType<typeof getAppNearbyPods>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppNearbyPods>>,
+          TError,
+          Awaited<ReturnType<typeof getAppNearbyPods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppNearbyPods<TData = Awaited<ReturnType<typeof getAppNearbyPods>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)
+ */
+
+export function useGetAppNearbyPods<TData = Awaited<ReturnType<typeof getAppNearbyPods>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppNearbyPods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppNearbyPodsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAppNearbyPodsActionUrl = () => {
+
+
+
+
+  return `/api/fitness/app/nearby-pods`
+}
+
+/**
+ * @summary Save your ZIP code, ask to join a nearby pod, or take back your ask
+ */
+export const appNearbyPodsAction = async (nearbyPodsInput: NearbyPodsInput, options?: Parameters<typeof customFetch>[1]): Promise<AppNearbyPods> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppNearbyPods>(getAppNearbyPodsActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(nearbyPodsInput)
+  }
+);}
+
+
+
+
+
+export const getAppNearbyPodsActionMutationKey = () => ['appNearbyPodsAction'] as const;
+
+export const getAppNearbyPodsActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appNearbyPodsAction>>, TError,AppNearbyPodsActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof appNearbyPodsAction>>, TError,AppNearbyPodsActionMutationVariables, TContext> => {
+
+const mutationKey = getAppNearbyPodsActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appNearbyPodsAction>>, AppNearbyPodsActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appNearbyPodsAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppNearbyPodsActionMutationResult = NonNullable<Awaited<ReturnType<typeof appNearbyPodsAction>>>
+    export type AppNearbyPodsActionMutationBody = BodyType<NearbyPodsInput>
+    export type AppNearbyPodsActionMutationError = ErrorType<unknown>
+    export type AppNearbyPodsActionMutationVariables = {data: BodyType<NearbyPodsInput>}
+
+    /**
+ * @summary Save your ZIP code, ask to join a nearby pod, or take back your ask
+ */
+export const useAppNearbyPodsAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appNearbyPodsAction>>, TError,AppNearbyPodsActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appNearbyPodsAction>>,
+        TError,
+        AppNearbyPodsActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppNearbyPodsActionMutationOptions(options), queryClient);
+    }
+
 export const getAppEmailCodeUrl = () => {
 
 
@@ -7848,7 +8039,7 @@ export const getCoachPodActionUrl = () => {
 }
 
 /**
- * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat; answer asks to join; set a pod's area
  */
 export const coachPodAction = async (coachPodActionInput: CoachPodActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachPodActionResult> => {
 
@@ -7914,7 +8105,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CoachPodActionMutationVariables = {data: BodyType<CoachPodActionInput>}
 
     /**
- * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat
+ * @summary Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat; answer asks to join; set a pod's area
  */
 export const useCoachPodAction = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachPodAction>>, TError,CoachPodActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

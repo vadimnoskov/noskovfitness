@@ -1038,6 +1038,8 @@ export type CoachOverviewNeedsQuietItem = {
 };
 
 export type CoachOverviewNeeds = {
+  /** Members asking to join a pod near them */
+  podRequests: number;
   waiting: CoachOverviewNeedsWaitingItem[];
   proposed: CoachOverviewNeedsProposedItem[];
   warnings: CoachOverviewNeedsWarningsItem[];
@@ -1100,17 +1102,48 @@ export type CoachPodsPodsItem = {
      * @nullable
      */
   quiet: string | null;
+  /**
+     * The pod's home ZIP the coach set (decision 0037)
+     * @nullable
+     */
+  zip: string | null;
+  /** Town of that ZIP, or 'Near <town>' from members' ZIPs, or empty */
+  area: string;
+  /** Shown to members under Pods near you */
+  listed: boolean;
+};
+
+export type CoachPodsUnplacedItemNearestItem = {
+  podId: string;
+  name: string;
+  distance: string;
 };
 
 export type CoachPodsUnplacedItem = {
   id: string;
   name: string;
   programName: string;
+  /** Their ZIP's town, or empty */
+  area: string;
+  /** Up to 2 pods nearest to them within 50 miles */
+  nearest: CoachPodsUnplacedItemNearestItem[];
+};
+
+export type CoachPodsRequestsItem = {
+  athleteId: string;
+  name: string;
+  area: string;
+  podId: string;
+  podName: string;
+  distance: string;
+  createdAt: string;
 };
 
 export interface CoachPods {
   pods: CoachPodsPodsItem[];
   unplaced: CoachPodsUnplacedItem[];
+  /** Members asking to join a pod near them */
+  requests: CoachPodsRequestsItem[];
 }
 
 export interface AppPodComment {
@@ -1189,10 +1222,20 @@ export const CoachPodActionInputAction = {
   deleteComment: 'deleteComment',
   pin: 'pin',
   unpin: 'unpin',
+  approve: 'approve',
+  decline: 'decline',
+  setZip: 'setZip',
+  list: 'list',
+  unlist: 'unlist',
 } as const;
 
 export interface CoachPodActionInput {
   action: CoachPodActionInputAction;
+  /**
+     * With setZip: the pod's home ZIP, or empty to use its members' ZIPs
+     * @nullable
+     */
+  zip?: string | null;
   /** With post: pin it to the top of the chat (this week's question). */
   pinned?: boolean;
   podId?: string;
@@ -1532,6 +1575,62 @@ export interface AppPod {
   canPin: boolean;
   /** Photo posts are set up on the server. */
   photos: boolean;
+}
+
+export type AppNearbyPodsPodsItem = {
+  id: string;
+  name: string;
+  people: number;
+  /** e.g. about 6 miles */
+  distance: string;
+  /** The pod's home town when the coach set one, else empty */
+  area: string;
+};
+
+/**
+ * @nullable
+ */
+export type AppNearbyPodsRequest = {
+  podId: string;
+  podName: string;
+  createdAt: string;
+} | null;
+
+export interface AppNearbyPods {
+  /**
+     * Your ZIP code; null = not given yet
+     * @nullable
+     */
+  zip: string | null;
+  /** Your ZIP's town, e.g. Boca Raton, FL */
+  area: string;
+  radiusMiles: number;
+  /** You're in a pod already (asking moves you if the coach says yes) */
+  inPod: boolean;
+  /** Listed pods within radiusMiles, nearest first (not your own) */
+  pods: AppNearbyPodsPodsItem[];
+  /** @nullable */
+  request: AppNearbyPodsRequest;
+}
+
+export type NearbyPodsInputAction = typeof NearbyPodsInputAction[keyof typeof NearbyPodsInputAction];
+
+
+export const NearbyPodsInputAction = {
+  zip: 'zip',
+  ask: 'ask',
+  cancel: 'cancel',
+} as const;
+
+export interface NearbyPodsInput {
+  action: NearbyPodsInputAction;
+  /**
+     * With zip: 5 digits, or empty to remove it
+     * @nullable
+     */
+  zip?: string | null;
+  /** With ask */
+  podId?: string;
 }
 
 export interface AppPodUnread {

@@ -98,6 +98,7 @@ export default function Profile() {
         </View>
         <Seg<string> label="Share my new bests" value={pod.shareBests === null ? null : pod.shareBests ? 'on' : 'off'} onChange={(v) => void setShareBests(v === 'on')}
           options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+        {me?.user.isCoach ? null : <View style={{ marginTop: 6 }}>{row('Pods near you', 'by ZIP code', () => router.push('/nearby'))}</View>}
       </Card>
 
       <Card>
