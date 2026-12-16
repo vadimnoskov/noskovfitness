@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Delete my account
+
+- Profile → Delete my account (at the bottom): offers Pause first, then deletes everything after you type DELETE. Any subscription is cancelled at once, and photos are removed from storage (decision 0036). Apple requires this before the App Store listing.
+
 ### Console: memberships at a glance
 
 - Members now has a Membership column (Paying · $19/mo with the renewal date, Trial with the date it ends, Cancelled, Payment problem, free days left, Free days over, On the house, Family/Coach) and filters for Paying, Free days and Needs attention.

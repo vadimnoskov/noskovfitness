@@ -62,6 +62,7 @@ export const api = {
   intake: () => call<AppIntake>('/app/intake'),
   pause: (date: string) => call<PauseStatus>(`/app/pause?date=${date}`),
   setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),
+  deleteAccount: (confirm: string) => call<{ ok: true }>('/app/delete-account', { method: 'POST', body: JSON.stringify({ confirm }) }),
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
   today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),

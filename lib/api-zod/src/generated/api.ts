@@ -833,6 +833,18 @@ export const SaveCoachNoteResponse = zod.object({
 
 
 /**
+ * @summary Delete my account: cancels any subscription, removes photos and all of my data (not for coaches)
+ */
+export const DeleteAppAccountBody = zod.object({
+  "confirm": zod.string().describe('Must be DELETE.')
+})
+
+export const DeleteAppAccountResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * @summary Your pause status (up to 90 days in any 12 months)
  */
 export const GetAppPauseQueryParams = zod.object({

@@ -881,6 +881,11 @@ export interface AppPodCheerState {
   cheers: number;
 }
 
+export interface DeleteAccountInput {
+  /** Must be DELETE. */
+  confirm: string;
+}
+
 export interface AppOk {
   ok: boolean;
 }

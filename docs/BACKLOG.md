@@ -14,7 +14,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 ## Waiting on something
 
 - **Lock-screen push notifications** (pod activity, coach replies): needs a real build (TestFlight / Play testing).
-- **Store listings** (App Store, Google Play): needs the developer accounts; text and screenshots can be drafted earlier.
+- **Store listings** (App Store, Google Play): text drafted in https://claude.ai/artifact/EyDBkfR6Yj3t4WuGHcNPLG (Vadim to review). Before submitting: support + privacy pages on noskovfitness.com, a reviewer account with a password, US only at first, real screenshots from the TestFlight build.
 
 ## In progress / next (phone app plan, Phase 2)
 

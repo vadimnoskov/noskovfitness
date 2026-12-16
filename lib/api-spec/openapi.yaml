@@ -717,6 +717,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachNotes" }
+  /fitness/app/delete-account:
+    post:
+      operationId: deleteAppAccount
+      tags: [app]
+      summary: "Delete my account: cancels any subscription, removes photos and all of my data (not for coaches)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteAccountInput" }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppOk" }
   /fitness/app/pause:
     get:
       operationId: getAppPause
@@ -1980,6 +1996,11 @@ components:
       properties:
         cheered: { type: boolean }
         cheers: { type: integer }
+    DeleteAccountInput:
+      type: object
+      required: [confirm]
+      properties:
+        confirm: { type: string, description: "Must be DELETE." }
     AppOk:
       type: object
       required: [ok]
