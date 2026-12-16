@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, CoachDraftActionBody, CoachDraftActionResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, DeleteAppAccountBody, DeleteAppAccountResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, GetAppMembershipResponse, AppMembershipCheckoutResponse, AppMembershipPortalResponse, SetMemberCompBody, SetMemberCompResponse, GetCoachPriceResponse, SetCoachPriceBody, SetCoachPriceResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, CoachDraftActionBody, CoachDraftActionResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, DeleteAppAccountBody, DeleteAppAccountResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, GetAppMembershipResponse, AppMembershipCheckoutResponse, AppMembershipPortalResponse, SetMemberCompBody, SetMemberCompResponse, GetCoachPriceResponse, SetCoachPriceBody, SetCoachPriceResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse, GetCoachLibraryResponse, GetCoachLibraryWorkoutQueryParams, GetCoachLibraryWorkoutResponse, ReadCoachLibraryTextBody, ReadCoachLibraryTextResponse, SaveCoachLibraryWorkoutBody, SaveCoachLibraryWorkoutResponse, CoachLibraryActionBody, CoachLibraryActionResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
@@ -30,6 +30,7 @@ import * as notes from '../fitness/notes';
 import * as pause from '../fitness/pause';
 import * as signin from '../fitness/signin';
 import * as billing from '../fitness/billing';
+import * as libraryReview from '../fitness/library-review';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 
 const router: IRouter = Router();
@@ -746,6 +747,36 @@ router.post('/fitness/coach-demos/action', wrap(async (req, res) => {
   if (!d || (d.title ?? '').length > 80 || (d.key ?? '').length > 200 || ((d.action === 'add' || d.action === 'replace') && !d.uploadId) || (d.action !== 'add' && !d.slug)) throw new logging.InputError('Check the clip form.');
   headCoach(res);
   return CoachDemoActionResponse.parse(await demos.coachDemoAction(d as demos.DemoAction));
+}));
+// Workout library review (decision 0040): anyone coaching reviews; the planner proposes only Reviewed workouts.
+router.get('/fitness/coach-library', wrap(async (_req, res) => {
+  await coachOnly(res);
+  return GetCoachLibraryResponse.parse(await libraryReview.list());
+}));
+router.get('/fitness/coach-library/workout', wrap(async (req, res) => {
+  const p = GetCoachLibraryWorkoutQueryParams.safeParse(req.query);
+  if (!p.success || !UUID.test(p.data.id)) throw new logging.InputError('Invalid workout.');
+  await coachOnly(res);
+  return GetCoachLibraryWorkoutResponse.parse(await libraryReview.detail(p.data.id));
+}));
+router.post('/fitness/coach-library/read', wrap(async (req, res) => {
+  const p = ReadCoachLibraryTextBody.safeParse(req.body);
+  if (!p.success || !p.data.text.trim() || p.data.text.length > 4000) throw new logging.InputError('Write the workout (up to 4,000 characters).');
+  await coachOnly(res);
+  return ReadCoachLibraryTextResponse.parse(await libraryReview.read(p.data.text));
+}));
+router.post('/fitness/coach-library/save', wrap(async (req, res) => {
+  const p = SaveCoachLibraryWorkoutBody.safeParse(req.body);
+  const d = p.success ? p.data : undefined;
+  if (!d || !d.text.trim() || d.text.length > 4000 || (d.name ?? '').length > 120 || (d.id && !UUID.test(d.id))) throw new logging.InputError('Write the workout (up to 4,000 characters).');
+  await coachOnly(res);
+  return SaveCoachLibraryWorkoutResponse.parse(await libraryReview.save(d));
+}));
+router.post('/fitness/coach-library/action', wrap(async (req, res) => {
+  const p = CoachLibraryActionBody.safeParse(req.body);
+  if (!p.success || !p.data.ids.length || p.data.ids.length > 5000 || !p.data.ids.every((id) => UUID.test(id))) throw new logging.InputError('Choose workouts.');
+  await coachOnly(res);
+  return CoachLibraryActionResponse.parse(await libraryReview.action(p.data.ids, p.data.action));
 }));
 router.get('/fitness/coach-inbox', wrap(async (_req, res) => GetCoachInboxResponse.parse(await askCoach.inbox(userOf(res)!))));
 router.get('/fitness/coach-thread', wrap(async (req, res) => {

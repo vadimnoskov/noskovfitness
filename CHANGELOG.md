@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Console: workout library review
+
+- Workouts → Library is now a review view of every workout, all loaded at once (no "load more"). The source is a colored dot (crossfit.com, your history, coach and drafts) and the status is a pill (Needs review, Reviewed, Hidden). You can search and filter by text check, kind, plannable or reference only, and sort.
+- **The planner proposes only Reviewed workouts** (decision 0040). On the first start these are marked Reviewed for you: lifts and max efforts, the Girls, Heroes, Open and tests, crossfit.com workouts whose reading keeps every number of the original, your own workouts, and history workouts done on 2+ days. Everything else needs review.
+- The review panel shows the original text next to what the planner reads (men's and women's), with a text check. Edit the text, then use Read it again and Save and mark reviewed. You can also Hide, or Delete if nobody has done or planned it. Tick many rows for bulk marks. Keys: J, K, R, H, E.
+- Add a workout: write it, "Have the planner read it" to see the reading and buckets, then save it as Reviewed or review it later.
+- Program marks a day whose workout isn't Reviewed yet ("New draft · not reviewed") and lets you review it there. A day shows the text as written when the reading can't show all of it, or when you wrote or edited it.
+- Library imports never change workouts you reviewed, hid, deleted or edited. The old Workouts page is still there as "Import and search (old page)".
+
 ### Delete my account
 
 - Profile → Delete my account (at the bottom): offers Pause first, then deletes everything after you type DELETE. Any subscription is cancelled at once, and photos are removed from storage (decision 0036). Apple requires this before the App Store listing.

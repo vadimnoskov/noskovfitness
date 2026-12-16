@@ -1854,6 +1854,135 @@ export const CoachDemoActionResponse = zod.object({
 
 
 /**
+ * @summary Console: every workout in the library, compact, for review (decision 0040)
+ */
+export const GetCoachLibraryResponse = zod.object({
+  "workouts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "text": zod.string(),
+  "status": zod.enum(['todo', 'reviewed', 'hidden']),
+  "source": zod.enum(['cf', 'mine', 'coach']),
+  "draft": zod.boolean(),
+  "kind": zod.enum(['girl', 'hero', 'open', 'test', 'lift', 'metcon']),
+  "check": zod.union([zod.literal('match'),zod.literal('differs'),zod.literal(null)]).nullable(),
+  "reference": zod.boolean(),
+  "edited": zod.boolean(),
+  "date": zod.string(),
+  "done": zod.int(),
+  "lastDone": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Console: one workout's original text, what the planner reads and the text check
+ */
+export const GetCoachLibraryWorkoutQueryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetCoachLibraryWorkoutResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "title": zod.string(),
+  "source": zod.enum(['cf', 'mine', 'coach']),
+  "draft": zod.boolean(),
+  "status": zod.enum(['todo', 'reviewed', 'hidden']),
+  "reviewedAt": zod.string().nullable(),
+  "kind": zod.enum(['girl', 'hero', 'open', 'test', 'lift', 'metcon']),
+  "text": zod.string(),
+  "publishedText": zod.string().nullable(),
+  "reading": zod.object({
+  "male": zod.array(zod.string()),
+  "female": zod.array(zod.string())
+}),
+  "tags": zod.record(zod.string(), zod.unknown()),
+  "check": zod.union([zod.literal('match'),zod.literal('differs'),zod.literal(null)]).nullable(),
+  "missing": zod.array(zod.number()),
+  "reference": zod.boolean(),
+  "reason": zod.string().nullable(),
+  "dates": zod.array(zod.string()),
+  "results": zod.int(),
+  "plannedDays": zod.int(),
+  "canDelete": zod.boolean()
+})
+
+
+/**
+ * @summary Console: what the planner reads from a written workout (nothing saved)
+ */
+export const ReadCoachLibraryTextBody = zod.object({
+  "text": zod.string()
+})
+
+export const ReadCoachLibraryTextResponse = zod.object({
+  "ok": zod.boolean(),
+  "problem": zod.string().nullable(),
+  "unknown": zod.array(zod.string()),
+  "reading": zod.union([zod.object({
+  "male": zod.array(zod.string()),
+  "female": zod.array(zod.string())
+}),zod.null()]),
+  "tags": zod.record(zod.string(), zod.unknown()).nullable(),
+  "check": zod.union([zod.literal('match'),zod.literal('differs'),zod.literal(null)]).nullable(),
+  "missing": zod.array(zod.number()),
+  "title": zod.string().nullable()
+})
+
+
+/**
+ * @summary Console: edit a workout's text or add a new workout, optionally marking it Reviewed
+ */
+export const SaveCoachLibraryWorkoutBody = zod.object({
+  "id": zod.string().nullish(),
+  "text": zod.string(),
+  "name": zod.string().nullish(),
+  "review": zod.boolean()
+})
+
+export const SaveCoachLibraryWorkoutResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "title": zod.string(),
+  "source": zod.enum(['cf', 'mine', 'coach']),
+  "draft": zod.boolean(),
+  "status": zod.enum(['todo', 'reviewed', 'hidden']),
+  "reviewedAt": zod.string().nullable(),
+  "kind": zod.enum(['girl', 'hero', 'open', 'test', 'lift', 'metcon']),
+  "text": zod.string(),
+  "publishedText": zod.string().nullable(),
+  "reading": zod.object({
+  "male": zod.array(zod.string()),
+  "female": zod.array(zod.string())
+}),
+  "tags": zod.record(zod.string(), zod.unknown()),
+  "check": zod.union([zod.literal('match'),zod.literal('differs'),zod.literal(null)]).nullable(),
+  "missing": zod.array(zod.number()),
+  "reference": zod.boolean(),
+  "reason": zod.string().nullable(),
+  "dates": zod.array(zod.string()),
+  "results": zod.int(),
+  "plannedDays": zod.int(),
+  "canDelete": zod.boolean()
+})
+
+
+/**
+ * @summary Console: mark workouts Reviewed / Needs review, hide or show them, or delete unused ones
+ */
+export const CoachLibraryActionBody = zod.object({
+  "ids": zod.array(zod.string()),
+  "action": zod.enum(['review', 'unreview', 'hide', 'unhide', 'delete'])
+})
+
+export const CoachLibraryActionResponse = zod.object({
+  "changed": zod.int(),
+  "kept": zod.int()
+})
+
+
+/**
  * @summary Console: answer a member
  */
 export const coachReplyBodyBodyMax = 4000;

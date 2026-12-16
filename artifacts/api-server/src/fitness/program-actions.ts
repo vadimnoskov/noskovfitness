@@ -163,7 +163,7 @@ export async function insert(f: FormData) {
 }
 
 export async function neverPropose(f: FormData) {
-  await sql`UPDATE workouts SET programmable = false, programmable_reason = 'excluded by coach' WHERE id = ${str(f, 'workoutId')}`;
+  await sql`UPDATE workouts SET programmable = false, programmable_reason = 'excluded by coach', review_status = 'hidden' WHERE id = ${str(f, 'workoutId')}`;
   const [d] = await sql`SELECT date::text AS date, status FROM program_days WHERE id = ${str(f, 'id')}`;
   if (d?.status === 'proposed') await proposeRange(G(f), d.date, d.date);
   done();

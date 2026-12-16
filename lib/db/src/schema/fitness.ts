@@ -77,6 +77,12 @@ export const workouts = pgTable('workouts', {
   repeatFrom: date('repeat_from', { mode: 'string' }),
   /** Coach's saved warm-up for this workout (used whenever it is programmed, unless the day has its own). */
   warmUp: text('warm_up'),
+  /** Library review: todo | reviewed | hidden | deleted. The planner proposes only reviewed workouts. */
+  reviewStatus: text('review_status').notNull().default('todo'), reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  /** The crossfit.com text as published (original_text can be edited by the coach; this keeps the source for comparison). */
+  publishedText: text('published_text'),
+  /** Does the planner's reading carry every number of the written text? match | differs (null = not checked). */
+  textCheck: text('text_check'), textMissing: jsonb('text_missing'),
 });
 export const workoutMovements = pgTable('workout_movements', {
   workoutId: uuid('workout_id').notNull().references(() => workouts.id, { onDelete: 'cascade' }),

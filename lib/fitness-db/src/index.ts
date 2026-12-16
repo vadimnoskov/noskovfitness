@@ -6,3 +6,4 @@ export * from './history';
 export * from './reread';
 export * from './tracks';
 export * from './follow';
+export * from './review';

@@ -4,6 +4,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Review the workout library** (Workouts → Library, filter Needs review): about 600 plannable workouts need a look. Until then the planner draws only from the ones already Reviewed. Proposed days planned before this change may show "Not reviewed".
 - **Coaching-client features:** talk with Olga about what coaching clients get (client-type switch like Trainerize, one "Olga" tab, check-ins, pricing). Nothing is built until then.
 - **Follow-along videos:** decide which videos and when to film; then we add a "Follow along" option on Today.
 - **Apple developer enrollment:** waiting on Apple's ID/employment check (case 103042668770). When approved: TestFlight build.
@@ -24,6 +25,9 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Later / ideas
 
+- Reading fixes for what the library text check finds most often: box heights, "Snatch, 30 reps", movements split in two (decision 0040).
+- A weekly look at the plan before approving: the mix against targets and why each day was picked.
+- Bring chosen pre-2005 crossfit.com days into the library (today reference only, in the bundled file).
 - First-run answers shaping the plan by themselves (days, goals, careful-with); today the coach uses them.
 - Per-modality pace (Sasha slower on machines than running).
 - Nested replies and more reactions in the Pod (deliberately not now).
