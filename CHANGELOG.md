@@ -15,6 +15,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - Program marks a day whose workout isn't Reviewed yet ("New draft · not reviewed") and lets you review it there. A day shows the text as written when the reading can't show all of it, or when you wrote or edited it.
 - Library imports never change workouts you reviewed, hid, deleted or edited. The old Workouts page is still there as "Import and search (old page)".
 
+### Delete my account
+
+- Profile → Delete my account (at the bottom): offers Pause first, then deletes everything after you type DELETE. Any subscription is cancelled at once, and photos are removed from storage (decision 0036). Apple requires this before the App Store listing.
+
 ### Console: memberships at a glance
 
 - Members now has a Membership column (Paying · $19/mo with the renewal date, Trial with the date it ends, Cancelled, Payment problem, free days left, Free days over, On the house, Family/Coach) and filters for Paying, Free days and Needs attention.

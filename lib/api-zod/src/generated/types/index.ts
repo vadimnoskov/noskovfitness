@@ -132,6 +132,7 @@ export * from './coachPricePlan';
 export * from './coachReplyInput';
 export * from './compInput';
 export * from './conditioningPriorInput';
+export * from './deleteAccountInput';
 export * from './emailCodeInput';
 export * from './emailCodeSent';
 export * from './emailLoginInput';
