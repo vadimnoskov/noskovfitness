@@ -7,6 +7,7 @@
  */
 import type { AppCoachMessage } from './appCoachMessage';
 import type { AppPerson2 } from './appPerson2';
+import type { CoachDraft } from './coachDraft';
 
 export interface AppCoachThread {
   athlete: AppPerson2;
@@ -14,4 +15,8 @@ export interface AppCoachThread {
   messages: AppCoachMessage[];
   /** The last message is the member's and has no answer yet. */
   waiting: boolean;
+  /** Console only: Claude's draft answer to the member's last message (never sent to members). */
+  draft?: CoachDraft | null;
+  /** Console only: AI drafts are switched on (ANTHROPIC_API_KEY set). */
+  draftsOn?: boolean;
 }

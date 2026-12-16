@@ -745,6 +745,179 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PauseStatus" }
+  /fitness/app/email-code:
+    post:
+      operationId: appEmailCode
+      tags: [app]
+      summary: Send a sign-in code by email (someone new needs an invite code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailCodeInput" }
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeSent" }
+  /fitness/app/email-login:
+    post:
+      operationId: appEmailLogin
+      tags: [app]
+      summary: Check the code; sign in, or create the account from an invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailLoginInput" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppSession" }
+  /fitness/app/invite-info:
+    get:
+      operationId: getAppInviteInfo
+      tags: [app]
+      summary: What an invite link says (for the join screen)
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Invite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteInfo" }
+  /fitness/app/invite:
+    get:
+      operationId: getAppInvite
+      tags: [app]
+      summary: Your own invite link and who joined with it
+      responses:
+        "200":
+          description: Your link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyInvite" }
+  /fitness/coach-invites:
+    get:
+      operationId: getCoachInvites
+      tags: [fitness]
+      summary: Invite links (members' own and the coaches')
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachInvites" }
+    post:
+      operationId: coachInviteAction
+      tags: [fitness]
+      summary: Create, disable or enable an invite link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachInviteInput" }
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachInvites" }
+  /fitness/coach-member-email:
+    post:
+      operationId: setMemberEmail
+      tags: [fitness]
+      summary: Add or change someone's sign-in email (null removes it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberEmailInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberEmailSaved" }
+  /fitness/app/membership:
+    get:
+      operationId: getAppMembership
+      tags: [app]
+      summary: Your membership (free days, subscription, comp) and whether the app is locked
+      responses:
+        "200":
+          description: Membership
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppMembership" }
+  /fitness/app/membership/checkout:
+    post:
+      operationId: appMembershipCheckout
+      tags: [app]
+      summary: A Stripe Checkout link for the current price
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlOut" }
+  /fitness/app/membership/portal:
+    post:
+      operationId: appMembershipPortal
+      tags: [app]
+      summary: Stripe's customer portal (cancel, card, invoices)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlOut" }
+  /fitness/coach-membership:
+    post:
+      operationId: setMemberComp
+      tags: [fitness]
+      summary: Comp someone (no payment needed) or stop it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppMembership" }
+  /fitness/coach-price:
+    get:
+      operationId: getCoachPrice
+      tags: [fitness]
+      summary: The price new members subscribe at, and whether Stripe is set up
+      responses:
+        "200":
+          description: Price
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPrice" }
+    post:
+      operationId: setCoachPrice
+      tags: [fitness]
+      summary: Switch new subscriptions between the founders and the standard price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachPriceInput" }
+      responses:
+        "200":
+          description: Price
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPrice" }
   /fitness/app/today:
     get:
       operationId: getAppToday
@@ -1061,6 +1234,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppCoachMessage" }
+  /fitness/coach-draft:
+    post:
+      operationId: coachDraftAction
+      tags: [fitness]
+      summary: "Console: write Claude's draft answer again, or discard it"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachDraftInput" }
+      responses:
+        "200":
+          description: The thread with its draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppCoachThread" }
   /fitness/app/history:
     get:
       operationId: getAppHistory
@@ -1413,6 +1602,126 @@ components:
         date: { type: string, description: "Today on the phone" }
         days: { type: integer }
         end: { type: boolean }
+    EmailCodeInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string }
+        invite: { type: string }
+    EmailCodeSent:
+      type: object
+      required: [ok, isNew]
+      properties:
+        ok: { type: boolean }
+        isNew: { type: boolean, description: "No account yet: the phone asks for a name and weights before the code." }
+        devCode: { type: string, description: "Development only, when email isn't set up." }
+    EmailLoginInput:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string }
+        code: { type: string }
+        invite: { type: string }
+        name: { type: string }
+        sex: { type: string, enum: [male, female] }
+    InviteInfo:
+      type: object
+      required: [valid, inviter, label, trialDays]
+      properties:
+        valid: { type: boolean }
+        inviter: { type: [string, "null"] }
+        label: { type: [string, "null"] }
+        trialDays: { type: integer }
+    MyInvite:
+      type: object
+      required: [code, url, trialDays, joined]
+      properties:
+        code: { type: string }
+        url: { type: string }
+        trialDays: { type: integer }
+        joined: { type: array, items: { type: string }, description: "First names of friends who joined with it." }
+    CoachInvites:
+      type: object
+      required: [invites]
+      properties:
+        invites:
+          type: array
+          items:
+            type: object
+            required: [code, url, kind, label, inviter, program, pod, trialDays, maxUses, uses, disabled, createdAt]
+            properties:
+              code: { type: string }
+              url: { type: string }
+              kind: { type: string, enum: [member, coach] }
+              label: { type: [string, "null"] }
+              inviter: { type: string }
+              program: { type: [string, "null"] }
+              pod: { type: [string, "null"] }
+              trialDays: { type: integer }
+              maxUses: { type: [integer, "null"] }
+              uses: { type: integer }
+              disabled: { type: boolean }
+              createdAt: { type: string }
+    CoachInviteInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [create, disable, enable] }
+        code: { type: string }
+        label: { type: string }
+        programId: { type: [string, "null"] }
+        podId: { type: [string, "null"] }
+        trialDays: { type: integer }
+        maxUses: { type: [integer, "null"] }
+    MemberEmailInput:
+      type: object
+      required: [athleteId, email]
+      properties:
+        athleteId: { type: string }
+        email: { type: [string, "null"] }
+    MemberEmailSaved:
+      type: object
+      required: [email]
+      properties:
+        email: { type: [string, "null"] }
+    AppMembership:
+      type: object
+      required: [state, label, detail, daysLeft, locked, canSubscribe, canManage, price, compNote]
+      properties:
+        state: { type: string, enum: [family, comped, subscribed, past_due, free, added, ended] }
+        label: { type: string }
+        detail: { type: string }
+        daysLeft: { type: [integer, "null"] }
+        locked: { type: boolean, description: "Free days over and BILLING_REQUIRED is on: show the subscribe screen." }
+        canSubscribe: { type: boolean }
+        canManage: { type: boolean, description: "Has a Stripe customer: the portal works." }
+        price: { type: string }
+        compNote: { type: [string, "null"] }
+    UrlOut:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+    CompInput:
+      type: object
+      required: [athleteId, comped]
+      properties:
+        athleteId: { type: string }
+        comped: { type: boolean }
+        note: { type: [string, "null"] }
+    CoachPrice:
+      type: object
+      required: [plan, label, billingEnabled, required]
+      properties:
+        plan: { type: string, enum: [founders, standard] }
+        label: { type: string }
+        billingEnabled: { type: boolean, description: "STRIPE_SECRET_KEY is set." }
+        required: { type: boolean, description: "BILLING_REQUIRED=1: people whose free days are over must subscribe." }
+    CoachPriceInput:
+      type: object
+      required: [plan]
+      properties:
+        plan: { type: string, enum: [founders, standard] }
     PhotoInput:
       type: object
       required: [photo]
@@ -1444,13 +1753,14 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil, membership]
       properties:
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
         noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
         pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
+        membership: { $ref: "#/components/schemas/AppMembership" }
         program:
           type: object
           required: [id, name]
@@ -1702,6 +2012,23 @@ components:
         athlete: { $ref: "#/components/schemas/AppPerson2" }
         messages: { type: array, items: { $ref: "#/components/schemas/AppCoachMessage" }, description: "Oldest first." }
         waiting: { type: boolean, description: "The last message is the member's and has no answer yet." }
+        draft: { description: "Console only: Claude's draft answer to the member's last message (never sent to members).", oneOf: [{ $ref: "#/components/schemas/CoachDraft" }, { type: "null" }] }
+        draftsOn: { type: boolean, description: "Console only: AI drafts are switched on (ANTHROPIC_API_KEY set)." }
+    CoachDraft:
+      type: object
+      required: [body, noteForCoach, forMessageId, createdAt, model]
+      properties:
+        body: { type: string }
+        noteForCoach: { type: [string, "null"], description: "A line for the coach only (what to check)." }
+        forMessageId: { type: string }
+        createdAt: { type: string }
+        model: { type: string }
+    CoachDraftInput:
+      type: object
+      required: [athleteId, action]
+      properties:
+        athleteId: { type: string }
+        action: { type: string, enum: [write, discard] }
     CoachOverview:
       type: object
       required: [members, needs]
@@ -1710,7 +2037,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince]
+            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince, membership]
             properties:
               id: { type: string }
               name: { type: string }
@@ -1726,6 +2053,8 @@ components:
               daysSince: { type: [integer, "null"] }
               intake: { oneOf: [{ $ref: "#/components/schemas/IntakeSummary" }, { type: "null" }] }
               pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
+              email: { type: [string, "null"], description: "Sign-in email." }
+              membership: { type: string, description: "Membership in words: Family, 5 free days left, $19 a month, On the house…" }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]
@@ -1782,6 +2111,7 @@ components:
               athlete: { $ref: "#/components/schemas/AppPerson2" }
               last: { $ref: "#/components/schemas/AppCoachMessage" }
               waiting: { type: boolean }
+              drafted: { type: boolean, description: "Claude's draft answer is ready." }
     CoachPods:
       type: object
       required: [pods, unplaced]

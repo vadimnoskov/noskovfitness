@@ -2,6 +2,8 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import { webhook } from "./fitness/billing";
+import { InputError } from "./fitness/logging";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -26,6 +28,11 @@ app.use(
   }),
 );
 app.use(cors());
+// Stripe signs the raw body, so its webhook is read before the JSON parser (decision 0034).
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {
+  try { res.json(await webhook(req.body as Buffer, req.headers['stripe-signature'] as string | undefined)); }
+  catch (e) { const status = e instanceof InputError ? e.status : 500; req.log.error(e); res.status(status).json({ error: status === 500 ? 'Webhook failed.' : (e as Error).message }); }
+});
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 

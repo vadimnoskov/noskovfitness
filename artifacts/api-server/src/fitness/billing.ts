@@ -1,0 +1,185 @@
+/**
+ * Membership and Stripe subscriptions (decision 0034).
+ *
+ * - Web checkout (Stripe Checkout) and Stripe's customer portal for cancel and card changes: no in-app purchase.
+ * - Prices are found by lookup key and created the first time they're needed: founders $19/month
+ *   (noskov_founders_monthly), standard $29/month (noskov_standard_monthly). New subscriptions use the plan in
+ *   app_meta 'price_plan' (founders until the coach switches it); people keep the price they signed up with.
+ * - Access: the family and coaches free; comped by a coach; a live subscription; or within the free days from their
+ *   invite (7 without one). People the coach added by hand before billing don't need to pay unless they subscribe.
+ *   Nothing locks unless BILLING_REQUIRED=1.
+ * - A membership pause pauses billing (pause_collection) until the pause ends.
+ *
+ * Replit Secrets: STRIPE_SECRET_KEY (sk_test_… first), STRIPE_WEBHOOK_SECRET (whsec_…), optional BILLING_REQUIRED.
+ */
+import Stripe from 'stripe';
+import { sql } from '@workspace/fitness-db';
+import type { User } from './accounts';
+import { InputError } from './logging';
+import { GROUP_ID } from './data';
+import { logger } from '../lib/logger';
+
+const env = process.env;
+let client: Stripe | null = null;
+export const billingEnabled = () => !!env.STRIPE_SECRET_KEY;
+const stripe = () => {
+  if (!env.STRIPE_SECRET_KEY) throw new InputError("Payments aren't set up yet.", 503);
+  return (client ??= new Stripe(env.STRIPE_SECRET_KEY));
+};
+
+export const PLANS = {
+  founders: { lookupKey: 'noskov_founders_monthly', cents: 1900, label: 'Founding member, $19 a month' },
+  standard: { lookupKey: 'noskov_standard_monthly', cents: 2900, label: '$29 a month' },
+} as const;
+type Plan = keyof typeof PLANS;
+const DEFAULT_FREE_DAYS = 7;
+const DAY = 86400000;
+
+export async function currentPlan(): Promise<Plan> {
+  const [r] = await sql`SELECT value FROM app_meta WHERE key = 'price_plan'`;
+  return r?.value === 'standard' ? 'standard' : 'founders';
+}
+
+/** The Stripe price for a plan, made (with its product) the first time. */
+async function priceId(plan: Plan): Promise<string> {
+  const s = stripe(), p = PLANS[plan];
+  const found = await s.prices.list({ lookup_keys: [p.lookupKey], active: true, limit: 1 });
+  if (found.data[0]) return found.data[0].id;
+  const products = await s.products.search({ query: "metadata['app']:'noskov-membership'", limit: 1 });
+  const product = products.data[0] ?? await s.products.create({ name: 'Noskov Fitness membership', metadata: { app: 'noskov-membership' } });
+  const price = await s.prices.create({ product: product.id, currency: 'usd', unit_amount: p.cents, recurring: { interval: 'month' }, lookup_key: p.lookupKey, nickname: p.label });
+  return price.id;
+}
+
+type Row = { athlete_id: string; stripe_customer_id: string | null; stripe_subscription_id: string | null; status: string | null; plan: string | null; trial_end: Date | null; period_end: Date | null; cancel_at_period_end: boolean; comped: boolean; comp_note: string | null };
+
+export type Membership = {
+  state: 'family' | 'comped' | 'subscribed' | 'past_due' | 'free' | 'added' | 'ended';
+  label: string; detail: string; daysLeft: number | null; locked: boolean; canSubscribe: boolean; canManage: boolean; price: string; compNote: string | null;
+};
+
+const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+/** What someone's membership is now, in words, and whether the app is locked for them. */
+export async function membershipOf(athleteId: string, now = new Date()): Promise<Membership> {
+  const [a] = await sql`SELECT a.is_coach, a.joined_at, i.trial_days,
+      EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}) AS family
+    FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by WHERE a.id = ${athleteId}`;
+  const [m] = await sql`SELECT * FROM memberships WHERE athlete_id = ${athleteId}` as unknown as [Row | undefined];
+  const plan = await currentPlan();
+  const price = PLANS[(m?.plan as Plan) ?? plan]?.label ?? PLANS[plan].label;
+  const required = env.BILLING_REQUIRED === '1';
+  const base = { daysLeft: null, locked: false, canSubscribe: false, canManage: !!m?.stripe_customer_id && billingEnabled(), price, compNote: m?.comp_note ?? null };
+  if (a?.is_coach || a?.family) return { ...base, state: 'family', label: a?.is_coach ? 'Coach' : 'Family', detail: 'No payment needed.' };
+  if (m?.comped) return { ...base, state: 'comped', label: 'On the house', detail: m.comp_note ? `Comped by your coach: ${m.comp_note}` : 'Comped by your coach. No payment needed.' };
+  if (m?.status === 'trialing' || m?.status === 'active') {
+    const when = m.status === 'trialing' && m.trial_end ? `Free until ${niceDate(m.trial_end)}, then ${price.replace(/^Founding member, /, '')}.` : m.period_end ? `${m.cancel_at_period_end ? 'Ends' : 'Renews'} on ${niceDate(m.period_end)}.` : '';
+    return { ...base, state: 'subscribed', label: price, detail: `${when}${m.cancel_at_period_end ? ' You cancelled; you keep access until then.' : ''}`.trim() };
+  }
+  if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.' };
+  if (m?.status === 'paused') return { ...base, state: 'subscribed', label: price, detail: 'Billing is paused with your membership.' };
+  if (a?.joined_at) {
+    const days = (a.trial_days as number | null) ?? DEFAULT_FREE_DAYS;
+    const left = Math.ceil((new Date(a.joined_at).getTime() + days * DAY - now.getTime()) / DAY);
+    if (left > 0) return { ...base, state: 'free', label: `${left} free day${left === 1 ? '' : 's'} left`, detail: `Subscribe any time; you keep your free days.`, daysLeft: left, canSubscribe: billingEnabled() };
+    return { ...base, state: 'ended', label: 'Free days are over', detail: `Subscribe to keep training with your pod: ${price.replace(/^Founding member, /, '')}.`, locked: required, canSubscribe: billingEnabled() };
+  }
+  return { ...base, state: 'added', label: 'Added by your coach', detail: 'No payment needed.', canSubscribe: false };
+}
+
+async function customerFor(user: User): Promise<string> {
+  const [m] = await sql`SELECT stripe_customer_id FROM memberships WHERE athlete_id = ${user.id}`;
+  if (m?.stripe_customer_id) return m.stripe_customer_id as string;
+  const [a] = await sql`SELECT email FROM athletes WHERE id = ${user.id}`;
+  const c = await stripe().customers.create({ name: user.name, ...(a?.email ? { email: a.email as string } : {}), metadata: { athleteId: user.id } });
+  await sql`INSERT INTO memberships (athlete_id, stripe_customer_id) VALUES (${user.id}, ${c.id})
+    ON CONFLICT (athlete_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id, updated_at = now()`;
+  return c.id;
+}
+
+/** A Stripe Checkout page for the current plan; free days left carry over as the trial. */
+export async function checkout(user: User, base: string): Promise<{ url: string }> {
+  const m = await membershipOf(user.id);
+  if (!m.canSubscribe && m.state !== 'ended') throw new InputError(m.state === 'subscribed' ? "You're already subscribed." : 'No payment needed.');
+  const plan = await currentPlan();
+  const session = await stripe().checkout.sessions.create({
+    mode: 'subscription', customer: await customerFor(user), client_reference_id: user.id,
+    line_items: [{ price: await priceId(plan), quantity: 1 }],
+    subscription_data: { metadata: { athleteId: user.id, plan }, ...(m.daysLeft && m.daysLeft > 0 ? { trial_period_days: m.daysLeft } : {}) },
+    allow_promotion_codes: true,
+    success_url: `${base}/app/membership?done=1`, cancel_url: `${base}/app/membership`,
+  });
+  return { url: session.url! };
+}
+
+/** Stripe's customer portal: cancel, change card, invoices. */
+export async function portal(user: User, base: string): Promise<{ url: string }> {
+  const [m] = await sql`SELECT stripe_customer_id FROM memberships WHERE athlete_id = ${user.id}`;
+  if (!m?.stripe_customer_id) throw new InputError("You don't have a subscription yet.");
+  const s = await stripe().billingPortal.sessions.create({ customer: m.stripe_customer_id as string, return_url: `${base}/app/membership` });
+  return { url: s.url };
+}
+
+/** Keeps our copy of a subscription in step (webhooks). */
+async function saveSubscription(sub: Stripe.Subscription) {
+  const athleteId = sub.metadata?.athleteId
+    ?? ((await sql`SELECT athlete_id FROM memberships WHERE stripe_customer_id = ${typeof sub.customer === 'string' ? sub.customer : sub.customer.id}`)[0]?.athlete_id as string | undefined);
+  if (!athleteId) { logger.warn({ sub: sub.id }, 'stripe subscription without an athlete'); return; }
+  const item = sub.items?.data?.[0];
+  const periodEnd = item?.current_period_end ?? null;
+  const status = sub.pause_collection ? 'paused' : sub.status;
+  await sql`INSERT INTO memberships (athlete_id, stripe_customer_id, stripe_subscription_id, status, plan, trial_end, period_end, cancel_at_period_end)
+    VALUES (${athleteId}, ${typeof sub.customer === 'string' ? sub.customer : sub.customer.id}, ${sub.id}, ${status}, ${sub.metadata?.plan ?? null},
+      ${sub.trial_end ? new Date(sub.trial_end * 1000) : null}, ${periodEnd ? new Date(periodEnd * 1000) : null}, ${!!sub.cancel_at_period_end})
+    ON CONFLICT (athlete_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id, stripe_subscription_id = EXCLUDED.stripe_subscription_id,
+      status = EXCLUDED.status, plan = COALESCE(EXCLUDED.plan, memberships.plan), trial_end = EXCLUDED.trial_end, period_end = EXCLUDED.period_end,
+      cancel_at_period_end = EXCLUDED.cancel_at_period_end, updated_at = now()`;
+}
+
+/** POST /api/stripe/webhook with the raw body. */
+export async function webhook(raw: Buffer, signature: string | undefined) {
+  if (!env.STRIPE_WEBHOOK_SECRET) throw new InputError('Webhook secret not set.', 503);
+  let event: Stripe.Event;
+  try { event = stripe().webhooks.constructEvent(raw, signature ?? '', env.STRIPE_WEBHOOK_SECRET); }
+  catch { throw new InputError('Bad signature.', 400); }
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const s = event.data.object as Stripe.Checkout.Session;
+      if (s.subscription) await saveSubscription(await stripe().subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id));
+      break;
+    }
+    case 'customer.subscription.created': case 'customer.subscription.updated': case 'customer.subscription.deleted':
+    case 'customer.subscription.paused': case 'customer.subscription.resumed':
+      await saveSubscription(event.data.object as Stripe.Subscription);
+      break;
+    default: break;
+  }
+  return { received: true };
+}
+
+/** A membership pause pauses billing until `resumesOn` (YYYY-MM-DD); null resumes it. Quietly does nothing without a subscription. */
+export async function syncPause(athleteId: string, resumesOn: string | null) {
+  if (!billingEnabled()) return;
+  const [m] = await sql`SELECT stripe_subscription_id, status FROM memberships WHERE athlete_id = ${athleteId}`;
+  if (!m?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(m.status as string)) return;
+  try {
+    const sub = await stripe().subscriptions.update(m.stripe_subscription_id as string, {
+      pause_collection: resumesOn ? { behavior: 'void', resumes_at: Math.floor(Date.parse(`${resumesOn}T12:00:00Z`) / 1000) } : '',
+    });
+    await saveSubscription(sub);
+  } catch (e) { logger.error({ err: e, athleteId }, 'could not sync the pause to Stripe'); }
+}
+
+/** The coach comps someone (or stops it). */
+export async function setComp(athleteId: string, comped: boolean, note: string | null) {
+  await sql`INSERT INTO memberships (athlete_id, comped, comp_note) VALUES (${athleteId}, ${comped}, ${note?.trim().slice(0, 200) || null})
+    ON CONFLICT (athlete_id) DO UPDATE SET comped = EXCLUDED.comped, comp_note = EXCLUDED.comp_note, updated_at = now()`;
+  return membershipOf(athleteId);
+}
+
+/** The head coach switches new sign-ups from the founders price to the standard one. */
+export async function setPlan(user: User, plan: Plan) {
+  if (!user.isCoach) throw new InputError('Only the head coach can change the price.', 403);
+  await sql`INSERT INTO app_meta (key, value) VALUES ('price_plan', ${plan}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  return { plan, label: PLANS[plan].label };
+}

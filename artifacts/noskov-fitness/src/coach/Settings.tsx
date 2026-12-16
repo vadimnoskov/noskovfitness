@@ -15,6 +15,7 @@ import { LibrarySection } from '@/components/LibrarySection';
 import { UsualWeights } from '@/pages/account';
 import { usePrograms } from './Program';
 import { FirstRunEditor } from './FirstRun';
+import { PriceCard } from './Billing';
 
 type Profile = ProgrammingPolicy['targets'] & { workouts: number };
 type SettingsData = { policy: ProgrammingPolicy; group: { training_days: number[]; default_equipment_id?: string | null; track?: string }; profiles: { id: string; name: string }[];
@@ -52,7 +53,7 @@ function Check({ name, label, value }: { name: string; label: string; value: boo
   return <label className="st-check"><input type="checkbox" name={name} defaultChecked={value} /> {label}</label>;
 }
 
-const NAV = [['schedule', 'Schedule'], ['mix', 'Mix of workouts'], ['ranking', 'How the planner picks'], ['rules', 'Rules'], ['library', 'Workout library'], ['people', 'Weights and logins'], ['first-run', 'First-run questions']] as const;
+const NAV = [['schedule', 'Schedule'], ['mix', 'Mix of workouts'], ['ranking', 'How the planner picks'], ['rules', 'Rules'], ['library', 'Workout library'], ['people', 'Weights and logins'], ['price', 'Membership price'], ['first-run', 'First-run questions']] as const;
 
 export default function SettingsScreen() {
   const sp = new URLSearchParams(useSearch());
@@ -193,6 +194,7 @@ export default function SettingsScreen() {
         </div>
         <div className="legacy"><UsualWeights /></div>
       </section>
+      <PriceCard />
       <section className="card" id="st-first-run">
         <h2>First-run questions</h2>
         <p className="note">The four questions people answer when they first open the app (and any time from Profile). Answers show in each person's panel on Members.</p>

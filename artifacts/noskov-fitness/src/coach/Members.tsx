@@ -14,6 +14,8 @@ import { localToday, useMe } from '@/lib/session';
 import { lastTrained } from './format';
 import { Drawer } from './Shell';
 import { AnswersCard } from './FirstRun';
+import { EmailCard, InvitesDrawer } from './Invites';
+import { MembershipCard } from './Billing';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -29,13 +31,14 @@ export default function Members() {
   const [, navigate] = useLocation();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Everyone');
   const [adding, setAdding] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const open = sp.get('m');
   const list = (d?.members ?? []).filter((m) => filter === 'Everyone' || (filter === 'No sign-in yet' ? !m.hasPassword : filter === 'Quiet' ? !m.isCoach && (m.daysSince === null || m.daysSince >= 4) : m.track === filter));
   const person = d?.members.find((m) => m.id === open);
   const trainedWeek = d ? d.members.filter((m) => m.daysSince !== null && m.daysSince < 7).length : 0;
   return (
     <div className="x" style={{ display: 'contents' }}>
-      <div className="row sp"><h1>Members</h1><button className="b" type="button" onClick={() => setAdding(true)}>Add member</button></div>
+      <div className="row sp"><h1>Members</h1><div className="row"><button className="b g" type="button" onClick={() => setInviting(true)}>Invite links</button><button className="b" type="button" onClick={() => setAdding(true)}>Add member</button></div></div>
       {!d ? <p className="sub">{q.isError ? "Couldn't load members." : 'Loading…'}</p> : (
         <>
           <div className="kpi">
@@ -66,6 +69,7 @@ export default function Members() {
         </>
       )}
       {person ? <PersonPanel m={person} onClose={() => navigate('/members')} /> : null}
+      {inviting ? <InvitesDrawer onClose={() => setInviting(false)} /> : null}
       {adding ? <AddMember onClose={() => setAdding(false)} onAdded={(id) => { setAdding(false); navigate(`/members?m=${id}`); }} /> : null}
     </div>
   );
@@ -112,6 +116,8 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
           {act.isError ? <div className="warnbox">{errText(act.error, 'Could not save.')}</div> : null}
         </div>
       ) : null}
+      <EmailCard key={m.id} athleteId={m.id} name={m.name.split(' ')[0]!} email={m.email} />
+      <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">
         <h2>More</h2>

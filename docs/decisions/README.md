@@ -38,6 +38,9 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0030](0030-indoor-no-run-versions.md) | Indoor (no running) versions on the home track | 2026-12-15 |
 | [0031](0031-weekly-note.md) | The coach's weekly note on Today | 2026-12-15 |
 | [0032](0032-pause-membership.md) | Pause membership (up to 90 days in 12 months) | 2026-12-15 |
+| [0033](0033-email-codes-and-invites.md) | Email sign-in codes and invite-only sign-up | 2026-12-15 |
+| [0034](0034-stripe-subscriptions.md) | Membership and Stripe subscriptions | 2026-12-15 |
+| [0035](0035-ask-coach-ai-drafts.md) | AI drafts for Ask Coach, reviewed by a coach | 2026-12-15 |
 
 ## Template
 

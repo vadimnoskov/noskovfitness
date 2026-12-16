@@ -351,6 +351,185 @@ export interface PauseInput {
   end?: boolean;
 }
 
+export interface EmailCodeInput {
+  email: string;
+  invite?: string;
+}
+
+export interface EmailCodeSent {
+  ok: boolean;
+  /** No account yet: the phone asks for a name and weights before the code. */
+  isNew: boolean;
+  /** Development only, when email isn't set up. */
+  devCode?: string;
+}
+
+export type EmailLoginInputSex = typeof EmailLoginInputSex[keyof typeof EmailLoginInputSex];
+
+
+export const EmailLoginInputSex = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+export interface EmailLoginInput {
+  email: string;
+  code: string;
+  invite?: string;
+  name?: string;
+  sex?: EmailLoginInputSex;
+}
+
+export interface InviteInfo {
+  valid: boolean;
+  /** @nullable */
+  inviter: string | null;
+  /** @nullable */
+  label: string | null;
+  trialDays: number;
+}
+
+export interface MyInvite {
+  code: string;
+  url: string;
+  trialDays: number;
+  /** First names of friends who joined with it. */
+  joined: string[];
+}
+
+export type CoachInvitesInvitesItemKind = typeof CoachInvitesInvitesItemKind[keyof typeof CoachInvitesInvitesItemKind];
+
+
+export const CoachInvitesInvitesItemKind = {
+  member: 'member',
+  coach: 'coach',
+} as const;
+
+export type CoachInvitesInvitesItem = {
+  code: string;
+  url: string;
+  kind: CoachInvitesInvitesItemKind;
+  /** @nullable */
+  label: string | null;
+  inviter: string;
+  /** @nullable */
+  program: string | null;
+  /** @nullable */
+  pod: string | null;
+  trialDays: number;
+  /** @nullable */
+  maxUses: number | null;
+  uses: number;
+  disabled: boolean;
+  createdAt: string;
+};
+
+export interface CoachInvites {
+  invites: CoachInvitesInvitesItem[];
+}
+
+export type CoachInviteInputAction = typeof CoachInviteInputAction[keyof typeof CoachInviteInputAction];
+
+
+export const CoachInviteInputAction = {
+  create: 'create',
+  disable: 'disable',
+  enable: 'enable',
+} as const;
+
+export interface CoachInviteInput {
+  action: CoachInviteInputAction;
+  code?: string;
+  label?: string;
+  /** @nullable */
+  programId?: string | null;
+  /** @nullable */
+  podId?: string | null;
+  trialDays?: number;
+  /** @nullable */
+  maxUses?: number | null;
+}
+
+export interface MemberEmailInput {
+  athleteId: string;
+  /** @nullable */
+  email: string | null;
+}
+
+export interface MemberEmailSaved {
+  /** @nullable */
+  email: string | null;
+}
+
+export type AppMembershipState = typeof AppMembershipState[keyof typeof AppMembershipState];
+
+
+export const AppMembershipState = {
+  family: 'family',
+  comped: 'comped',
+  subscribed: 'subscribed',
+  past_due: 'past_due',
+  free: 'free',
+  added: 'added',
+  ended: 'ended',
+} as const;
+
+export interface AppMembership {
+  state: AppMembershipState;
+  label: string;
+  detail: string;
+  /** @nullable */
+  daysLeft: number | null;
+  /** Free days over and BILLING_REQUIRED is on: show the subscribe screen. */
+  locked: boolean;
+  canSubscribe: boolean;
+  /** Has a Stripe customer: the portal works. */
+  canManage: boolean;
+  price: string;
+  /** @nullable */
+  compNote: string | null;
+}
+
+export interface UrlOut {
+  url: string;
+}
+
+export interface CompInput {
+  athleteId: string;
+  comped: boolean;
+  /** @nullable */
+  note?: string | null;
+}
+
+export type CoachPricePlan = typeof CoachPricePlan[keyof typeof CoachPricePlan];
+
+
+export const CoachPricePlan = {
+  founders: 'founders',
+  standard: 'standard',
+} as const;
+
+export interface CoachPrice {
+  plan: CoachPricePlan;
+  label: string;
+  /** STRIPE_SECRET_KEY is set. */
+  billingEnabled: boolean;
+  /** BILLING_REQUIRED=1: people whose free days are over must subscribe. */
+  required: boolean;
+}
+
+export type CoachPriceInputPlan = typeof CoachPriceInputPlan[keyof typeof CoachPriceInputPlan];
+
+
+export const CoachPriceInputPlan = {
+  founders: 'founders',
+  standard: 'standard',
+} as const;
+
+export interface CoachPriceInput {
+  plan: CoachPriceInputPlan;
+}
+
 export interface PhotoInput {
   /**
      * Base64 JPEG, up to 3 MB; null removes the picture.
@@ -419,6 +598,7 @@ export interface AppMe {
      * @nullable
      */
   pausedUntil: string | null;
+  membership: AppMembership;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];
@@ -724,12 +904,41 @@ export interface AppCoachMessage {
   createdAt: string;
 }
 
+export interface CoachDraft {
+  body: string;
+  /**
+     * A line for the coach only (what to check).
+     * @nullable
+     */
+  noteForCoach: string | null;
+  forMessageId: string;
+  createdAt: string;
+  model: string;
+}
+
 export interface AppCoachThread {
   athlete: AppPerson2;
   /** Oldest first. */
   messages: AppCoachMessage[];
   /** The last message is the member's and has no answer yet. */
   waiting: boolean;
+  /** Console only: Claude's draft answer to the member's last message (never sent to members). */
+  draft?: CoachDraft | null;
+  /** Console only: AI drafts are switched on (ANTHROPIC_API_KEY set). */
+  draftsOn?: boolean;
+}
+
+export type CoachDraftInputAction = typeof CoachDraftInputAction[keyof typeof CoachDraftInputAction];
+
+
+export const CoachDraftInputAction = {
+  write: 'write',
+  discard: 'discard',
+} as const;
+
+export interface CoachDraftInput {
+  athleteId: string;
+  action: CoachDraftInputAction;
 }
 
 export type CoachOverviewMembersItem = {
@@ -755,6 +964,13 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   pausedUntil?: string | null;
+  /**
+     * Sign-in email.
+     * @nullable
+     */
+  email?: string | null;
+  /** Membership in words: Family, 5 free days left, $19 a month, On the house… */
+  membership: string;
 };
 
 export type CoachOverviewNeedsWaitingItem = {
@@ -804,6 +1020,8 @@ export type CoachInboxThreadsItem = {
   athlete: AppPerson2;
   last: AppCoachMessage;
   waiting: boolean;
+  /** Claude's draft answer is ready. */
+  drafted?: boolean;
 };
 
 export interface CoachInbox {
@@ -1302,6 +1520,10 @@ export type GetAppPauseParams = {
  * Today on the phone, YYYY-MM-DD
  */
 date: string;
+};
+
+export type GetAppInviteInfoParams = {
+code: string;
 };
 
 export type GetAppTodayParams = {
