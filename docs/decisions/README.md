@@ -42,6 +42,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0034](0034-stripe-subscriptions.md) | Membership and Stripe subscriptions | 2026-12-15 |
 | [0035](0035-ask-coach-ai-drafts.md) | AI drafts for Ask Coach, reviewed by a coach | 2026-12-15 |
 | [0036](0036-delete-account.md) | Delete my account, in the app | 2026-12-16 |
+| [0037](0037-nearby-pods.md) | Nearby pods by ZIP code: members ask, the coach says yes | 2026-12-16 |
 | [0040](0040-workout-library-review.md) | Workout library review: the planner proposes only Reviewed workouts | 2026-12-16 |
 
 ## Template

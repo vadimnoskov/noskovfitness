@@ -11,6 +11,9 @@ import { randomUUID } from 'node:crypto';
 import { GROUP_ID, programOfAthlete, coachesAthlete } from './data';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import { InputError } from './logging';
+import { nearestTo, podPlaces, requestsFor } from './nearby-pods';
+import { cleanZip } from '@workspace/fitness-core';
+import { placeOf } from './zips';
 import type { User } from './accounts';
 
 const FAMILY_POD = 'Noskov family';
@@ -275,6 +278,8 @@ export async function coachPods(user: User, today: string, visible: Set<string>)
   const act = new Map(activity.map((r) => [r.pod_id as string, r]));
   const days = (d?: string) => (d ? Math.round((Date.parse(today) - Date.parse(d)) / 86400000) : null);
   const placed = new Set(members.map((m) => m.id as string));
+  const places = await podPlaces();
+  const placeOf_ = new Map(places.map((p) => [p.id, p]));
   const out = pods.map((p) => {
     const mine = members.filter((m) => m.pod_id === p.id && visible.has(m.id as string)).map((m) => ({
       id: m.id as string, name: m.name as string, programName: programOf.get(m.id as string) ?? '', daysSince: days(lastOf.get(m.id as string)),
@@ -286,15 +291,23 @@ export async function coachPods(user: User, today: string, visible: Set<string>)
     const quiet = !mine.length ? null
       : silent ? (lastActivity ? `No posts, comments or cheers in ${QUIET_POD_DAYS} days` : 'Nobody has posted yet')
       : trainedWeek * 2 < mine.length ? `Only ${trainedWeek} of ${mine.length} trained in the last ${QUIET_POD_DAYS} days` : null;
-    return { id: p.id as string, name: p.name as string, kind: p.kind as 'family' | 'members', members: mine, trainedWeek, lastActivity, posts7d: a?.posts ?? 0, quiet };
+    const place = placeOf_.get(p.id as string);
+    return { id: p.id as string, name: p.name as string, kind: p.kind as 'family' | 'members', members: mine, trainedWeek, lastActivity, posts7d: a?.posts ?? 0, quiet,
+      zip: place?.zip ?? null, area: place?.nearArea ?? '', listed: p.kind === 'members' && (place?.listed ?? true) };
   }).filter((p) => user.isCoach || p.members.length || p.kind === 'members');
   const unplaced = [...visible].filter((id) => !placed.has(id) && programOf.has(id))
-    .map((id) => ({ id, name: '', programName: programOf.get(id)! }));
+    .map((id) => ({ id, name: '', programName: programOf.get(id)!, area: '', nearest: [] as { podId: string; name: string; distance: string }[] }));
   if (unplaced.length) {
-    const names = new Map((await sql`SELECT id, name FROM athletes WHERE id = ANY(${unplaced.map((u) => u.id)})`).map((r) => [r.id as string, r.name as string]));
-    for (const u of unplaced) u.name = names.get(u.id) ?? u.id;
+    const rows = new Map((await sql`SELECT id, name, zip FROM athletes WHERE id = ANY(${unplaced.map((u) => u.id)})`).map((r) => [r.id as string, r]));
+    for (const u of unplaced) {
+      const r = rows.get(u.id);
+      u.name = (r?.name as string) ?? u.id;
+      const zip = (r?.zip as string | null) ?? null, at = placeOf(zip);
+      u.area = at ? `${at.city}, ${at.state}` : '';
+      u.nearest = nearestTo(zip, places);
+    }
   }
-  return { pods: out, unplaced: unplaced.sort((a, b) => a.name.localeCompare(b.name)) };
+  return { pods: out, unplaced: unplaced.sort((a, b) => a.name.localeCompare(b.name)), requests: await requestsFor(visible) };
 }
 
 export async function coachPodPosts(user: User, podId: string) {
@@ -303,7 +316,16 @@ export async function coachPodPosts(user: User, podId: string) {
   return { posts: await postsOf(podId, user.id) };
 }
 
-export interface PodAction { action: string; podId?: string; name?: string; athleteId?: string; body?: string; postId?: string; commentId?: string; pinned?: boolean }
+export interface PodAction { action: string; podId?: string; name?: string; athleteId?: string; body?: string; postId?: string; commentId?: string; pinned?: boolean; zip?: string | null }
+
+/** Put someone in a pod (one pod per person); any open ask to join a pod is answered by it. */
+async function placeIn(athleteId: string, podId: string) {
+  await sql.begin(async (tx) => {
+    await tx`DELETE FROM pod_members WHERE athlete_id = ${athleteId} AND pod_id <> ${podId}`;
+    await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${podId}, ${athleteId}) ON CONFLICT DO NOTHING`;
+    await tx`DELETE FROM pod_requests WHERE athlete_id = ${athleteId}`;
+  });
+}
 
 /** The coach's changes to pods. One pod per person: placing someone moves them out of the pod they were in. */
 export async function coachPodAction(user: User, a: PodAction, mayCoach: (athleteId: string) => Promise<boolean>): Promise<{ ok: true; id?: string }> {
@@ -340,10 +362,30 @@ export async function coachPodAction(user: User, a: PodAction, mayCoach: (athlet
       if (!a.athleteId || !(await mayCoach(a.athleteId))) throw new InputError('You can only place people you coach.', 403);
       if (a.action === 'takeOut') { await sql`DELETE FROM pod_members WHERE athlete_id = ${a.athleteId}`; return { ok: true }; }
       const p = await pod();
-      await sql.begin(async (tx) => {
-        await tx`DELETE FROM pod_members WHERE athlete_id = ${a.athleteId!} AND pod_id <> ${p.id}`;
-        await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${p.id}, ${a.athleteId!}) ON CONFLICT DO NOTHING`;
-      });
+      await placeIn(a.athleteId, p.id);
+      return { ok: true, id: p.id };
+    }
+    case 'approve': case 'decline': {
+      // An ask to join a nearby pod (decision 0037): yes places them in the pod they asked for.
+      if (!a.athleteId || !(await mayCoach(a.athleteId))) throw new InputError('You can only place people you coach.', 403);
+      const [r] = await sql`SELECT pod_id FROM pod_requests WHERE athlete_id = ${a.athleteId}`;
+      if (!r) throw new InputError('That ask was already answered or taken back.', 404);
+      if (a.action === 'approve') await placeIn(a.athleteId, r.pod_id as string);
+      else await sql`DELETE FROM pod_requests WHERE athlete_id = ${a.athleteId}`;
+      return { ok: true, id: r.pod_id as string };
+    }
+    case 'setZip': {
+      const p = await pod();
+      const blank = !a.zip || !a.zip.trim();
+      const zip = blank ? null : cleanZip(a.zip);
+      if (!blank && (!zip || !placeOf(zip))) throw new InputError('Type a 5-digit US ZIP code we know, like 33431.');
+      await sql`UPDATE pods SET zip = ${zip} WHERE id = ${p.id}`;
+      return { ok: true, id: p.id };
+    }
+    case 'list': case 'unlist': {
+      const p = await pod();
+      if (p.kind === 'family') throw new InputError('The family pod is never shown to others.');
+      await sql`UPDATE pods SET listed = ${a.action === 'list'} WHERE id = ${p.id}`;
       return { ok: true, id: p.id };
     }
     case 'post': {

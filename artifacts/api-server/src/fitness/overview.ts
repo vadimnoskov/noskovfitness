@@ -10,6 +10,7 @@ import { inbox } from './ask-coach';
 import * as intake from './intake';
 import { pausedIds } from './pause';
 import { membershipOf } from './billing';
+import { requestsFor } from './nearby-pods';
 
 const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minimal Equipment', minimal: 'Minimal Equipment' };
 /** Days without a logged result before someone shows under "Gone quiet". */
@@ -61,7 +62,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     members,
     needs: {
       waiting: box.threads.filter((t) => t.waiting).map((t) => ({ athlete: t.athlete, body: t.last.body, createdAt: t.last.createdAt })),
-      proposed, warnings, quiet,
+      proposed, warnings, quiet, podRequests: (await requestsFor(new Set(ids))).length,
     },
   };
 }

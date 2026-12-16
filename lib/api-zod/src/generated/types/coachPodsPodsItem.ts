@@ -26,4 +26,13 @@ export type CoachPodsPodsItem = {
      * @nullable
      */
   quiet: string | null;
+  /**
+     * The pod's home ZIP the coach set (decision 0037)
+     * @nullable
+     */
+  zip: string | null;
+  /** Town of that ZIP, or 'Near <town>' from members' ZIPs, or empty */
+  area: string;
+  /** Shown to members under Pods near you */
+  listed: boolean;
 };

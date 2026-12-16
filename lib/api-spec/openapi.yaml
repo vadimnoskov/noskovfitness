@@ -761,6 +761,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PauseStatus" }
+  /fitness/app/nearby-pods:
+    get:
+      operationId: getAppNearbyPods
+      tags: [app]
+      summary: "Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)"
+      responses:
+        "200":
+          description: Nearby pods
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppNearbyPods" }
+    post:
+      operationId: appNearbyPodsAction
+      tags: [app]
+      summary: "Save your ZIP code, ask to join a nearby pod, or take back your ask"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NearbyPodsInput" }
+      responses:
+        "200":
+          description: Nearby pods
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppNearbyPods" }
   /fitness/app/email-code:
     post:
       operationId: appEmailCode
@@ -1177,7 +1203,7 @@ paths:
     post:
       operationId: coachPodAction
       tags: [fitness]
-      summary: "Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat"
+      summary: "Console: create, rename or delete a pod; place or take out a person; post or delete in a pod's chat; answer asks to join; set a pod's area"
       requestBody:
         required: true
         content:
@@ -2159,8 +2185,9 @@ components:
                   daysLeft: { type: [integer, "null"], description: "Free days left before subscribing." }
         needs:
           type: object
-          required: [waiting, proposed, warnings, quiet]
+          required: [waiting, proposed, warnings, quiet, podRequests]
           properties:
+            podRequests: { type: integer, description: "Members asking to join a pod near them" }
             waiting:
               type: array
               items:
@@ -2216,13 +2243,13 @@ components:
               drafted: { type: boolean, description: "Claude's draft answer is ready." }
     CoachPods:
       type: object
-      required: [pods, unplaced]
+      required: [pods, unplaced, requests]
       properties:
         pods:
           type: array
           items:
             type: object
-            required: [id, name, kind, members, trainedWeek, lastActivity, posts7d, quiet]
+            required: [id, name, kind, members, trainedWeek, lastActivity, posts7d, quiet, zip, area, listed]
             properties:
               id: { type: string }
               name: { type: string }
@@ -2241,15 +2268,43 @@ components:
               lastActivity: { type: [string, "null"], description: "Last post, comment or cheer (ISO time)" }
               posts7d: { type: integer }
               quiet: { type: [string, "null"], description: "Why the pod looks quiet, or null" }
+              zip: { type: [string, "null"], description: "The pod's home ZIP the coach set (decision 0037)" }
+              area: { type: string, description: "Town of that ZIP, or 'Near <town>' from members' ZIPs, or empty" }
+              listed: { type: boolean, description: "Shown to members under Pods near you" }
         unplaced:
           type: array
           items:
             type: object
-            required: [id, name, programName]
+            required: [id, name, programName, area, nearest]
             properties:
               id: { type: string }
               name: { type: string }
               programName: { type: string }
+              area: { type: string, description: "Their ZIP's town, or empty" }
+              nearest:
+                type: array
+                description: "Up to 2 pods nearest to them within 50 miles"
+                items:
+                  type: object
+                  required: [podId, name, distance]
+                  properties:
+                    podId: { type: string }
+                    name: { type: string }
+                    distance: { type: string }
+        requests:
+          type: array
+          description: "Members asking to join a pod near them"
+          items:
+            type: object
+            required: [athleteId, name, area, podId, podName, distance, createdAt]
+            properties:
+              athleteId: { type: string }
+              name: { type: string }
+              area: { type: string }
+              podId: { type: string }
+              podName: { type: string }
+              distance: { type: string }
+              createdAt: { type: string }
     CoachPodPosts:
       type: object
       required: [posts]
@@ -2259,7 +2314,8 @@ components:
       type: object
       required: [action]
       properties:
-        action: { type: string, enum: [create, rename, delete, place, takeOut, post, deletePost, deleteComment, pin, unpin] }
+        action: { type: string, enum: [create, rename, delete, place, takeOut, post, deletePost, deleteComment, pin, unpin, approve, decline, setZip, list, unlist] }
+        zip: { type: [string, "null"], description: "With setZip: the pod's home ZIP, or empty to use its members' ZIPs" }
         pinned: { type: boolean, description: "With post: pin it to the top of the chat (this week's question)." }
         podId: { type: string }
         name: { type: string }
@@ -2497,6 +2553,40 @@ components:
         shareBests: { type: boolean, description: "Post new bests to the pod by themselves." }
         canPin: { type: boolean, description: "A coach of someone in this pod: may pin a post to the top." }
         photos: { type: boolean, description: "Photo posts are set up on the server." }
+    AppNearbyPods:
+      type: object
+      required: [zip, area, radiusMiles, inPod, pods, request]
+      properties:
+        zip: { type: [string, "null"], description: "Your ZIP code; null = not given yet" }
+        area: { type: string, description: "Your ZIP's town, e.g. Boca Raton, FL" }
+        radiusMiles: { type: integer }
+        inPod: { type: boolean, description: "You're in a pod already (asking moves you if the coach says yes)" }
+        pods:
+          type: array
+          description: "Listed pods within radiusMiles, nearest first (not your own)"
+          items:
+            type: object
+            required: [id, name, people, distance, area]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              people: { type: integer }
+              distance: { type: string, description: "e.g. about 6 miles" }
+              area: { type: string, description: "The pod's home town when the coach set one, else empty" }
+        request:
+          type: [object, "null"]
+          required: [podId, podName, createdAt]
+          properties:
+            podId: { type: string }
+            podName: { type: string }
+            createdAt: { type: string }
+    NearbyPodsInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [zip, ask, cancel] }
+        zip: { type: [string, "null"], description: "With zip: 5 digits, or empty to remove it" }
+        podId: { type: string, description: "With ask" }
     PodNotify:
       type: string
       enum: [all, mine, none]

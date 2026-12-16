@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Pods near you (by ZIP code)
+
+- Phone: add your ZIP code (Pod tab when you're in no pod, or Profile → Pods near you) to see pods within 50 miles, how many people are in each and about how far away they are, and ask to join one. Only coaches see your ZIP (decision 0037).
+- Console Pods: "Asking to join a pod near them" with Yes / No (also counted on Needs you); each pod's area, an optional home ZIP and a "Show under Pods near you" switch in its panel; people in no pod show their town and the 2 nearest pods.
+
 ### Console: workout library review
 
 - Workouts → Library is now a review view of every workout, all loaded at once (no "load more"). The source is a colored dot (crossfit.com, your history, coach and drafts) and the status is a pill (Needs review, Reviewed, Hidden). You can search and filter by text check, kind, plannable or reference only, and sort.

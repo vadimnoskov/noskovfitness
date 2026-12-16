@@ -54,13 +54,29 @@ export default function Pods() {
             <div><b>{d.unplaced.length}</b><span className="sub">in no pod</span></div>
             <div><b>{quiet}</b><span className="sub">quiet pods</span></div>
           </div>
+          {d.requests.length ? (
+            <div className="card">
+              <h2>Asking to join a pod near them</h2>
+              <p className="note">They found the pod under "Pods near you" on the phone. Yes puts them in it (and out of any pod they were in).</p>
+              {d.requests.map((r) => (
+                <div key={r.athleteId} className="pm">
+                  <span><b>{r.name}</b> <span className="note">· {r.area || 'no ZIP'} · asked for <b>{r.podName}</b>{r.distance ? ` (${r.distance})` : ''} · {since(r.createdAt)}</span></span>
+                  <span className="row">
+                    <button className="b t sm" type="button" disabled={act.isPending} onClick={() => run({ action: 'approve', athleteId: r.athleteId })}>Yes, add them</button>
+                    <button className="b g sm" type="button" disabled={act.isPending} onClick={() => run({ action: 'decline', athleteId: r.athleteId })}>No</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
           {d.unplaced.length ? (
             <div className="card">
               <h2>In no pod</h2>
               <p className="note">They see "You're not in a pod yet" on the phone until you place them.</p>
               {d.unplaced.map((u) => (
                 <div key={u.id} className="pm">
-                  <span><b>{u.name}</b> <span className="note">· {u.programName}</span></span>
+                  <span><b>{u.name}</b> <span className="note">· {u.programName}{u.area ? ` · ${u.area}` : ''}</span>
+                    {u.nearest.length ? <span className="note"> · nearest: {u.nearest.map((n) => `${n.name} (${n.distance})`).join(', ')}</span> : null}</span>
                   <PlaceMenu pods={d.pods} current={null} onPick={(podId) => podId && run({ action: 'place', athleteId: u.id, podId })} />
                 </div>
               ))}
@@ -73,6 +89,9 @@ export default function Pods() {
                   <h2>{p.name}</h2>
                   {p.kind === 'family' ? <span className="pill p-te">Family</span> : null}
                 </div>
+                {p.kind === 'members' ? (
+                  <div className="note">{p.area || 'No area yet (set a ZIP in the chat panel, or members add theirs)'}{p.listed ? '' : ' · hidden from Pods near you'}</div>
+                ) : null}
                 <div className="row">
                   <span className="note">{p.members.length} {p.members.length === 1 ? 'person' : 'people'} · {p.trainedWeek} trained in the last 7 days · {p.posts7d} {p.posts7d === 1 ? 'post' : 'posts'} this week</span>
                 </div>
@@ -126,6 +145,7 @@ function PodPanel({ pod, head, run, busy, onClose }: { pod: Pod; head: boolean; 
           <button className="b g sm" type="submit" disabled={busy || !name.trim() || name.trim() === pod.name}>Rename</button>
         </form>
       ) : null}
+      {pod.kind === 'members' ? <AreaForm key={pod.id} pod={pod} run={run} busy={busy} /> : null}
       <form className="card" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run({ action: 'post', podId: pod.id, body: text.trim(), pinned: pinIt }, () => { setText(''); setPinIt(false); }); }}>
         <label className="f">Post to the pod as the coach
           <textarea className="in" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="A note, a question for the week, a shout-out…" />
@@ -162,5 +182,26 @@ function PodPanel({ pod, head, run, busy, onClose }: { pod: Pod; head: boolean; 
         </div>
       ) : null}
     </Drawer>
+  );
+}
+
+/** Where a pod is (decision 0037): a home ZIP, or the middle of its members' ZIPs; and whether members can find it. */
+function AreaForm({ pod, run, busy }: { pod: Pod; run: (d: CoachPodActionInput, then?: (id?: string) => void) => void; busy: boolean }) {
+  const [zip, setZip] = useState(pod.zip ?? '');
+  const changed = zip.trim() !== (pod.zip ?? '');
+  return (
+    <form className="card" onSubmit={(e) => { e.preventDefault(); if (changed) run({ action: 'setZip', podId: pod.id, zip: zip.trim() || null }); }}>
+      <h2>Pods near you</h2>
+      <p className="note">Members with a ZIP code within 50 miles see this pod on the phone (name, size, about how far) and can ask to join. You say yes or no.</p>
+      <div className="row">
+        <label className="f" style={{ flex: 1 }}>Home ZIP code (optional)
+          <input className="in" value={zip} onChange={(e) => setZip(e.target.value)} placeholder="e.g. 33431" inputMode="numeric" maxLength={10} />
+        </label>
+        <button className="b g sm" type="submit" disabled={busy || !changed}>Save</button>
+      </div>
+      <p className="note">{pod.area ? `Now: ${pod.area}. ` : ''}Empty = the middle of its members' ZIPs. The town of a home ZIP is shown to members.</p>
+      <label className="row note"><input type="checkbox" checked={pod.listed} disabled={busy}
+        onChange={(e) => run({ action: e.target.checked ? 'list' : 'unlist', podId: pod.id })} /> Show under "Pods near you"</label>
+    </form>
   );
 }

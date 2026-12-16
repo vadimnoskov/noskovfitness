@@ -40,6 +40,8 @@ export const athletes = pgTable('athletes', {
   /** The invite they joined with (invites.code), and when. */
   invitedBy: text('invited_by'),
   joinedAt: timestamp('joined_at', { withTimezone: true }),
+  /** US ZIP code (5 digits) for nearby pods (decision 0037); never shown to other members. Null = not given. */
+  zip: text('zip'),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 
@@ -223,7 +225,17 @@ export const pods = pgTable('pods', {
   /** The program a pod was made from (the family pod: 'family'); null for pods the coach builds by hand. */
   groupId: text('group_id').references(() => groups.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** The pod's home area (a ZIP the coach sets, decision 0037); null = the middle of its members' ZIPs. */
+  zip: text('zip'),
+  /** Shown to members under "Pods near you" (the family pod never is). */
+  listed: boolean('listed').notNull().default(true),
 }, t => [check('pods_kind_check', sql`${t.kind} IN ('family','members')`)]);
+/** A member asking to join a pod near them; the coach says yes (places them) or no. One open ask per person. */
+export const podRequests = pgTable('pod_requests', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 export const podMembers = pgTable('pod_members', {
   podId: uuid('pod_id').notNull().references(() => pods.id, { onDelete: 'cascade' }),
   athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),

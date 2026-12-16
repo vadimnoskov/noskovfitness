@@ -20,4 +20,9 @@ export const CoachPodActionInputAction = {
   deleteComment: 'deleteComment',
   pin: 'pin',
   unpin: 'unpin',
+  approve: 'approve',
+  decline: 'decline',
+  setZip: 'setZip',
+  list: 'list',
+  unlist: 'unlist',
 } as const;
