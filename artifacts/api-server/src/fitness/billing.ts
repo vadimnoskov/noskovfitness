@@ -56,6 +56,10 @@ type Row = { athlete_id: string; stripe_customer_id: string | null; stripe_subsc
 export type Membership = {
   state: 'family' | 'comped' | 'subscribed' | 'past_due' | 'free' | 'added' | 'ended';
   label: string; detail: string; daysLeft: number | null; locked: boolean; canSubscribe: boolean; canManage: boolean; price: string; compNote: string | null;
+  /** Console: what they pay now each month, in cents (0 during a Stripe trial, when paused, comped or free). */
+  monthlyCents: number;
+  /** Console: subscribed but still in the free days (Stripe trial). */
+  trialing: boolean;
 };
 
 const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -69,12 +73,14 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
   const plan = await currentPlan();
   const price = PLANS[(m?.plan as Plan) ?? plan]?.label ?? PLANS[plan].label;
   const required = env.BILLING_REQUIRED === '1';
-  const base = { daysLeft: null, locked: false, canSubscribe: false, canManage: !!m?.stripe_customer_id && billingEnabled(), price, compNote: m?.comp_note ?? null };
+  const base = { daysLeft: null, locked: false, canSubscribe: false, canManage: !!m?.stripe_customer_id && billingEnabled(), price, compNote: m?.comp_note ?? null, monthlyCents: 0, trialing: false };
   if (a?.is_coach || a?.family) return { ...base, state: 'family', label: a?.is_coach ? 'Coach' : 'Family', detail: 'No payment needed.' };
   if (m?.comped) return { ...base, state: 'comped', label: 'On the house', detail: m.comp_note ? `Comped by your coach: ${m.comp_note}` : 'Comped by your coach. No payment needed.' };
   if (m?.status === 'trialing' || m?.status === 'active') {
     const when = m.status === 'trialing' && m.trial_end ? `Free until ${niceDate(m.trial_end)}, then ${price.replace(/^Founding member, /, '')}.` : m.period_end ? `${m.cancel_at_period_end ? 'Ends' : 'Renews'} on ${niceDate(m.period_end)}.` : '';
-    return { ...base, state: 'subscribed', label: price, detail: `${when}${m.cancel_at_period_end ? ' You cancelled; you keep access until then.' : ''}`.trim() };
+    const cents = PLANS[(m.plan as Plan) ?? plan]?.cents ?? PLANS[plan].cents;
+    return { ...base, state: 'subscribed', label: price, detail: `${when}${m.cancel_at_period_end ? ' You cancelled; you keep access until then.' : ''}`.trim(),
+      monthlyCents: m.status === 'active' && !m.cancel_at_period_end ? cents : 0, trialing: m.status === 'trialing' };
   }
   if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.' };
   if (m?.status === 'paused') return { ...base, state: 'subscribed', label: price, detail: 'Billing is paused with your membership.' };

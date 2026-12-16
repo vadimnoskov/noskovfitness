@@ -941,6 +941,33 @@ export interface CoachDraftInput {
   action: CoachDraftInputAction;
 }
 
+export type CoachOverviewMembersItemBillingState = typeof CoachOverviewMembersItemBillingState[keyof typeof CoachOverviewMembersItemBillingState];
+
+
+export const CoachOverviewMembersItemBillingState = {
+  family: 'family',
+  comped: 'comped',
+  subscribed: 'subscribed',
+  past_due: 'past_due',
+  free: 'free',
+  added: 'added',
+  ended: 'ended',
+} as const;
+
+export type CoachOverviewMembersItemBilling = {
+  state: CoachOverviewMembersItemBillingState;
+  /** e.g. Free until January 15, then $19 a month. */
+  detail: string;
+  /** What they pay each month now (0 in a trial, comped, free or cancelling). */
+  monthlyCents: number;
+  trialing: boolean;
+  /**
+     * Free days left before subscribing.
+     * @nullable
+     */
+  daysLeft: number | null;
+};
+
 export type CoachOverviewMembersItem = {
   id: string;
   name: string;
@@ -971,6 +998,7 @@ export type CoachOverviewMembersItem = {
   email?: string | null;
   /** Membership in words: Family, 5 free days left, $19 a month, On the house… */
   membership: string;
+  billing: CoachOverviewMembersItemBilling;
 };
 
 export type CoachOverviewNeedsWaitingItem = {

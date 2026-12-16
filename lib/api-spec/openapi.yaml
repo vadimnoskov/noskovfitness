@@ -2037,7 +2037,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince, membership]
+            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince, membership, billing]
             properties:
               id: { type: string }
               name: { type: string }
@@ -2055,6 +2055,15 @@ components:
               pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
               email: { type: [string, "null"], description: "Sign-in email." }
               membership: { type: string, description: "Membership in words: Family, 5 free days left, $19 a month, On the house…" }
+              billing:
+                type: object
+                required: [state, detail, monthlyCents, trialing, daysLeft]
+                properties:
+                  state: { type: string, enum: [family, comped, subscribed, past_due, free, added, ended] }
+                  detail: { type: string, description: "e.g. Free until January 15, then $19 a month." }
+                  monthlyCents: { type: integer, description: "What they pay each month now (0 in a trial, comped, free or cancelling)." }
+                  trialing: { type: boolean }
+                  daysLeft: { type: [integer, "null"], description: "Free days left before subscribing." }
         needs:
           type: object
           required: [waiting, proposed, warnings, quiet]

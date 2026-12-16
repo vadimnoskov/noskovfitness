@@ -1577,7 +1577,14 @@ export const GetCoachOverviewResponse = zod.object({
 }).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
   "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.'),
   "email": zod.string().nullish().describe('Sign-in email.'),
-  "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…')
+  "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…'),
+  "billing": zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "detail": zod.string().describe('e.g. Free until January 15, then $19 a month.'),
+  "monthlyCents": zod.int().describe('What they pay each month now (0 in a trial, comped, free or cancelling).'),
+  "trialing": zod.boolean(),
+  "daysLeft": zod.int().nullable().describe('Free days left before subscribing.')
+})
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({
