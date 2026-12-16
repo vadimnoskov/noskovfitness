@@ -29,19 +29,21 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${groupId} AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
   const altIds = [...new Set(rows.flatMap((r) => (r.alternatives as { candidateId: string }[]).map((a) => a.candidateId)))];
-  const alts = altIds.length ? await sql`SELECT id, name, structure, movements, score_type, tags FROM workouts WHERE id = ANY(${altIds})` : [];
-  const altById = new Map(alts.map((a) => [a.id as string, a]));
   // Days that follow the family's: the family's workout, to compare.
   const fromIds = [...new Set(rows.map((r) => (r.origin as { by?: string; from?: string })).filter((o) => o.by === 'minimal' && o.from).map((o) => o.from!))];
-  const fams = fromIds.length ? await sql`SELECT id, name, benchmark, structure, movements, score_type, original_text FROM workouts WHERE id = ANY(${fromIds})` : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const [alts, fams, light, profs, members, issues] = await Promise.all([
+    altIds.length ? sql`SELECT id, name, structure, movements, score_type, tags FROM workouts WHERE id = ANY(${altIds})` : Promise.resolve([]),
+    fromIds.length ? sql`SELECT id, name, benchmark, structure, movements, score_type, original_text FROM workouts WHERE id = ANY(${fromIds})` : Promise.resolve([]),
+    lightDays(groupId, from, to),
+    sql`SELECT e.id, e.items, g.default_equipment_id FROM equipment_profiles e JOIN groups g ON g.id = ${groupId} WHERE e.group_id = ${groupId}`,
+    sql`SELECT a.id, a.name FROM athletes a JOIN group_members gm ON gm.athlete_id = a.id WHERE gm.group_id = ${groupId} ORDER BY a.name`,
+    checkPlannedDays(groupId, from < today ? today : from, to),
+  ]);
+  const altById = new Map(alts.map((a) => [a.id as string, a]));
   const famById = new Map(fams.map((w) => [w.id as string, w]));
-  const light = await lightDays(groupId, from, to);
-  const profs = await sql`SELECT e.id, e.items, g.default_equipment_id FROM equipment_profiles e JOIN groups g ON g.id = ${groupId} WHERE e.group_id = ${groupId}`;
   const profileItems = new Map(profs.map((p) => [p.id as string, p.items]));
   const defaultItems = profs.find((p) => p.id === p.default_equipment_id)?.items;
-  const members = await sql`SELECT a.id, a.name FROM athletes a JOIN group_members gm ON gm.athlete_id = a.id WHERE gm.group_id = ${groupId} ORDER BY a.name`;
-  const today = new Date().toISOString().slice(0, 10);
-  const issues = await checkPlannedDays(groupId, from < today ? today : from, to);
   const vol = await volumeWarningsFor(members as unknown as { id: string; name: string }[],
     rows.filter((r) => r.status === 'proposed' || r.status === 'approved').map((r) => ({ date: r.date as string, workout: { id: r.wid, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type } as Workout })), today, groupId);
   // The skill practice goes with the day's first workout only.
