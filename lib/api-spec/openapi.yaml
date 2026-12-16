@@ -1218,6 +1218,78 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachDemoActionResult" }
+  /fitness/coach-library:
+    get:
+      operationId: getCoachLibrary
+      tags: [fitness]
+      summary: "Console: every workout in the library, compact, for review (decision 0040)"
+      responses:
+        "200":
+          description: Workouts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachLibrary" }
+  /fitness/coach-library/workout:
+    get:
+      operationId: getCoachLibraryWorkout
+      tags: [fitness]
+      summary: "Console: one workout's original text, what the planner reads and the text check"
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Workout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachLibraryWorkout" }
+  /fitness/coach-library/read:
+    post:
+      operationId: readCoachLibraryText
+      tags: [fitness]
+      summary: "Console: what the planner reads from a written workout (nothing saved)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachLibraryReadInput" }
+      responses:
+        "200":
+          description: Reading
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachLibraryReading" }
+  /fitness/coach-library/save:
+    post:
+      operationId: saveCoachLibraryWorkout
+      tags: [fitness]
+      summary: "Console: edit a workout's text or add a new workout, optionally marking it Reviewed"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachLibrarySaveInput" }
+      responses:
+        "200":
+          description: Saved workout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachLibraryWorkout" }
+  /fitness/coach-library/action:
+    post:
+      operationId: coachLibraryAction
+      tags: [fitness]
+      summary: "Console: mark workouts Reviewed / Needs review, hide or show them, or delete unused ones"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachLibraryActionInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachLibraryActionResult" }
   /fitness/coach-reply:
     post:
       operationId: coachReply
@@ -2243,6 +2315,96 @@ components:
       properties:
         ok: { type: boolean }
         slug: { type: string }
+    CoachLibraryItem:
+      type: object
+      required: [id, name, text, status, source, draft, kind, check, reference, edited, date, done, lastDone]
+      properties:
+        id: { type: string }
+        name: { type: string, nullable: true }
+        text: { type: string }
+        status: { type: string, enum: [todo, reviewed, hidden] }
+        source: { type: string, enum: [cf, mine, coach] }
+        draft: { type: boolean }
+        kind: { type: string, enum: [girl, hero, open, test, lift, metcon] }
+        check: { type: string, enum: [match, differs], nullable: true }
+        reference: { type: boolean }
+        edited: { type: boolean }
+        date: { type: string }
+        done: { type: integer }
+        lastDone: { type: string, nullable: true }
+    CoachLibrary:
+      type: object
+      required: [workouts]
+      properties:
+        workouts: { type: array, items: { $ref: "#/components/schemas/CoachLibraryItem" } }
+    CoachLibraryLines:
+      type: object
+      required: [male, female]
+      properties:
+        male: { type: array, items: { type: string } }
+        female: { type: array, items: { type: string } }
+    CoachLibraryWorkout:
+      type: object
+      required: [id, name, title, source, draft, status, reviewedAt, kind, text, publishedText, reading, tags, check, missing, reference, reason, dates, results, plannedDays, canDelete]
+      properties:
+        id: { type: string }
+        name: { type: string, nullable: true }
+        title: { type: string }
+        source: { type: string, enum: [cf, mine, coach] }
+        draft: { type: boolean }
+        status: { type: string, enum: [todo, reviewed, hidden] }
+        reviewedAt: { type: string, nullable: true }
+        kind: { type: string, enum: [girl, hero, open, test, lift, metcon] }
+        text: { type: string }
+        publishedText: { type: string, nullable: true }
+        reading: { $ref: "#/components/schemas/CoachLibraryLines" }
+        tags: { type: object, additionalProperties: true }
+        check: { type: string, enum: [match, differs], nullable: true }
+        missing: { type: array, items: { type: number } }
+        reference: { type: boolean }
+        reason: { type: string, nullable: true }
+        dates: { type: array, items: { type: string } }
+        results: { type: integer }
+        plannedDays: { type: integer }
+        canDelete: { type: boolean }
+    CoachLibraryReadInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    CoachLibraryReading:
+      type: object
+      required: [ok, problem, unknown, reading, tags, check, missing, title]
+      properties:
+        ok: { type: boolean }
+        problem: { type: string, nullable: true }
+        unknown: { type: array, items: { type: string } }
+        reading:
+          oneOf: [{ $ref: "#/components/schemas/CoachLibraryLines" }, { type: "null" }]
+        tags: { type: object, additionalProperties: true, nullable: true }
+        check: { type: string, enum: [match, differs], nullable: true }
+        missing: { type: array, items: { type: number } }
+        title: { type: string, nullable: true }
+    CoachLibrarySaveInput:
+      type: object
+      required: [text, review]
+      properties:
+        id: { type: string, nullable: true }
+        text: { type: string }
+        name: { type: string, nullable: true }
+        review: { type: boolean }
+    CoachLibraryActionInput:
+      type: object
+      required: [ids, action]
+      properties:
+        ids: { type: array, items: { type: string } }
+        action: { type: string, enum: [review, unreview, hide, unhide, delete] }
+    CoachLibraryActionResult:
+      type: object
+      required: [changed, kept]
+      properties:
+        changed: { type: integer }
+        kept: { type: integer }
     AppPerson2:
       type: object
       required: [id, name]

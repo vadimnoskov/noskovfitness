@@ -16,9 +16,10 @@ import { setProgram } from '@/lib/program';
 import { WorkoutFinder } from '@/components/WorkoutFinder';
 import { CopyButton } from '@/pages/program';
 import { Drawer } from './Shell';
+import { ReviewPanel, useLibraryAct } from './Library';
 import { niceDate, shortDay } from './format';
 
-type Day = BasePlannedDay & { held?: boolean; writtenText?: string | null };
+type Day = BasePlannedDay & { held?: boolean; writtenText?: string | null; review?: { status: 'todo' | 'reviewed' | 'hidden' | 'deleted'; draft: boolean } | null };
 type ProgramData = { days: Day[]; group: { training_days: number[]; track?: string } };
 type Prog = { id: string; name: string; track: string };
 type Action = Parameters<typeof fitnessAction>[0];
@@ -172,6 +173,7 @@ function DayTile({ d, home, onOpen }: { d: Day; home?: boolean; onOpen: () => vo
         {d.benchmark && d.benchmark.category !== 'lift' ? <span className="pg-bm" title="Benchmark">★</span> : null}
       </span>
       <b>{home ? titleOf(d).replace(/ \(minimal equipment\)$/, '') : titleOf(d)}</b>
+      {d.review && d.review.status !== 'reviewed' ? <span className="pg-flag">{d.review.draft ? 'New draft · not reviewed' : 'Not reviewed'}</span> : null}
       <span className="note pg-tags">{plainTags(d.tags)}</span>
       {same ? <span className="note">Same as the family's</span> : null}
       {d.ruleIssue ? <span className="pg-flag">Breaks a planning rule</span> : null}
@@ -185,6 +187,15 @@ function RestTile({ home, training, onOpen }: { home?: boolean; training: boolea
 
 export function WorkoutBody({ w, written }: { w: Workout; written?: string | null }) {
   const [head, ...rest] = workoutLines(w);
+  // The reading can't show all of it, or the coach wrote or edited the text (decision 0040): show the text as written.
+  if (w.originalText?.trim()) {
+    return (
+      <div className="pg-lines">
+        <pre className="pg-pre pg-written">{w.originalText.trim()}</pre>
+        <details><summary className="note">What the planner reads</summary><div className="note">{head}</div><ul>{rest.map((l, i) => <li key={i}>{l}</li>)}</ul></details>
+      </div>
+    );
+  }
   return (
     <div className="pg-lines">
       <div className="note">{head}</div>
@@ -260,6 +271,7 @@ function DayPanel({ pick, day, familyDay, isHome, today, run, pending, error, on
         <h2>{titleOf(day)}</h2>
         <div className="note">{plainTags(day.tags)}</div>
         <WorkoutBody w={day.workout} written={day.writtenText ?? day.workout.originalText} />
+        {day.review && day.review.status !== 'reviewed' ? <NotReviewed id={day.workoutId} draft={day.review.draft} /> : null}
         <div className="row">
           {day.status === 'proposed' ? <button className="b sm" type="button" disabled={pending} onClick={() => run('approve', { id: day.id })}>Approve</button> : null}
           {day.status === 'approved' ? <button className="b g sm" type="button" disabled={pending} onClick={() => run('unapprove', { id: day.id })}>Unapprove</button> : null}
@@ -327,3 +339,28 @@ function DayPanel({ pick, day, familyDay, isHome, today, run, pending, error, on
   );
 }
 
+
+/** A day whose workout isn't Reviewed (a new planner draft, or planned before the library review): review it here. */
+function NotReviewed({ id, draft }: { id: string; draft: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const act = useLibraryAct();
+  return (
+    <>
+    <div className="warnbox">
+      <div className="row sp">
+        <span><b>{draft ? 'New draft · not reviewed' : 'Not reviewed'}</b><br />Marked Reviewed, it joins the library and can come back in later plans. Left as it is, it stays on this day only.</span>
+        <button className="b sm" type="button" onClick={() => setOpen(true)}>Review →</button>
+      </div>
+    </div>
+      {open ? (
+        <Drawer title={draft ? 'Review this draft' : 'Review this workout'} onClose={() => setOpen(false)}>
+          <div className="card">
+            <ReviewPanel id={id} busy={busy} onSaved={() => undefined}
+              onMark={async (a) => { setBusy(true); try { await act([id], a); setOpen(false); } finally { setBusy(false); } }} />
+          </div>
+        </Drawer>
+      ) : null}
+    </>
+  );
+}
