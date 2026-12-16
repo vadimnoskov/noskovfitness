@@ -9,6 +9,11 @@ import type { CoachPodActionInputAction } from './coachPodActionInputAction';
 
 export interface CoachPodActionInput {
   action: CoachPodActionInputAction;
+  /**
+     * With setZip: the pod's home ZIP, or empty to use its members' ZIPs
+     * @nullable
+     */
+  zip?: string | null;
   /** With post: pin it to the top of the chat (this week's question). */
   pinned?: boolean;
   podId?: string;

@@ -21,7 +21,6 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
 - Light food and weight tracking in the app (no MyFitnessPal link).
-- Nearby pods by ZIP code.
 
 ## Later / ideas
 

@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import type { AppPod, AppPodPost } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
-import { Avatar, Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
+import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
 import { pickPhoto as pickLibraryPhoto } from '@/lib/pick-photo';
 import { clearPodUnread } from '@/lib/pod-unread';
 import { useAuth } from '@/lib/auth';
@@ -76,6 +76,11 @@ export default function Pod() {
       <Screen refreshing={loading} onRefresh={load}>
         <Title c={c} title="Pod" sub="" />
         <Card><H2>You're not in a pod yet</H2><P mute>Olga or Vadim will place you in a small group with similar goals. You'll see who trained, cheer each other and answer Olga's question.</P></Card>
+        <Card>
+          <H2>Pods near you</H2>
+          <P mute>Rather be with people who live nearby? Add your ZIP code and ask to join a pod close to you.</P>
+          <Button kind="teal" title="Find a pod near me" onPress={() => router.push('/nearby')} />
+        </Card>
       </Screen>
     );
   }

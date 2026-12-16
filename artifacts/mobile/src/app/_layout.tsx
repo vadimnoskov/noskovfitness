@@ -40,6 +40,7 @@ function Gate() {
         <Stack.Screen name="invite" options={{ title: 'Invite a friend' }} />
         <Stack.Screen name="profile" options={{ title: 'Profile and settings' }} />
         <Stack.Screen name="intake" options={{ title: 'About you' }} />
+        <Stack.Screen name="nearby" options={{ title: 'Pods near you' }} />
         <Stack.Screen name="pause" options={{ title: 'Pause membership' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="membership" options={{ title: 'Membership' }} />
