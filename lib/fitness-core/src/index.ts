@@ -29,6 +29,7 @@ export * from './workouts/learn';
 export * from './workouts/tracks';
 export * from './workouts/minimal';
 export * from './workouts/indoor';
+export * from './workouts/text-check';
 export * from './workouts/designer';
 export * from './workouts/skills';
 export * from './engine/profile';

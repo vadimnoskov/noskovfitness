@@ -1,7 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -43,6 +43,9 @@ app.listen(port, (err) => {
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read rest times between rounds"); })
     .then(() => rereadLiftSets())
     .then((n) => { if (n) logger.info({ changed: n }, "Re-read lifts with their own sets"); })
+    // Library review (decision 0040): starting marks once, then text checks for workouts added since.
+    .then(() => seedLibraryReview())
+    .then((n) => { if (n !== null) logger.info({ reviewed: n }, "Library review: starting marks set"); })
     .then(() => ensureMinimalProgram("family"))
     .then((made) => { if (made) logger.info("Created the Minimal Equipment program (follows the family)"); })
     .then(() => tagsAreStale())

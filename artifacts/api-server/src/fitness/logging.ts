@@ -19,9 +19,18 @@ export class InputError extends Error { constructor(msg: string, public status =
 
 const workoutOf = (r: Record<string, any>): Workout => {
   const w: Workout = { id: r.id, name: r.name ?? undefined, structure: r.structure, movements: r.movements, scoreType: r.score_type, ...(r.benchmark ? { benchmark: r.benchmark } : {}) };
-  // Amounts not read from the text: keep the workout as written so Today can show it.
-  return r.original_text && amountsMissing(w).length ? { ...w, originalText: r.original_text } : w;
+  return showWritten(r, w) ? { ...w, originalText: r.original_text } : w;
 };
+
+/**
+ * Show the workout as written (decision 0040) when the reading can't show all of it: amounts not read, a text check
+ * that found numbers missing, or a text the coach wrote or edited. Otherwise the rebuilt lines (they carry every number).
+ */
+export function showWritten(r: Record<string, any>, w: Workout): boolean {
+  if (!r.original_text?.trim()) return false;
+  if (amountsMissing(w).length || r.text_check === 'differs' || r.source === 'coach') return true;
+  return r.published_text != null && r.published_text !== r.original_text;
+}
 
 /** Who may this user log or view results for? */
 export async function canActFor(user: User, athleteId: string) {
@@ -41,7 +50,7 @@ async function personFor(athleteId: string) {
 export async function versionFor(dayId: string, athleteId: string) {
   const [[d], person, ctx] = await Promise.all([
     sql`
-      SELECT d.id, d.date, d.status, d.equipment_profile_id, d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up, w.id AS wid, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text,
+      SELECT d.id, d.date, d.status, d.equipment_profile_id, d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up, w.id AS wid, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.text_check, w.published_text, w.source,
              e.id AS eid, e.name AS ename, e.items, v.changes AS override, coalesce(v.rx_standard, false) AS rx_standard
       FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
       LEFT JOIN equipment_profiles e ON e.id = d.equipment_profile_id
@@ -52,7 +61,7 @@ export async function versionFor(dayId: string, athleteId: string) {
     rxContext(athleteId),
   ]);
   if (!d) throw new InputError('Program day not found.');
-  const written = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text });
+  const written = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text, text_check: d.text_check, published_text: d.published_text, source: d.source });
   // A person on the dumbbell track inside a full-equipment program does the dumbbell version, when there is one.
   // …and a person on the minimal-equipment track, the minimal version (light dumbbells, no high-skill gymnastics).
   const dbVersion = person.track === 'dumbbell' ? toDumbbell(written) : person.track === 'minimal' ? toMinimal(written)?.workout : undefined;
@@ -207,7 +216,7 @@ export async function getHistory(athleteId: string, opts: { q?: string; offset?:
 }
 
 export async function getWorkoutDetail(workoutId: string, athleteId: string) {
-  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text, repeat_every_days, repeat_times, repeat_until::text AS repeat_until, repeat_from::text AS repeat_from,
+  const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark, tags, original_text, text_check, published_text, source, repeat_every_days, repeat_times, repeat_until::text AS repeat_until, repeat_from::text AS repeat_from,
     (SELECT max(source_date)::text FROM workout_sources s WHERE s.workout_id = workouts.id) AS published FROM workouts WHERE id = ${workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
   const results = await myResults(athleteId, sql`r.workout_id = ${workoutId}`);

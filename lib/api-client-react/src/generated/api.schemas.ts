@@ -1271,6 +1271,211 @@ export interface CoachDemoActionResult {
   slug: string;
 }
 
+export type CoachLibraryItemStatus = typeof CoachLibraryItemStatus[keyof typeof CoachLibraryItemStatus];
+
+
+export const CoachLibraryItemStatus = {
+  todo: 'todo',
+  reviewed: 'reviewed',
+  hidden: 'hidden',
+} as const;
+
+export type CoachLibraryItemSource = typeof CoachLibraryItemSource[keyof typeof CoachLibraryItemSource];
+
+
+export const CoachLibraryItemSource = {
+  cf: 'cf',
+  mine: 'mine',
+  coach: 'coach',
+} as const;
+
+export type CoachLibraryItemKind = typeof CoachLibraryItemKind[keyof typeof CoachLibraryItemKind];
+
+
+export const CoachLibraryItemKind = {
+  girl: 'girl',
+  hero: 'hero',
+  open: 'open',
+  test: 'test',
+  lift: 'lift',
+  metcon: 'metcon',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CoachLibraryItemCheck = typeof CoachLibraryItemCheck[keyof typeof CoachLibraryItemCheck] | null;
+
+
+export const CoachLibraryItemCheck = {
+  match: 'match',
+  differs: 'differs',
+} as const;
+
+export interface CoachLibraryItem {
+  id: string;
+  /** @nullable */
+  name: string | null;
+  text: string;
+  status: CoachLibraryItemStatus;
+  source: CoachLibraryItemSource;
+  draft: boolean;
+  kind: CoachLibraryItemKind;
+  /** @nullable */
+  check: CoachLibraryItemCheck;
+  reference: boolean;
+  edited: boolean;
+  date: string;
+  done: number;
+  /** @nullable */
+  lastDone: string | null;
+}
+
+export interface CoachLibrary {
+  workouts: CoachLibraryItem[];
+}
+
+export interface CoachLibraryLines {
+  male: string[];
+  female: string[];
+}
+
+export type CoachLibraryWorkoutSource = typeof CoachLibraryWorkoutSource[keyof typeof CoachLibraryWorkoutSource];
+
+
+export const CoachLibraryWorkoutSource = {
+  cf: 'cf',
+  mine: 'mine',
+  coach: 'coach',
+} as const;
+
+export type CoachLibraryWorkoutStatus = typeof CoachLibraryWorkoutStatus[keyof typeof CoachLibraryWorkoutStatus];
+
+
+export const CoachLibraryWorkoutStatus = {
+  todo: 'todo',
+  reviewed: 'reviewed',
+  hidden: 'hidden',
+} as const;
+
+export type CoachLibraryWorkoutKind = typeof CoachLibraryWorkoutKind[keyof typeof CoachLibraryWorkoutKind];
+
+
+export const CoachLibraryWorkoutKind = {
+  girl: 'girl',
+  hero: 'hero',
+  open: 'open',
+  test: 'test',
+  lift: 'lift',
+  metcon: 'metcon',
+} as const;
+
+export type CoachLibraryWorkoutTags = { [key: string]: unknown };
+
+/**
+ * @nullable
+ */
+export type CoachLibraryWorkoutCheck = typeof CoachLibraryWorkoutCheck[keyof typeof CoachLibraryWorkoutCheck] | null;
+
+
+export const CoachLibraryWorkoutCheck = {
+  match: 'match',
+  differs: 'differs',
+} as const;
+
+export interface CoachLibraryWorkout {
+  id: string;
+  /** @nullable */
+  name: string | null;
+  title: string;
+  source: CoachLibraryWorkoutSource;
+  draft: boolean;
+  status: CoachLibraryWorkoutStatus;
+  /** @nullable */
+  reviewedAt: string | null;
+  kind: CoachLibraryWorkoutKind;
+  text: string;
+  /** @nullable */
+  publishedText: string | null;
+  reading: CoachLibraryLines;
+  tags: CoachLibraryWorkoutTags;
+  /** @nullable */
+  check: CoachLibraryWorkoutCheck;
+  missing: number[];
+  reference: boolean;
+  /** @nullable */
+  reason: string | null;
+  dates: string[];
+  results: number;
+  plannedDays: number;
+  canDelete: boolean;
+}
+
+export interface CoachLibraryReadInput {
+  text: string;
+}
+
+/**
+ * @nullable
+ */
+export type CoachLibraryReadingTags = { [key: string]: unknown } | null;
+
+/**
+ * @nullable
+ */
+export type CoachLibraryReadingCheck = typeof CoachLibraryReadingCheck[keyof typeof CoachLibraryReadingCheck] | null;
+
+
+export const CoachLibraryReadingCheck = {
+  match: 'match',
+  differs: 'differs',
+} as const;
+
+export interface CoachLibraryReading {
+  ok: boolean;
+  /** @nullable */
+  problem: string | null;
+  unknown: string[];
+  reading: CoachLibraryLines | null;
+  /** @nullable */
+  tags: CoachLibraryReadingTags;
+  /** @nullable */
+  check: CoachLibraryReadingCheck;
+  missing: number[];
+  /** @nullable */
+  title: string | null;
+}
+
+export interface CoachLibrarySaveInput {
+  /** @nullable */
+  id?: string | null;
+  text: string;
+  /** @nullable */
+  name?: string | null;
+  review: boolean;
+}
+
+export type CoachLibraryActionInputAction = typeof CoachLibraryActionInputAction[keyof typeof CoachLibraryActionInputAction];
+
+
+export const CoachLibraryActionInputAction = {
+  review: 'review',
+  unreview: 'unreview',
+  hide: 'hide',
+  unhide: 'unhide',
+  delete: 'delete',
+} as const;
+
+export interface CoachLibraryActionInput {
+  ids: string[];
+  action: CoachLibraryActionInputAction;
+}
+
+export interface CoachLibraryActionResult {
+  changed: number;
+  kept: number;
+}
+
 export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];
 
 
@@ -1602,6 +1807,10 @@ podId: string;
 
 export type GetCoachDemosParams = {
 date: string;
+};
+
+export type GetCoachLibraryWorkoutParams = {
+id: string;
 };
 
 export type GetAppHistoryParams = {

@@ -41,6 +41,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0033](0033-email-codes-and-invites.md) | Email sign-in codes and invite-only sign-up | 2026-12-15 |
 | [0034](0034-stripe-subscriptions.md) | Membership and Stripe subscriptions | 2026-12-15 |
 | [0035](0035-ask-coach-ai-drafts.md) | AI drafts for Ask Coach, reviewed by a coach | 2026-12-15 |
+| [0040](0040-workout-library-review.md) | Workout library review: the planner proposes only Reviewed workouts | 2026-12-16 |
 
 ## Template
 

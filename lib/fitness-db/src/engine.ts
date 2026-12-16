@@ -33,7 +33,9 @@ export async function loadCandidates(): Promise<Candidate[]> {
     SELECT w.id, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_since::text AS repeat_since, w.repeat_from::text AS repeat_from,
       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (r.score->>'timeSec')::numeric) FROM results r WHERE r.workout_id = w.id AND r.score ? 'timeSec') AS med
     FROM workouts w
-    WHERE (w.programmable OR w.repeat_every_days IS NOT NULL) AND jsonb_array_length(w.movements) > 0 AND w.score_type <> 'none'
+    -- Only workouts the coach reviewed (decision 0040), plus any the coach set to repeat.
+    WHERE ((w.programmable AND w.review_status = 'reviewed') OR (w.repeat_every_days IS NOT NULL AND w.review_status NOT IN ('hidden', 'deleted')))
+      AND jsonb_array_length(w.movements) > 0 AND w.score_type <> 'none'
       AND coalesce(w.name, '') !~* '(warm-?up|lifting$|mobility|stretch)'`;
   return rows.map((r) => {
     const workout: Workout = { id: r.id, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
