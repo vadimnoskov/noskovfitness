@@ -88,6 +88,8 @@ export * from './coachNotes';
 export * from './coachNotesNotesItem';
 export * from './coachOverview';
 export * from './coachOverviewMembersItem';
+export * from './coachOverviewMembersItemBilling';
+export * from './coachOverviewMembersItemBillingState';
 export * from './coachOverviewNeeds';
 export * from './coachOverviewNeedsProposedItem';
 export * from './coachOverviewNeedsQuietItem';

@@ -33,7 +33,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     intake.questions(),
   ]);
   const paused = await pausedIds(ids, today);
-  const memberships = new Map(await Promise.all(ids.map(async (id) => [id, (await membershipOf(id)).label] as const)));
+  const memberships = new Map(await Promise.all(ids.map(async (id) => [id, await membershipOf(id)] as const)));
   const intakeOf = new Map(answers.map((r) => [r.id as string, intake.describe(questions, (r.intake as intake.Answers | null) ?? null)]));
   const emailOf = new Map(answers.map((r) => [r.id as string, (r.email as string | null) ?? null]));
   const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));
@@ -44,7 +44,8 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     return {
       id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
       programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? m.program.track] ?? 'Full equipment',
-      pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null, pausedUntil: paused.get(m.id) ?? null, email: emailOf.get(m.id) ?? null, membership: memberships.get(m.id) ?? '',
+      pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null, pausedUntil: paused.get(m.id) ?? null, email: emailOf.get(m.id) ?? null, membership: memberships.get(m.id)?.label ?? '',
+      billing: (() => { const b = memberships.get(m.id); return b ? { state: b.state, detail: b.detail, monthlyCents: b.monthlyCents, trialing: b.trialing, daysLeft: b.daysLeft } : { state: 'added' as const, detail: '', monthlyCents: 0, trialing: false, daysLeft: null }; })(),
     };
   });
   const nameOf = (id: string) => people.programs.find((p) => p.id === id)?.name ?? id;

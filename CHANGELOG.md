@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Console: memberships at a glance
+
+- Members now has a Membership column (Paying · $19/mo with the renewal date, Trial with the date it ends, Cancelled, Payment problem, free days left, Free days over, On the house, Family/Coach) and filters for Paying, Free days and Needs attention.
+- The top row shows how many people pay and the monthly total, and how many are in their free days.
+- Sign-in shows Email or Password; people who sign in with an email code no longer show as "No password".
+
 ### Ask Coach: Claude drafts, a coach sends
 
 - When a member asks a question, Claude drafts an answer from their program, first-run answers, today's workout and recent results. Only coaches see it, in Messages: put it in your answer and edit it, write it again, or discard it. Members only ever get what a coach sends (decision 0035).

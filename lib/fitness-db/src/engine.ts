@@ -48,17 +48,19 @@ export async function loadCandidates(): Promise<Candidate[]> {
 
 /** The program's history (its members' results, one entry per date) plus its planned days, from `from` on. */
 async function loadPicture(groupId: string, from: string, exclude?: { from: string; to: string }) {
-  const res = await sql`
-    SELECT r.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
-    FROM results r JOIN workouts w ON w.id = r.workout_id JOIN workout_movements wm ON wm.workout_id = w.id
-    WHERE r.date >= ${from} AND r.athlete_id IN (SELECT athlete_id FROM group_members WHERE group_id = ${groupId})
-    GROUP BY r.date, w.id`;
-  const planned = await sql`
-    SELECT d.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
-    FROM program_days d JOIN workouts w ON w.id = d.main_workout_id JOIN workout_movements wm ON wm.workout_id = w.id
-    WHERE d.group_id = ${groupId} AND d.status IN ('approved','proposed') AND d.date >= ${from}
-      ${exclude ? sql`AND NOT (d.status = 'proposed' AND d.date BETWEEN ${exclude.from} AND ${exclude.to})` : sql``}
-    GROUP BY d.date, w.id`;
+  const [res, planned] = await Promise.all([
+    sql`
+      SELECT r.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
+      FROM results r JOIN workouts w ON w.id = r.workout_id JOIN workout_movements wm ON wm.workout_id = w.id
+      WHERE r.date >= ${from} AND r.athlete_id IN (SELECT athlete_id FROM group_members WHERE group_id = ${groupId})
+      GROUP BY r.date, w.id`,
+    sql`
+      SELECT d.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
+      FROM program_days d JOIN workouts w ON w.id = d.main_workout_id JOIN workout_movements wm ON wm.workout_id = w.id
+      WHERE d.group_id = ${groupId} AND d.status IN ('approved','proposed') AND d.date >= ${from}
+        ${exclude ? sql`AND NOT (d.status = 'proposed' AND d.date BETWEEN ${exclude.from} AND ${exclude.to})` : sql``}
+      GROUP BY d.date, w.id`,
+  ]);
   const byDate = new Map<string, PastDay>();
   const lastWorkout = new Map<string, string>(), lastMovement = new Map<string, string>();
   for (const r of [...res, ...planned]) {

@@ -1,5 +1,6 @@
 /**
- * Members: everyone you coach in one table (program, track, pod, last trained, sign-in), with Add member and a side
+ * Members: everyone you coach in one table (program, track, pod, last trained, membership, sign-in), with paying /
+ * free-days / needs-attention filters and the monthly total, Add member and a side
  * panel per person (sign-in password, track, links to their history and results). Replaces the old Athletes list and the
  * Account page's family passwords; equipment and program settings stay on the old Athletes page for now.
  */
@@ -19,7 +20,37 @@ import { MembershipCard } from './Billing';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
-const FILTERS = ['Everyone', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
+const FILTERS = ['Everyone', 'Paying', 'Free days', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
+type Filter = (typeof FILTERS)[number];
+/** Can open the app: a password (first name + password) or an email for codes. */
+const canSignIn = (m: Member) => m.hasPassword || !!m.email;
+const paying = (m: Member) => m.billing.state === 'subscribed' || m.billing.state === 'past_due';
+const cancelling = (m: Member) => m.billing.state === 'subscribed' && m.billing.detail.includes('cancelled');
+const attention = (m: Member) => m.billing.state === 'past_due' || m.billing.state === 'ended' || cancelling(m);
+const matches = (m: Member, f: Filter) => {
+  switch (f) {
+    case 'Everyone': return true;
+    case 'Paying': return paying(m);
+    case 'Free days': return m.billing.state === 'free' || m.billing.trialing;
+    case 'Needs attention': return attention(m);
+    case 'No sign-in yet': return !canSignIn(m);
+    case 'Quiet': return !m.isCoach && (m.daysSince === null || m.daysSince >= 4);
+    default: return m.track === f;
+  }
+};
+const dollars = (cents: number) => `$${(cents / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+/** The Membership cell: what they are on, and the date that matters. */
+function MembershipCell({ m }: { m: Member }) {
+  const b = m.billing;
+  if (b.state === 'family' || b.state === 'added') return <span className="note">{m.membership}</span>;
+  if (b.state === 'comped') return <span className="pill p-te">On the house</span>;
+  if (b.state === 'free') return <span>{m.membership}</span>;
+  if (b.state === 'ended') return <span className="pill p-or">Free days over</span>;
+  if (b.state === 'past_due') return <span className="pill p-or">Payment problem</span>;
+  const price = m.membership.replace(/^Founding member, /, '').replace(' a month', '/mo');
+  const when = b.detail.split(',')[0]!.replace(/\.$/, '').replace(' You cancelled; you keep access until then', '');
+  return <span><span className={attention(m) ? 'pill p-or' : 'pill p-te'}>{cancelling(m) ? 'Cancelled' : b.trialing ? 'Trial' : 'Paying'} · {price}</span>{when ? <span className="note"> {when}</span> : null}</span>;
+}
 const niceShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const errText = (e: unknown, fallback: string) => (e as { data?: { error?: string } } | null)?.data?.error ?? fallback;
 
@@ -29,11 +60,14 @@ export default function Members() {
   const d = q.data as CoachOverview | undefined;
   const sp = new URLSearchParams(useSearch());
   const [, navigate] = useLocation();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Everyone');
+  const [filter, setFilter] = useState<Filter>('Everyone');
   const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
   const open = sp.get('m');
-  const list = (d?.members ?? []).filter((m) => filter === 'Everyone' || (filter === 'No sign-in yet' ? !m.hasPassword : filter === 'Quiet' ? !m.isCoach && (m.daysSince === null || m.daysSince >= 4) : m.track === filter));
+  const list = (d?.members ?? []).filter((m) => matches(m, filter));
+  const payingNow = (d?.members ?? []).filter((m) => m.billing.monthlyCents > 0);
+  const mrr = payingNow.reduce((n, m) => n + m.billing.monthlyCents, 0);
+  const onFree = (d?.members ?? []).filter((m) => m.billing.state === 'free' || m.billing.trialing).length;
   const person = d?.members.find((m) => m.id === open);
   const trainedWeek = d ? d.members.filter((m) => m.daysSince !== null && m.daysSince < 7).length : 0;
   return (
@@ -43,14 +77,14 @@ export default function Members() {
         <>
           <div className="kpi">
             <div><b>{d.members.length}</b><span className="sub">people</span></div>
-            <div><b>{d.members.filter((m) => m.track === 'Minimal Equipment').length}</b><span className="sub">on Minimal Equipment</span></div>
+            <div><b>{payingNow.length}</b><span className="sub">paying · {dollars(mrr)} a month</span></div>
+            <div><b>{onFree}</b><span className="sub">in their free days</span></div>
             <div><b>{trainedWeek}</b><span className="sub">logged in the last 7 days</span></div>
-            <div><b>{d.members.filter((m) => !m.hasPassword).length}</b><span className="sub">can't sign in yet</span></div>
           </div>
           <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
           <div className="card scroll">
             <table className="t">
-              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>Last trained</th><th>Sign-in</th></tr></thead>
+              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>Last trained</th><th>Membership</th><th>Sign-in</th></tr></thead>
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
@@ -59,10 +93,11 @@ export default function Members() {
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
                     <td>{m.pod ?? <span className="note">none</span>}</td>
                     <td>{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
-                    <td>{m.hasPassword ? 'Set' : <span className="pill p-or">No password</span>}</td>
+                    <td><MembershipCell m={m} /></td>
+                    <td>{m.email ? 'Email' : m.hasPassword ? 'Password' : <span className="pill p-or">Not yet</span>}</td>
                   </tr>
                 ))}
-                {!list.length ? <tr><td colSpan={6} className="note">No one here.</td></tr> : null}
+                {!list.length ? <tr><td colSpan={7} className="note">No one here.</td></tr> : null}
               </tbody>
             </table>
           </div>
@@ -98,7 +133,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
       {msg ? <div className="okbox" role="status">{msg}</div> : null}
       <div className="card">
         <h2>Sign-in</h2>
-        <div className="note">{m.hasPassword ? 'A password is set. Setting a new one signs them out on their other devices.' : 'No password yet: they cannot sign in to the app.'} Tell them the password in person.</div>
+        <div className="note">{m.hasPassword ? 'A password is set. Setting a new one signs them out on their other devices.' : m.email ? 'They sign in with a code sent to their email; a password is optional.' : 'No password or email yet: they cannot sign in to the app.'} Tell them the password in person.</div>
         <form className="row" onSubmit={setPassword}>
           <input className="in" style={{ flex: 1 }} name="pw" type="text" autoComplete="off" minLength={8} required placeholder="New password (8+ characters)" aria-label={`New password for ${m.name}`} />
           <button className="b t sm" type="submit" disabled={pw.isPending}>Set password</button>

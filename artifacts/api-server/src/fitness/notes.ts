@@ -15,8 +15,8 @@ export const mondayOf = (date: string) => {
 };
 
 /** The note someone sees in the week of `date`, or null. */
-export async function noteFor(athleteId: string, date: string) {
-  const program = await programOfAthlete(athleteId);
+export async function noteFor(athleteId: string, date: string, group?: string) {
+  const program = group ?? (await programOfAthlete(athleteId));
   const [r] = await sql`SELECT n.body, n.updated_at, a.id, a.name, a.photo FROM weekly_notes n JOIN athletes a ON a.id = n.author_id
     WHERE n.week_start = ${mondayOf(date)} AND n.group_id IN (${program}, '*') ORDER BY (n.group_id = '*') LIMIT 1`;
   return r ? { body: r.body as string, author: { id: r.id as string, name: r.name as string, photo: mediaUrl(r.photo as string | null) }, updatedAt: new Date(r.updated_at).toISOString() } : null;

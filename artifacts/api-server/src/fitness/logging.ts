@@ -2,7 +2,7 @@
  * Result logging and personal history. Prescription and performance stay separate: the workout is never edited;
  * a result stores exactly what this person did (including scaled loads) in `performed`.
  */
-import { volumeWarningsFor } from './volume';
+import { volumeWarningsFor, forgetVolume } from './volume';
 import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLearned } from './rx-context';
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, toIndoor, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
@@ -39,16 +39,19 @@ async function personFor(athleteId: string) {
 
 /** The person's own version (their Rx) of a program day's workout: profile + location + the coach's override for that day. */
 export async function versionFor(dayId: string, athleteId: string) {
-  const [d] = await sql`
-    SELECT d.id, d.date, d.status, d.equipment_profile_id, d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up, w.id AS wid, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text,
-           e.id AS eid, e.name AS ename, e.items, v.changes AS override, coalesce(v.rx_standard, false) AS rx_standard
-    FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
-    LEFT JOIN equipment_profiles e ON e.id = d.equipment_profile_id
-    LEFT JOIN athlete_versions v ON v.day_id = d.id AND v.athlete_id = ${athleteId}
-    WHERE d.id = ${dayId}
-      AND EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = d.group_id AND gm.athlete_id = ${athleteId})`;
+  const [[d], person, ctx] = await Promise.all([
+    sql`
+      SELECT d.id, d.date, d.status, d.equipment_profile_id, d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up, w.id AS wid, w.name, w.structure, w.movements, w.score_type, w.benchmark, w.tags, w.original_text,
+             e.id AS eid, e.name AS ename, e.items, v.changes AS override, coalesce(v.rx_standard, false) AS rx_standard
+      FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
+      LEFT JOIN equipment_profiles e ON e.id = d.equipment_profile_id
+      LEFT JOIN athlete_versions v ON v.day_id = d.id AND v.athlete_id = ${athleteId}
+      WHERE d.id = ${dayId}
+        AND EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = d.group_id AND gm.athlete_id = ${athleteId})`,
+    personFor(athleteId),
+    rxContext(athleteId),
+  ]);
   if (!d) throw new InputError('Program day not found.');
-  const person = await personFor(athleteId);
   const written = workoutOf({ id: d.wid, name: d.name, structure: withCap(d.structure, d.original_text), movements: d.movements, score_type: d.score_type, benchmark: d.benchmark, original_text: d.original_text });
   // A person on the dumbbell track inside a full-equipment program does the dumbbell version, when there is one.
   // …and a person on the minimal-equipment track, the minimal version (light dumbbells, no high-skill gymnastics).
@@ -58,8 +61,6 @@ export async function versionFor(dayId: string, athleteId: string) {
   const override = Array.isArray(d.override) && d.override.length
     ? Object.fromEntries((d.override as { index: number; to: number }[]).map((o) => [o.index, o.to])) : undefined;
   const v = personalize(standard, person, location, override);
-  // Individual Rx: scale to the stimulus window and the conditioning ramp, unless the coach chose the standard today.
-  const ctx = await rxContext(athleteId);
   // Age on the day, counted as the youngest it can be from the birth year (so a teen is never treated as an adult early).
   const age = person.birthYear ? Number(String(d.date instanceof Date ? d.date.toISOString() : d.date).slice(0, 4)) - person.birthYear - 1 : null;
   const teenMax = age !== null && age < 18 && isSingleRepMax(v.workout);
@@ -75,18 +76,27 @@ export async function versionFor(dayId: string, athleteId: string) {
 }
 
 /** The planned workout(s) for a date, as this person's own version, plus what they already logged that day. */
-export async function getToday(date: string, athleteId: string) {
+export async function getToday(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean }) {
   // Each person sees their own program's days (the family's, or their coach's program for them).
-  const group = await programOfAthlete(athleteId);
-  await syncFollower(group, GROUP_ID, date, date);
-  const days = await sql`
-    SELECT d.id FROM program_days d
-    WHERE d.group_id = ${group} AND d.date = ${date} AND d.status IN ('proposed','approved','done') ORDER BY d.seq`;
+  const group = opts?.group ?? (await programOfAthlete(athleteId));
+  if (!opts?.skipSync) await syncFollower(group, GROUP_ID, date, date);
+  const [days, results, checkInRows] = await Promise.all([
+    sql`
+      SELECT d.id FROM program_days d
+      WHERE d.group_id = ${group} AND d.date = ${date} AND d.status IN ('proposed','approved','done') ORDER BY d.seq`,
+    myResults(athleteId, sql`r.date = ${date}`),
+    sql`SELECT feeling FROM check_ins WHERE athlete_id = ${athleteId} AND date = ${date}`,
+  ]);
+  const [c] = checkInRows;
   const planned = [];
   const light = days.length ? await lightDays(group, date, date) : new Set<string>();
   for (const d of days) {
     const v = await versionFor(d.id, athleteId);
-    const history = await previousOn(v.standard.id, athleteId, date);
+    const [history, weaknesses, vol] = await Promise.all([
+      previousOn(v.standard.id, athleteId, date),
+      v.day.status === 'done' ? Promise.resolve(null) : weaknessContext(athleteId),
+      v.day.status === 'done' ? Promise.resolve(new Map<string, string[]>()) : volumeWarningsFor([{ id: athleteId, name: v.person.name }], [{ date, workout: v.version }], date, group),
+    ]);
     planned.push({
       dayId: d.id, status: v.day.status, workout: v.version, standard: v.standard, changes: v.changes, override: v.override, location: v.location, tags: v.day.tags,
       totalReps: prescribedReps(v.version), previous: history.slice(0, 5), previousCount: history.length,
@@ -94,17 +104,15 @@ export async function getToday(date: string, athleteId: string) {
       warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: light.has(date) && planned.length === 0 }),
       rx: v.rx,
       // Personal weakness work (L2: in the warm-up, without pre-fatigue); not on done days.
-      weaknessWork: v.day.status === 'done' ? null : weaknessWork(await weaknessContext(athleteId), v.version, date, skillFamiliesToday(v.standard, date)) ?? null,
+      weaknessWork: weaknesses ? weaknessWork(weaknesses, v.version, date, skillFamiliesToday(v.standard, date)) ?? null : null,
       stimulus: stimulusFor(v.version, v.day.tags, {
         // Recent times (last two years), so a best from years ago doesn't set today's window.
         bestSec: recentResults(history, date).filter((h) => h.completed && h.score.timeSec).reduce<number | undefined>((a, h) => (a === undefined || h.score.timeSec! < a ? h.score.timeSec : a), undefined),
         lastSec: history.find((h) => h.completed && h.score.timeSec)?.score.timeSec,
       }),
-      volumeWarnings: v.day.status === 'done' ? [] : (await volumeWarningsFor([{ id: athleteId, name: v.person.name }], [{ date, workout: v.version }], date, group)).get(`${athleteId}|${date}`) ?? [],
+      volumeWarnings: vol.get(`${athleteId}|${date}`) ?? [],
     });
   }
-  const results = await myResults(athleteId, sql`r.date = ${date}`);
-  const [c] = await sql`SELECT feeling FROM check_ins WHERE athlete_id = ${athleteId} AND date = ${date}`;
   return { date, planned, results, checkIn: (c?.feeling as number | undefined) ?? null };
 }
 
@@ -381,8 +389,8 @@ export async function logResult(user: User, input: LogInput): Promise<{ ok: true
     if (first) return first;
     throw new InputError('The result could not be saved. Try again.', 409);
   }
-  // Every result updates what the person's profile has learned (weights, pace, conditioning).
-  forgetLearned(input.athleteId); forgetRxContext(input.athleteId);
+  // Every result updates what the person's profile has learned (weights, pace, conditioning, usual volume).
+  forgetLearned(input.athleteId); forgetRxContext(input.athleteId); forgetVolume(input.athleteId);
   // Indoor times say nothing about the workout as written (its stimulus, its tags), and aren't compared with runs.
   if (score.timeSec && !indoor) await refreshWorkoutTags(input.workoutId);
   const earlier = indoor ? [] : await previousOn(input.workoutId, input.athleteId, input.date);
@@ -422,6 +430,7 @@ export async function deleteResult(user: User, id: string) {
   if (r.source !== 'app') throw new InputError('Imported history cannot be deleted here.', 403);
   if (!await canActFor(user, r.athlete_id)) throw new InputError('You can only delete your own results.', 403);
   await sql`DELETE FROM results WHERE id = ${id}`;
+  forgetLearned(r.athlete_id as string); forgetRxContext(r.athlete_id as string); forgetVolume(r.athlete_id as string);
   if (r.workout_id) await refreshWorkoutTags(r.workout_id as string);
   return { ok: true };
 }

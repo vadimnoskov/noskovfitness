@@ -87,15 +87,17 @@ export function summaryOf(w: Workout, tags: WorkoutTags | undefined, warmUpMin: 
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Monday to Sunday around a date: how many workouts are planned each day and whether the person logged one. */
-export async function weekOf(date: string, athleteId: string): Promise<AppToday['week']> {
+export async function weekOf(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean }): Promise<AppToday['week']> {
   const d = new Date(`${date}T12:00:00Z`);
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(monday); x.setUTCDate(monday.getUTCDate() + i); return iso(x); });
-  const group = await programOfAthlete(athleteId);
-  await syncFollower(group, GROUP_ID, days[0]!, days[6]!);
-  const planned = await sql`SELECT date::text AS date, count(*)::int AS n FROM program_days
-    WHERE group_id = ${group} AND date BETWEEN ${days[0]!} AND ${days[6]!} AND status IN ('proposed','approved','done') GROUP BY date`;
-  const done = await sql`SELECT DISTINCT date::text AS date FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${days[0]!} AND ${days[6]!}`;
+  const group = opts?.group ?? (await programOfAthlete(athleteId));
+  if (!opts?.skipSync) await syncFollower(group, GROUP_ID, days[0]!, days[6]!);
+  const [planned, done] = await Promise.all([
+    sql`SELECT date::text AS date, count(*)::int AS n FROM program_days
+      WHERE group_id = ${group} AND date BETWEEN ${days[0]!} AND ${days[6]!} AND status IN ('proposed','approved','done') GROUP BY date`,
+    sql`SELECT DISTINCT date::text AS date FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${days[0]!} AND ${days[6]!}`,
+  ]);
   const n = new Map(planned.map((r) => [String(r.date).slice(0, 10), Number(r.n)]));
   const logged = new Set(done.map((r) => String(r.date).slice(0, 10)));
   return days.map((x) => ({ date: x, planned: n.get(x) ?? 0, done: logged.has(x) }));
@@ -119,10 +121,19 @@ export function demosOf(w: Workout): AppDemo[] {
 const asWrittenOf = (w: Workout) => w.originalText?.trim() ? w.originalText.trim() : null;
 
 export async function today(date: string, athleteId: string): Promise<AppToday> {
-  const t = await logging.getToday(date, athleteId);
-  const [person] = await sql`SELECT sex FROM athletes WHERE id = ${athleteId}`;
+  const group = await programOfAthlete(athleteId);
+  const d = new Date(`${date}T12:00:00Z`);
+  const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const sunday = new Date(monday); sunday.setUTCDate(monday.getUTCDate() + 6);
+  await syncFollower(group, GROUP_ID, iso(monday), iso(sunday));
+  const [t, [person], home, week, note] = await Promise.all([
+    logging.getToday(date, athleteId, { group, skipSync: true }),
+    sql`SELECT sex FROM athletes WHERE id = ${athleteId}`,
+    logging.onHomeTrack(athleteId),
+    weekOf(date, athleteId, { group, skipSync: true }),
+    noteFor(athleteId, date, group),
+  ]);
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
-  const home = await logging.onHomeTrack(athleteId);
   // "Can't run outside? Do this instead": the indoor version of a home-track workout with a run.
   const indoorOf = (w: Workout): AppPlanned['indoor'] => {
     const v = home ? toIndoor(w) : undefined;
@@ -148,7 +159,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week: await weekOf(date, athleteId), note: await noteFor(athleteId, date) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {
