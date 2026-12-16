@@ -119,6 +119,11 @@ export default function Profile() {
           {row('Sign out', '', () => { void signOut(); }, true)}
         </View>
       </Card>
+      {me?.user.isCoach ? null : (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/delete-account')} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}>
+          <Small style={{ textDecorationLine: 'underline' }}>Delete my account</Small>
+        </Pressable>
+      )}
       <Small style={{ textAlign: 'center' }}>Noskov Fitness {Constants.expoConfig?.version ?? ''} · family alpha</Small>
     </Screen>
   );

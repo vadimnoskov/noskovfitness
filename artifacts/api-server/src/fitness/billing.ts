@@ -164,6 +164,19 @@ export async function webhook(raw: Buffer, signature: string | undefined) {
 }
 
 /** A membership pause pauses billing until `resumesOn` (YYYY-MM-DD); null resumes it. Quietly does nothing without a subscription. */
+/** Deleting an account: end any live subscription now (no further charges, no refund of the current month). */
+export async function cancelNow(athleteId: string) {
+  const [m] = await sql`SELECT stripe_subscription_id, status FROM memberships WHERE athlete_id = ${athleteId}`;
+  if (!billingEnabled() || !m?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(m.status as string)) return;
+  try {
+    await stripe().subscriptions.cancel(m.stripe_subscription_id as string);
+  } catch (err) {
+    if ((err as { code?: string }).code === 'resource_missing') return;
+    logger.error({ err: (err as Error).message }, 'could not cancel subscription before deleting an account');
+    throw new InputError("We couldn't cancel your subscription just now, so nothing was deleted. Try again in a minute.", 502);
+  }
+}
+
 export async function syncPause(athleteId: string, resumesOn: string | null) {
   if (!billingEnabled()) return;
   const [m] = await sql`SELECT stripe_subscription_id, status FROM memberships WHERE athlete_id = ${athleteId}`;

@@ -3,9 +3,9 @@
  * MEDIA_BASE_URL. Uses the same Replit Secrets as the clip script (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
  * R2_SECRET_ACCESS_KEY, R2_BUCKET). For local development, MEDIA_LOCAL_DIR writes the file to a folder instead.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 
 const env = process.env;
 const r2 = () => (env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET ? env.R2_BUCKET : null);
@@ -16,13 +16,14 @@ export const photosEnabled = () => !!env.MEDIA_BASE_URL && (!!r2() || !!env.MEDI
 
 export const mediaUrl = (key: string | null | undefined) => (key && env.MEDIA_BASE_URL ? `${env.MEDIA_BASE_URL.replace(/\/$/, '')}/${key}` : null);
 
+const s3 = () => (client ??= new S3Client({ region: 'auto', endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: { accessKeyId: env.R2_ACCESS_KEY_ID!, secretAccessKey: env.R2_SECRET_ACCESS_KEY! } }));
+
 /** Stores a JPEG under `key` (e.g. pods/<uuid>.jpg). */
 export async function putJpeg(key: string, bytes: Buffer): Promise<void> {
   const bucket = r2();
   if (bucket) {
-    client ??= new S3Client({ region: 'auto', endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      credentials: { accessKeyId: env.R2_ACCESS_KEY_ID!, secretAccessKey: env.R2_SECRET_ACCESS_KEY! } });
-    await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
+    await s3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
     return;
   }
   if (env.MEDIA_LOCAL_DIR) {
@@ -32,6 +33,20 @@ export async function putJpeg(key: string, bytes: Buffer): Promise<void> {
     return;
   }
   throw new Error('No media storage configured.');
+}
+
+/** Removes stored files (a deleted account's photos). Never removes demo clips: only avatars/ and pods/ keys. */
+export async function removeMedia(keys: string[]): Promise<void> {
+  const mine = keys.filter((k) => /^(avatars|pods)\/[\w.-]+$/.test(k));
+  if (!mine.length) return;
+  const bucket = r2();
+  if (bucket) {
+    for (let i = 0; i < mine.length; i += 1000) {
+      await s3().send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: mine.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
+    }
+    return;
+  }
+  if (env.MEDIA_LOCAL_DIR) for (const k of mine) rmSync(path.join(env.MEDIA_LOCAL_DIR, k), { force: true });
 }
 
 /** A real JPEG (starts FF D8 FF), up to 3 MB. */
