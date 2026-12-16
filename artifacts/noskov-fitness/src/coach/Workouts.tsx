@@ -1,5 +1,6 @@
 /**
- * Workouts (new console): the workout library (the old Workouts page for now) and Olga's demo clips (decision 0028).
+ * Workouts (new console): the library review (decision 0040), Olga's demo clips (decision 0028), and the old Workouts
+ * page (library import and search) until it is retired.
  * Demo clips: every clip with its preview and the movement it shows, clips linked to nothing, hidden clips, and the
  * movements in the next two weeks' plans that have no clip. The head coach adds a clip, replaces a take, re-links or
  * hides one; the video goes from the browser straight to storage, then the server shrinks it like the first 92.
@@ -11,6 +12,7 @@ import { useGetCoachDemos, getGetCoachDemosQueryKey, coachDemoUploadLink, useCoa
 import { localToday, useMe } from '@/lib/session';
 import WorkoutsPage from '@/pages/workouts';
 import { Drawer, Legacy } from './Shell';
+import Library from './Library';
 import { shortDay } from './format';
 
 type Clip = CoachDemos['clips'][number];
@@ -21,7 +23,7 @@ const errText = (e: unknown, fallback: string) => (e as { data?: { error?: strin
 export default function WorkoutsScreen() {
   const sp = new URLSearchParams(useSearch());
   const [, navigate] = useLocation();
-  const tab = sp.get('tab') === 'clips' ? 'clips' : 'library';
+  const tab = sp.get('tab') === 'clips' ? 'clips' : sp.get('tab') === 'old' ? 'old' : 'library';
   return (
     <div className="x" style={{ display: 'contents' }}>
       <div className="row sp">
@@ -29,9 +31,10 @@ export default function WorkoutsScreen() {
         <div className="tabs" role="group" aria-label="Show">
           <button type="button" aria-pressed={tab === 'library'} onClick={() => navigate('/workouts')}>Library</button>
           <button type="button" aria-pressed={tab === 'clips'} onClick={() => navigate('/workouts?tab=clips')}>Demo clips</button>
+          <button type="button" aria-pressed={tab === 'old'} onClick={() => navigate('/workouts?tab=old')}>Import and search (old page)</button>
         </div>
       </div>
-      {tab === 'library' ? <Legacy><WorkoutsPage /></Legacy> : <Clips />}
+      {tab === 'library' ? <Library /> : tab === 'old' ? <Legacy><WorkoutsPage /></Legacy> : <Clips />}
     </div>
   );
 }

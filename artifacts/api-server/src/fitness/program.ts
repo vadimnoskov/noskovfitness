@@ -1,7 +1,8 @@
 import { sql, checkPlannedDays } from '@workspace/fitness-db';
-import { withCap, type Workout, type WorkoutTags, type ScoreBreakdown, amountsMissing } from '@workspace/fitness-core';
+import { withCap, type Workout, type WorkoutTags, type ScoreBreakdown } from '@workspace/fitness-core';
 import { resolveWarmUp, lightDays, implementsOf, type DayWarmUp } from './warmups';
 import { volumeWarningsFor } from './volume';
+import { showWritten } from './logging';
 
 export interface PlannedDay {
   id: string; date: string; seq: number; status: 'proposed' | 'approved' | 'done' | 'skipped';
@@ -19,12 +20,13 @@ export interface PlannedDay {
   ruleIssue: string | null;
   repeat: { everyDays: number; until: string | null; times: number | null; from: string | null } | null;
   warmUp: DayWarmUp;
+  review: { status: 'todo' | 'reviewed' | 'hidden' | 'deleted'; draft: boolean } | null;
 }
 
 export async function getPlannedDays(groupId: string, from: string, to: string): Promise<PlannedDay[]> {
   const rows = await sql`
     SELECT d.id, d.date::text AS date, d.seq, d.status, d.equipment_profile_id, d.origin, d.alternatives, d.warnings,
-           w.id AS wid, w.name, w.benchmark, w.structure, w.movements, w.score_type, w.tags, w.original_text, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_from::text AS repeat_from,
+           w.id AS wid, w.name, w.benchmark, w.structure, w.movements, w.score_type, w.tags, w.original_text, w.text_check, w.published_text, w.source, w.review_status, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_from::text AS repeat_from,
            d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${groupId} AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
@@ -51,8 +53,8 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
   return rows.map((r) => {
     const practice = light.has(r.date) && !practiceShown.has(r.date); practiceShown.add(r.date);
     const base: Workout = { id: r.wid, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
-    // Amounts not read from the text: send the workout as written so the coach can read it.
-    const workout: Workout = amountsMissing(base).length && r.original_text ? { ...base, originalText: r.original_text } : base;
+    // The reading can't show all of it (or the coach wrote or edited the text): send the workout as written too.
+    const workout: Workout = showWritten(r, base) ? { ...base, originalText: r.original_text } : base;
     return {
     id: r.id, date: r.date, seq: r.seq, status: r.status, equipmentId: r.equipment_profile_id, workoutId: r.wid, name: r.name, benchmark: r.benchmark,
     workout, tags: r.tags, origin: r.origin,
@@ -62,6 +64,8 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     })(),
     // The text as published or logged, for Copy text (it keeps what the movement lines can't show, e.g. a ladder).
     writtenText: r.original_text ?? null,
+    // Library review (decision 0040): a day can hold a workout that isn't Reviewed yet (a new planner draft, or planned earlier).
+    review: r.source === 'minimal track' ? null : { status: r.review_status, draft: r.source === 'designer' },
     warmUp: resolveWarmUp(workout, r.tags, r.day_warm_up, r.workout_warm_up, { date: r.date, implementsAvailable: implementsOf(profileItems.get(r.equipment_profile_id) ?? defaultItems), longPractice: practice }),
     repeat: r.repeat_every_days ? { everyDays: r.repeat_every_days, until: r.repeat_until, times: r.repeat_times ?? null, from: r.repeat_from ?? null } : null,
     warnings: r.warnings,

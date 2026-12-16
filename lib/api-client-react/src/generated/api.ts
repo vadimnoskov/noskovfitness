@@ -55,6 +55,13 @@ import type {
   CoachInbox,
   CoachInviteInput,
   CoachInvites,
+  CoachLibrary,
+  CoachLibraryActionInput,
+  CoachLibraryActionResult,
+  CoachLibraryReadInput,
+  CoachLibraryReading,
+  CoachLibrarySaveInput,
+  CoachLibraryWorkout,
   CoachMessageInput,
   CoachNoteInput,
   CoachNotes,
@@ -85,6 +92,7 @@ import type {
   GetAppWorkoutParams,
   GetAthletePictureParams,
   GetCoachDemosParams,
+  GetCoachLibraryWorkoutParams,
   GetCoachNotesParams,
   GetCoachOverviewParams,
   GetCoachPodPostsParams,
@@ -8112,6 +8120,479 @@ export const useCoachDemoAction = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCoachDemoActionMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachLibraryUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-library`
+}
+
+/**
+ * @summary Console: every workout in the library, compact, for review (decision 0040)
+ */
+export const getCoachLibrary = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachLibrary> => {
+
+  return customFetch<CoachLibrary>(getGetCoachLibraryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachLibraryQueryKey = () => {
+    return [
+    `/api/fitness/coach-library`
+    ] as const;
+    }
+
+
+export const getGetCoachLibraryQueryOptions = <TData = Awaited<ReturnType<typeof getCoachLibrary>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachLibraryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachLibrary>>> = ({ signal }) => getCoachLibrary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachLibraryQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachLibrary>>>
+export type GetCoachLibraryQueryError = ErrorType<unknown>
+
+
+export function useGetCoachLibrary<TData = Awaited<ReturnType<typeof getCoachLibrary>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachLibrary<TData = Awaited<ReturnType<typeof getCoachLibrary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachLibrary<TData = Awaited<ReturnType<typeof getCoachLibrary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: every workout in the library, compact, for review (decision 0040)
+ */
+
+export function useGetCoachLibrary<TData = Awaited<ReturnType<typeof getCoachLibrary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachLibraryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachLibraryWorkoutUrl = (params: GetCoachLibraryWorkoutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-library/workout?${stringifiedParams}` : `/api/fitness/coach-library/workout`
+}
+
+/**
+ * @summary Console: one workout's original text, what the planner reads and the text check
+ */
+export const getCoachLibraryWorkout = async (params: GetCoachLibraryWorkoutParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachLibraryWorkout> => {
+
+  return customFetch<CoachLibraryWorkout>(getGetCoachLibraryWorkoutUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachLibraryWorkoutQueryKey = (params?: GetCoachLibraryWorkoutParams,) => {
+    return [
+    `/api/fitness/coach-library/workout`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachLibraryWorkoutQueryOptions = <TData = Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError = ErrorType<unknown>>(params: GetCoachLibraryWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachLibraryWorkoutQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachLibraryWorkout>>> = ({ signal }) => getCoachLibraryWorkout(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachLibraryWorkoutQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachLibraryWorkout>>>
+export type GetCoachLibraryWorkoutQueryError = ErrorType<unknown>
+
+
+export function useGetCoachLibraryWorkout<TData = Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError = ErrorType<unknown>>(
+ params: GetCoachLibraryWorkoutParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachLibraryWorkout>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachLibraryWorkout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachLibraryWorkout<TData = Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError = ErrorType<unknown>>(
+ params: GetCoachLibraryWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachLibraryWorkout>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachLibraryWorkout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachLibraryWorkout<TData = Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError = ErrorType<unknown>>(
+ params: GetCoachLibraryWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: one workout's original text, what the planner reads and the text check
+ */
+
+export function useGetCoachLibraryWorkout<TData = Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError = ErrorType<unknown>>(
+ params: GetCoachLibraryWorkoutParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachLibraryWorkout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachLibraryWorkoutQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReadCoachLibraryTextUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-library/read`
+}
+
+/**
+ * @summary Console: what the planner reads from a written workout (nothing saved)
+ */
+export const readCoachLibraryText = async (coachLibraryReadInput: CoachLibraryReadInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachLibraryReading> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachLibraryReading>(getReadCoachLibraryTextUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachLibraryReadInput)
+  }
+);}
+
+
+
+
+
+export const getReadCoachLibraryTextMutationKey = () => ['readCoachLibraryText'] as const;
+
+export const getReadCoachLibraryTextMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readCoachLibraryText>>, TError,ReadCoachLibraryTextMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readCoachLibraryText>>, TError,ReadCoachLibraryTextMutationVariables, TContext> => {
+
+const mutationKey = getReadCoachLibraryTextMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readCoachLibraryText>>, ReadCoachLibraryTextMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  readCoachLibraryText(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadCoachLibraryTextMutationResult = NonNullable<Awaited<ReturnType<typeof readCoachLibraryText>>>
+    export type ReadCoachLibraryTextMutationBody = BodyType<CoachLibraryReadInput>
+    export type ReadCoachLibraryTextMutationError = ErrorType<unknown>
+    export type ReadCoachLibraryTextMutationVariables = {data: BodyType<CoachLibraryReadInput>}
+
+    /**
+ * @summary Console: what the planner reads from a written workout (nothing saved)
+ */
+export const useReadCoachLibraryText = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readCoachLibraryText>>, TError,ReadCoachLibraryTextMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readCoachLibraryText>>,
+        TError,
+        ReadCoachLibraryTextMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadCoachLibraryTextMutationOptions(options), queryClient);
+    }
+
+export const getSaveCoachLibraryWorkoutUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-library/save`
+}
+
+/**
+ * @summary Console: edit a workout's text or add a new workout, optionally marking it Reviewed
+ */
+export const saveCoachLibraryWorkout = async (coachLibrarySaveInput: CoachLibrarySaveInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachLibraryWorkout> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachLibraryWorkout>(getSaveCoachLibraryWorkoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachLibrarySaveInput)
+  }
+);}
+
+
+
+
+
+export const getSaveCoachLibraryWorkoutMutationKey = () => ['saveCoachLibraryWorkout'] as const;
+
+export const getSaveCoachLibraryWorkoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachLibraryWorkout>>, TError,SaveCoachLibraryWorkoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCoachLibraryWorkout>>, TError,SaveCoachLibraryWorkoutMutationVariables, TContext> => {
+
+const mutationKey = getSaveCoachLibraryWorkoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCoachLibraryWorkout>>, SaveCoachLibraryWorkoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCoachLibraryWorkout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCoachLibraryWorkoutMutationResult = NonNullable<Awaited<ReturnType<typeof saveCoachLibraryWorkout>>>
+    export type SaveCoachLibraryWorkoutMutationBody = BodyType<CoachLibrarySaveInput>
+    export type SaveCoachLibraryWorkoutMutationError = ErrorType<unknown>
+    export type SaveCoachLibraryWorkoutMutationVariables = {data: BodyType<CoachLibrarySaveInput>}
+
+    /**
+ * @summary Console: edit a workout's text or add a new workout, optionally marking it Reviewed
+ */
+export const useSaveCoachLibraryWorkout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachLibraryWorkout>>, TError,SaveCoachLibraryWorkoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCoachLibraryWorkout>>,
+        TError,
+        SaveCoachLibraryWorkoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCoachLibraryWorkoutMutationOptions(options), queryClient);
+    }
+
+export const getCoachLibraryActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-library/action`
+}
+
+/**
+ * @summary Console: mark workouts Reviewed / Needs review, hide or show them, or delete unused ones
+ */
+export const coachLibraryAction = async (coachLibraryActionInput: CoachLibraryActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachLibraryActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachLibraryActionResult>(getCoachLibraryActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachLibraryActionInput)
+  }
+);}
+
+
+
+
+
+export const getCoachLibraryActionMutationKey = () => ['coachLibraryAction'] as const;
+
+export const getCoachLibraryActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachLibraryAction>>, TError,CoachLibraryActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachLibraryAction>>, TError,CoachLibraryActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachLibraryActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachLibraryAction>>, CoachLibraryActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachLibraryAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachLibraryActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachLibraryAction>>>
+    export type CoachLibraryActionMutationBody = BodyType<CoachLibraryActionInput>
+    export type CoachLibraryActionMutationError = ErrorType<unknown>
+    export type CoachLibraryActionMutationVariables = {data: BodyType<CoachLibraryActionInput>}
+
+    /**
+ * @summary Console: mark workouts Reviewed / Needs review, hide or show them, or delete unused ones
+ */
+export const useCoachLibraryAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachLibraryAction>>, TError,CoachLibraryActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachLibraryAction>>,
+        TError,
+        CoachLibraryActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachLibraryActionMutationOptions(options), queryClient);
     }
 
 export const getCoachReplyUrl = () => {

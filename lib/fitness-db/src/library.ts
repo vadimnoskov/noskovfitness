@@ -4,12 +4,14 @@
  * - new workouts are inserted with source 'published'; clean ones from 2005 on are programmable, the rest are kept for
  *   reference with the reason they are not proposed;
  * - every published appearance is recorded in workout_sources (for era weighting and anti-copy).
- * Nothing existing is edited: no names, results or settings change.
+ * Nothing existing is edited: no names, results or settings change. Workouts the coach has reviewed, hidden, deleted or
+ * edited (decision 0040) are never replaced or refreshed, and a deleted one is not brought back.
  */
 import { gunzipSync } from 'node:zlib';
 import { styleProfile, contentSignature, deriveTags, movementModality, keyOf, nameOf, benchmarkOf, FAMILY_BY_ID, FEMALE_RX, withCap, type Workout, type MovementRef } from '@workspace/fitness-core';
 import { sql } from './client';
 import { rereadIntervalWorkouts } from './reread';
+import { recheckText, applyStartingMarks } from './review';
 
 interface Entry {
   key: string; name?: string; open?: string; text: string; dates: string[]; compareTo: string[]; flags: string[]; clean: boolean;
@@ -51,6 +53,7 @@ export async function importLibrary(gz: Uint8Array): Promise<LibraryReport> {
       AND NOT EXISTS (SELECT 1 FROM program_days d WHERE d.main_workout_id = w.id OR d.practice_workout_id = w.id
                       OR d.alternatives @> jsonb_build_array(jsonb_build_object('candidateId', w.id::text)))
       AND w.warm_up IS NULL AND w.repeat_every_days IS NULL AND coalesce(w.programmable_reason, '') <> 'excluded by coach'
+      AND w.review_status = 'todo' AND w.original_text IS NOT DISTINCT FROM coalesce(w.published_text, w.original_text)
     RETURNING id`;
   const existing = await sql`SELECT id, signature, name, structure, movements, score_type, original_text, source FROM workouts`;
   const publishedIds = new Set(existing.filter((r) => r.source === SOURCE).map((r) => r.id as string));
@@ -105,28 +108,32 @@ export async function importLibrary(gz: Uint8Array): Promise<LibraryReport> {
   for (const part of chunk(toRefresh, 500)) {
     const data = part.map(({ id, e, def, bench }) => ({ id, ...fields(e, def, bench) }));
     const ids = await sql`UPDATE workouts w SET name = x.name, structure = x.structure, movements = x.movements, score_type = x.score_type,
-        benchmark = x.benchmark, tags = x.tags, original_text = x.original_text, programmable = x.programmable, programmable_reason = x.programmable_reason
+        benchmark = x.benchmark, tags = x.tags, original_text = x.original_text, published_text = x.original_text, programmable = x.programmable, programmable_reason = x.programmable_reason,
+        text_check = NULL, text_missing = NULL
       FROM jsonb_to_recordset(${sql.json(data as never)}) AS x(id uuid, name text, structure jsonb, movements jsonb, score_type text, benchmark jsonb,
         tags jsonb, original_text text, programmable boolean, programmable_reason text)
       WHERE w.id = x.id
         AND NOT EXISTS (SELECT 1 FROM results r WHERE r.workout_id = w.id)
         AND NOT EXISTS (SELECT 1 FROM program_days d WHERE d.main_workout_id = w.id OR d.practice_workout_id = w.id)
         AND w.warm_up IS NULL AND w.repeat_every_days IS NULL AND coalesce(w.programmable_reason, '') <> 'excluded by coach'
+      AND w.review_status = 'todo' AND w.original_text IS NOT DISTINCT FROM coalesce(w.published_text, w.original_text)
       RETURNING w.id`;
     refreshed += ids.length;
   }
 
+  const insertedIds: string[] = [];
   for (const part of chunk(toInsert, 300)) {
     const rows = part.map(({ sig, e, def, bench }) => {
       const f = fields(e, def, bench);
       return {
         signature: sig, name: f.name, structure: sql.json(f.structure as never), movements: sql.json(f.movements as never), score_type: f.score_type,
         benchmark: f.benchmark ? sql.json(f.benchmark as never) : null, tags: sql.json(f.tags as never), source: SOURCE,
-        original_text: f.original_text, programmable: f.programmable, programmable_reason: f.programmable_reason,
+        original_text: f.original_text, published_text: f.original_text, programmable: f.programmable, programmable_reason: f.programmable_reason,
       };
     });
     const ids = await sql`INSERT INTO workouts ${sql(rows)} ON CONFLICT (signature) DO UPDATE SET signature = EXCLUDED.signature RETURNING id, signature`;
     const idBySig = new Map(ids.map((r) => [r.signature as string, r.id as string]));
+    insertedIds.push(...idBySig.values());
     const wm: { workout_id: string; position: number; movement_key: string }[] = [];
     for (const { sig, e, def } of part) {
       const id = idBySig.get(sig)!;
@@ -139,6 +146,9 @@ export async function importLibrary(gz: Uint8Array): Promise<LibraryReport> {
   const uniqueLinks = [...new Map(links.map((l) => [`${l.workout_id}|${l.source_date}`, l])).values()];
   for (const p of chunk(uniqueLinks, 1000)) await sql`INSERT INTO workout_sources ${sql(p)} ON CONFLICT DO NOTHING`;
   await rereadIntervalWorkouts(); // the bundled library predates the interval reader
+  const unchecked = await sql`SELECT id FROM workouts WHERE text_check IS NULL AND original_text IS NOT NULL AND source = ${SOURCE}`;
+  await recheckText(unchecked.map((r) => r.id as string));
+  if (await sql`SELECT 1 FROM app_meta WHERE key = 'library_review_v1'`.catch(() => []).then((r) => r.length)) await applyStartingMarks(insertedIds);
   return { builtAt, entries: entries.length, inserted, linked, alreadyImported, refreshed, replaced: replaced.length, ...(await libraryCounts()) };
 }
 
