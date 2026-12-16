@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
-import { Button, Card, Field, H1, P, Screen, Small } from '@/components/ui';
+import { fonts, useTheme } from '@/lib/theme';
+import { Button, Card, Field, H1, P, Screen } from '@/components/ui';
+import { EmailSignIn } from '@/components/email-sign-in';
 
+/** Sign in with an email code (decision 0033); the family and coaches can still use name and password. */
 export default function Login() {
   const { signIn } = useAuth();
+  const { c } = useTheme();
+  const [withPassword, setWithPassword] = useState(false);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,14 +23,20 @@ export default function Login() {
       <Screen>
         <View style={{ height: 40 }} />
         <H1>Noskov Fitness</H1>
-        <P mute>Sign in with your first name and the password you use on the web app.</P>
+        <P mute>{withPassword ? 'Sign in with your first name and the password you use on the web app.' : "Enter your email and we'll send you a code. No password to remember."}</P>
         <Card>
-          <Field label="First name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="username" textContentType="username" returnKeyType="next" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={go} />
-          {error ? <P style={{ color: '#B3261E' }}>{error}</P> : null}
-          <Button title="Sign in" onPress={go} busy={busy} disabled={!name.trim() || !password} />
+          {withPassword ? (
+            <>
+              <Field label="First name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="username" textContentType="username" returnKeyType="next" />
+              <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={go} />
+              {error ? <P style={{ color: c.danger }}>{error}</P> : null}
+              <Button title="Sign in" onPress={go} busy={busy} disabled={!name.trim() || !password} />
+            </>
+          ) : <EmailSignIn />}
         </Card>
-        <Small>Family alpha. Email sign-in comes before members join.</Small>
+        <Pressable accessibilityRole="button" onPress={() => { setWithPassword(!withPassword); setError(null); }} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center' }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.teal }}>{withPassword ? 'Sign in with an email code instead' : 'Sign in with name and password'}</Text>
+        </Pressable>
       </Screen>
     </KeyboardAvoidingView>
   );

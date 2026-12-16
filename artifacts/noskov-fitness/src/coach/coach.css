@@ -1,6 +1,6 @@
 /* New coach console (/coach). Everything is scoped under .cx so the old console's styles stay as they are. */
 .cx{--bg:light-dark(#F7F4EF,#0F0E0D);--card:light-dark(#FFFFFF,#1C1A18);--ink:light-dark(#1A1A1A,#ECE7DF);--mute:light-dark(#5C5650,#A9A097);--line:light-dark(#E7E1D8,#34302C);
-  --sand:light-dark(#EEEAE3,#272421);--or:#FF6A2B;--orSoft:light-dark(#FFE3D6,#3A1E10);--orInk:light-dark(#8A2E07,#FFC3A6);--teal:#2F5D62;--tealSoft:light-dark(#E3ECEC,#1E3437);--tealInk:light-dark(#1F4246,#BFD8D6);
+  --sand:light-dark(#EEEAE3,#272421);--panel:light-dark(#F3EFE9,#23201D);--or:#FF6A2B;--orSoft:light-dark(#FFE3D6,#3A1E10);--orInk:light-dark(#8A2E07,#FFC3A6);--teal:#2F5D62;--tealSoft:light-dark(#E3ECEC,#1E3437);--tealInk:light-dark(#1F4246,#BFD8D6);
   display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 'DM Sans',system-ui,sans-serif}
 .cx.cx-night{color-scheme:dark}.cx.cx-day{color-scheme:light}
 .cx .side{background:#2F5D62;color:#F7F4EF;padding:20px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}

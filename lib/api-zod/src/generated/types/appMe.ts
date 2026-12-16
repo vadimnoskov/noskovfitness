@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppMembership } from './appMembership';
 import type { AppMeProgram } from './appMeProgram';
 import type { AppPerson } from './appPerson';
 import type { AppUser } from './appUser';
@@ -22,6 +23,7 @@ export interface AppMe {
      * @nullable
      */
   pausedUntil: string | null;
+  membership: AppMembership;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */
   logFor: AppPerson[];

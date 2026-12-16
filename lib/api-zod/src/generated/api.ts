@@ -580,6 +580,17 @@ export const GetAppMeResponse = zod.object({
   "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
   "noRunning": zod.boolean().describe('From the first-run answers: open the indoor version of runs.'),
   "pausedUntil": zod.string().nullable().describe('On a membership pause until this day.'),
+  "membership": zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+}),
   "program": zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -856,6 +867,217 @@ export const SetAppPauseResponse = zod.object({
   "usedDays": zod.int().describe('Pause days from pauses started in the last 12 months.'),
   "leftDays": zod.int(),
   "maxDays": zod.int()
+})
+
+
+/**
+ * @summary Send a sign-in code by email (someone new needs an invite code)
+ */
+export const AppEmailCodeBody = zod.object({
+  "email": zod.string(),
+  "invite": zod.string().optional()
+})
+
+export const AppEmailCodeResponse = zod.object({
+  "ok": zod.boolean(),
+  "isNew": zod.boolean().describe('No account yet: the phone asks for a name and weights before the code.'),
+  "devCode": zod.string().optional().describe('Development only, when email isn\'t set up.')
+})
+
+
+/**
+ * @summary Check the code; sign in, or create the account from an invite
+ */
+export const AppEmailLoginBody = zod.object({
+  "email": zod.string(),
+  "code": zod.string(),
+  "invite": zod.string().optional(),
+  "name": zod.string().optional(),
+  "sex": zod.enum(['male', 'female']).optional()
+})
+
+export const AppEmailLoginResponse = zod.object({
+  "token": zod.string().describe('Send as Authorization: Bearer <token>. Valid 90 days.'),
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sex": zod.enum(['male', 'female']),
+  "units": zod.enum(['lb', 'kg']),
+  "isCoach": zod.boolean(),
+  "canLogForOthers": zod.boolean(),
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
+})
+})
+
+
+/**
+ * @summary What an invite link says (for the join screen)
+ */
+export const GetAppInviteInfoQueryParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const GetAppInviteInfoResponse = zod.object({
+  "valid": zod.boolean(),
+  "inviter": zod.string().nullable(),
+  "label": zod.string().nullable(),
+  "trialDays": zod.int()
+})
+
+
+/**
+ * @summary Your own invite link and who joined with it
+ */
+export const GetAppInviteResponse = zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "trialDays": zod.int(),
+  "joined": zod.array(zod.string()).describe('First names of friends who joined with it.')
+})
+
+
+/**
+ * @summary Invite links (members' own and the coaches')
+ */
+export const GetCoachInvitesResponse = zod.object({
+  "invites": zod.array(zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "kind": zod.enum(['member', 'coach']),
+  "label": zod.string().nullable(),
+  "inviter": zod.string(),
+  "program": zod.string().nullable(),
+  "pod": zod.string().nullable(),
+  "trialDays": zod.int(),
+  "maxUses": zod.int().nullable(),
+  "uses": zod.int(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Create, disable or enable an invite link
+ */
+export const CoachInviteActionBody = zod.object({
+  "action": zod.enum(['create', 'disable', 'enable']),
+  "code": zod.string().optional(),
+  "label": zod.string().optional(),
+  "programId": zod.string().nullish(),
+  "podId": zod.string().nullish(),
+  "trialDays": zod.int().optional(),
+  "maxUses": zod.int().nullish()
+})
+
+export const CoachInviteActionResponse = zod.object({
+  "invites": zod.array(zod.object({
+  "code": zod.string(),
+  "url": zod.string(),
+  "kind": zod.enum(['member', 'coach']),
+  "label": zod.string().nullable(),
+  "inviter": zod.string(),
+  "program": zod.string().nullable(),
+  "pod": zod.string().nullable(),
+  "trialDays": zod.int(),
+  "maxUses": zod.int().nullable(),
+  "uses": zod.int(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Add or change someone's sign-in email (null removes it)
+ */
+export const SetMemberEmailBody = zod.object({
+  "athleteId": zod.string(),
+  "email": zod.string().nullable()
+})
+
+export const SetMemberEmailResponse = zod.object({
+  "email": zod.string().nullable()
+})
+
+
+/**
+ * @summary Your membership (free days, subscription, comp) and whether the app is locked
+ */
+export const GetAppMembershipResponse = zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+})
+
+
+/**
+ * @summary A Stripe Checkout link for the current price
+ */
+export const AppMembershipCheckoutResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Stripe's customer portal (cancel, card, invoices)
+ */
+export const AppMembershipPortalResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Comp someone (no payment needed) or stop it
+ */
+export const SetMemberCompBody = zod.object({
+  "athleteId": zod.string(),
+  "comped": zod.boolean(),
+  "note": zod.string().nullish()
+})
+
+export const SetMemberCompResponse = zod.object({
+  "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "daysLeft": zod.int().nullable(),
+  "locked": zod.boolean().describe('Free days over and BILLING_REQUIRED is on: show the subscribe screen.'),
+  "canSubscribe": zod.boolean(),
+  "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
+  "price": zod.string(),
+  "compNote": zod.string().nullable()
+})
+
+
+/**
+ * @summary The price new members subscribe at, and whether Stripe is set up
+ */
+export const GetCoachPriceResponse = zod.object({
+  "plan": zod.enum(['founders', 'standard']),
+  "label": zod.string(),
+  "billingEnabled": zod.boolean().describe('STRIPE_SECRET_KEY is set.'),
+  "required": zod.boolean().describe('BILLING_REQUIRED=1: people whose free days are over must subscribe.')
+})
+
+
+/**
+ * @summary Switch new subscriptions between the founders and the standard price
+ */
+export const SetCoachPriceBody = zod.object({
+  "plan": zod.enum(['founders', 'standard'])
+})
+
+export const SetCoachPriceResponse = zod.object({
+  "plan": zod.enum(['founders', 'standard']),
+  "label": zod.string(),
+  "billingEnabled": zod.boolean().describe('STRIPE_SECRET_KEY is set.'),
+  "required": zod.boolean().describe('BILLING_REQUIRED=1: people whose free days are over must subscribe.')
 })
 
 
@@ -1287,7 +1509,15 @@ export const GetAppCoachResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 })).describe('Oldest first.'),
-  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 
@@ -1345,7 +1575,9 @@ export const GetCoachOverviewResponse = zod.object({
   "noRunning": zod.boolean().describe('Today opens the indoor version of runs.'),
   "answeredAt": zod.string()
 }).describe('The answers in words, for the coach and the person.'),zod.null()]).optional(),
-  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.')
+  "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.'),
+  "email": zod.string().nullish().describe('Sign-in email.'),
+  "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…')
 })),
   "needs": zod.object({
   "waiting": zod.array(zod.object({
@@ -1400,7 +1632,8 @@ export const GetCoachInboxResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 }),
-  "waiting": zod.boolean()
+  "waiting": zod.boolean(),
+  "drafted": zod.boolean().optional().describe('Claude\'s draft answer is ready.')
 }))
 })
 
@@ -1429,7 +1662,15 @@ export const GetCoachThreadResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string()
 })).describe('Oldest first.'),
-  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.')
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 
@@ -1615,6 +1856,43 @@ export const CoachReplyResponse = zod.object({
 }),
   "body": zod.string(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Console: write Claude's draft answer again, or discard it
+ */
+export const CoachDraftActionBody = zod.object({
+  "athleteId": zod.string(),
+  "action": zod.enum(['write', 'discard'])
+})
+
+export const CoachDraftActionResponse = zod.object({
+  "athlete": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "fromCoach": zod.boolean(),
+  "author": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullish().describe('Profile picture URL, when they have one.')
+}),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})).describe('Oldest first.'),
+  "waiting": zod.boolean().describe('The last message is the member\'s and has no answer yet.'),
+  "draft": zod.union([zod.object({
+  "body": zod.string(),
+  "noteForCoach": zod.string().nullable().describe('A line for the coach only (what to check).'),
+  "forMessageId": zod.string(),
+  "createdAt": zod.string(),
+  "model": zod.string()
+}),zod.null()]).optional().describe('Console only: Claude\'s draft answer to the member\'s last message (never sent to members).'),
+  "draftsOn": zod.boolean().optional().describe('Console only: AI drafts are switched on (ANTHROPIC_API_KEY set).')
 })
 
 

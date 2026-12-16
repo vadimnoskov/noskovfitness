@@ -1,10 +1,12 @@
 /**
  * Ask Coach (decision log 2026-12-12: human review first). Each member has one thread with the coaches: they ask,
- * Olga or Vadim answer from the console. AI-drafted answers come later as status 'draft' (seen only by the coach).
+ * Olga or Vadim answer from the console. Claude drafts an answer in the background (coach-drafts.ts, decision 0035);
+ * only coaches see the draft, and it is sent only as a coach's own edited answer.
  */
 import { sql } from '@workspace/fitness-db';
 import type { AppCoachMessage, AppCoachThread, CoachInbox } from '@workspace/api-zod';
 import { coachesAthlete } from './data';
+import * as drafts from './coach-drafts';
 import { InputError } from './logging';
 import type { User } from './accounts';
 
@@ -35,6 +37,7 @@ export async function ask(user: User, body: string): Promise<AppCoachMessage> {
   if (!text) throw new InputError('Write your question first.');
   const [r] = await sql`INSERT INTO coach_messages (athlete_id, author_id, from_coach, body) VALUES (${user.id}, ${user.id}, false, ${text})
     RETURNING id, from_coach, author_id, body, created_at`;
+  void drafts.draftFor(user.id);
   return messageOf({ ...r, author_name: user.name });
 }
 
@@ -49,7 +52,8 @@ export async function inbox(user: User): Promise<CoachInbox> {
     WHERE m.status = 'sent' ORDER BY m.athlete_id, m.created_at DESC, m.id DESC`;
   const mineOnly = [];
   for (const r of rows) if (await coachesAthlete(user, r.athlete_id as string)) mineOnly.push(r);
-  const threads = mineOnly.map((r) => ({ athlete: { id: r.athlete_id as string, name: r.name as string }, last: messageOf(r), waiting: !r.from_coach }))
+  const drafted = await drafts.draftedIds();
+  const threads = mineOnly.map((r) => ({ athlete: { id: r.athlete_id as string, name: r.name as string }, last: messageOf(r), waiting: !r.from_coach, drafted: drafted.has(r.athlete_id as string) }))
     .sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.last.createdAt.localeCompare(a.last.createdAt));
   return { threads, waiting: threads.filter((t) => t.waiting).length };
 }
@@ -57,7 +61,20 @@ export async function inbox(user: User): Promise<CoachInbox> {
 export async function threadFor(user: User, athleteId: string): Promise<AppCoachThread> {
   await mustCoach(user, athleteId);
   await sql`UPDATE coach_messages SET read_at = now() WHERE athlete_id = ${athleteId} AND NOT from_coach AND read_at IS NULL`;
-  return thread(athleteId);
+  return { ...(await thread(athleteId)), draft: await drafts.current(athleteId), draftsOn: drafts.draftsEnabled() };
+}
+
+/** Console: write Claude's draft again (or for the first time), or throw it away. */
+export async function draftAction(user: User, athleteId: string, action: 'write' | 'discard'): Promise<AppCoachThread> {
+  await mustCoach(user, athleteId);
+  if (action === 'discard') await drafts.discard(athleteId);
+  else {
+    if (!drafts.draftsEnabled()) throw new InputError('AI drafts are off: add ANTHROPIC_API_KEY in Secrets.', 503);
+    const t = await thread(athleteId);
+    if (!t.waiting) throw new InputError('There is no question waiting for an answer.');
+    if (!(await drafts.draftFor(athleteId))) throw new InputError("Claude couldn't write a draft just now. Try again, or answer yourself.", 502);
+  }
+  return threadFor(user, athleteId);
 }
 
 export async function reply(user: User, athleteId: string, body: string): Promise<AppCoachMessage> {
@@ -66,5 +83,6 @@ export async function reply(user: User, athleteId: string, body: string): Promis
   if (!text) throw new InputError('Write your answer first.');
   const [r] = await sql`INSERT INTO coach_messages (athlete_id, author_id, from_coach, body) VALUES (${athleteId}, ${user.id}, true, ${text})
     RETURNING id, from_coach, author_id, body, created_at`;
+  await drafts.discard(athleteId);
   return messageOf({ ...r, author_name: user.name });
 }

@@ -97,7 +97,7 @@ export function promptFor(i: NoteInput): string {
 }
 
 let client: Anthropic | null | undefined;
-const getClient = () => {
+export const getClient = () => {
   if (client === undefined) client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
   return client;
 };

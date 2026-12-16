@@ -15,6 +15,7 @@ import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import * as intake from './intake';
 import { noteFor } from './notes';
 import { currentPause } from './pause';
+import { membershipOf } from './billing';
 import { programOfAthlete, GROUP_ID } from './data';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
@@ -209,6 +210,7 @@ export async function me(user: accounts.User): Promise<AppMe> {
   return {
     user: appUser(user), photos: photosEnabled(), needsIntake: !answers && !user.isCoach, noRunning: intake.noRunning(answers),
     pausedUntil: (await currentPause(user.id, new Date().toISOString().slice(0, 10)))?.ends ?? null,
+    membership: await membershipOf(user.id),
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },
     logFor, today: new Date().toISOString().slice(0, 10),
   };

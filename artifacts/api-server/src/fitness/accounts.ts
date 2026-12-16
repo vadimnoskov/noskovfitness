@@ -46,7 +46,7 @@ const toUser = (r: Record<string, unknown>): User => ({
 });
 
 export async function findAthleteByName(name: string) {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes WHERE lower(name) = lower(${name.trim()})`;
+  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes WHERE lower(name) = lower(${name.trim()}) ORDER BY (password_hash IS NOT NULL) DESC, is_coach DESC LIMIT 1`;
   return r ? { user: toUser(r), passwordHash: (r.password_hash as string | null) ?? null } : undefined;
 }
 

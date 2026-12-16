@@ -1,6 +1,6 @@
 // The imported PostgreSQL schema, preserved for Replit's schema management.
 import { sql } from 'drizzle-orm';
-import { pgTable, text, char, integer, boolean, jsonb, uuid, date, timestamp, numeric, primaryKey, unique, index, check, real } from 'drizzle-orm/pg-core';
+import { pgTable, text, char, integer, boolean, jsonb, uuid, date, timestamp, numeric, primaryKey, unique, index, uniqueIndex, check, real } from 'drizzle-orm/pg-core';
 
 export const movements = pgTable('movements', {
   key: text('key').primaryKey(), family: text('family').notNull(), name: text('name').notNull(),
@@ -35,7 +35,12 @@ export const athletes = pgTable('athletes', {
   photo: text('photo'),
   /** First-run answers (decision 0014): { equipment[], days, goals[], careful[], note, answeredAt, skipped? }; null = not asked yet. */
   intake: jsonb('intake'),
-}, t => [check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
+  /** Email for sign-in codes (decision 0033), stored lowercase; null = signs in with name and password only. */
+  email: text('email'),
+  /** The invite they joined with (invites.code), and when. */
+  invitedBy: text('invited_by'),
+  joinedAt: timestamp('joined_at', { withTimezone: true }),
+}, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
 
 export const groups = pgTable('groups', {
@@ -263,6 +268,19 @@ export const coachMessages = pgTable('coach_messages', {
   readAt: timestamp('read_at', { withTimezone: true }),
 }, t => [index('coach_messages_athlete_id_created_at_idx').on(t.athleteId, t.createdAt), check('coach_messages_status_check', sql`${t.status} IN ('sent','draft')`)]);
 /**
+ * Claude's draft answer to a member's latest Ask Coach question (decision 0035): one per thread, seen only by coaches,
+ * who edit and send it as their own answer or discard it. A new question or a coach answer makes it stale.
+ */
+export const coachDrafts = pgTable('coach_drafts', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** The member message it answers; the draft only shows while that is still the last message. */
+  forMessageId: uuid('for_message_id').notNull().references(() => coachMessages.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  noteForCoach: text('note_for_coach'),
+  model: text('model').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+/**
  * Days a following program (Minimal Equipment) no longer takes from the program it follows: the coach changed that
  * day here (swap, move, skip, approve…), so the family's re-plans leave it alone. "Use the family's version again"
  * removes the hold.
@@ -308,3 +326,50 @@ export const membershipPauses = pgTable('membership_pauses', {
   ends: date('ends').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('membership_pauses_athlete_idx').on(t.athleteId, t.ends)]);
+
+/** Sign-in codes sent by email (decision 0033): 6 digits, 10 minutes, 5 tries. Only a hash is kept. */
+export const loginCodes = pgTable('login_codes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  tries: integer('tries').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('login_codes_email_idx').on(t.email, t.createdAt)]);
+
+/**
+ * Invite links (decision 0033). A member's own link (kind 'member', one per person) puts friends in the inviter's pod;
+ * a coach's link (kind 'coach') can name a program, a pod, a trial length and a number of uses.
+ */
+export const invites = pgTable('invites', {
+  code: text('code').primaryKey(),
+  kind: text('kind').notNull().default('member'),
+  inviterId: text('inviter_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  label: text('label'),
+  programId: text('program_id'),
+  podId: uuid('pod_id').references(() => pods.id, { onDelete: 'set null' }),
+  trialDays: integer('trial_days').notNull().default(30),
+  maxUses: integer('max_uses'),
+  uses: integer('uses').notNull().default(0),
+  disabled: boolean('disabled').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('invites_inviter_idx').on(t.inviterId), check('invites_kind_check', sql`${t.kind} IN ('member','coach')`)]);
+
+/**
+ * Membership and billing (decision 0034): the Stripe customer and subscription, and the coach's comp. Access itself is
+ * worked out in the API (family and coaches free, comped, subscribed, or within their free days).
+ */
+export const memberships = pgTable('memberships', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  /** Stripe's subscription status: trialing, active, past_due, canceled, unpaid, incomplete, paused. */
+  status: text('status'),
+  plan: text('plan'),
+  trialEnd: timestamp('trial_end', { withTimezone: true }),
+  periodEnd: timestamp('period_end', { withTimezone: true }),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+  comped: boolean('comped').notNull().default(false),
+  compNote: text('comp_note'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('memberships_customer_idx').on(t.stripeCustomerId)]);

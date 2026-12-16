@@ -7,7 +7,9 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 - **Coaching-client features:** talk with Olga about what coaching clients get (client-type switch like Trainerize, one "Olga" tab, check-ins, pricing). Nothing is built until then.
 - **Follow-along videos:** decide which videos and when to film; then we add a "Follow along" option on Today.
 - **Apple developer enrollment:** waiting on Apple's ID/employment check (case 103042668770). When approved: TestFlight build.
-- **Secrets for upcoming features** (in Replit Secrets, never in chat): Google Workspace app password for sign-in emails; Stripe test keys; ANTHROPIC_API_KEY for Ask Coach drafts.
+- **Email sign-in secrets** (Replit Secrets, never in chat): `SMTP_USER`, `SMTP_PASS` (Google app password; turn on 2-Step Verification first), optional `MAIL_FROM`. Then add emails for the family and test members in Members.
+- **Stripe (test mode first):** add `STRIPE_SECRET_KEY` (sk_test_…) to Replit Secrets; in Stripe → Developers → Webhooks add endpoint `<published app>/api/stripe/webhook` with events checkout.session.completed and customer.subscription.* and put its signing secret in `STRIPE_WEBHOOK_SECRET`; turn on the customer portal (Settings → Billing → Customer portal: allow cancel, update card). When ready to charge: switch to live keys, then `BILLING_REQUIRED=1`.
+- **Ask Coach drafts:** add `ANTHROPIC_API_KEY` to Replit Secrets (console.anthropic.com → API keys; set a monthly spend limit there, $20 is plenty). Without it the console simply shows no drafts.
 
 ## Waiting on something
 
@@ -16,10 +18,6 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## In progress / next (phone app plan, Phase 2)
 
-- Invite a friend: they get a longer trial and join your pod.
-- Sign-in with email codes (Google Workspace SMTP; decision 0021).
-- Stripe subscriptions: founders $19, then $29; 7-day trial; self-serve cancel; coach comps; pause pauses billing.
-- Ask Coach AI drafts, reviewed by Olga or Vadim before sending.
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
 - Light food and weight tracking in the app (no MyFitnessPal link).
 - Nearby pods by ZIP code.

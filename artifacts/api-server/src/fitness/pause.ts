@@ -5,6 +5,7 @@
 import { sql } from '@workspace/fitness-db';
 import type { User } from './accounts';
 import { InputError } from './logging';
+import { syncPause } from './billing';
 
 export const MAX_PAUSE_DAYS = 90;
 const DAY = 86400000;
@@ -40,6 +41,7 @@ export async function setPause(user: User, input: { days?: number; end?: boolean
     // Ending on the first day removes it; otherwise it ends today (today counts as back).
     if (cur.starts === today) await sql`DELETE FROM membership_pauses WHERE id = ${cur.id}`;
     else await sql`UPDATE membership_pauses SET ends = ${today} WHERE id = ${cur.id}`;
+    await syncPause(user.id, null);
     return status(user.id, today);
   }
   if (cur) throw new InputError(`You're already on a pause until ${cur.ends}.`);
@@ -47,6 +49,8 @@ export async function setPause(user: User, input: { days?: number; end?: boolean
   const s = await status(user.id, today);
   if (!Number.isFinite(days) || days < 7) throw new InputError('A pause is at least a week.');
   if (days > s.leftDays) throw new InputError(`You have ${s.leftDays} days of pause left in the last 12 months.`);
-  await sql`INSERT INTO membership_pauses (athlete_id, starts, ends) VALUES (${user.id}, ${today}, ${iso(at(today) + days * DAY)})`;
+  const ends = iso(at(today) + days * DAY);
+  await sql`INSERT INTO membership_pauses (athlete_id, starts, ends) VALUES (${user.id}, ${today}, ${ends})`;
+  await syncPause(user.id, ends);
   return status(user.id, today);
 }
