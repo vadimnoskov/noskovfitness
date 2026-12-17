@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppChallengeLogged } from './appChallengeLogged';
 
 export interface AppLogResultOutput {
   ok: boolean;
@@ -13,4 +14,6 @@ export interface AppLogResultOutput {
   duplicate: boolean;
   /** How it compares with last time and the best */
   comparison: string[];
+  /** The member's challenge count after this result, or null. */
+  challenge?: AppChallengeLogged | null;
 }
