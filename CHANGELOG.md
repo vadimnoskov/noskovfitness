@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### January challenge, part 1: invite and a faster web version
+
+- Invite a friend is easy to find: an orange "+ Invite" button at the top right of Pod, a card at the top of Profile, and a card once right after someone new joins with an invite link. The copy reads "Training is more fun together. You both get a month free." (decision 0039).
+- The invite screen sends your link on WhatsApp. After logging a result, "Share to WhatsApp" tells your friends.
+- The web version refreshes by itself: when you come back to the tab, when you switch tabs in the app, and every few minutes. Left open overnight, Today moves to the new day. Today shows what it had at once while it loads.
+- The web version starts faster: files are sent compressed (the main script is a quarter of the size) and the screen draws before the fonts arrive.
+
 ### Russian language (part 2: texts the server writes)
 
 - In Russian mode, the texts the server writes are Russian too: how it should feel (stimulus), the plan for today, why your version changed, the warm-up, slow-set instructions in plain words (also inside the workout lines), build-up warnings, the chips over the workout, the comparison after you log, the membership line, distances to pods and error messages. Movement names, benchmark names, workout lines and lb still stay English (decision 0038).

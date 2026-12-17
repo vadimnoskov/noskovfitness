@@ -44,6 +44,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0036](0036-delete-account.md) | Delete my account, in the app | 2026-12-16 |
 | [0037](0037-nearby-pods.md) | Nearby pods by ZIP code: members ask, the coach says yes | 2026-12-16 |
 | [0038](0038-russian-language.md) | Russian language in the app (movement names stay English) | 2026-12-16 |
+| [0039](0039-january-challenge-phone.md) | January challenge in the phone app: invite, WhatsApp, web refresh | 2026-12-17 |
 | [0040](0040-workout-library-review.md) | Workout library review: the planner proposes only Reviewed workouts | 2026-12-16 |
 
 ## Template

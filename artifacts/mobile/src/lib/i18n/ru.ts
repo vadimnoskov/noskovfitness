@@ -374,6 +374,16 @@ export const ru: Record<string, string> = {
   "Olga or Vadim will place you in one with similar goals.": "Ольга или Вадим добавят тебя в команду с похожими целями.",
   "Know someone nearby? Invite them, and once you're both in, Olga or Vadim can start a pod for you.": "Знаешь кого-то рядом? Пригласи, и когда вы оба будете в приложении, Ольга или Вадим создадут для вас команду.",
   "under a mile": "меньше мили",
+  "Invite": "Позвать",
+  "Join me on Noskov Fitness: short home workouts by Olga, and we'd be in the same small group. We both get a month free.": "Тренируйся со мной в Noskov Fitness: короткие домашние тренировки от Ольги, и мы будем в одной небольшой команде. Нам обоим месяц бесплатно.",
+  "Later": "Позже",
+  "Send on WhatsApp": "Отправить в WhatsApp",
+  "Send your link to a friend, your partner, anyone. They join your pod, so you see each other's workouts and cheer.": "Отправь ссылку другу, подруге, мужу — кому угодно. Вы будете в одной команде, будете видеть тренировки друг друга и поддерживать.",
+  "Share another way": "Поделиться по-другому",
+  "Training is more fun together. You both get a month free.": "Вместе веселее! Позови друзей — вам обоим месяц бесплатно.",
+  "Done: {title} 💪 Training with Noskov Fitness.": "Готово: {title} 💪 Тренируюсь с Noskov Fitness.",
+  "Share to WhatsApp": "Поделиться в WhatsApp",
+  "Tell your friends": "Расскажи друзьям",
 };
 
 /** Russian plural forms (1, 2–4, 5+), keyed by the English singular used with tp(). */

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
 import { Manrope_400Regular, Manrope_500Medium, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { Platform } from 'react-native';
 import { ThemeProvider, useTheme, fonts } from '@/lib/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { flush } from '@/lib/outbox';
@@ -63,7 +64,8 @@ function Gate() {
 export default function RootLayout() {
   const [loaded] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, PlayfairDisplay_700Bold, Manrope_400Regular, Manrope_500Medium, Manrope_700Bold });
   useEffect(() => { if (loaded) void SplashScreen.hideAsync().catch(() => undefined); }, [loaded]);
-  if (!loaded) return null;
+  // The web version draws at once and swaps the fonts in when they arrive; a phone waits behind the splash screen.
+  if (!loaded && Platform.OS !== 'web') return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>

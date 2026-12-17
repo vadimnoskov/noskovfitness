@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { pickPhoto } from '@/lib/pick-photo';
 import type { PodNotify } from '@workspace/api-zod';
 import { useI18n } from '@/lib/i18n';
+import { InviteCard } from '@/components/invite-card';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
@@ -81,6 +82,8 @@ export default function Profile() {
       </View>
       {photoError ? <Small style={{ color: c.danger }}>{photoError}</Small> : null}
 
+      {me?.user.isCoach ? null : <InviteCard />}
+
       <Card>
         <H2>{t('Language')}</H2>
         <Small>{t("Menus, tips and Olga's notes. Movement names stay in English, as in any gym.")}</Small>
@@ -123,7 +126,6 @@ export default function Profile() {
         <View>
           {row(t('Current program'), t(me?.program.name ?? ''))}
           {row(t('Your answers'), t('equipment, days, goals'), () => router.push('/intake'))}
-          {row(t('Invite a friend'), t('they join your pod'), () => router.push('/invite'))}
           {row(t('Units'), me?.user.units ?? 'lb')}
           {row(t('History'), '', () => router.push('/history'))}
         </View>

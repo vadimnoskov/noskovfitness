@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import type { AppPod, AppPodPost } from '@workspace/api-zod';
+import { useLive } from '@/lib/live';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
@@ -46,7 +47,7 @@ export default function Pod() {
     setLoading(true); setError(null);
     try { setData(await api.pod(today)); clearPodUnread(); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, [today]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLive(load);
 
   // Newest activity first: a new comment moves its post to the top, as in Facebook groups.
   const patch = (id: string, f: (p: AppPodPost) => AppPodPost | null) =>
@@ -95,8 +96,8 @@ export default function Pod() {
           <Title c={c} title={data?.pod?.name ?? t('Pod')} sub={data?.pod ? `${data.pod.kind === 'family' ? t('Family pod') : t('Your pod')} · ${tp(data.pod.members.length, 'person', 'people')}` : ''} />
         </View>
         {data?.pod && data.pod.kind !== 'family' ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/invite')} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>+ {t('Invite a friend')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/invite')} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.accent, opacity: pressed ? 0.85 : 1, justifyContent: 'center' })}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.accentInk }}>+ {t('Invite')}</Text>
           </Pressable>
         ) : null}
       </View>
