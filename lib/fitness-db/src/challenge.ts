@@ -37,11 +37,20 @@ export async function sourceWeek(sourceGroupId: string, leaderId: string, weekSt
   return rows.map((r) => ({ id: r.id as string, date: r.date as string, seq: r.seq as number, status: r.status as string, workoutId: r.wid as string, name: (r.name as string | null) ?? null }));
 }
 
-/** The three picks of a week: Sunday's (the coach's choice or the first) and the next two. */
-export function weekPicks(days: SourceDay[], pick?: { sundayFrom: string | null; sundaySeq: number } | null): { slot: 'sunday' | 'home'; day: SourceDay }[] {
-  if (!days.length) return [];
-  const sunday = (pick?.sundayFrom && days.find((d) => d.date === pick.sundayFrom && d.seq === pick.sundaySeq)) || days[0]!;
-  return [{ slot: 'sunday' as const, day: sunday }, ...days.filter((d) => d !== sunday).slice(0, 2).map((day) => ({ slot: 'home' as const, day }))];
+/** A source program's training day: its workouts in order (a short test comes with its part B). */
+export type SourceDate = { date: string; days: SourceDay[] };
+export function byDate(days: SourceDay[]): SourceDate[] {
+  const out: SourceDate[] = [];
+  for (const d of days) { const last = out[out.length - 1]; if (last?.date === d.date) last.days.push(d); else out.push({ date: d.date, days: [d] }); }
+  return out;
+}
+
+/** The three training days of a week: Sunday's (the coach's choice or the first) and the next two. */
+export function weekPicks(days: SourceDay[], pick?: { sundayFrom: string | null } | null): { slot: 'sunday' | 'home'; date: SourceDate }[] {
+  const dates = byDate(days);
+  if (!dates.length) return [];
+  const sunday = (pick?.sundayFrom && dates.find((d) => d.date === pick.sundayFrom)) || dates[0]!;
+  return [{ slot: 'sunday' as const, date: sunday }, ...dates.filter((d) => d !== sunday).slice(0, 2).map((date) => ({ slot: 'home' as const, date }))];
 }
 
 /** Keep a challenge program's days in step with its source program for from..to. Returns how many days changed. */
@@ -56,12 +65,13 @@ export async function syncChallengeProgram(groupId: string, from: string, to: st
   let changed = 0;
   for (const w of weeks) {
     const chosen = weekPicks(await sourceWeek(c.source_group_id as string, leaderId, w), picks.get(w));
-    // Sunday, then Tuesday and Thursday (inside the challenge dates).
-    const want = chosen.map((p, i) => ({ ...p, date: addDaysIso(w, [0, 2, 4][i]!) })).filter((p) => p.date >= c.starts && p.date <= c.ends);
+    // Sunday, then Tuesday and Thursday (inside the challenge dates); each with all of that training day's parts.
+    const want = chosen.flatMap((p, i) => p.date.days.map((day, k) => ({ slot: p.slot, day, seq: k + 1, date: addDaysIso(w, [0, 2, 4][i]!) })))
+      .filter((p) => p.date >= c.starts && p.date <= c.ends);
     const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${w} AND ${addDaysIso(w, 6)}`;
     const kept = new Set<string>();
     for (const p of want) {
-      const here = mine.find((m) => m.date === p.date && m.seq === 1);
+      const here = mine.find((m) => m.date === p.date && m.seq === p.seq);
       const origin = { by: 'challenge', challenge: c.id, slot: p.slot, from: p.day.id, fromDate: p.day.date };
       if (here) {
         kept.add(here.id as string);
@@ -71,7 +81,7 @@ export async function syncChallengeProgram(groupId: string, from: string, to: st
         await sql`UPDATE program_days SET main_workout_id = ${p.day.workoutId}, status = 'approved', origin = ${sql.json(origin as never)}, updated_at = now() WHERE id = ${here.id}`;
       } else {
         await sql`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
-          VALUES (${groupId}, ${p.date}, 1, 'approved', ${(g?.default_equipment_id as string | null) ?? null}, ${p.day.workoutId}, ${sql.json(origin as never)}, '[]'::jsonb, '[]'::jsonb)`;
+          VALUES (${groupId}, ${p.date}, ${p.seq}, 'approved', ${(g?.default_equipment_id as string | null) ?? null}, ${p.day.workoutId}, ${sql.json(origin as never)}, '[]'::jsonb, '[]'::jsonb)`;
       }
       changed++;
     }

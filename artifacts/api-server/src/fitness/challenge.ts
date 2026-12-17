@@ -4,7 +4,7 @@
  * add). Everyone in a challenge shares one pod and one program ("Sunday + 2", built from Minimal Equipment). Joining
  * through the challenge's link (or a challenge member's own link) is free until the challenge's trial date.
  */
-import { sql, challengeWeekStart, challengeWeeks, sourceWeek, weekPicks, syncChallengeProgram, addDaysIso } from '@workspace/fitness-db';
+import { sql, challengeWeekStart, challengeWeeks, sourceWeek, weekPicks, byDate, syncChallengeProgram, addDaysIso } from '@workspace/fitness-db';
 import { workoutTitle, type Workout } from '@workspace/fitness-core';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
@@ -62,13 +62,14 @@ export async function enroll(athleteId: string, challengeId: string, tx: typeof 
   }
 }
 
-/** Logged results per person per challenge week (week index from 0), from the challenge's first day to its last. */
+/** Days with a logged result per person per challenge week (week index from 0), from the challenge's first day to its last. */
 async function weekCounts(c: Row, athleteIds: string[]): Promise<Map<string, number[]>> {
   const first = challengeWeekStart(c.starts, c.week_start);
   const n = challengeWeeks(c).length;
   const out = new Map(athleteIds.map((id) => [id, Array.from({ length: n }, () => 0)]));
   if (!athleteIds.length) return out;
-  const rows = await sql`SELECT athlete_id, ((date - ${first}::date) / 7)::int AS w, count(*)::int AS n FROM results
+  // A day with a logged result is one workout (a test and its part B the same day count once).
+  const rows = await sql`SELECT athlete_id, ((date - ${first}::date) / 7)::int AS w, count(DISTINCT date)::int AS n FROM results
     WHERE athlete_id = ANY(${athleteIds}) AND date BETWEEN ${c.starts} AND ${c.ends} GROUP BY 1, 2`;
   for (const r of rows) { const a = out.get(r.athlete_id as string); if (a && (r.w as number) < n) a[r.w as number] = r.n as number; }
   return out;
@@ -128,7 +129,9 @@ export async function afterLog(athleteId: string, resultDate: string) {
   const counts = (await weekCounts(c, [athleteId])).get(athleteId)!;
   const wi = challengeWeeks(c).indexOf(challengeWeekStart(resultDate, c.week_start));
   const n = counts[wi] ?? 0;
-  return { count: counted(c, counts), goal: c.goal, weekDone: n >= c.per_week, counted: n <= c.per_week };
+  // Counted when it is the day's first result and the week wasn't full yet.
+  const [same] = await sql`SELECT count(*)::int AS n FROM results WHERE athlete_id = ${athleteId} AND date = ${resultDate}`;
+  return { count: counted(c, counts), goal: c.goal, weekDone: n >= c.per_week, counted: (same?.n as number) === 1 && n <= c.per_week };
 }
 
 // ---------- Console ----------
@@ -208,7 +211,7 @@ export async function detail(id: string, base: string) {
     sql`SELECT week_start::text AS w, sunday_from::text AS f, sunday_seq FROM challenge_weeks WHERE challenge_id = ${id}`,
   ]);
   const counts = await weekCounts(c, people.map((p) => p.id as string));
-  const pickBy = new Map(picks.map((p) => [p.w as string, { sundayFrom: p.f as string | null, sundaySeq: p.sunday_seq as number }]));
+  const pickBy = new Map(picks.map((p) => [p.w as string, { sundayFrom: p.f as string | null }]));
   const weekRows = [];
   for (const w of weeks) {
     const days = c.source_group_id ? await sourceWeek(c.source_group_id, GROUP_ID, w) : [];
@@ -216,8 +219,8 @@ export async function detail(id: string, base: string) {
     const titles = new Map((days.length ? await sql`SELECT id, name, structure, movements, benchmark FROM workouts WHERE id = ANY(${days.map((d) => d.workoutId)})` : []).map((r) => [r.id as string, titleOf(r)]));
     weekRows.push({
       start: w, end: addDaysIso(w, 6),
-      options: days.map((d) => ({ date: d.date, seq: d.seq, title: titles.get(d.workoutId) ?? 'Workout', status: d.status,
-        slot: (chosen.find((p) => p.day === d)?.slot ?? null) as 'sunday' | 'home' | null })),
+      options: byDate(days).map((g) => ({ date: g.date, seq: 1, title: g.days.map((d) => titles.get(d.workoutId) ?? 'Workout').join(' + '), status: g.days[0]!.status,
+        slot: (chosen.find((p) => p.date.date === g.date)?.slot ?? null) as 'sunday' | 'home' | null })),
       picked: pickBy.has(w),
     });
   }

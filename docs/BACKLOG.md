@@ -4,6 +4,12 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **January challenge setup** (after the challenge PR is published):
+  - Console → Challenges → New challenge (the defaults are the January settings).
+  - Plan the family's weeks through Jan 30, so the "Sunday + 2" weeks fill in.
+  - Pick each week's Sunday workout.
+  - In Stripe → Settings → Billing → Subscriptions and emails, turn on the reminder before a trial ends (Stripe sends it 7 days ahead).
+  - Then share the challenge link.
 - **Review the workout library** (Workouts → Library, filter Needs review): about 600 plannable workouts need a look. Until then the planner draws only from the ones already Reviewed. Proposed days planned before this change may show "Not reviewed".
 - **Coaching-client features:** talk with Olga about what coaching clients get (client-type switch like Trainerize, one "Olga" tab, check-ins, pricing). Nothing is built until then.
 - **Russian wording with Olga:** the word for a pod («команда» now) and «ты» or «Вы». Both are quick changes in `artifacts/mobile/src/lib/i18n/ru.ts`. Olga (or someone fluent) should also read the server's Russian sentences in `lib/fitness-core/src/i18n/ru.ts` once, and decide who writes the Russian weekly note each week.
@@ -25,6 +31,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Later / ideas
 
+- After a challenge: move finishers to a regular program and pod; more things to count (food check-ins, weigh-ins, points), team challenges (decision 0041).
 - Reading fixes for what the library text check finds most often: box heights, "Snatch, 30 reps", movements split in two (decision 0040).
 - A weekly look at the plan before approving: the mix against targets and why each day was picked.
 - Bring chosen pre-2005 crossfit.com days into the library (today reference only, in the bundled file).
