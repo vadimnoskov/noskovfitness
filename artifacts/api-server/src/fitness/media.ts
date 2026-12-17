@@ -35,9 +35,9 @@ export async function putJpeg(key: string, bytes: Buffer): Promise<void> {
   throw new Error('No media storage configured.');
 }
 
-/** Removes stored files (a deleted account's photos). Never removes demo clips: only avatars/ and pods/ keys. */
+/** Removes stored files (a deleted account's photos). Never removes demo clips: only avatars/, pods/ and challenges/ keys. */
 export async function removeMedia(keys: string[]): Promise<void> {
-  const mine = keys.filter((k) => /^(avatars|pods)\/[\w.-]+$/.test(k));
+  const mine = keys.filter((k) => /^(avatars|pods|challenges)\/[\w.-]+$/.test(k));
   if (!mine.length) return;
   const bucket = r2();
   if (bucket) {

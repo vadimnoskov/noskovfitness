@@ -85,6 +85,7 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
             <span className="note">{c.linkUses} joined with it. Members' own invite links bring friends into this challenge too.</span>
           </div>
         ) : null}
+        <ChallengePhoto c={c} onSet={(photo) => act({ id, action: 'photo', photo })} />
       </section>
       <section className="card">
         <div className="row sp"><h2>People and counts</h2><button className="b g sm" type="button" onClick={() => setAdding(true)}>Add people</button></div>
@@ -137,6 +138,48 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
       </section>
       {adding ? <AddPeople challenge={c} onClose={() => setAdding(false)} onAdd={async (ids) => { await act({ id, action: 'addPeople', athleteIds: ids }); setAdding(false); }} /> : null}
     </>
+  );
+}
+
+/** A picked image as a JPEG data URL, at most `maxW` pixels wide (phones send big photos; the card needs ~1200 px). */
+async function resizedJpeg(file: File, maxW = 1200): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('That file is not a picture this browser can read.')); i.src = url; });
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height); // transparent PNGs get a white background
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** The optional photo across the top of the phone's challenge card: upload, replace, remove. */
+function ChallengePhoto({ c, onSet }: { c: CoachChallenge; onSet: (photo: string | null) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setErr(null); setBusy(true);
+    try { await onSet(await resizedJpeg(file)); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="ch-photo">
+      <div className="note"><b>Photo on the phone's challenge card</b> (optional). A wide picture works best; the phone shows a strip about 120 px tall across the top, cropped to fit.</div>
+      {c.photo ? <img src={c.photo} alt="Challenge photo" className="ch-photo-img" /> : null}
+      {!c.photosEnabled ? <div className="note">Photos aren't set up on the server (R2 storage), so this can't be saved yet.</div> : (
+        <div className="row">
+          <label className="b g sm" style={{ cursor: busy ? 'wait' : 'pointer' }}>
+            {busy ? 'Saving…' : c.photo ? 'Replace photo' : 'Upload photo'}
+            <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.currentTarget.value = ''; }} />
+          </label>
+          {c.photo ? <button className="b g sm" type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onSet(null); } finally { setBusy(false); } }}>Remove</button> : null}
+        </div>
+      )}
+      {err ? <div className="warnbox" role="alert">{err}</div> : null}
+    </div>
   );
 }
 

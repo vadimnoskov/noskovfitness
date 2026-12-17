@@ -12,6 +12,10 @@ import type { CoachChallengeWeek } from './coachChallengeWeek';
 export interface CoachChallenge {
   id: string;
   name: string;
+  /** @nullable */
+  photo: string | null;
+  /** The server has somewhere to keep photos (R2 or a local folder) */
+  photosEnabled: boolean;
   start: string;
   end: string;
   perWeek: number;

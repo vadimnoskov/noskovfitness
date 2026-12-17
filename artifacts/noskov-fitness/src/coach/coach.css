@@ -201,3 +201,6 @@
 .cx .ch-dots{display:inline-flex;gap:4px}.cx .ch-dots i{width:12px;height:12px;border-radius:50%;background:var(--sand);display:inline-block}.cx .ch-dots i.on{background:var(--teal)}
 .cx .ch-week{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px}.cx .ch-week li.off{opacity:.55}
 .cx .ch-later{border:1.5px dashed var(--line);border-radius:12px;padding:8px 10px}
+
+.ch-photo { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #e6e1d9); }
+.ch-photo-img { width: 100%; max-width: 420px; height: 120px; object-fit: cover; border-radius: 10px; display: block; }

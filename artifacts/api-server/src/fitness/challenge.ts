@@ -8,12 +8,13 @@ import { sql, challengeWeekStart, challengeWeeks, sourceWeek, weekPicks, byDate,
 import { workoutTitle, type Workout } from '@workspace/fitness-core';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
-import { mediaUrl } from './media';
+import { randomBytes } from 'node:crypto';
+import { mediaUrl, photosEnabled, jpegFrom, putJpeg, removeMedia } from './media';
 import { newCode } from './signin';
 
 type Row = { id: string; name: string; starts: string; ends: string; week_start: number; per_week: number; goal: number; counts: string; reward: string | null;
-  reward_ru: string | null; pod_id: string | null; group_id: string | null; source_group_id: string | null; trial_until: string | null; rules: unknown };
-const COLS = sql`id, name, starts::text AS starts, ends::text AS ends, week_start, per_week, goal, counts, reward, reward_ru, pod_id, group_id, source_group_id, trial_until::text AS trial_until, rules`;
+  reward_ru: string | null; pod_id: string | null; group_id: string | null; source_group_id: string | null; trial_until: string | null; rules: unknown; photo: string | null };
+const COLS = sql`id, name, starts::text AS starts, ends::text AS ends, week_start, per_week, goal, counts, reward, reward_ru, pod_id, group_id, source_group_id, trial_until::text AS trial_until, rules, photo`;
 const DAY = 86400000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / DAY);
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -25,7 +26,7 @@ export async function challengeById(id: string): Promise<Row | undefined> {
 
 /** The challenge someone is in: the newest one not over for more than two weeks (so the final board still shows). */
 export async function challengeOf(athleteId: string, date = todayIso()): Promise<Row | undefined> {
-  return (await sql`SELECT ${sql`c.id, c.name, c.starts::text AS starts, c.ends::text AS ends, c.week_start, c.per_week, c.goal, c.counts, c.reward, c.reward_ru, c.pod_id, c.group_id, c.source_group_id, c.trial_until::text AS trial_until, c.rules`}
+  return (await sql`SELECT ${sql`c.id, c.name, c.starts::text AS starts, c.ends::text AS ends, c.week_start, c.per_week, c.goal, c.counts, c.reward, c.reward_ru, c.pod_id, c.group_id, c.source_group_id, c.trial_until::text AS trial_until, c.rules, c.photo`}
     FROM challenge_members m JOIN challenges c ON c.id = m.challenge_id
     WHERE m.athlete_id = ${athleteId} AND c.ends >= ${addDaysIso(date, -14)} ORDER BY c.starts DESC LIMIT 1`)[0] as unknown as Row | undefined;
 }
@@ -107,7 +108,7 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
   const nextDay = weekDone ? undefined : week.find((d) => !d.done);
   const count = counted(c, counts);
   return {
-    id: c.id, name: c.name, start: c.starts, end: c.ends, goal: c.goal, perWeek: c.per_week,
+    id: c.id, name: c.name, start: c.starts, end: c.ends, goal: c.goal, perWeek: c.per_week, photo: mediaUrl(c.photo),
     reward: (lang === 'ru' ? c.reward_ru || c.reward : c.reward) ?? null, status,
     startsInDays: status === 'upcoming' ? daysBetween(date, c.starts) : null,
     count, finished: count >= c.goal,
@@ -234,6 +235,7 @@ export async function detail(id: string, base: string) {
   const code = inv[0]?.code as string | undefined;
   return {
     id: c.id, name: c.name, start: c.starts, end: c.ends, perWeek: c.per_week, goal: c.goal, reward: c.reward, rewardRu: c.reward_ru, trialUntil: c.trial_until,
+    photo: mediaUrl(c.photo), photosEnabled: photosEnabled(),
     status: statusOf(c, todayIso()), pod: (pod[0]?.name as string | undefined) ?? null, program: (program[0]?.name as string | undefined) ?? null,
     source: (source[0]?.name as string | undefined) ?? null, sourceId: c.source_group_id, programId: c.group_id,
     link: code ? `${base.replace(/\/$/, '')}/app/join?i=${code}` : null, linkUses: (inv[0]?.uses as number | undefined) ?? 0,
@@ -244,6 +246,27 @@ export async function detail(id: string, base: string) {
         via: (p.via as string | null) === 'member' ? 'friend' : p.via ? 'link' : 'coach', weeks: w.map((n) => Math.min(n, c.per_week)), extras: w.reduce((s, n) => s + Math.max(0, n - c.per_week), 0), count: counted(c, w) };
     }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   };
+}
+
+/**
+ * Coach: sets or removes the challenge photo shown across the top of the phone's challenge card. The console sends a
+ * JPEG already resized to about 1200 px wide; each photo gets a new file name (files are cached for a year) and the
+ * old one is removed.
+ */
+export async function setPhoto(id: string, photo: string | null): Promise<{ ok: true; photo: string | null }> {
+  const c = await challengeById(id);
+  if (!c) throw new InputError('Challenge not found.', 404);
+  let key: string | null = null;
+  if (photo) {
+    if (!photosEnabled()) throw new InputError("Photos aren't set up on the server yet.", 503);
+    const bytes = jpegFrom(photo);
+    if (!bytes) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+    key = `challenges/${id}-${randomBytes(4).toString('hex')}.jpg`;
+    await putJpeg(key, bytes);
+  }
+  await sql`UPDATE challenges SET photo = ${key} WHERE id = ${id}`;
+  if (c.photo && c.photo !== key) await removeMedia([c.photo]).catch(() => undefined);
+  return { ok: true, photo: mediaUrl(key) };
 }
 
 /** Coach: which of the week's source workouts is the Sunday one. */

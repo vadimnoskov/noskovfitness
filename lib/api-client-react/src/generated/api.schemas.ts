@@ -1624,6 +1624,11 @@ export const AppChallengeStatus = {
 export interface AppChallenge {
   id: string;
   name: string;
+  /**
+     * Optional challenge photo (a wide JPEG) shown across the top of the Today card
+     * @nullable
+     */
+  photo: string | null;
   start: string;
   end: string;
   goal: number;
@@ -1750,6 +1755,10 @@ export const CoachChallengeStatus = {
 export interface CoachChallenge {
   id: string;
   name: string;
+  /** @nullable */
+  photo: string | null;
+  /** The server has somewhere to keep photos (R2 or a local folder) */
+  photosEnabled: boolean;
   start: string;
   end: string;
   perWeek: number;
@@ -1811,11 +1820,17 @@ export const CoachChallengeActionInputAction = {
   setSunday: 'setSunday',
   addPeople: 'addPeople',
   remove: 'remove',
+  photo: 'photo',
 } as const;
 
 export interface CoachChallengeActionInput {
   id: string;
   action: CoachChallengeActionInputAction;
+  /**
+     * photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove
+     * @nullable
+     */
+  photo?: string | null;
   weekStart?: string;
   /** @nullable */
   from?: string | null;
@@ -1826,6 +1841,8 @@ export interface CoachChallengeActionInput {
 
 export interface CoachChallengeActionResult {
   ok: boolean;
+  /** @nullable */
+  photo?: string | null;
 }
 
 export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];

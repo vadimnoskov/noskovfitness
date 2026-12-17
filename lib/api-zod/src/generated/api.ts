@@ -1334,6 +1334,7 @@ export const GetAppTodayResponse = zod.object({
   "challenge": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "photo": zod.string().nullable().describe('Optional challenge photo (a wide JPEG) shown across the top of the Today card'),
   "start": zod.string(),
   "end": zod.string(),
   "goal": zod.int(),
@@ -1377,6 +1378,7 @@ export const GetAppChallengeResponse = zod.object({
   "challenge": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "photo": zod.string().nullable().describe('Optional challenge photo (a wide JPEG) shown across the top of the Today card'),
   "start": zod.string(),
   "end": zod.string(),
   "goal": zod.int(),
@@ -1443,6 +1445,8 @@ export const GetCoachChallengeQueryParams = zod.object({
 export const GetCoachChallengeResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "photo": zod.string().nullable(),
+  "photosEnabled": zod.boolean().describe('The server has somewhere to keep photos (R2 or a local folder)'),
   "start": zod.string(),
   "end": zod.string(),
   "perWeek": zod.int(),
@@ -1511,7 +1515,8 @@ export const SaveCoachChallengeResponse = zod.object({
  */
 export const CoachChallengeActionBody = zod.object({
   "id": zod.string(),
-  "action": zod.enum(['setSunday', 'addPeople', 'remove']),
+  "action": zod.enum(['setSunday', 'addPeople', 'remove', 'photo']),
+  "photo": zod.string().nullish().describe('photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove'),
   "weekStart": zod.string().optional(),
   "from": zod.string().nullish(),
   "seq": zod.int().optional(),
@@ -1520,7 +1525,8 @@ export const CoachChallengeActionBody = zod.object({
 })
 
 export const CoachChallengeActionResponse = zod.object({
-  "ok": zod.boolean()
+  "ok": zod.boolean(),
+  "photo": zod.string().nullish()
 })
 
 

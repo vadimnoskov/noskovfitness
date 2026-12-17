@@ -8,4 +8,6 @@
 
 export interface CoachChallengeActionResult {
   ok: boolean;
+  /** @nullable */
+  photo?: string | null;
 }
