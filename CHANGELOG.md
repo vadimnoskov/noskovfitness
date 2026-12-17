@@ -15,6 +15,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - The "Sunday + 2" program takes three of each week's Minimal Equipment training days: Sunday's, then the next two for home. It follows any changes to Minimal Equipment, never changes a day already done, and shows nothing outside the challenge dates.
 - The challenge link and challenge members' own links join the challenge, its pod and its program. Joining is free until the day before billing starts, with the card entered at sign-up: Stripe Checkout runs its trial to that fixed date.
 - For the phone: Today's challenge card (count, weeks, this week's workouts, next workout), the board with the group total, the count after logging, and challenge details on invite links.
+### January challenge, part 2: challenge screens and sign-up
+
+- Today: a challenge card with "2 of 12", a bar, 4 weeks of 3 dots (weeks start Sunday), the reward and a link to the board. Before January 3 it counts down ("Starts Sunday, January 3, in 17 days"). During the challenge Today shows the next challenge workout, Sunday's or a home one, instead of the date's. When the week's 3 are done it says "Done for the week! Want an extra workout?" with links to repeat one (decision 0039).
+- Pod: the challenge board (everyone's count and bar, you marked, the group's total) on top, and the pod chat folded below it.
+- After logging: a big "3 of 12" with what it meant (counted, week done, extra, finished), and the WhatsApp share text tells friends the count.
+- Sign-up from a challenge link: a landing page with the dates and "$0 today, free until January 31, from February 1 $19 a month", the email code, then the card on Stripe's secure page, then a "You're in!" page that shows how to add the app to the home screen on iPhone and Android (or store buttons once the apps are live).
+- All the new text is in Russian too.
+
 ### January challenge, part 1: invite and a faster web version
 
 - Invite a friend is easy to find: an orange "+ Invite" button at the top right of Pod, a card at the top of Profile, and a card once right after someone new joins with an invite link. The copy reads "Training is more fun together. You both get a month free." (decision 0039).
