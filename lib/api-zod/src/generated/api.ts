@@ -807,6 +807,7 @@ export const GetCoachNotesResponse = zod.object({
   "groupId": zod.string().describe('\'*\' = everyone'),
   "name": zod.string(),
   "body": zod.string(),
+  "bodyRu": zod.string().describe('The Russian version (decision 0038); empty = none. Russian-language members see it.'),
   "author": zod.string().nullable(),
   "updatedAt": zod.string().nullable()
 }))
@@ -819,7 +820,8 @@ export const GetCoachNotesResponse = zod.object({
 export const SaveCoachNoteBody = zod.object({
   "weekStart": zod.string(),
   "groupId": zod.string(),
-  "body": zod.string()
+  "body": zod.string(),
+  "bodyRu": zod.string().optional().describe('The Russian version; leave out to keep it as it is, empty to remove it.')
 })
 
 export const SaveCoachNoteResponse = zod.object({
@@ -828,6 +830,7 @@ export const SaveCoachNoteResponse = zod.object({
   "groupId": zod.string().describe('\'*\' = everyone'),
   "name": zod.string(),
   "body": zod.string(),
+  "bodyRu": zod.string().describe('The Russian version (decision 0038); empty = none. Russian-language members see it.'),
   "author": zod.string().nullable(),
   "updatedAt": zod.string().nullable()
 }))

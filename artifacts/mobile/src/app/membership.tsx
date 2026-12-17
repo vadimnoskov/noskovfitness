@@ -39,7 +39,7 @@ export default function Membership() {
         <H2>{m.label}</H2>
         <P>{m.detail}</P>
         {m.state === 'free' || m.state === 'ended' ? <Small>{m.price}</Small> : null}
-        {m.canSubscribe ? <Button title={t('Subscribe, {price}', { price: m.price.replace(/^(Founding member|Цена для первых участниц), /, '') })} busy={busy} onPress={() => void open(api.checkout)} /> : null}
+        {m.canSubscribe ? <Button title={t('Subscribe, {price}', { price: m.price.replace(/^(Founding member|Участник-основатель), /, '') })} busy={busy} onPress={() => void open(api.checkout)} /> : null}
         {m.canManage ? <Button kind="quiet" title={m.state === 'past_due' ? t('Update my card') : t('Manage or cancel')} busy={busy} onPress={() => void open(api.billingPortal)} /> : null}
         {m.state === 'ended' && !m.canSubscribe ? <Small>{t('Subscriptions open soon. Ask Olga or Vadim in the meantime.')}</Small> : null}
       </Card>

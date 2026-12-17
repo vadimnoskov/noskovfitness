@@ -1698,11 +1698,12 @@ components:
           type: array
           items:
             type: object
-            required: [groupId, name, body, author, updatedAt]
+            required: [groupId, name, body, bodyRu, author, updatedAt]
             properties:
               groupId: { type: string, description: "'*' = everyone" }
               name: { type: string }
               body: { type: string }
+              bodyRu: { type: string, description: "The Russian version (decision 0038); empty = none. Russian-language members see it." }
               author: { type: [string, "null"] }
               updatedAt: { type: [string, "null"] }
     CoachNoteInput:
@@ -1712,6 +1713,7 @@ components:
         weekStart: { type: string }
         groupId: { type: string }
         body: { type: string }
+        bodyRu: { type: string, description: "The Russian version; leave out to keep it as it is, empty to remove it." }
     PauseStatus:
       type: object
       required: [current, usedDays, leftDays, maxDays]

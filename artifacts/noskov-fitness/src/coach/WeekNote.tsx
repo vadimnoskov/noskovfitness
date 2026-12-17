@@ -1,6 +1,7 @@
 /**
  * The weekly note (decision 0031): a few lines from Olga for the week, shown on everyone's Today under the workout.
- * One for everyone, and optionally one per program that replaces it for that program's members.
+ * One for everyone, and optionally one per program that replaces it for that program's members. Each can have a Russian
+ * version (decision 0038): Russian-language members see it, and the English one when it is empty.
  */
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,8 +25,10 @@ export function WeekNote() {
   const d = q.data as CoachNotes | undefined;
   const cur = d?.notes.find((n) => n.groupId === group);
   const [body, setBody] = useState('');
+  const [bodyRu, setBodyRu] = useState('');
   const [saved, setSaved] = useState(false);
-  useEffect(() => { setBody(cur?.body ?? ''); setSaved(false); }, [cur?.body, week, group]);
+  useEffect(() => { setBody(cur?.body ?? ''); setBodyRu(cur?.bodyRu ?? ''); setSaved(false); }, [cur?.body, cur?.bodyRu, week, group]);
+  const empty = !body.trim() && !bodyRu.trim();
   const others = d?.notes.filter((n) => n.groupId !== '*' && n.body) ?? [];
   return (
     <div className="card">
@@ -43,12 +46,15 @@ export function WeekNote() {
         </select>
       </label>
       <textarea className="in" rows={4} maxLength={1500} value={body} onChange={(e) => { setBody(e.target.value); setSaved(false); }} placeholder="This week is about steady pace, not speed. Write down how Tuesday felt so we can compare on Friday." aria-label="The note" />
+      <label className="f">In Russian (optional): members who chose Русский see this one, or the English note when it is empty
+        <textarea className="in" rows={4} maxLength={1500} value={bodyRu} onChange={(e) => { setBodyRu(e.target.value); setSaved(false); }} placeholder="На этой неделе главное — ровный темп, а не скорость." lang="ru" aria-label="The note in Russian" />
+      </label>
       <div className="row">
-        <button className="b" type="button" disabled={save.isPending || body === (cur?.body ?? '')}
-          onClick={() => save.mutate({ data: { weekStart: week, groupId: group, body } }, { onSuccess: (r) => { qc.setQueryData(getGetCoachNotesQueryKey({ week }), r); setSaved(true); } })}>
-          {body.trim() ? 'Save note' : 'Remove note'}
+        <button className="b" type="button" disabled={save.isPending || (body === (cur?.body ?? '') && bodyRu === (cur?.bodyRu ?? ''))}
+          onClick={() => save.mutate({ data: { weekStart: week, groupId: group, body, bodyRu } }, { onSuccess: (r) => { qc.setQueryData(getGetCoachNotesQueryKey({ week }), r); setSaved(true); } })}>
+          {empty ? 'Remove note' : 'Save note'}
         </button>
-        {saved ? <span className="note" role="status">{body.trim() ? 'Saved. It shows on Today now.' : 'Removed.'}</span> : cur?.author ? <span className="note">Last saved by {cur.author}</span> : null}
+        {saved ? <span className="note" role="status">{empty ? 'Removed.' : 'Saved. It shows on Today now.'}</span> : cur?.author ? <span className="note">Last saved by {cur.author}</span> : null}
       </div>
       {save.isError ? <div className="warnbox">{(save.error as { data?: { error?: string } } | null)?.data?.error ?? 'Could not save the note.'}</div> : null}
       {group === '*' && others.length ? <div className="note">{others.map((n) => n.name).join(', ')} {others.length === 1 ? 'has its' : 'have their'} own note this week.</div> : null}
