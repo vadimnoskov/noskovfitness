@@ -17,6 +17,7 @@ import { sql } from '@workspace/fitness-db';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
+import { challengeTrialOf } from './challenge';
 import { logger } from '../lib/logger';
 
 const env = process.env;
@@ -60,6 +61,8 @@ export type Membership = {
   monthlyCents: number;
   /** Console: subscribed but still in the free days (Stripe trial). */
   trialing: boolean;
+  /** Free through a challenge until this date (billing starts that day). */
+  trialUntil?: string | null;
 };
 
 const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -84,6 +87,13 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
   }
   if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.' };
   if (m?.status === 'paused') return { ...base, state: 'subscribed', label: price, detail: 'Billing is paused with your membership.' };
+  // Joined through a challenge (decision 0041): free until its trial date, whatever day they joined.
+  const until = await challengeTrialOf(athleteId);
+  if (until) {
+    const left = Math.max(1, Math.ceil((Date.parse(`${until}T05:00:00Z`) - now.getTime()) / DAY));
+    const last = new Date(Date.parse(`${until}T12:00:00Z`) - DAY);
+    return { ...base, state: 'free', label: `Free until ${niceDate(last)}`, detail: `Then ${price.replace(/^Founding member, /, '')} unless you cancel.`, daysLeft: left, canSubscribe: billingEnabled(), trialUntil: until };
+  }
   if (a?.joined_at) {
     const days = (a.trial_days as number | null) ?? DEFAULT_FREE_DAYS;
     const left = Math.ceil((new Date(a.joined_at).getTime() + days * DAY - now.getTime()) / DAY);
@@ -104,16 +114,19 @@ async function customerFor(user: User): Promise<string> {
 }
 
 /** A Stripe Checkout page for the current plan; free days left carry over as the trial. */
-export async function checkout(user: User, base: string): Promise<{ url: string }> {
+export async function checkout(user: User, base: string, opts: { successPath?: string; cancelPath?: string } = {}): Promise<{ url: string }> {
   const m = await membershipOf(user.id);
   if (!m.canSubscribe && m.state !== 'ended') throw new InputError(m.state === 'subscribed' ? "You're already subscribed." : 'No payment needed.');
   const plan = await currentPlan();
+  const until = m.trialUntil ? Math.floor(Date.parse(`${m.trialUntil}T05:00:00Z`) / 1000) : null;
+  const trialEnd = until && until > Date.now() / 1000 + 2 * 86400 + 3600 ? until : null;
   const session = await stripe().checkout.sessions.create({
     mode: 'subscription', customer: await customerFor(user), client_reference_id: user.id,
     line_items: [{ price: await priceId(plan), quantity: 1 }],
-    subscription_data: { metadata: { athleteId: user.id, plan }, ...(m.daysLeft && m.daysLeft > 0 ? { trial_period_days: m.daysLeft } : {}) },
+    // A challenge's trial ends on a fixed date (Stripe needs it at least 2 days ahead); otherwise free days left carry over.
+    subscription_data: { metadata: { athleteId: user.id, plan }, ...(trialEnd ? { trial_end: trialEnd } : m.daysLeft && m.daysLeft > 0 ? { trial_period_days: m.daysLeft } : {}) },
     allow_promotion_codes: true,
-    success_url: `${base}/app/membership?done=1`, cancel_url: `${base}/app/membership`,
+    success_url: `${base}${opts.successPath ?? '/app/membership?done=1'}`, cancel_url: `${base}${opts.cancelPath ?? '/app/membership'}`,
   });
   return { url: session.url! };
 }

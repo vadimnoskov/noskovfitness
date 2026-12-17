@@ -375,6 +375,8 @@ export const invites = pgTable('invites', {
   uses: integer('uses').notNull().default(0),
   disabled: boolean('disabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** A challenge link (decision 0041): joining puts them in the challenge, its pod and program, free until its trial date. */
+  challengeId: uuid('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
 }, (t) => [index('invites_inviter_idx').on(t.inviterId), check('invites_kind_check', sql`${t.kind} IN ('member','coach')`)]);
 
 /**
@@ -395,3 +397,34 @@ export const memberships = pgTable('memberships', {
   compNote: text('comp_note'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('memberships_customer_idx').on(t.stripeCustomerId)]);
+
+/**
+ * Challenges (decision 0041), e.g. "12 workouts in 4 weeks". Weeks start on week_start (0 = Sunday). Only logged
+ * workouts count for now (counts = 'logged_workouts'); rules holds what later formats need (check-ins, weigh-ins,
+ * points, pods as teams). Everyone is in one pod (pod_id) and on one program (group_id, the "Sunday + 2" program built
+ * from source_group_id). Joining through the challenge is free until trial_until.
+ */
+export const challenges = pgTable('challenges', {
+  id: uuid('id').primaryKey().defaultRandom(), name: text('name').notNull(),
+  starts: date('starts', { mode: 'string' }).notNull(), ends: date('ends', { mode: 'string' }).notNull(),
+  weekStart: integer('week_start').notNull().default(0), perWeek: integer('per_week').notNull().default(3), goal: integer('goal').notNull().default(12),
+  counts: text('counts').notNull().default('logged_workouts'), reward: text('reward'), rewardRu: text('reward_ru'),
+  podId: uuid('pod_id').references(() => pods.id, { onDelete: 'set null' }),
+  groupId: text('group_id').references(() => groups.id, { onDelete: 'set null' }),
+  sourceGroupId: text('source_group_id').references(() => groups.id, { onDelete: 'set null' }),
+  trialUntil: date('trial_until', { mode: 'string' }),
+  rules: jsonb('rules').notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export const challengeMembers = pgTable('challenge_members', {
+  challengeId: uuid('challenge_id').notNull().references(() => challenges.id, { onDelete: 'cascade' }),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.challengeId, t.athleteId] }), index('challenge_members_athlete_idx').on(t.athleteId)]);
+/** The coach's pick for a challenge week: which of the source program's workouts that week is the Sunday one (by its date there). */
+export const challengeWeeks = pgTable('challenge_weeks', {
+  challengeId: uuid('challenge_id').notNull().references(() => challenges.id, { onDelete: 'cascade' }),
+  weekStart: date('week_start', { mode: 'string' }).notNull(),
+  sundayFrom: date('sunday_from', { mode: 'string' }),
+  sundaySeq: integer('sunday_seq').notNull().default(1),
+}, (t) => [primaryKey({ columns: [t.challengeId, t.weekStart] })]);

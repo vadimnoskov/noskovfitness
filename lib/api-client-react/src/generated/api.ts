@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AppChallengeBoard,
   AppCoachMessage,
   AppCoachThread,
   AppHistory,
@@ -47,6 +48,12 @@ import type {
   AppWorkout,
   AthleteVersionInput,
   CheckInInput,
+  CoachChallenge,
+  CoachChallengeActionInput,
+  CoachChallengeActionResult,
+  CoachChallengeInput,
+  CoachChallengeSaved,
+  CoachChallenges,
   CoachDemoActionInput,
   CoachDemoActionResult,
   CoachDemoUploadInput,
@@ -84,6 +91,7 @@ import type {
   FitnessActionResult,
   FitnessForm,
   FitnessPage,
+  GetAppChallengeParams,
   GetAppHistoryParams,
   GetAppIntakeParams,
   GetAppInviteInfoParams,
@@ -93,6 +101,7 @@ import type {
   GetAppTodayParams,
   GetAppWorkoutParams,
   GetAthletePictureParams,
+  GetCoachChallengeParams,
   GetCoachDemosParams,
   GetCoachLibraryWorkoutParams,
   GetCoachNotesParams,
@@ -6551,6 +6560,499 @@ export function useGetAppToday<TData = Awaited<ReturnType<typeof getAppToday>>, 
 
 
 
+
+export const getGetAppChallengeUrl = (params?: GetAppChallengeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/challenge?${stringifiedParams}` : `/api/fitness/app/challenge`
+}
+
+/**
+ * @summary The member's challenge and its board: everyone's count, highest first, and the group total (decision 0041)
+ */
+export const getAppChallenge = async (params?: GetAppChallengeParams, options?: Parameters<typeof customFetch>[1]): Promise<AppChallengeBoard> => {
+
+  return customFetch<AppChallengeBoard>(getGetAppChallengeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppChallengeQueryKey = (params?: GetAppChallengeParams,) => {
+    return [
+    `/api/fitness/app/challenge`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppChallengeQueryOptions = <TData = Awaited<ReturnType<typeof getAppChallenge>>, TError = ErrorType<unknown>>(params?: GetAppChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppChallengeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppChallenge>>> = ({ signal }) => getAppChallenge(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppChallengeQueryResult = NonNullable<Awaited<ReturnType<typeof getAppChallenge>>>
+export type GetAppChallengeQueryError = ErrorType<unknown>
+
+
+export function useGetAppChallenge<TData = Awaited<ReturnType<typeof getAppChallenge>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAppChallengeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppChallenge>>,
+          TError,
+          Awaited<ReturnType<typeof getAppChallenge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppChallenge<TData = Awaited<ReturnType<typeof getAppChallenge>>, TError = ErrorType<unknown>>(
+ params?: GetAppChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppChallenge>>,
+          TError,
+          Awaited<ReturnType<typeof getAppChallenge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppChallenge<TData = Awaited<ReturnType<typeof getAppChallenge>>, TError = ErrorType<unknown>>(
+ params?: GetAppChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The member's challenge and its board: everyone's count, highest first, and the group total (decision 0041)
+ */
+
+export function useGetAppChallenge<TData = Awaited<ReturnType<typeof getAppChallenge>>, TError = ErrorType<unknown>>(
+ params?: GetAppChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppChallengeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachChallengesUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-challenges`
+}
+
+/**
+ * @summary Console: the challenges
+ */
+export const getCoachChallenges = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachChallenges> => {
+
+  return customFetch<CoachChallenges>(getGetCoachChallengesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachChallengesQueryKey = () => {
+    return [
+    `/api/fitness/coach-challenges`
+    ] as const;
+    }
+
+
+export const getGetCoachChallengesQueryOptions = <TData = Awaited<ReturnType<typeof getCoachChallenges>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachChallengesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachChallenges>>> = ({ signal }) => getCoachChallenges({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachChallengesQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachChallenges>>>
+export type GetCoachChallengesQueryError = ErrorType<unknown>
+
+
+export function useGetCoachChallenges<TData = Awaited<ReturnType<typeof getCoachChallenges>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachChallenges>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachChallenges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachChallenges<TData = Awaited<ReturnType<typeof getCoachChallenges>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachChallenges>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachChallenges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachChallenges<TData = Awaited<ReturnType<typeof getCoachChallenges>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: the challenges
+ */
+
+export function useGetCoachChallenges<TData = Awaited<ReturnType<typeof getCoachChallenges>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachChallengesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachChallengeUrl = (params: GetCoachChallengeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-challenges/detail?${stringifiedParams}` : `/api/fitness/coach-challenges/detail`
+}
+
+/**
+ * @summary Console: one challenge with its link, people and counts, and each week's three workouts
+ */
+export const getCoachChallenge = async (params: GetCoachChallengeParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachChallenge> => {
+
+  return customFetch<CoachChallenge>(getGetCoachChallengeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachChallengeQueryKey = (params?: GetCoachChallengeParams,) => {
+    return [
+    `/api/fitness/coach-challenges/detail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachChallengeQueryOptions = <TData = Awaited<ReturnType<typeof getCoachChallenge>>, TError = ErrorType<unknown>>(params: GetCoachChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachChallengeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachChallenge>>> = ({ signal }) => getCoachChallenge(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachChallengeQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachChallenge>>>
+export type GetCoachChallengeQueryError = ErrorType<unknown>
+
+
+export function useGetCoachChallenge<TData = Awaited<ReturnType<typeof getCoachChallenge>>, TError = ErrorType<unknown>>(
+ params: GetCoachChallengeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachChallenge>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachChallenge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachChallenge<TData = Awaited<ReturnType<typeof getCoachChallenge>>, TError = ErrorType<unknown>>(
+ params: GetCoachChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachChallenge>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachChallenge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachChallenge<TData = Awaited<ReturnType<typeof getCoachChallenge>>, TError = ErrorType<unknown>>(
+ params: GetCoachChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: one challenge with its link, people and counts, and each week's three workouts
+ */
+
+export function useGetCoachChallenge<TData = Awaited<ReturnType<typeof getCoachChallenge>>, TError = ErrorType<unknown>>(
+ params: GetCoachChallengeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachChallenge>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachChallengeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveCoachChallengeUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-challenges/save`
+}
+
+/**
+ * @summary Console: create a challenge (with its pod, program and link) or change one
+ */
+export const saveCoachChallenge = async (coachChallengeInput: CoachChallengeInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachChallengeSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachChallengeSaved>(getSaveCoachChallengeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachChallengeInput)
+  }
+);}
+
+
+
+
+
+export const getSaveCoachChallengeMutationKey = () => ['saveCoachChallenge'] as const;
+
+export const getSaveCoachChallengeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachChallenge>>, TError,SaveCoachChallengeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCoachChallenge>>, TError,SaveCoachChallengeMutationVariables, TContext> => {
+
+const mutationKey = getSaveCoachChallengeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCoachChallenge>>, SaveCoachChallengeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCoachChallenge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCoachChallengeMutationResult = NonNullable<Awaited<ReturnType<typeof saveCoachChallenge>>>
+    export type SaveCoachChallengeMutationBody = BodyType<CoachChallengeInput>
+    export type SaveCoachChallengeMutationError = ErrorType<unknown>
+    export type SaveCoachChallengeMutationVariables = {data: BodyType<CoachChallengeInput>}
+
+    /**
+ * @summary Console: create a challenge (with its pod, program and link) or change one
+ */
+export const useSaveCoachChallenge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCoachChallenge>>, TError,SaveCoachChallengeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCoachChallenge>>,
+        TError,
+        SaveCoachChallengeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCoachChallengeMutationOptions(options), queryClient);
+    }
+
+export const getCoachChallengeActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-challenges/action`
+}
+
+/**
+ * @summary Console: pick a week's Sunday workout, add people, take someone out
+ */
+export const coachChallengeAction = async (coachChallengeActionInput: CoachChallengeActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachChallengeActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachChallengeActionResult>(getCoachChallengeActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachChallengeActionInput)
+  }
+);}
+
+
+
+
+
+export const getCoachChallengeActionMutationKey = () => ['coachChallengeAction'] as const;
+
+export const getCoachChallengeActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachChallengeAction>>, TError,CoachChallengeActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachChallengeAction>>, TError,CoachChallengeActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachChallengeActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachChallengeAction>>, CoachChallengeActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachChallengeAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachChallengeActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachChallengeAction>>>
+    export type CoachChallengeActionMutationBody = BodyType<CoachChallengeActionInput>
+    export type CoachChallengeActionMutationError = ErrorType<unknown>
+    export type CoachChallengeActionMutationVariables = {data: BodyType<CoachChallengeActionInput>}
+
+    /**
+ * @summary Console: pick a week's Sunday workout, add people, take someone out
+ */
+export const useCoachChallengeAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachChallengeAction>>, TError,CoachChallengeActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachChallengeAction>>,
+        TError,
+        CoachChallengeActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachChallengeActionMutationOptions(options), queryClient);
+    }
 
 export const getGetAppProgressUrl = (params?: GetAppProgressParams,) => {
   const normalizedParams = new URLSearchParams();

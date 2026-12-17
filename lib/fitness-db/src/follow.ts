@@ -12,6 +12,7 @@
  */
 import { toMinimal, checkEquipment, deriveTags, movementModality, keyOf, nameOf, workoutTitle, withCap, FAMILY_BY_ID, type Workout, type MovementRef, type EquipmentProfile, type ScoreBreakdown } from '@workspace/fitness-core';
 import { sql } from './client';
+import { syncChallengeProgram } from './challenge';
 
 const NO_SCORE: ScoreBreakdown = { variety: 0, freshness: 0, weakness: 0, benchmark: 0, penalty: 0, total: 0, notes: [] };
 
@@ -88,6 +89,8 @@ export async function homeVersionId(groupId: string, workoutId: string): Promise
 export async function syncFollower(groupId: string, leaderId: string, from: string, to: string): Promise<number> {
   if (groupId === leaderId) return 0;
   const [g] = await sql`SELECT track, default_equipment_id FROM groups WHERE id = ${groupId}`;
+  // A challenge program ("Sunday + 2") is built from its own source program (decision 0041).
+  if (g?.track === 'challenge') return syncChallengeProgram(groupId, from, to, leaderId);
   if (g?.track !== 'minimal') return 0;
   const [profiles, lead, mine, held] = await Promise.all([
     sql`SELECT id, name, items FROM equipment_profiles WHERE group_id = ${groupId}` as unknown as Promise<EquipmentProfile[]>,

@@ -13,6 +13,8 @@ import { InputError } from './logging';
 import { sendEmail, emailEnabled } from './email';
 import { podOf } from './pods';
 import { programOfAthlete } from './data';
+import * as challenge from './challenge';
+import { PLANS, currentPlan } from './billing';
 
 const CODE_MINUTES = 10, MAX_TRIES = 5, CODES_PER_HOUR = 5;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[a-z]{2,}$/i;
@@ -20,14 +22,14 @@ const clean = (email: string) => email.trim().toLowerCase();
 const hash = (email: string, code: string) => createHash('sha256').update(`${email}:${code}`).digest('hex');
 /** Invite codes: 8 letters and digits people can read out (no 0/O/1/I/L). */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const newCode = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+export const newCode = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
 export async function athleteByEmail(email: string) {
   const [r] = await sql`SELECT id FROM athletes WHERE email = ${clean(email)}`;
   return r ? await accounts.getAthlete(r.id as string) : undefined;
 }
 
-type Invite = { code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean };
+type Invite = { challenge_id: string | null; code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean };
 async function inviteOf(code: string | undefined | null): Promise<Invite | null> {
   if (!code) return null;
   const [r] = await sql`SELECT i.*, a.name AS inviter_name FROM invites i JOIN athletes a ON a.id = i.inviter_id WHERE i.code = ${code.trim().toUpperCase()}`;
@@ -38,7 +40,15 @@ const usable = (i: Invite | null) => !!i && !i.disabled && (i.max_uses === null 
 /** What the join screen shows for a link. */
 export async function invitePublic(code: string) {
   const i = await inviteOf(code);
-  return { valid: usable(i), inviter: i ? i.inviter_name.split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0 };
+  const c = i ? await challengeOfInvite(i) : undefined;
+  return { valid: usable(i), inviter: i ? i.inviter_name.split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0,
+    challenge: c ? { name: c.name, start: c.starts, end: c.ends, trialEnd: c.trial_until, priceLabel: PLANS[await currentPlan()].label } : null };
+}
+
+/** The challenge a link joins: its own, or (a member's link) the challenge the member is in, if not over (decision 0041). */
+async function challengeOfInvite(i: Invite) {
+  if (i.challenge_id) { const c = await challenge.challengeById(i.challenge_id); return c && c.ends >= new Date().toISOString().slice(0, 10) ? c : undefined; }
+  return i.kind === 'member' ? challenge.openChallengeOf(i.inviter_id) : undefined;
 }
 
 /** Step 1: send a code. Someone new needs a working invite. */
@@ -78,6 +88,13 @@ export async function verifyCode(input: { email: string; code: string; invite?: 
   if (!user) {
     user = await join(email, input);
     created = true;
+  } else if (input.invite && !user.isCoach) {
+    // Someone with an account opening a challenge link joins the challenge (the family program stays theirs).
+    const i = await inviteOf(input.invite);
+    const c = i && usable(i) ? await challengeOfInvite(i) : undefined;
+    if (c && !(await sql`SELECT 1 FROM challenge_members WHERE challenge_id = ${c.id} AND athlete_id = ${user.id}`).length) {
+      await sql.begin((tx) => challenge.enroll(user!.id, c.id, tx as unknown as typeof sql));
+    }
   }
   await sql`DELETE FROM login_codes WHERE email = ${email}`;
   return { token: await accounts.createSession(user.id), user, created };
@@ -91,15 +108,16 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
   if (name.length < 2 || name.length > 60) throw new InputError('Enter your name.');
   const sex = input.sex === 'male' ? 'male' : 'female';
   const i = invite!;
+  const ch = await challengeOfInvite(i);
   // Friends of a member go to the home track unless the inviter is on it already; the family program stays family.
-  let programId = i.program_id;
+  let programId = ch?.group_id ?? i.program_id;
   if (!programId) {
     const inviterProgram = await programOfAthlete(i.inviter_id);
     const [g] = await sql`SELECT id, track FROM groups WHERE id = ${inviterProgram}`;
     programId = g?.track === 'minimal' ? (g.id as string) : ((await sql`SELECT id FROM groups WHERE track = 'minimal' ORDER BY id LIMIT 1`)[0]?.id as string | undefined) ?? inviterProgram;
   }
   // Their pod: the invite's, or the inviter's (not the private family pod: the coach places them then).
-  let podId = i.pod_id;
+  let podId = ch?.pod_id ?? i.pod_id;
   if (!podId && i.kind === 'member') {
     const p = await podOf(i.inviter_id);
     if (p) { const [k] = await sql`SELECT kind FROM pods WHERE id = ${p}`; if (k?.kind !== 'family') podId = p; }
@@ -115,6 +133,7 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
       VALUES (${id}, ${name}, ${sex}, 'lb', false, false, ${email}, ${i.code}, now())`;
     await tx`INSERT INTO group_members (group_id, athlete_id) VALUES (${programId!}, ${id})`;
     if (podId) await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${podId}, ${id}) ON CONFLICT DO NOTHING`;
+    if (ch) await tx`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${ch.id}, ${id}) ON CONFLICT DO NOTHING`;
   });
   return (await accounts.getAthlete(id))!;
 }
@@ -126,7 +145,9 @@ export async function myInvite(user: accounts.User, base: string) {
   let [i] = await sql`SELECT code, trial_days FROM invites WHERE inviter_id = ${user.id} AND kind = 'member' AND NOT disabled ORDER BY created_at LIMIT 1`;
   if (!i) [i] = await sql`INSERT INTO invites (code, kind, inviter_id) VALUES (${newCode()}, 'member', ${user.id}) RETURNING code, trial_days`;
   const joined = await sql`SELECT name FROM athletes WHERE invited_by = ${i!.code} ORDER BY joined_at`;
-  return { code: i!.code as string, url: linkFor(base, i!.code as string), trialDays: i!.trial_days as number, joined: joined.map((r) => (r.name as string).split(' ')[0]!) };
+  const c = await challenge.openChallengeOf(user.id);
+  return { code: i!.code as string, url: linkFor(base, i!.code as string), trialDays: i!.trial_days as number, joined: joined.map((r) => (r.name as string).split(' ')[0]!),
+    freeDays: i!.trial_days as number, challenge: c ? { name: c.name, trialEnd: c.trial_until } : null };
 }
 
 /** The console's invite links. */

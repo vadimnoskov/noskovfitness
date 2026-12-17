@@ -992,6 +992,75 @@ paths:
               schema: { $ref: "#/components/schemas/AppToday" }
         "400": { description: Invalid date }
         "403": { description: Not allowed for this athlete }
+  /fitness/app/challenge:
+    get:
+      operationId: getAppChallenge
+      tags: [app]
+      summary: "The member's challenge and its board: everyone's count, highest first, and the group total (decision 0041)"
+      parameters:
+        - { in: query, name: date, schema: { type: string } }
+      responses:
+        "200":
+          description: Board
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppChallengeBoard" }
+  /fitness/coach-challenges:
+    get:
+      operationId: getCoachChallenges
+      tags: [fitness]
+      summary: "Console: the challenges"
+      responses:
+        "200":
+          description: Challenges
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachChallenges" }
+  /fitness/coach-challenges/detail:
+    get:
+      operationId: getCoachChallenge
+      tags: [fitness]
+      summary: "Console: one challenge with its link, people and counts, and each week's three workouts"
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Challenge
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachChallenge" }
+  /fitness/coach-challenges/save:
+    post:
+      operationId: saveCoachChallenge
+      tags: [fitness]
+      summary: "Console: create a challenge (with its pod, program and link) or change one"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachChallengeInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachChallengeSaved" }
+  /fitness/coach-challenges/action:
+    post:
+      operationId: coachChallengeAction
+      tags: [fitness]
+      summary: "Console: pick a week's Sunday workout, add people, take someone out"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachChallengeActionInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachChallengeActionResult" }
   /fitness/app/progress:
     get:
       operationId: getAppProgress
@@ -1764,6 +1833,7 @@ components:
         inviter: { type: [string, "null"] }
         label: { type: [string, "null"] }
         trialDays: { type: integer }
+        challenge: { description: "The challenge this link joins (decision 0041), or null.", oneOf: [{ $ref: "#/components/schemas/InviteChallenge" }, { type: "null" }] }
     MyInvite:
       type: object
       required: [code, url, trialDays, joined]
@@ -1772,6 +1842,8 @@ components:
         url: { type: string }
         trialDays: { type: integer }
         joined: { type: array, items: { type: string }, description: "First names of friends who joined with it." }
+        freeDays: { type: integer, description: "Free days a friend (and you) get through this link." }
+        challenge: { description: "Friends join this challenge through your link, or null.", oneOf: [{ $ref: "#/components/schemas/MyInviteChallenge" }, { type: "null" }] }
     CoachInvites:
       type: object
       required: [invites]
@@ -1886,6 +1958,7 @@ components:
       properties:
         token: { type: string, description: "Send as Authorization: Bearer <token>. Valid 90 days." }
         user: { $ref: "#/components/schemas/AppUser" }
+        checkoutUrl: { type: [string, "null"], description: "Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge's trial date)." }
     AppPerson:
       type: object
       required: [id, name, programId]
@@ -2510,6 +2583,193 @@ components:
       properties:
         changed: { type: integer }
         kept: { type: integer }
+    AppChallengeWeek:
+      type: object
+      required: [start, done]
+      properties:
+        start: { type: string, description: "First day (Sunday) of the challenge week" }
+        done: { type: integer, description: "Workouts counted that week (up to perWeek)" }
+    AppChallengeDay:
+      type: object
+      required: [dayId, workoutId, title, slot, date, done]
+      properties:
+        dayId: { type: string }
+        workoutId: { type: string }
+        title: { type: string }
+        slot: { type: string, enum: [sunday, home] }
+        date: { type: string }
+        done: { type: boolean }
+    AppChallengeNext:
+      type: object
+      required: [dayId, workoutId, date, slot]
+      properties:
+        dayId: { type: string }
+        workoutId: { type: string }
+        date: { type: string }
+        slot: { type: string, enum: [sunday, home] }
+    AppChallenge:
+      type: object
+      required: [id, name, start, end, goal, perWeek, reward, status, startsInDays, count, finished, weeks, weekDone, week, next]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        start: { type: string }
+        end: { type: string }
+        goal: { type: integer }
+        perWeek: { type: integer }
+        reward: { type: [string, "null"] }
+        status: { type: string, enum: [upcoming, "on", over] }
+        startsInDays: { type: [integer, "null"] }
+        count: { type: integer }
+        finished: { type: boolean }
+        weeks: { type: array, items: { $ref: "#/components/schemas/AppChallengeWeek" } }
+        weekDone: { type: boolean, description: "This week's goal is reached; more workouts are extras" }
+        week: { type: array, items: { $ref: "#/components/schemas/AppChallengeDay" }, description: "This challenge week's workouts (Sunday first)" }
+        next: { description: "The next challenge workout to show, or null (week done, or not started)", oneOf: [{ $ref: "#/components/schemas/AppChallengeNext" }, { type: "null" }] }
+    AppChallengeBoardRow:
+      type: object
+      required: [athleteId, name, photo, count, me]
+      properties:
+        athleteId: { type: string }
+        name: { type: string }
+        photo: { type: [string, "null"] }
+        count: { type: integer }
+        me: { type: boolean }
+    AppChallengeBoard:
+      type: object
+      required: [challenge, board, total]
+      properties:
+        challenge: { oneOf: [{ $ref: "#/components/schemas/AppChallenge" }, { type: "null" }] }
+        board: { type: array, items: { $ref: "#/components/schemas/AppChallengeBoardRow" } }
+        total: { type: integer }
+    AppChallengeLogged:
+      type: object
+      required: [count, goal, weekDone, counted]
+      properties:
+        count: { type: integer }
+        goal: { type: integer }
+        weekDone: { type: boolean }
+        counted: { type: boolean, description: "This result added to the count (in a challenge week, within its goal)" }
+    InviteChallenge:
+      type: object
+      required: [name, start, end, trialEnd, priceLabel]
+      properties:
+        name: { type: string }
+        start: { type: string }
+        end: { type: string }
+        trialEnd: { type: [string, "null"], description: "Billing starts on this date (free until the day before)" }
+        priceLabel: { type: string }
+    MyInviteChallenge:
+      type: object
+      required: [name, trialEnd]
+      properties:
+        name: { type: string }
+        trialEnd: { type: [string, "null"] }
+    CoachChallengeListItem:
+      type: object
+      required: [id, name, start, end, goal, people, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        start: { type: string }
+        end: { type: string }
+        goal: { type: integer }
+        people: { type: integer }
+        status: { type: string, enum: [upcoming, "on", over] }
+    CoachChallenges:
+      type: object
+      required: [challenges]
+      properties:
+        challenges: { type: array, items: { $ref: "#/components/schemas/CoachChallengeListItem" } }
+    CoachChallengeOption:
+      type: object
+      required: [date, seq, title, status, slot]
+      properties:
+        date: { type: string }
+        seq: { type: integer }
+        title: { type: string }
+        status: { type: string }
+        slot: { type: [string, "null"], enum: [sunday, home, null] }
+    CoachChallengeWeek:
+      type: object
+      required: [start, end, options, picked]
+      properties:
+        start: { type: string }
+        end: { type: string }
+        options: { type: array, items: { $ref: "#/components/schemas/CoachChallengeOption" } }
+        picked: { type: boolean }
+    CoachChallengePerson:
+      type: object
+      required: [athleteId, name, photo, joinedAt, via, weeks, extras, count]
+      properties:
+        athleteId: { type: string }
+        name: { type: string }
+        photo: { type: [string, "null"] }
+        joinedAt: { type: string }
+        via: { type: string, enum: [link, friend, coach] }
+        weeks: { type: array, items: { type: integer } }
+        extras: { type: integer }
+        count: { type: integer }
+    CoachChallenge:
+      type: object
+      required: [id, name, start, end, perWeek, goal, reward, rewardRu, trialUntil, status, pod, program, source, sourceId, programId, link, linkUses, weeks, people]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        start: { type: string }
+        end: { type: string }
+        perWeek: { type: integer }
+        goal: { type: integer }
+        reward: { type: [string, "null"] }
+        rewardRu: { type: [string, "null"] }
+        trialUntil: { type: [string, "null"] }
+        status: { type: string, enum: [upcoming, "on", over] }
+        pod: { type: [string, "null"] }
+        program: { type: [string, "null"] }
+        source: { type: [string, "null"] }
+        sourceId: { type: [string, "null"] }
+        programId: { type: [string, "null"] }
+        link: { type: [string, "null"] }
+        linkUses: { type: integer }
+        weeks: { type: array, items: { $ref: "#/components/schemas/CoachChallengeWeek" } }
+        people: { type: array, items: { $ref: "#/components/schemas/CoachChallengePerson" } }
+    CoachChallengeInput:
+      type: object
+      required: [name, starts, ends, perWeek, goal]
+      properties:
+        id: { type: [string, "null"] }
+        name: { type: string }
+        starts: { type: string }
+        ends: { type: string }
+        perWeek: { type: integer }
+        goal: { type: integer }
+        reward: { type: [string, "null"] }
+        rewardRu: { type: [string, "null"] }
+        trialUntil: { type: [string, "null"] }
+        sourceGroupId: { type: [string, "null"] }
+        podName: { type: [string, "null"] }
+        programName: { type: [string, "null"] }
+    CoachChallengeSaved:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    CoachChallengeActionInput:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [setSunday, addPeople, remove] }
+        weekStart: { type: string }
+        from: { type: [string, "null"] }
+        seq: { type: integer }
+        athleteIds: { type: array, items: { type: string } }
+        athleteId: { type: string }
+    CoachChallengeActionResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
     AppPerson2:
       type: object
       required: [id, name]
@@ -2641,6 +2901,7 @@ components:
         checkIn: { type: [integer, "null"] }
         workouts: { type: array, items: { $ref: "#/components/schemas/AppPlanned" } }
         results: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
+        challenge: { description: "The member's challenge (decision 0041), or null.", oneOf: [{ $ref: "#/components/schemas/AppChallenge" }, { type: "null" }] }
     AppHistory:
       type: object
       required: [results, more, total]
@@ -2669,6 +2930,7 @@ components:
         id: { type: string }
         duplicate: { type: boolean, description: "This clientId was saved before; nothing new was saved" }
         comparison: { type: array, items: { type: string }, description: "How it compares with last time and the best" }
+        challenge: { description: "The member's challenge count after this result, or null.", oneOf: [{ $ref: "#/components/schemas/AppChallengeLogged" }, { type: "null" }] }
     HealthStatus:
       type: object
       properties:
