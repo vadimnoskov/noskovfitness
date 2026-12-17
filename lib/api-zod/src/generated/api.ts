@@ -549,7 +549,8 @@ export const AppLoginResponse = zod.object({
   "canLogForOthers": zod.boolean(),
   "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
   "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
-})
+}),
+  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).')
 })
 
 
@@ -988,7 +989,8 @@ export const AppEmailLoginResponse = zod.object({
   "canLogForOthers": zod.boolean(),
   "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
   "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
-})
+}),
+  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).')
 })
 
 
@@ -1003,7 +1005,14 @@ export const GetAppInviteInfoResponse = zod.object({
   "valid": zod.boolean(),
   "inviter": zod.string().nullable(),
   "label": zod.string().nullable(),
-  "trialDays": zod.int()
+  "trialDays": zod.int(),
+  "challenge": zod.union([zod.object({
+  "name": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "trialEnd": zod.string().nullable().describe('Billing starts on this date (free until the day before)'),
+  "priceLabel": zod.string()
+}),zod.null()]).optional().describe('The challenge this link joins (decision 0041), or null.')
 })
 
 
@@ -1014,7 +1023,12 @@ export const GetAppInviteResponse = zod.object({
   "code": zod.string(),
   "url": zod.string(),
   "trialDays": zod.int(),
-  "joined": zod.array(zod.string()).describe('First names of friends who joined with it.')
+  "joined": zod.array(zod.string()).describe('First names of friends who joined with it.'),
+  "freeDays": zod.int().optional().describe('Free days a friend (and you) get through this link.'),
+  "challenge": zod.union([zod.object({
+  "name": zod.string(),
+  "trialEnd": zod.string().nullable()
+}),zod.null()]).optional().describe('Friends join this challenge through your link, or null.')
 })
 
 
@@ -1316,7 +1330,197 @@ export const GetAppTodayResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+})),
+  "challenge": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "goal": zod.int(),
+  "perWeek": zod.int(),
+  "reward": zod.string().nullable(),
+  "status": zod.enum(['upcoming', 'on', 'over']),
+  "startsInDays": zod.int().nullable(),
+  "count": zod.int(),
+  "finished": zod.boolean(),
+  "weeks": zod.array(zod.object({
+  "start": zod.string().describe('First day (Sunday) of the challenge week'),
+  "done": zod.int().describe('Workouts counted that week (up to perWeek)')
+})),
+  "weekDone": zod.boolean().describe('This week\'s goal is reached; more workouts are extras'),
+  "week": zod.array(zod.object({
+  "dayId": zod.string(),
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "slot": zod.enum(['sunday', 'home']),
+  "date": zod.string(),
+  "done": zod.boolean()
+})).describe('This challenge week\'s workouts (Sunday first)'),
+  "next": zod.union([zod.object({
+  "dayId": zod.string(),
+  "workoutId": zod.string(),
+  "date": zod.string(),
+  "slot": zod.enum(['sunday', 'home'])
+}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)')
+}),zod.null()]).optional().describe('The member\'s challenge (decision 0041), or null.')
+})
+
+
+/**
+ * @summary The member's challenge and its board: everyone's count, highest first, and the group total (decision 0041)
+ */
+export const GetAppChallengeQueryParams = zod.object({
+  "date": zod.coerce.string().optional()
+})
+
+export const GetAppChallengeResponse = zod.object({
+  "challenge": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "goal": zod.int(),
+  "perWeek": zod.int(),
+  "reward": zod.string().nullable(),
+  "status": zod.enum(['upcoming', 'on', 'over']),
+  "startsInDays": zod.int().nullable(),
+  "count": zod.int(),
+  "finished": zod.boolean(),
+  "weeks": zod.array(zod.object({
+  "start": zod.string().describe('First day (Sunday) of the challenge week'),
+  "done": zod.int().describe('Workouts counted that week (up to perWeek)')
+})),
+  "weekDone": zod.boolean().describe('This week\'s goal is reached; more workouts are extras'),
+  "week": zod.array(zod.object({
+  "dayId": zod.string(),
+  "workoutId": zod.string(),
+  "title": zod.string(),
+  "slot": zod.enum(['sunday', 'home']),
+  "date": zod.string(),
+  "done": zod.boolean()
+})).describe('This challenge week\'s workouts (Sunday first)'),
+  "next": zod.union([zod.object({
+  "dayId": zod.string(),
+  "workoutId": zod.string(),
+  "date": zod.string(),
+  "slot": zod.enum(['sunday', 'home'])
+}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)')
+}),zod.null()]),
+  "board": zod.array(zod.object({
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullable(),
+  "count": zod.int(),
+  "me": zod.boolean()
+})),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary Console: the challenges
+ */
+export const GetCoachChallengesResponse = zod.object({
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "goal": zod.int(),
+  "people": zod.int(),
+  "status": zod.enum(['upcoming', 'on', 'over'])
 }))
+})
+
+
+/**
+ * @summary Console: one challenge with its link, people and counts, and each week's three workouts
+ */
+export const GetCoachChallengeQueryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetCoachChallengeResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "perWeek": zod.int(),
+  "goal": zod.int(),
+  "reward": zod.string().nullable(),
+  "rewardRu": zod.string().nullable(),
+  "trialUntil": zod.string().nullable(),
+  "status": zod.enum(['upcoming', 'on', 'over']),
+  "pod": zod.string().nullable(),
+  "program": zod.string().nullable(),
+  "source": zod.string().nullable(),
+  "sourceId": zod.string().nullable(),
+  "programId": zod.string().nullable(),
+  "link": zod.string().nullable(),
+  "linkUses": zod.int(),
+  "weeks": zod.array(zod.object({
+  "start": zod.string(),
+  "end": zod.string(),
+  "options": zod.array(zod.object({
+  "date": zod.string(),
+  "seq": zod.int(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "slot": zod.union([zod.literal('sunday'),zod.literal('home'),zod.literal(null)]).nullable()
+})),
+  "picked": zod.boolean()
+})),
+  "people": zod.array(zod.object({
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "photo": zod.string().nullable(),
+  "joinedAt": zod.string(),
+  "via": zod.enum(['link', 'friend', 'coach']),
+  "weeks": zod.array(zod.int()),
+  "extras": zod.int(),
+  "count": zod.int()
+}))
+})
+
+
+/**
+ * @summary Console: create a challenge (with its pod, program and link) or change one
+ */
+export const SaveCoachChallengeBody = zod.object({
+  "id": zod.string().nullish(),
+  "name": zod.string(),
+  "starts": zod.string(),
+  "ends": zod.string(),
+  "perWeek": zod.int(),
+  "goal": zod.int(),
+  "reward": zod.string().nullish(),
+  "rewardRu": zod.string().nullish(),
+  "trialUntil": zod.string().nullish(),
+  "sourceGroupId": zod.string().nullish(),
+  "podName": zod.string().nullish(),
+  "programName": zod.string().nullish()
+})
+
+export const SaveCoachChallengeResponse = zod.object({
+  "id": zod.string()
+})
+
+
+/**
+ * @summary Console: pick a week's Sunday workout, add people, take someone out
+ */
+export const CoachChallengeActionBody = zod.object({
+  "id": zod.string(),
+  "action": zod.enum(['setSunday', 'addPeople', 'remove']),
+  "weekStart": zod.string().optional(),
+  "from": zod.string().nullish(),
+  "seq": zod.int().optional(),
+  "athleteIds": zod.array(zod.string()).optional(),
+  "athleteId": zod.string().optional()
+})
+
+export const CoachChallengeActionResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 
@@ -2274,7 +2478,13 @@ export const AppLogResultResponse = zod.object({
   "ok": zod.boolean(),
   "id": zod.string(),
   "duplicate": zod.boolean().describe('This clientId was saved before; nothing new was saved'),
-  "comparison": zod.array(zod.string()).describe('How it compares with last time and the best')
+  "comparison": zod.array(zod.string()).describe('How it compares with last time and the best'),
+  "challenge": zod.union([zod.object({
+  "count": zod.int(),
+  "goal": zod.int(),
+  "weekDone": zod.boolean(),
+  "counted": zod.boolean().describe('This result added to the count (in a challenge week, within its goal)')
+}),zod.null()]).optional().describe('The member\'s challenge count after this result, or null.')
 })
 
 

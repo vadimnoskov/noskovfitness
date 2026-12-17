@@ -17,6 +17,7 @@ import { noteFor } from './notes';
 import { currentPause } from './pause';
 import { membershipOf } from './billing';
 import { programOfAthlete, GROUP_ID } from './data';
+import * as challenge from './challenge';
 
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
 type Past = Awaited<ReturnType<typeof logging.previousOn>>[number];
@@ -159,7 +160,7 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, challenge: await challenge.appChallenge(athleteId, date, lang) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

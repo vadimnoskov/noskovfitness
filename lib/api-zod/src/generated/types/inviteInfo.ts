@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { InviteChallenge } from './inviteChallenge';
 
 export interface InviteInfo {
   valid: boolean;
@@ -13,4 +14,6 @@ export interface InviteInfo {
   /** @nullable */
   label: string | null;
   trialDays: number;
+  /** The challenge this link joins (decision 0041), or null. */
+  challenge?: InviteChallenge | null;
 }

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MyInviteChallenge } from './myInviteChallenge';
 
 export interface MyInvite {
   code: string;
@@ -12,4 +13,8 @@ export interface MyInvite {
   trialDays: number;
   /** First names of friends who joined with it. */
   joined: string[];
+  /** Free days a friend (and you) get through this link. */
+  freeDays?: number;
+  /** Friends join this challenge through your link, or null. */
+  challenge?: MyInviteChallenge | null;
 }

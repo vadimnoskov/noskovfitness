@@ -11,4 +11,9 @@ export interface AppSession {
   /** Send as Authorization: Bearer <token>. Valid 90 days. */
   token: string;
   user: AppUser;
+  /**
+     * Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge's trial date).
+     * @nullable
+     */
+  checkoutUrl?: string | null;
 }
