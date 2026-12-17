@@ -15,6 +15,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - The "Sunday + 2" program takes three of each week's Minimal Equipment training days: Sunday's, then the next two for home. It follows any changes to Minimal Equipment, never changes a day already done, and shows nothing outside the challenge dates.
 - The challenge link and challenge members' own links join the challenge, its pod and its program. Joining is free until the day before billing starts, with the card entered at sign-up: Stripe Checkout runs its trial to that fixed date.
 - For the phone: Today's challenge card (count, weeks, this week's workouts, next workout), the board with the group total, the count after logging, and challenge details on invite links.
+
 ### January challenge, part 2: challenge screens and sign-up
 
 - Today: a challenge card with "2 of 12", a bar, 4 weeks of 3 dots (weeks start Sunday), the reward and a link to the board. Before January 3 it counts down ("Starts Sunday, January 3, in 17 days"). During the challenge Today shows the next challenge workout, Sunday's or a home one, instead of the date's. When the week's 3 are done it says "Done for the week! Want an extra workout?" with links to repeat one (decision 0039).
