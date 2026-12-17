@@ -2609,10 +2609,11 @@ components:
         slot: { type: string, enum: [sunday, home] }
     AppChallenge:
       type: object
-      required: [id, name, start, end, goal, perWeek, reward, status, startsInDays, count, finished, weeks, weekDone, week, next]
+      required: [id, name, start, end, goal, perWeek, reward, photo, status, startsInDays, count, finished, weeks, weekDone, week, next]
       properties:
         id: { type: string }
         name: { type: string }
+        photo: { type: [string, "null"], description: "Optional challenge photo (a wide JPEG) shown across the top of the Today card" }
         start: { type: string }
         end: { type: string }
         goal: { type: integer }
@@ -2712,10 +2713,12 @@ components:
         count: { type: integer }
     CoachChallenge:
       type: object
-      required: [id, name, start, end, perWeek, goal, reward, rewardRu, trialUntil, status, pod, program, source, sourceId, programId, link, linkUses, weeks, people]
+      required: [id, name, start, end, perWeek, goal, reward, rewardRu, trialUntil, photo, photosEnabled, status, pod, program, source, sourceId, programId, link, linkUses, weeks, people]
       properties:
         id: { type: string }
         name: { type: string }
+        photo: { type: [string, "null"] }
+        photosEnabled: { type: boolean, description: "The server has somewhere to keep photos (R2 or a local folder)" }
         start: { type: string }
         end: { type: string }
         perWeek: { type: integer }
@@ -2759,7 +2762,8 @@ components:
       required: [id, action]
       properties:
         id: { type: string }
-        action: { type: string, enum: [setSunday, addPeople, remove] }
+        action: { type: string, enum: [setSunday, addPeople, remove, photo] }
+        photo: { type: [string, "null"], description: "photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove" }
         weekStart: { type: string }
         from: { type: [string, "null"] }
         seq: { type: integer }
@@ -2770,6 +2774,7 @@ components:
       required: [ok]
       properties:
         ok: { type: boolean }
+        photo: { type: [string, "null"] }
     AppPerson2:
       type: object
       required: [id, name]
