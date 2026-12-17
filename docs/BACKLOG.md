@@ -28,7 +28,6 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## In progress / next (phone app plan, Phase 2)
 
-- Challenge card photo strip on the phone, once the console adds the photo upload (Vadim chose the strip style, 2026-12-17).
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
 - Light food and weight tracking in the app (no MyFitnessPal link). Waiting for Vadim's talk with Olga.
 
