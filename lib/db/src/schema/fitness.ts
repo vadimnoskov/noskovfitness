@@ -331,6 +331,8 @@ export const weeklyNotes = pgTable('weekly_notes', {
   weekStart: date('week_start').notNull(),
   groupId: text('group_id').notNull().default('*'),
   body: text('body').notNull(),
+  /** The Russian version (decision 0038): Russian-language members see it; empty = they see the English one. */
+  bodyRu: text('body_ru').notNull().default(''),
   authorId: text('author_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.weekStart, t.groupId] })]);
