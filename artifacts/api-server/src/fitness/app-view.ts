@@ -120,7 +120,7 @@ export function demosOf(w: Workout): AppDemo[] {
 
 const asWrittenOf = (w: Workout) => w.originalText?.trim() ? w.originalText.trim() : null;
 
-export async function today(date: string, athleteId: string): Promise<AppToday> {
+export async function today(date: string, athleteId: string, lang: 'en' | 'ru' = 'en'): Promise<AppToday> {
   const group = await programOfAthlete(athleteId);
   const d = new Date(`${date}T12:00:00Z`);
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -131,7 +131,7 @@ export async function today(date: string, athleteId: string): Promise<AppToday> 
     sql`SELECT sex FROM athletes WHERE id = ${athleteId}`,
     logging.onHomeTrack(athleteId),
     weekOf(date, athleteId, { group, skipSync: true }),
-    noteFor(athleteId, date, group),
+    noteFor(athleteId, date, group, lang),
   ]);
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
   // "Can't run outside? Do this instead": the indoor version of a home-track workout with a run.

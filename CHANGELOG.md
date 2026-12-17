@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Russian language (part 2: texts the server writes)
+
+- In Russian mode, the texts the server writes are Russian too: how it should feel (stimulus), the plan for today, why your version changed, the warm-up, slow-set instructions in plain words (also inside the workout lines), build-up warnings, the chips over the workout, the comparison after you log, the membership line, distances to pods and error messages. Movement names, benchmark names, workout lines and lb still stay English (decision 0038).
+- Console → Note for the week has an "In Russian" box. Members who chose Русский see that version, or the English note when it's empty.
+
 ### Russian language (part 1: phone screens)
 
 - Profile → Language: English or Русский, saved per person. The sign-in screen has an English/Русский link too, and follows the phone's language until someone chooses (decision 0038).

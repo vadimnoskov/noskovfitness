@@ -33,8 +33,21 @@ import * as signin from '../fitness/signin';
 import * as billing from '../fitness/billing';
 import * as libraryReview from '../fitness/library-review';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
+import * as i18n from '../fitness/i18n';
 
 const router: IRouter = Router();
+// Phone app errors in the person's language (decision 0038): any { error } sent on /fitness/app/*.
+router.use('/fitness/app', (req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body: any) => {
+    if (body && typeof body.error === 'string' && res.statusCode >= 400) {
+      const lang = (res.locals.user as accounts.User | undefined)?.language ?? i18n.languageOf(req.get('accept-language'));
+      body = { ...body, error: i18n.errorIn(body.error, lang) };
+    }
+    return json(body);
+  };
+  next();
+});
 router.use(cookieParser());
 router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 const safeNext = (value: unknown) => typeof value === 'string' && /^\/(?![\\/])/.test(value) && !/[\r\n\\]/.test(value) ? value : '/';
@@ -156,6 +169,8 @@ router.use('/fitness', async (req, res, next) => {
   res.status(401).json({ error: 'Sign-in required.' });
 });
 const userOf = (res: { locals: Record<string, unknown> }) => res.locals.user as accounts.User | undefined;
+/** The language for a phone request: the signed-in person's setting, else the phone's Accept-Language (decision 0038). */
+const langOf = (req: any, res: { locals: Record<string, unknown> }): i18n.Lang => userOf(res)?.language ?? i18n.languageOf(req.get?.('accept-language'));
 const COACH_SCREENS = new Set(['calendar', 'program', 'analysis', 'settings']);
 router.use('/fitness', (req, res, next) => {
   // Cross-site checks are for cookies; a request signed with a bearer token can't be forged by another site.
@@ -545,7 +560,7 @@ router.delete('/fitness/results/:resultId', wrap(async (req, res) => {
 
 // ---------- phone app (typed shapes, see app-view.ts) ----------
 
-router.get('/fitness/app/me', wrap(async (_req, res) => GetAppMeResponse.parse(await app.me(userOf(res)!))));
+router.get('/fitness/app/me', wrap(async (req, res) => { const me = await app.me(userOf(res)!); return GetAppMeResponse.parse({ ...me, membership: i18n.membershipIn(me.membership, langOf(req, res)) }); }));
 router.get('/fitness/app/intake', wrap(async (req, res) => {
   const p = GetAppIntakeQueryParams.safeParse(req.query);
   const user = userOf(res)!;
@@ -596,7 +611,7 @@ router.post('/fitness/coach-member-email', wrap(async (req, res) => {
   if (!(user.isCoach || (await data.coachesAthlete(user, p.data.athleteId)))) throw new logging.InputError('You can only change people you coach.', 403);
   return SetMemberEmailResponse.parse(await signin.setEmail(p.data.athleteId, p.data.email ?? null));
 }));
-router.get('/fitness/app/membership', wrap(async (_req, res) => GetAppMembershipResponse.parse(await billing.membershipOf(userOf(res)!.id))));
+router.get('/fitness/app/membership', wrap(async (req, res) => GetAppMembershipResponse.parse(i18n.membershipIn(await billing.membershipOf(userOf(res)!.id), langOf(req, res)))));
 router.post('/fitness/app/membership/checkout', wrap(async (req, res) => AppMembershipCheckoutResponse.parse(await billing.checkout(userOf(res)!, publicBase(req)))));
 router.post('/fitness/app/membership/portal', wrap(async (req, res) => AppMembershipPortalResponse.parse(await billing.portal(userOf(res)!, publicBase(req)))));
 router.post('/fitness/coach-membership', wrap(async (req, res) => {
@@ -627,13 +642,13 @@ router.post('/fitness/app/language', wrap(async (req, res) => {
 // Nearby pods by ZIP (decision 0037).
 router.get('/fitness/app/nearby-pods', wrap(async (_req, res) => {
   const user = userOf(res)!;
-  return GetAppNearbyPodsResponse.parse(await nearbyPods.view(user, await pods.podOf(user.id)));
+  return GetAppNearbyPodsResponse.parse(i18n.distancesIn(await nearbyPods.view(user, await pods.podOf(user.id)), langOf(_req, res)));
 }));
 router.post('/fitness/app/nearby-pods', wrap(async (req, res) => {
   const p = AppNearbyPodsActionBody.safeParse(req.body);
   if (!p.success || (p.data.podId && !UUID.test(p.data.podId)) || (p.data.zip ?? '').length > 20) throw new logging.InputError('Check the ZIP code.');
   const user = userOf(res)!;
-  return AppNearbyPodsActionResponse.parse(await nearbyPods.act(user, p.data, await pods.podOf(user.id)));
+  return AppNearbyPodsActionResponse.parse(i18n.distancesIn(await nearbyPods.act(user, p.data, await pods.podOf(user.id)), langOf(req, res)));
 }));
 router.get('/fitness/app/pause', wrap(async (req, res) => {
   const p = GetAppPauseQueryParams.safeParse(req.query);
@@ -659,20 +674,20 @@ router.post('/fitness/app/photo', wrap(async (req, res) => {
 router.get('/fitness/app/today', wrap(async (req, res) => {
   const p = GetAppTodayQueryParams.safeParse(req.query);
   if (!p.success || !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
-  return GetAppTodayResponse.parse(await app.today(p.data.date, await subject(res, p.data.athleteId)));
+  return GetAppTodayResponse.parse(i18n.todayIn(await app.today(p.data.date, await subject(res, p.data.athleteId), langOf(req, res)), langOf(req, res)));
 }));
 
 router.get('/fitness/app/history', wrap(async (req, res) => {
   const p = GetAppHistoryQueryParams.safeParse(req.query);
   if (!p.success) throw new logging.InputError('Invalid history filter.');
-  return GetAppHistoryResponse.parse(await app.history(await subject(res, p.data.athleteId), { q: p.data.q?.slice(0, 80), offset: p.data.offset, limit: p.data.limit }));
+  return GetAppHistoryResponse.parse(i18n.historyIn(await app.history(await subject(res, p.data.athleteId), { q: p.data.q?.slice(0, 80), offset: p.data.offset, limit: p.data.limit }), langOf(req, res)));
 }));
 
 router.get('/fitness/app/progress', wrap(async (req, res) => {
   const p = GetAppProgressQueryParams.safeParse(req.query);
   if (!p.success) throw new logging.InputError('Invalid request.');
   if (p.data.date && !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
-  return GetAppProgressResponse.parse(await app.progress(await subject(res, p.data.athleteId), p.data.date));
+  return GetAppProgressResponse.parse(i18n.progressIn(await app.progress(await subject(res, p.data.athleteId), p.data.date), langOf(req, res)));
 }));
 
 router.get('/fitness/app/pod', wrap(async (req, res) => {
@@ -816,7 +831,7 @@ router.post('/fitness/coach-draft', wrap(async (req, res) => {
 router.get('/fitness/app/workout', wrap(async (req, res) => {
   const p = GetAppWorkoutQueryParams.safeParse(req.query);
   if (!p.success || !UUID.test(p.data.workoutId)) throw new logging.InputError('Invalid workout.');
-  return GetAppWorkoutResponse.parse(await app.workout(p.data.workoutId, await subject(res, p.data.athleteId)));
+  return GetAppWorkoutResponse.parse(i18n.workoutIn(await app.workout(p.data.workoutId, await subject(res, p.data.athleteId)), langOf(req, res)));
 }));
 
 router.post('/fitness/app/results', wrap(async (req, res) => {
@@ -834,7 +849,7 @@ router.post('/fitness/app/results', wrap(async (req, res) => {
   if (shareToPod && !out.duplicate && !d.resultId && d.athleteId === user.id) await pods.post(user, podMessage ?? '', out.id).catch(() => undefined);
   // A new best (beating at least one earlier result) goes to their pod by itself, unless they turned that off.
   if (!out.duplicate && !d.resultId && out.comparison.isBest && out.comparison.count > 0) await pods.postBest(d.athleteId, out.id, out.comparison.vsBest).catch(() => undefined);
-  return AppLogResultResponse.parse({ ok: true, id: out.id, duplicate: out.duplicate, comparison: app.comparisonLines(out.comparison) });
+  return AppLogResultResponse.parse({ ok: true, id: out.id, duplicate: out.duplicate, comparison: i18n.linesIn(app.comparisonLines(out.comparison), langOf(req, res)) });
 }));
 
 router.use((err: any, req: any, res: any, _next: any) => {

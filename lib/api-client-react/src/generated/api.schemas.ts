@@ -308,6 +308,8 @@ export type CoachNotesNotesItem = {
   groupId: string;
   name: string;
   body: string;
+  /** The Russian version (decision 0038); empty = none. Russian-language members see it. */
+  bodyRu: string;
   /** @nullable */
   author: string | null;
   /** @nullable */
@@ -324,6 +326,8 @@ export interface CoachNoteInput {
   weekStart: string;
   groupId: string;
   body: string;
+  /** The Russian version; leave out to keep it as it is, empty to remove it. */
+  bodyRu?: string;
 }
 
 /**

@@ -10,4 +10,6 @@ export interface CoachNoteInput {
   weekStart: string;
   groupId: string;
   body: string;
+  /** The Russian version; leave out to keep it as it is, empty to remove it. */
+  bodyRu?: string;
 }

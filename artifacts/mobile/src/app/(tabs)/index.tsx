@@ -307,7 +307,7 @@ function WarmUpText({ text }: { text: string }) {
     <>
       {text.split('\n').filter((l) => l.trim()).map((l, i) => l.startsWith('- ')
         ? <P key={i}>• {l.slice(2)}</P>
-        : /^[A-Z][^.:]{0,40}$/.test(l.trim()) ? <H2 key={i} style={{ fontSize: 16, marginTop: 6 }}>{l}</H2> : <P key={i} mute>{l}</P>)}
+        : /^[A-ZА-ЯЁ][^.:]{0,40}$/.test(l.trim()) ? <H2 key={i} style={{ fontSize: 16, marginTop: 6 }}>{l}</H2> : <P key={i} mute>{l}</P>)}
     </>
   );
 }
