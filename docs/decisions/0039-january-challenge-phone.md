@@ -1,7 +1,7 @@
 # 0039. January challenge in the phone app
 
 - Date: 2026-12-17
-- Status: Accepted, being built (part 1: invite and web speed, PR 43; part 2: challenge screens, after the console thread's challenge API, decision 0041)
+- Status: Accepted, built (part 1: invite and web speed, PR 43; part 2: challenge screens and sign-up, against the console thread's challenge API, decision 0041)
 - Decided by: Vadim and Olga (2026-12-16; spec /mnt/project-files/challenge/january-challenge-spec.md, mockups https://claude.ai/artifact/Ft6kFU98xqinPZYAsPMgPQ)
 
 ## Decision
@@ -10,7 +10,7 @@
 - The invite screen sends the link on **WhatsApp** first (wa.me, which opens the app on a phone and WhatsApp Web in a browser). After logging a result, "Share to WhatsApp" tells friends.
 - **The web version refreshes by itself:** each tab reloads when it comes into view, when the browser tab or app comes back to the front, and every 4 minutes while open. If it's left open overnight, Today moves to the new day. Today shows the last answer at once while the new one loads.
 - **Faster web start:** the web server sends text files and fonts gzipped (the main script drops from 1.1 MB to 0.3 MB), and the web version draws at once and swaps the fonts in when they arrive.
-- Part 2 (needs the challenge API): the Today challenge card (X of 12, 4 Sunday-first weeks of 3 dots, a countdown before Jan 3), the next challenge workout instead of the date's, "Done for the week! Want an extra workout?", the challenge board in Pod, the count after logging, and the web sign-up pages (landing, "$0 today", Stripe Checkout, "You're in" with install choices).
+- Part 2: the Today challenge card (X of 12, 4 Sunday-first weeks of 3 dots, a countdown before Jan 3), the next challenge workout instead of the date's, "Done for the week! Want an extra workout?", the challenge board in Pod, the count after logging, and the web sign-up pages (landing, "$0 today", Stripe Checkout, "You're in" with install choices). The welcome page shows "Add to Home Screen" steps until EXPO_PUBLIC_IOS_APP_URL / EXPO_PUBLIC_ANDROID_APP_URL are set, then store buttons. Pod puts the board first and folds the chat, because during the challenge the count is what people come for.
 
 ## Why
 

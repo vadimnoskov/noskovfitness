@@ -17,7 +17,9 @@ export default function Invite() {
   const [copied, setCopied] = useState(false);
   useEffect(() => { api.myInvite().then(setInv).catch((e) => setError((e as Error).message)); }, []);
   if (!inv) return error ? <Screen><ErrorNote message={error} /></Screen> : <Loading />;
-  const message = `${t("Join me on Noskov Fitness: short home workouts by Olga, and we'd be in the same small group. We both get a month free.")} ${inv.url}`;
+  const message = inv.challenge
+    ? `${t("Join me in the {name}: short workouts by Olga, 3 a week for 4 weeks, and we'd be in the same group. Free through January.", { name: t(inv.challenge.name) })} ${inv.url}`
+    : `${t("Join me on Noskov Fitness: short home workouts by Olga, and we'd be in the same small group. We both get a month free.")} ${inv.url}`;
   const share = async () => {
     if (Platform.OS === 'web') { await Clipboard.setStringAsync(message); setCopied(true); return; }
     await Share.share({ message });
