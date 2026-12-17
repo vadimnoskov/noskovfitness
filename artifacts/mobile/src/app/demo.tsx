@@ -3,10 +3,12 @@ import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { fonts } from '@/lib/theme';
+import { useI18n } from '@/lib/i18n';
 
 /** One of Olga's demo clips, full screen: plays on a silent loop; tap to pause. */
 export default function Demo() {
   const { video, name } = useLocalSearchParams<{ video: string; name?: string }>();
+  const { t } = useI18n();
   const [paused, setPaused] = useState(false);
   const held = useRef(false);
   const player = useVideoPlayer(video ?? null, (p) => { p.loop = true; p.muted = true; });
@@ -20,11 +22,11 @@ export default function Demo() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <Stack.Screen options={{ title: name ?? 'Demo' }} />
-      <Pressable style={{ flex: 1 }} onPress={toggle} accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'}>
+      <Pressable style={{ flex: 1 }} onPress={toggle} accessibilityRole="button" accessibilityLabel={paused ? t('Play') : t('Pause')}>
         <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} />
         {paused ? (
           <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
-            <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, overflow: 'hidden' }}>Paused. Tap to play</Text>
+            <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, overflow: 'hidden' }}>{t('Paused. Tap to play')}</Text>
           </View>
         ) : null}
       </Pressable>

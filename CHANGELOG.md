@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Russian language (part 1: phone screens)
+
+- Profile → Language: English or Русский, saved per person. The sign-in screen has an English/Русский link too, and follows the phone's language until someone chooses (decision 0038).
+- Every phone screen in Russian: tabs, buttons, labels, messages, the first-run questions, the workout clock, the log sheet, Pod, Coach, membership, pause and delete account. Movement names, benchmark names, workout lines and lb stay English.
+- Russian uses the Manrope font (DM Sans has no Cyrillic letters).
+- Still English in Russian mode until part 2: texts the server writes (slow-set instructions, stimulus, "why it changed", chips, the membership line, distances, error messages) and Olga's weekly note.
+
 ### Pods near you (by ZIP code)
 
 - Phone: add your ZIP code (Pod tab when you're in no pod, or Profile → Pods near you) to see pods within 50 miles, how many people are in each and about how far away they are, and ask to join one. Only coaches see your ZIP (decision 0037).

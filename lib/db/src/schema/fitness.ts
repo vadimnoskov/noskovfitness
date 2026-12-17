@@ -42,8 +42,10 @@ export const athletes = pgTable('athletes', {
   joinedAt: timestamp('joined_at', { withTimezone: true }),
   /** US ZIP code (5 digits) for nearby pods (decision 0037); never shown to other members. Null = not given. */
   zip: text('zip'),
+  /** The app's language (decision 0038): 'en' or 'ru'. Movement names and workout lines stay English either way. */
+  language: text('language').notNull().default('en'),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
-  check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`)]);
+  check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`), check('athletes_language_check', sql`${t.language} IN ('en','ru')`)]);
 
 export const groups = pgTable('groups', {
   id: text('id').primaryKey(), name: text('name').notNull(),

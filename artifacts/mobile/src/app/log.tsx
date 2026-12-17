@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { newClientId, submit } from '@/lib/outbox';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(v) ? v : undefined; };
 
@@ -17,6 +18,7 @@ export default function Log() {
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
+  const { t: tx } = useI18n();
   // Filled in from the workout clock when the person comes from "Let's go".
   const pre = t?.prefill;
   const preTime = pre?.timeSec && t?.log.scoreType === 'time' ? pre.timeSec : undefined;
@@ -51,14 +53,14 @@ export default function Log() {
   }, [t]);
   const [used, setUsed] = useState<Record<number, string>>({});
 
-  if (!t) return <Screen><ErrorNote message="Open a workout first." /></Screen>;
+  if (!t) return <Screen><ErrorNote message={tx('Open a workout first.')} /></Screen>;
   const type = t.log.scoreType;
   const cap = t.log.capMin;
 
   const save = async () => {
     setError(null);
     const timeSec = (num(min) ?? 0) * 60 + (num(sec) ?? 0) || undefined;
-    if (type === 'time' && !capped && cap && timeSec && timeSec > cap * 60) { setError(`That's over the ${cap}:00 time cap. If you didn't finish, switch on "Hit the time cap" and enter your reps.`); return; }
+    if (type === 'time' && !capped && cap && timeSec && timeSec > cap * 60) { setError(tx("That's over the {cap}:00 time cap. If you didn't finish, switch on \"Hit the time cap\" and enter your reps.", { cap })); return; }
     const score: LogResultInput['score'] = {
       timeSec, rounds: num(rounds), reps: num(reps), calories: num(calories),
       distanceM: num(distance) !== undefined ? Math.round(num(distance)!) : undefined,
@@ -83,10 +85,10 @@ export default function Log() {
     return (
       <Screen>
         <Card tone="teal">
-          <H2>{saved.queued ? 'Saved on this phone' : 'Saved'}</H2>
-          {saved.queued ? <P>You're offline. It will be sent when you're back online.</P> : saved.lines.map((l, i) => <P key={i}>{l}</P>)}
+          <H2>{saved.queued ? tx('Saved on this phone') : tx('Saved')}</H2>
+          {saved.queued ? <P>{tx("You're offline. It will be sent when you're back online.")}</P> : saved.lines.map((l, i) => <P key={i}>{l}</P>)}
         </Card>
-        <Button title="Done" onPress={() => router.back()} />
+        <Button title={tx('Done')} onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -100,21 +102,21 @@ export default function Log() {
       <Card>
         {type === 'time' ? (
           <>
-            <Toggle label="Hit the time cap" value={capped} onChange={setCapped} />
-            {capped ? <Field label={`Reps done at the cap${cap ? ` (${cap}:00)` : ''}`} value={reps} onChangeText={setReps} keyboardType="number-pad" />
-              : <View style={{ flexDirection: 'row', gap: 10 }}><Field label="Minutes" value={min} onChangeText={setMin} keyboardType="number-pad" /><Field label="Seconds" value={sec} onChangeText={setSec} keyboardType="number-pad" /></View>}
+            <Toggle label={tx('Hit the time cap')} value={capped} onChange={setCapped} />
+            {capped ? <Field label={`${tx('Reps done at the cap')}${cap ? ` (${cap}:00)` : ''}`} value={reps} onChangeText={setReps} keyboardType="number-pad" />
+              : <View style={{ flexDirection: 'row', gap: 10 }}><Field label={tx('Minutes')} value={min} onChangeText={setMin} keyboardType="number-pad" /><Field label={tx('Seconds')} value={sec} onChangeText={setSec} keyboardType="number-pad" /></View>}
           </>
         ) : null}
-        {type === 'rounds-reps' ? <View style={{ flexDirection: 'row', gap: 10 }}><Field label="Rounds" value={rounds} onChangeText={setRounds} keyboardType="number-pad" /><Field label="Extra reps" value={reps} onChangeText={setReps} keyboardType="number-pad" /></View> : null}
-        {type === 'reps' ? <Field label="Reps" value={reps} onChangeText={setReps} keyboardType="number-pad" /> : null}
-        {type === 'distance' ? <Field label="Distance (m)" value={distance} onChangeText={setDistance} keyboardType="decimal-pad" /> : null}
-        {type === 'calories' ? <Field label="Calories" value={calories} onChangeText={setCalories} keyboardType="number-pad" /> : null}
+        {type === 'rounds-reps' ? <View style={{ flexDirection: 'row', gap: 10 }}><Field label={tx('Rounds')} value={rounds} onChangeText={setRounds} keyboardType="number-pad" /><Field label={tx('Extra reps')} value={reps} onChangeText={setReps} keyboardType="number-pad" /></View> : null}
+        {type === 'reps' ? <Field label={tx('Reps')} value={reps} onChangeText={setReps} keyboardType="number-pad" /> : null}
+        {type === 'distance' ? <Field label={tx('Distance (m)')} value={distance} onChangeText={setDistance} keyboardType="decimal-pad" /> : null}
+        {type === 'calories' ? <Field label={tx('Calories')} value={calories} onChangeText={setCalories} keyboardType="number-pad" /> : null}
         {type === 'load' ? (
           <>
-            <Small>Heaviest load for each set ({t.units})</Small>
+            <Small>{tx('Heaviest load for each set ({units})', { units: t.units })}</Small>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {sets.map((s, k) => (
-                <Field key={k} label={`${(t.log.lifts?.length ?? 0) > 1 ? `${s.name} ` : ''}set ${s.k + 1}`} value={loads[k] ?? ''} keyboardType="decimal-pad"
+                <Field key={k} label={`${(t.log.lifts?.length ?? 0) > 1 ? `${s.name} ` : ''}${tx('set {n}', { n: s.k + 1 })}`} value={loads[k] ?? ''} keyboardType="decimal-pad"
                   onChangeText={(v) => setLoads((old) => { const n = [...old]; n[k] = v; return n; })} />
               ))}
             </View>
@@ -122,30 +124,30 @@ export default function Log() {
         ) : null}
       </Card>
       {t.indoor ? (
-        <Card tone="teal"><P>Indoor version. It's saved as scaled and kept apart from your run times.</P></Card>
+        <Card tone="teal"><P>{tx("Indoor version. It's saved as scaled and kept apart from your run times.")}</P></Card>
       ) : weighted.length ? (
         <Card>
-          <Toggle label="As prescribed (Rx)" value={rx} onChange={setRx} />
+          <Toggle label={tx('As prescribed (Rx)')} value={rx} onChange={setRx} />
           {!rx ? weighted.map((w, i) => (
-            <Field key={i} label={`${w.name}: weight used (Rx ${w.value} ${w.unit})`} value={used[i] ?? ''} keyboardType="decimal-pad" placeholder={String(w.value)}
+            <Field key={i} label={`${w.name}: ${tx('weight used')} (Rx ${w.value} ${w.unit})`} value={used[i] ?? ''} keyboardType="decimal-pad" placeholder={String(w.value)}
               onChangeText={(v) => setUsed((o) => ({ ...o, [i]: v }))} />
           )) : null}
         </Card>
       ) : (
-        <Card><Toggle label="As prescribed (Rx)" value={rx} onChange={setRx} /></Card>
+        <Card><Toggle label={tx('As prescribed (Rx)')} value={rx} onChange={setRx} /></Card>
       )}
       <Card>
-        <Field label="Notes (optional, for you and your coach)" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
+        <Field label={tx('Notes (optional, for you and your coach)')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
       </Card>
       {own ? (
         <Card>
-          <Toggle label="Share with my pod" value={share} onChange={setShare} />
-          {share ? <Field label="Say something to your pod (optional)" value={podMessage} onChangeText={setPodMessage} placeholder="Done before work!" /> : <Small>Only you and your coach will see this result.</Small>}
+          <Toggle label={tx('Share with my pod')} value={share} onChange={setShare} />
+          {share ? <Field label={tx('Say something to your pod (optional)')} value={podMessage} onChangeText={setPodMessage} placeholder={tx('Done before work!')} /> : <Small>{tx('Only you and your coach will see this result.')}</Small>}
         </Card>
       ) : null}
       {error ? <ErrorNote message={error} /> : null}
-      <Button title="Save result" onPress={save} busy={busy} />
-      <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}><Text style={{ fontFamily: fonts.medium, color: c.mute }}>Cancel</Text></Pressable>
+      <Button title={tx('Save result')} onPress={save} busy={busy} />
+      <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}><Text style={{ fontFamily: fonts.medium, color: c.mute }}>{tx('Cancel')}</Text></Pressable>
     </Screen>
   );
 }

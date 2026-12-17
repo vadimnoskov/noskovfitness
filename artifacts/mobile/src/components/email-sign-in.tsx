@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Field, P, Seg, Small } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * Email, then a 6-digit code (decision 0033). Someone new (only with an invite) also gives a name and which standard
@@ -12,6 +13,7 @@ import { Button, Field, P, Seg, Small } from '@/components/ui';
 export function EmailSignIn({ invite }: { invite?: string }) {
   const { signInWithToken } = useAuth();
   const { c } = useTheme();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ isNew: boolean; devCode?: string } | null>(null);
   const [code, setCode] = useState('');
@@ -36,33 +38,33 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   if (!sent) {
     return (
       <View style={{ gap: 12 }}>
-        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={send} />
+        <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={send} />
         {error ? <P style={{ color: c.danger }}>{error}</P> : null}
-        <Button title="Email me a code" onPress={send} busy={busy} disabled={!/.+@.+\..+/.test(email.trim())} />
+        <Button title={t('Email me a code')} onPress={send} busy={busy} disabled={!/.+@.+\..+/.test(email.trim())} />
       </View>
     );
   }
   const ready = code.replace(/\D/g, '').length === 6 && (!sent.isNew || (name.trim().length >= 2 && !!sex));
   return (
     <View style={{ gap: 12 }}>
-      <P>We sent a 6-digit code to <Text style={{ fontFamily: fonts.bold }}>{email.trim()}</Text>. It works for 10 minutes.</P>
-      {sent.devCode ? <Small>Test server, email not set up: the code is {sent.devCode}</Small> : null}
+      <P>{t('We sent a 6-digit code to')} <Text style={{ fontFamily: fonts.bold }}>{email.trim()}</Text>. {t('It works for 10 minutes.')}</P>
+      {sent.devCode ? <Small>{t('Test server, email not set up: the code is {code}', { code: sent.devCode })}</Small> : null}
       {sent.isNew ? (
         <>
-          <Field label="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
+          <Field label={t('Your name')} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
           <View style={{ gap: 6 }}>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: c.ink }}>Standard weights to show</Text>
-            <Seg<'female' | 'male'> label="Standard weights" value={sex} onChange={setSex} options={[{ value: 'female', label: "Women's" }, { value: 'male', label: "Men's" }]} />
-            <Small>Workouts list a standard weight (for example 15 lb for women, 25 lb for men). You can always go lighter.</Small>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: c.ink }}>{t('Standard weights to show')}</Text>
+            <Seg<'female' | 'male'> label={t('Standard weights')} value={sex} onChange={setSex} options={[{ value: 'female', label: t("Women's") }, { value: 'male', label: t("Men's") }]} />
+            <Small>{t('Workouts list a standard weight (for example 15 lb for women, 25 lb for men). You can always go lighter.')}</Small>
           </View>
         </>
       ) : null}
-      <Field label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="go" onSubmitEditing={() => ready && void check()} />
+      <Field label={t('Code')} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="go" onSubmitEditing={() => ready && void check()} />
       {error ? <P style={{ color: c.danger }}>{error}</P> : null}
-      <Button title={sent.isNew ? 'Create my account' : 'Sign in'} onPress={check} busy={busy} disabled={!ready} />
+      <Button title={sent.isNew ? t('Create my account') : t('Sign in')} onPress={check} busy={busy} disabled={!ready} />
       <View style={{ flexDirection: 'row', gap: 18 }}>
-        <Pressable accessibilityRole="button" onPress={send} disabled={busy} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.teal }}>Send a new code</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { setSent(null); setError(null); }} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.mute }}>Use another email</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={send} disabled={busy} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.teal }}>{t('Send a new code')}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { setSent(null); setError(null); }} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.mute }}>{t('Use another email')}</Text></Pressable>
       </View>
     </View>
   );

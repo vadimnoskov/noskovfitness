@@ -554,6 +554,17 @@ export const AppUserUnits = {
   kg: 'kg',
 } as const;
 
+/**
+ * The app's language (decision 0038). Movement names and workout lines stay English.
+ */
+export type AppLanguage = typeof AppLanguage[keyof typeof AppLanguage];
+
+
+export const AppLanguage = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
 export interface AppUser {
   id: string;
   name: string;
@@ -566,6 +577,11 @@ export interface AppUser {
      * @nullable
      */
   photo?: string | null;
+  language?: AppLanguage;
+}
+
+export interface LanguageInput {
+  language: AppLanguage;
 }
 
 export interface AppSession {

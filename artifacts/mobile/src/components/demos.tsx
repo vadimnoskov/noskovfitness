@@ -2,6 +2,7 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { AppDemo } from '@workspace/api-zod';
 import { fonts, useTheme } from '@/lib/theme';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * "See how": Olga's demo clips for this workout's movements, as stills you tap to watch (decision 0024).
@@ -10,13 +11,14 @@ import { fonts, useTheme } from '@/lib/theme';
 export function DemoStrip({ demos }: { demos: AppDemo[] | undefined }) {
   const { c } = useTheme();
   const router = useRouter();
+  const { t } = useI18n();
   if (!demos?.length) return null;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>See how</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{t('See how')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {demos.map((d) => (
-          <Pressable key={d.slug} accessibilityRole="button" accessibilityLabel={`Watch Olga demo ${d.name}`}
+          <Pressable key={d.slug} accessibilityRole="button" accessibilityLabel={t('Watch Olga demo {name}', { name: d.name })}
             onPress={() => router.push({ pathname: '/demo', params: { video: d.video, name: d.name } })} style={{ width: 92, gap: 4 }}>
             <View style={{ width: 92, height: 122, borderRadius: 14, overflow: 'hidden', backgroundColor: c.sand }}>
               <Image source={{ uri: d.poster }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />

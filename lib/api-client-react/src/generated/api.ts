@@ -116,6 +116,7 @@ import type {
   InviteInfo,
   KnowledgeCardInput,
   KnowledgeQuestionInput,
+  LanguageInput,
   LoadProfileInput,
   LogResultInput,
   MeasurementsInput,
@@ -4976,6 +4977,94 @@ export const useSetAppPause = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetAppPauseMutationOptions(options), queryClient);
+    }
+
+export const getSetAppLanguageUrl = () => {
+
+
+
+
+  return `/api/fitness/app/language`
+}
+
+/**
+ * @summary Set the app's language: English or Russian (decision 0038)
+ */
+export const setAppLanguage = async (languageInput: LanguageInput, options?: Parameters<typeof customFetch>[1]): Promise<LanguageInput> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LanguageInput>(getSetAppLanguageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(languageInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppLanguageMutationKey = () => ['setAppLanguage'] as const;
+
+export const getSetAppLanguageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppLanguage>>, TError,SetAppLanguageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppLanguage>>, TError,SetAppLanguageMutationVariables, TContext> => {
+
+const mutationKey = getSetAppLanguageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppLanguage>>, SetAppLanguageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppLanguage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppLanguageMutationResult = NonNullable<Awaited<ReturnType<typeof setAppLanguage>>>
+    export type SetAppLanguageMutationBody = BodyType<LanguageInput>
+    export type SetAppLanguageMutationError = ErrorType<unknown>
+    export type SetAppLanguageMutationVariables = {data: BodyType<LanguageInput>}
+
+    /**
+ * @summary Set the app's language: English or Russian (decision 0038)
+ */
+export const useSetAppLanguage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppLanguage>>, TError,SetAppLanguageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppLanguage>>,
+        TError,
+        SetAppLanguageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppLanguageMutationOptions(options), queryClient);
     }
 
 export const getGetAppNearbyPodsUrl = () => {

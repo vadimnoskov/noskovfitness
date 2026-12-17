@@ -6,6 +6,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 - **Review the workout library** (Workouts → Library, filter Needs review): about 600 plannable workouts need a look. Until then the planner draws only from the ones already Reviewed. Proposed days planned before this change may show "Not reviewed".
 - **Coaching-client features:** talk with Olga about what coaching clients get (client-type switch like Trainerize, one "Olga" tab, check-ins, pricing). Nothing is built until then.
+- **Russian wording with Olga:** the word for a pod («команда» now) and «ты» or «Вы». Both are quick changes in `artifacts/mobile/src/lib/i18n/ru.ts`.
 - **Follow-along videos:** decide which videos and when to film; then we add a "Follow along" option on Today.
 - **Apple developer enrollment:** waiting on Apple's ID/employment check (case 103042668770). When approved: TestFlight build.
 - **Email sign-in secrets** (Replit Secrets, never in chat): `SMTP_USER`, `SMTP_PASS` (Google app password; turn on 2-Step Verification first), optional `MAIL_FROM`. Then add emails for the family and test members in Members.
@@ -20,7 +21,8 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 ## In progress / next (phone app plan, Phase 2)
 
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
-- Light food and weight tracking in the app (no MyFitnessPal link).
+- Light food and weight tracking in the app (no MyFitnessPal link). Waiting for Vadim's talk with Olga.
+- Russian part 2 (decision 0038): texts the server writes (slow-set instructions, stimulus, "why it changed", chips, membership line, distances, errors) and Olga's weekly note in Russian. Needed for the January 4 challenge.
 
 ## Later / ideas
 

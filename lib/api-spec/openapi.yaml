@@ -761,6 +761,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PauseStatus" }
+  /fitness/app/language:
+    post:
+      operationId: setAppLanguage
+      tags: [app]
+      summary: "Set the app's language: English or Russian (decision 0038)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LanguageInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanguageInput" }
   /fitness/app/nearby-pods:
     get:
       operationId: getAppNearbyPods
@@ -1852,6 +1868,16 @@ components:
         isCoach: { type: boolean }
         canLogForOthers: { type: boolean }
         photo: { type: [string, "null"], description: "Profile picture URL; null shows the initial." }
+        language: { $ref: "#/components/schemas/AppLanguage" }
+    AppLanguage:
+      type: string
+      enum: [en, ru]
+      description: "The app's language (decision 0038). Movement names and workout lines stay English."
+    LanguageInput:
+      type: object
+      required: [language]
+      properties:
+        language: { $ref: "#/components/schemas/AppLanguage" }
     AppSession:
       type: object
       required: [token, user]
