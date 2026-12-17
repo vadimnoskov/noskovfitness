@@ -26,6 +26,12 @@ async function thread(athleteId: string): Promise<AppCoachThread> {
 
 const clean = (s: string, max: number) => s.replace(/\r\n/g, '\n').trim().slice(0, max);
 
+/** Coach answers the member hasn't opened yet (the Coach tab's badge). */
+export async function unreadAnswers(athleteId: string): Promise<number> {
+  const [r] = await sql`SELECT count(*)::int AS n FROM coach_messages WHERE athlete_id = ${athleteId} AND from_coach AND status = 'sent' AND read_at IS NULL`;
+  return (r?.n as number) ?? 0;
+}
+
 /** The member's own thread; opening it marks the coach's answers as read. */
 export async function mine(user: User): Promise<AppCoachThread> {
   await sql`UPDATE coach_messages SET read_at = now() WHERE athlete_id = ${user.id} AND from_coach AND read_at IS NULL`;

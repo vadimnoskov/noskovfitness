@@ -1638,6 +1638,7 @@ export const GetAppPodResponse = zod.object({
  */
 export const GetAppPodUnreadResponse = zod.object({
   "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "coach": zod.int().describe('Coach answers you haven\'t opened yet (the Coach tab\'s badge).'),
   "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
   "shareBests": zod.boolean()
 })
@@ -1653,6 +1654,7 @@ export const SetAppPodNotifyBody = zod.object({
 
 export const SetAppPodNotifyResponse = zod.object({
   "count": zod.int().describe('New posts, comments and cheers since you last opened the Pod, by your notify setting.'),
+  "coach": zod.int().describe('Coach answers you haven\'t opened yet (the Coach tab\'s badge).'),
   "notify": zod.enum(['all', 'mine', 'none']).describe('What counts on the Pod tab\'s badge: anything new, only activity on my posts and conversations I\'m in, or nothing.'),
   "shareBests": zod.boolean()
 })

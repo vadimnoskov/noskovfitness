@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import type { AppCoachThread } from '@workspace/api-zod';
 import { useLive } from '@/lib/live';
 import { api } from '@/lib/api';
+import { clearCoachUnread } from '@/lib/pod-unread';
 import { fonts, useTheme } from '@/lib/theme';
 import { ErrorNote, Screen, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
@@ -30,7 +31,7 @@ export default function Coach() {
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
-    try { setData(await api.coach()); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
+    try { setData(await api.coach()); clearCoachUnread(); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
   useLive(load);
 
