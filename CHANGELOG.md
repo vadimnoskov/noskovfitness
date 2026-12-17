@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge card and tab bar
+
+- The challenge card on Today has a thin orange frame, so it stands out from the workout cards (day and night colors).
+- The tab you're on is orange, as in the prototype.
+- The Coach tab shows a count of the coach's answers you haven't opened yet; opening Coach clears it. Like the Pod count, it works in the web version and checks every minute and when you come back to the app.
+
 ### Challenges (backend and console)
 
 - Console → Coaching → Challenges.
