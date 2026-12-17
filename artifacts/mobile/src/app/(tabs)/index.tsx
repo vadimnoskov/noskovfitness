@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useLive, cached, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { InviteCard } from '@/components/invite-card';
+import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
 import { api, dateWithYear, localDate } from '@/lib/api';
@@ -39,6 +40,19 @@ export default function Today() {
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [invitePrompt, dismissInvite] = useInvitePrompt();
+  // The challenge (decision 0039): on today, show the next challenge workout instead of the date's.
+  const ch = data?.challenge ?? null;
+  const live = !!ch && ch.status === 'on' && date === today && data?.date === date;
+  const [nextW, setNextW] = useState<AppPlanned | null>(null);
+  const nextKey = live && ch?.next ? `${ch.next.date}|${ch.next.dayId}` : '';
+  useEffect(() => {
+    if (!nextKey || !ch?.next || !data) { setNextW(null); return; }
+    const n = ch.next;
+    if (n.date === data.date) { setNextW(data.workouts.find((w) => w.dayId === n.dayId) ?? null); return; }
+    let gone = false;
+    api.today(n.date).then((d) => { if (!gone) setNextW(d.workouts.find((w) => w.dayId === n.dayId) ?? null); }).catch(() => { if (!gone) setNextW(null); });
+    return () => { gone = true; };
+  }, [nextKey, data]);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -109,16 +123,20 @@ export default function Today() {
         </Card>
       ) : null}
 
+      {ch && date === today && ch.status !== 'over' ? <ChallengeCard ch={ch} /> : null}
+      {live && ch?.weekDone ? <WeekDoneCard ch={ch} /> : null}
+
       {data && data.date === date ? (
         <>
           {data.workouts.length && date === today ? <KeepAwake /> : null}
-          {data.workouts.length === 0 && !loading ? (
+          {data.workouts.length === 0 && !loading && !live ? (
             <Card>
               <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Rest day')}</Text>
               <P>{t('Walk, stretch, sleep. If you missed a day this week, you can do it today instead.')}</P>
             </Card>
           ) : null}
-          {data.workouts.map((w) => (
+          {live && nextW ? <Small style={{ fontFamily: fonts.bold, color: c.teal }}>{nextW.dayId && ch?.next?.slot === 'sunday' ? t("Next challenge workout: Sunday's") : t('Next challenge workout')}</Small> : null}
+          {(live ? (nextW ? [nextW] : []) : data.workouts).map((w) => (
             <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}

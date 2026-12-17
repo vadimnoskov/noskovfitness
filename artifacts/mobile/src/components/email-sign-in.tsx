@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { markJustJoined } from '@/lib/invite-prompt';
+import { saveToken } from '@/lib/storage';
+import { Linking, Platform } from 'react-native';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -34,7 +36,15 @@ export function EmailSignIn({ invite }: { invite?: string }) {
       const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: name.trim(), sex: sex ?? 'female' } : {}) });
       // Someone new from an invite link: show "Invite a friend" once after they're in.
       if (invite && sent?.isNew) await markJustJoined().catch(() => undefined);
+      // Joined through a challenge: card details on Stripe's page next (free until the challenge's trial date), then
+      // back to /app/welcome. In a browser, keep the sign-in and go straight there.
+      if (s.checkoutUrl && Platform.OS === 'web' && typeof window !== 'undefined') {
+        await saveToken(s.token);
+        window.location.assign(s.checkoutUrl);
+        return;
+      }
       await signInWithToken(s.token);
+      if (s.checkoutUrl) await Linking.openURL(s.checkoutUrl).catch(() => undefined);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
 

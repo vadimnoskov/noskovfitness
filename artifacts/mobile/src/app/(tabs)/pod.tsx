@@ -3,6 +3,8 @@ import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { AppPod, AppPodPost } from '@workspace/api-zod';
 import { useLive } from '@/lib/live';
+import { ChallengeBoard } from '@/components/challenge';
+import type { AppChallengeBoard } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Small } from '@/components/ui';
@@ -40,12 +42,18 @@ export default function Pod() {
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
   const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
+  // The challenge pod (decision 0039): the board instead of the week grid, and the chat folded (it's optional).
+  const [board, setBoard] = useState<AppChallengeBoard | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const today = localDate();
   const names = (data?.pod?.members ?? []).map((m) => m.name.split(' ')[0]!).filter(Boolean);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
-    try { setData(await api.pod(today)); clearPodUnread(); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
+    try {
+      const [pod, b] = await Promise.all([api.pod(today), api.challenge(today).catch(() => null)]);
+      setData(pod); setBoard(b?.challenge ? b : null); clearPodUnread();
+    } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, [today]);
   useLive(load);
 
@@ -105,7 +113,8 @@ export default function Pod() {
 
       {data ? (
         <>
-          <Card>
+          {board ? <ChallengeBoard b={board} /> : null}
+          {board ? null : <Card>
             <H2>{t('This week')}</H2>
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row' }}>
@@ -133,7 +142,7 @@ export default function Pod() {
               ))}
             </View>
             <Small>{t('Filled = trained. Dashed = rest day.')}</Small>
-          </Card>
+          </Card>}
 
           {pinned ? (
             <Card tone="accent">
@@ -142,7 +151,16 @@ export default function Pod() {
             </Card>
           ) : null}
 
-          <Card>
+          {board && !chatOpen ? (
+            <Pressable accessibilityRole="button" onPress={() => setChatOpen(true)}>
+              <Card>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <H2>{t('Pod chat')}</H2>
+                  <Small>{data.posts.some((p) => p.isNew || p.comments.some((cm) => cm.isNew)) ? t('New messages') : ''} ▼</Small>
+                </View>
+              </Card>
+            </Pressable>
+          ) : <Card>
             <H2>{t('Pod chat')}</H2>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
               <TextInput value={draft} onChangeText={setDraft} placeholder={t('Say something to your pod')} placeholderTextColor={c.mute} accessibilityLabel={t('Message your pod')} multiline maxLength={1000}
@@ -168,7 +186,7 @@ export default function Pod() {
             {data.posts.length === 0 ? <Small>{t('No posts yet. Share a result when you log it, or say hi.')}</Small> : null}
             {data.posts.some((p) => p.isNew || p.comments.some((cm) => cm.isNew)) ? <Small>{t('New since your last visit is marked in orange. Newest activity is on top.')}</Small> : null}
             {data.posts.filter((p) => !p.pinned).map((p) => <Post key={p.id} p={p} patch={patch} onError={setError} names={names} canPin={data.canPin} onPin={pin} />)}
-          </Card>
+          </Card>}
         </>
       ) : null}
     </Screen>
