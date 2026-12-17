@@ -90,11 +90,18 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
   let week: { dayId: string; workoutId: string; title: string; slot: 'sunday' | 'home'; date: string; done: boolean }[] = [];
   if (thisWeek && c.group_id) {
     await syncChallengeProgram(c.group_id, thisWeek, addDaysIso(thisWeek, 6));
-    const days = await sql`SELECT d.id, d.date::text AS date, d.origin, w.id AS wid, w.name, w.structure, w.movements, w.benchmark,
-        EXISTS (SELECT 1 FROM results r WHERE r.athlete_id = ${athleteId} AND (r.day_id = d.id OR (r.workout_id = w.id AND r.date BETWEEN ${thisWeek} AND ${addDaysIso(thisWeek, 6)}))) AS done
-      FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
-      WHERE d.group_id = ${c.group_id} AND d.date BETWEEN ${thisWeek} AND ${addDaysIso(thisWeek, 6)} AND d.status IN ('approved','proposed','done') ORDER BY d.date, d.seq`;
-    week = days.map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: ((d.origin as { slot?: string }).slot === 'sunday' ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: !!d.done }));
+    const end = addDaysIso(thisWeek, 6);
+    const [days, logged] = await Promise.all([
+      sql`SELECT d.id, d.date::text AS date, d.origin, w.id AS wid, w.name, w.structure, w.movements, w.benchmark
+        FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
+        WHERE d.group_id = ${c.group_id} AND d.date BETWEEN ${thisWeek} AND ${end} AND d.status IN ('approved','proposed','done') ORDER BY d.date, d.seq`,
+      sql`SELECT day_id, workout_id FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${thisWeek} AND ${end} ORDER BY date, created_at`,
+    ]);
+    // Each logged result marks at most one day: its own day first, otherwise the earliest undone day with that workout.
+    const done = new Set<string>();
+    const rest = logged.filter((r) => { const d = days.find((x) => x.id === r.day_id); if (d && !done.has(d.id as string)) { done.add(d.id as string); return false; } return true; });
+    for (const r of rest) { const d = days.find((x) => x.wid === r.workout_id && !done.has(x.id as string)); if (d) done.add(d.id as string); }
+    week = days.map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: ((d.origin as { slot?: string }).slot === 'sunday' ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: done.has(d.id as string) }));
   }
   const weekDone = wi >= 0 && counts[wi]! >= c.per_week;
   const nextDay = weekDone ? undefined : week.find((d) => !d.done);
