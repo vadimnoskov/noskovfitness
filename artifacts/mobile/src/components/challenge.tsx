@@ -57,6 +57,17 @@ export function ChallengeCard({ ch }: { ch: AppChallenge }) {
   );
 }
 
+/** A training day can have parts (a test and its part B): one line per day and slot. */
+const groupDays = (week: AppChallenge['week']) => {
+  const out: { key: string; workoutId: string; title: string }[] = [];
+  for (const d of week) {
+    const key = `${d.date}|${d.slot}`;
+    const g = out.find((x) => x.key === key);
+    if (g) g.title += ` + ${d.title}`; else out.push({ key, workoutId: d.workoutId, title: d.title });
+  }
+  return out;
+};
+
 /** Today, after this week's goal: extras don't add to the count. */
 export function WeekDoneCard({ ch }: { ch: AppChallenge }) {
   const { t } = useI18n();
@@ -67,9 +78,9 @@ export function WeekDoneCard({ ch }: { ch: AppChallenge }) {
       <P>{t('Extras are a bonus: the count stays at {perWeek} a week. Next challenge workout on Sunday.', { perWeek: ch.perWeek })}</P>
       {ch.week.length ? (
         <View style={{ gap: 6 }}>
-          {ch.week.map((d) => (
-            <Pressable key={d.dayId} accessibilityRole="button" onPress={() => router.push(`/workout/${d.workoutId}`)}>
-              <P style={{ fontFamily: fonts.bold }}>↻ {t('Repeat: {title}', { title: d.title })}</P>
+          {groupDays(ch.week).map((g) => (
+            <Pressable key={g.key} accessibilityRole="button" onPress={() => router.push(`/workout/${g.workoutId}`)}>
+              <P style={{ fontFamily: fonts.bold }}>↻ {t('Repeat: {title}', { title: g.title })}</P>
             </Pressable>
           ))}
         </View>

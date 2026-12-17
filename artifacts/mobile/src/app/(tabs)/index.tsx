@@ -129,14 +129,14 @@ export default function Today() {
       {data && data.date === date ? (
         <>
           {data.workouts.length && date === today ? <KeepAwake /> : null}
-          {data.workouts.length === 0 && !loading && !live ? (
+          {data.workouts.length === 0 && !loading && !(live && (nextW || ch?.weekDone)) ? (
             <Card>
               <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Rest day')}</Text>
               <P>{t('Walk, stretch, sleep. If you missed a day this week, you can do it today instead.')}</P>
             </Card>
           ) : null}
           {live && nextW ? <Small style={{ fontFamily: fonts.bold, color: c.teal }}>{nextW.dayId && ch?.next?.slot === 'sunday' ? t("Next challenge workout: Sunday's") : t('Next challenge workout')}</Small> : null}
-          {(live ? (nextW ? [nextW] : []) : data.workouts).map((w) => (
+          {(live && (nextW || ch?.weekDone) ? (nextW ? [nextW] : []) : data.workouts).map((w) => (
             <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
