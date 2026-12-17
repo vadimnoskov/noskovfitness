@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import type { AppCoachThread } from '@workspace/api-zod';
+import { useLive } from '@/lib/live';
 import { api } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
 import { ErrorNote, Screen, Small } from '@/components/ui';
@@ -32,7 +32,7 @@ export default function Coach() {
     setLoading(true); setError(null);
     try { setData(await api.coach()); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLive(load);
 
   const send = async () => {
     const body = draft.trim();

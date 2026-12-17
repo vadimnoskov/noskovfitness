@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, 'dist');
@@ -28,15 +29,33 @@ const mimeTypes = {
   '.map': 'application/json; charset=utf-8',
 };
 
-function sendFile(res, filePath, headOnly) {
+// Text files and fonts go out gzipped (about a third of the size), compressed once and kept in memory.
+const COMPRESS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.ttf', '.otf', '.map']);
+const gzCache = new Map();
+function gzipped(filePath, mtimeMs) {
+  const hit = gzCache.get(filePath);
+  if (hit && hit.mtimeMs === mtimeMs) return hit.body;
+  const body = zlib.gzipSync(fs.readFileSync(filePath), { level: 9 });
+  gzCache.set(filePath, { mtimeMs, body });
+  return body;
+}
+
+function sendFile(req, res, filePath, headOnly) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = mimeTypes[ext] || 'application/octet-stream';
   const stat = fs.statSync(filePath);
-  res.writeHead(200, {
+  const headers = {
     'Content-Type': contentType,
-    'Content-Length': stat.size,
     'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
-  });
+    Vary: 'Accept-Encoding',
+  };
+  if (COMPRESS.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    const body = gzipped(filePath, stat.mtimeMs);
+    res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': body.length });
+    res.end(headOnly ? undefined : body);
+    return;
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size });
   if (headOnly) {
     res.end();
     return;
@@ -63,13 +82,13 @@ const server = http.createServer((req, res) => {
   const headOnly = req.method === 'HEAD';
 
   if (candidate.startsWith(distDir) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-    sendFile(res, candidate, headOnly);
+    sendFile(req, res, candidate, headOnly);
     return;
   }
 
   const indexHtml = path.join(distDir, 'index.html');
   if (fs.existsSync(indexHtml)) {
-    sendFile(res, indexHtml, headOnly);
+    sendFile(req, res, indexHtml, headOnly);
     return;
   }
 

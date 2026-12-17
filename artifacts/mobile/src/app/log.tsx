@@ -9,6 +9,7 @@ import { newClientId, submit } from '@/lib/outbox';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { shareToWhatsApp } from '@/lib/whatsapp';
 
 const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(v) ? v : undefined; };
 
@@ -88,6 +89,12 @@ export default function Log() {
           <H2>{saved.queued ? tx('Saved on this phone') : tx('Saved')}</H2>
           {saved.queued ? <P>{tx("You're offline. It will be sent when you're back online.")}</P> : saved.lines.map((l, i) => <P key={i}>{l}</P>)}
         </Card>
+        {own && !saved.queued ? (
+          <Card>
+            <H2>{tx('Tell your friends')}</H2>
+            <Button kind="teal" title={tx('Share to WhatsApp')} onPress={() => void shareToWhatsApp(tx("Done: {title} 💪 Training with Noskov Fitness.", { title: t.title }))} />
+          </Card>
+        ) : null}
         <Button title={tx('Done')} onPress={() => router.back()} />
       </Screen>
     );

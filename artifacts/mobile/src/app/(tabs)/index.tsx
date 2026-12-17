@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useLive, cached, remember } from '@/lib/live';
+import { useInvitePrompt } from '@/lib/invite-prompt';
+import { InviteCard } from '@/components/invite-card';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
 import { api, dateWithYear, localDate } from '@/lib/api';
@@ -28,22 +31,26 @@ export default function Today() {
   const router = useRouter();
   const today = localDate();
   const [date, setDate] = useState(today);
-  const [data, setData] = useState<AppToday | null>(null);
+  const [data, setData] = useState<AppToday | null>(() => cached<AppToday>(`today:${today}`) ?? null);
+  // Left open overnight: move from yesterday to the new day by itself.
+  const [lastToday, setLastToday] = useState(today);
+  useEffect(() => { if (today !== lastToday) { setLastToday(today); if (date === lastToday) setDate(today); } }, [today, lastToday, date]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(0);
+  const [invitePrompt, dismissInvite] = useInvitePrompt();
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
       await flush();
       setWaiting((await pending()).length);
-      setData(await api.today(date));
+      setData(remember(`today:${date}`, await api.today(date)));
     } catch (e) { setError((e as Error).message); setWaiting((await pending()).length); }
     finally { setLoading(false); }
   }, [date]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
-  useEffect(() => { setData((d) => (d && d.week.some((w) => w.date === date) ? { ...d, workouts: [], results: [], checkIn: null, date } : null)); }, [date]);
+  useLive(load);
+  useEffect(() => { setData((d) => cached<AppToday>(`today:${date}`) ?? (d && d.week.some((w) => w.date === date) ? { ...d, workouts: [], results: [], checkIn: null, date } : null)); }, [date]);
 
   const checkIn = async (n: number) => {
     if (!me || !data) return;
@@ -75,6 +82,8 @@ export default function Today() {
           <Avatar name={name} photo={me?.user.photo} size={44} tone="teal" />
         </Pressable>
       </View>
+
+      {invitePrompt && !me?.user.isCoach ? <InviteCard onDone={dismissInvite} /> : null}
 
       {me?.pausedUntil && date === today ? (
         <Card tone="teal">

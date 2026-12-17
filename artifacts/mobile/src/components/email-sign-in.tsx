@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { markJustJoined } from '@/lib/invite-prompt';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -31,6 +32,8 @@ export function EmailSignIn({ invite }: { invite?: string }) {
     setBusy(true); setError(null);
     try {
       const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: name.trim(), sex: sex ?? 'female' } : {}) });
+      // Someone new from an invite link: show "Invite a friend" once after they're in.
+      if (invite && sent?.isNew) await markJustJoined().catch(() => undefined);
       await signInWithToken(s.token);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
