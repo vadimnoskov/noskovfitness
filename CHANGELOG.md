@@ -15,6 +15,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - The "Sunday + 2" program takes three of each week's Minimal Equipment training days: Sunday's, then the next two for home. It follows any changes to Minimal Equipment, never changes a day already done, and shows nothing outside the challenge dates.
 - The challenge link and challenge members' own links join the challenge, its pod and its program. Joining is free until the day before billing starts, with the card entered at sign-up: Stripe Checkout runs its trial to that fixed date.
 - For the phone: Today's challenge card (count, weeks, this week's workouts, next workout), the board with the group total, the count after logging, and challenge details on invite links.
+### January challenge, part 1: invite and a faster web version
+
+- Invite a friend is easy to find: an orange "+ Invite" button at the top right of Pod, a card at the top of Profile, and a card once right after someone new joins with an invite link. The copy reads "Training is more fun together. You both get a month free." (decision 0039).
+- The invite screen sends your link on WhatsApp. After logging a result, "Share to WhatsApp" tells your friends.
+- The web version refreshes by itself: when you come back to the tab, when you switch tabs in the app, and every few minutes. Left open overnight, Today moves to the new day. Today shows what it had at once while it loads.
+- The web version starts faster: files are sent compressed (the main script is a quarter of the size) and the screen draws before the fonts arrive.
 
 ### Russian language (part 2: texts the server writes)
 
