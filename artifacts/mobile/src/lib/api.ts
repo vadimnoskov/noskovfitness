@@ -3,6 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
+import { currentLang } from './i18n';
 import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput } from '@workspace/api-zod';
 
 /**
@@ -29,16 +30,18 @@ export const setSignedOutHandler = (fn: (() => void) | null) => { onSignedOut = 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) };
   if (token) headers.authorization = `Bearer ${token}`;
+  // Server messages (errors, coaching text) in the app's language (decision 0038).
+  headers['accept-language'] = currentLang();
   let res: Response;
   try {
     res = await fetch(`${apiBase()}/api/fitness${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
   } catch {
-    throw new ApiError("Can't reach Noskov Fitness. Check your connection.", 0);
+    throw new ApiError(currentLang() === 'ru' ? 'Нет связи с Noskov Fitness. Проверь интернет.' : "Can't reach Noskov Fitness. Check your connection.", 0);
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token && path !== '/app/login') onSignedOut?.();
-    throw new ApiError((body as { error?: string }).error ?? `Something went wrong (${res.status}).`, res.status);
+    throw new ApiError((body as { error?: string }).error ?? (currentLang() === 'ru' ? `Что-то пошло не так (${res.status}).` : `Something went wrong (${res.status}).`), res.status);
   }
   return body as T;
 }
@@ -64,6 +67,7 @@ export const api = {
   setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),
   nearbyPods: () => call<AppNearbyPods>('/app/nearby-pods'),
   nearbyPodsAction: (input: NearbyPodsInput) => call<AppNearbyPods>('/app/nearby-pods', { method: 'POST', body: JSON.stringify(input) }),
+  setLanguage: (language: 'en' | 'ru') => call<{ language: 'en' | 'ru' }>('/app/language', { method: 'POST', body: JSON.stringify({ language }) }),
   deleteAccount: (confirm: string) => call<{ ok: true }>('/app/delete-account', { method: 'POST', body: JSON.stringify({ confirm }) }),
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
@@ -92,4 +96,4 @@ export function localDate(d = new Date()): string {
 }
 
 /** "Nov 14, 2025": a past result's date, always with the year (results go back to 2011). */
-export const dateWithYear = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+export const dateWithYear = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(currentLang() === 'ru' ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });

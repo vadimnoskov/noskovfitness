@@ -6,10 +6,12 @@ import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
+import { Manrope_400Regular, Manrope_500Medium, Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { ThemeProvider, useTheme, fonts } from '@/lib/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { flush } from '@/lib/outbox';
 import { Loading } from '@/components/ui';
+import { LangProvider, useI18n } from '@/lib/i18n';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -17,6 +19,10 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 function Gate() {
   const { ready, me } = useAuth();
   const { c, dark } = useTheme();
+  const { t, lang, setLang } = useI18n();
+  // The language saved on the server wins (it follows the person to any phone).
+  const saved = me?.user.language;
+  useEffect(() => { if (saved && saved !== lang) setLang(saved); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const segments = useSegments();
   const router = useRouter();
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg); }, [c.bg]);
@@ -37,33 +43,35 @@ function Gate() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="join" options={{ headerShown: false }} />
-        <Stack.Screen name="invite" options={{ title: 'Invite a friend' }} />
-        <Stack.Screen name="profile" options={{ title: 'Profile and settings' }} />
-        <Stack.Screen name="intake" options={{ title: 'About you' }} />
-        <Stack.Screen name="nearby" options={{ title: 'Pods near you' }} />
-        <Stack.Screen name="pause" options={{ title: 'Pause membership' }} />
-        <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
-        <Stack.Screen name="membership" options={{ title: 'Membership' }} />
-        <Stack.Screen name="history" options={{ title: 'History' }} />
-        <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
+        <Stack.Screen name="invite" options={{ title: t('Invite a friend') }} />
+        <Stack.Screen name="profile" options={{ title: t('Profile and settings') }} />
+        <Stack.Screen name="intake" options={{ title: t('About you') }} />
+        <Stack.Screen name="nearby" options={{ title: t('Pods near you') }} />
+        <Stack.Screen name="pause" options={{ title: t('Pause membership') }} />
+        <Stack.Screen name="delete-account" options={{ title: t('Delete account') }} />
+        <Stack.Screen name="membership" options={{ title: t('Membership') }} />
+        <Stack.Screen name="history" options={{ title: t('History') }} />
+        <Stack.Screen name="workout/[id]" options={{ title: t('Workout') }} />
         <Stack.Screen name="session" options={{ title: '' }} />
         <Stack.Screen name="demo" options={{ title: '', presentation: 'modal', headerStyle: { backgroundColor: '#000' }, headerTintColor: '#fff' }} />
-        <Stack.Screen name="log" options={{ title: 'Log your result', presentation: 'modal' }} />
+        <Stack.Screen name="log" options={{ title: t('Log your result'), presentation: 'modal' }} />
       </Stack>
     </>
   );
 }
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, PlayfairDisplay_700Bold });
+  const [loaded] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, PlayfairDisplay_700Bold, Manrope_400Regular, Manrope_500Medium, Manrope_700Bold });
   useEffect(() => { if (loaded) void SplashScreen.hideAsync().catch(() => undefined); }, [loaded]);
   if (!loaded) return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <Gate />
-        </AuthProvider>
+        <LangProvider>
+          <AuthProvider>
+            <Gate />
+          </AuthProvider>
+        </LangProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

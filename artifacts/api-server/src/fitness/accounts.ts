@@ -15,7 +15,9 @@ const PARAMS = { N: 16384, r: 8, p: 1 };
 export const SESSION_COOKIE = 'nf_sid';
 export const SESSION_DAYS = 90;
 
-export interface User { id: string; name: string; sex: 'male' | 'female'; units: 'lb' | 'kg'; isCoach: boolean; canLogForOthers: boolean; hasPassword: boolean; loadProfile: LoadProfile | null; photo: string | null }
+export interface User { id: string; name: string; sex: 'male' | 'female'; units: 'lb' | 'kg'; isCoach: boolean; canLogForOthers: boolean; hasPassword: boolean; loadProfile: LoadProfile | null; photo: string | null; language: Language }
+/** The app's language for this person (decision 0038): Russian, or English for anything else. */
+export type Language = 'en' | 'ru';
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
@@ -43,25 +45,26 @@ const toUser = (r: Record<string, unknown>): User => ({
   id: r.id as string, name: r.name as string, sex: r.sex as User['sex'], units: r.units as User['units'],
   isCoach: !!r.is_coach, canLogForOthers: !!r.can_log_for_others, hasPassword: !!r.password_hash,
   loadProfile: (r.a_load as LoadProfile | null) ?? null, photo: (r.photo as string | null) ?? null,
+  language: r.language === 'ru' ? 'ru' : 'en',
 });
 
 export async function findAthleteByName(name: string) {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes WHERE lower(name) = lower(${name.trim()}) ORDER BY (password_hash IS NOT NULL) DESC, is_coach DESC LIMIT 1`;
+  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE lower(name) = lower(${name.trim()}) ORDER BY (password_hash IS NOT NULL) DESC, is_coach DESC LIMIT 1`;
   return r ? { user: toUser(r), passwordHash: (r.password_hash as string | null) ?? null } : undefined;
 }
 
 export async function getAthlete(id: string): Promise<User | undefined> {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes WHERE id = ${id}`;
+  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE id = ${id}`;
   return r ? toUser(r) : undefined;
 }
 
 export async function getCoach(): Promise<User | undefined> {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes WHERE is_coach ORDER BY id LIMIT 1`;
+  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE is_coach ORDER BY id LIMIT 1`;
   return r ? toUser(r) : undefined;
 }
 
 export async function listAthletes(): Promise<User[]> {
-  const rows = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo FROM athletes
+  const rows = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes
     ORDER BY is_coach DESC, CASE sex WHEN 'female' THEN 0 ELSE 1 END, birth_year NULLS FIRST, name`;
   return rows.map(toUser);
 }
@@ -76,7 +79,7 @@ export async function createSession(athleteId: string): Promise<string> {
 
 export async function userForSession(token: string | undefined): Promise<User | undefined> {
   if (!token) return undefined;
-  const [r] = await sql`SELECT a.id, a.name, a.sex, a.units, a.is_coach, a.can_log_for_others, a.password_hash, a.load_profile AS a_load, a.photo
+  const [r] = await sql`SELECT a.id, a.name, a.sex, a.units, a.is_coach, a.can_log_for_others, a.password_hash, a.load_profile AS a_load, a.photo, a.language
     FROM sessions s JOIN athletes a ON a.id = s.athlete_id WHERE s.token_hash = ${tokenHash(token)} AND s.expires_at > now()`;
   return r ? toUser(r) : undefined;
 }
