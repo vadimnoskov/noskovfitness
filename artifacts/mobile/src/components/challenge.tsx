@@ -27,7 +27,7 @@ export function ChallengeCard({ ch }: { ch: AppChallenge }) {
   const router = useRouter();
   const startDay = day(ch.start, locale, { weekday: 'long', month: 'long', day: 'numeric' });
   return (
-    <Card>
+    <Card style={{ borderWidth: 1.5, borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 20, color: c.ink, flexShrink: 1 }}>{t(ch.name)}</Text>
         <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: c.ink }}>{t('{n} of {goal}', { n: ch.count, goal: ch.goal })}</Text>

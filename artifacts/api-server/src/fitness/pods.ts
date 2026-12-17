@@ -4,6 +4,7 @@
  * pod goes there. Other pods are made and filled by the coach in the console (decision 0027: coach-placed, one pod
  * per person, no rotation).
  */
+import { unreadAnswers } from './ask-coach';
 import { scoreText, workoutTitle, type Result, type Workout } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
 import type { AppPod, AppPodComment, AppPodPost, AppPodUnread, CoachPods, PodNotify } from '@workspace/api-zod';
@@ -136,7 +137,7 @@ async function settingsOf(athleteId: string): Promise<{ notify: PodNotify; share
  * The Pod tab's badge: what others did since the person last opened the Pod. 'all' = new posts, comments, and cheers on
  * your posts; 'mine' = comments on your posts or in conversations you commented in, and cheers on your posts.
  */
-export async function unread(user: User): Promise<AppPodUnread> {
+export async function unread(user: User): Promise<Omit<AppPodUnread, 'coach'>> {
   const { notify, shareBests } = await settingsOf(user.id);
   const podId = await podOf(user.id);
   if (!podId || notify === 'none') return { count: 0, notify, shareBests };
@@ -159,7 +160,7 @@ export async function unread(user: User): Promise<AppPodUnread> {
 export async function setSettings(user: User, s: { notify?: PodNotify; shareBests?: boolean }): Promise<AppPodUnread> {
   if (s.notify) await sql`UPDATE athletes SET pod_notify = ${s.notify} WHERE id = ${user.id}`;
   if (s.shareBests !== undefined) await sql`UPDATE athletes SET pod_share_bests = ${s.shareBests} WHERE id = ${user.id}`;
-  return unread(user);
+  return { ...(await unread(user)), coach: await unreadAnswers(user.id) };
 }
 
 /** Pin a post to the top of the chat (one per pod: pinning another unpins the old one), or unpin it. */

@@ -705,7 +705,11 @@ router.get('/fitness/app/pod', wrap(async (req, res) => {
   const today = p.success && p.data.date && date(p.data.date) ? p.data.date : new Date().toISOString().slice(0, 10);
   return GetAppPodResponse.parse(await pods.view(userOf(res)!, today));
 }));
-router.get('/fitness/app/pod/unread', wrap(async (_req, res) => GetAppPodUnreadResponse.parse(await pods.unread(userOf(res)!))));
+router.get('/fitness/app/pod/unread', wrap(async (_req, res) => {
+  const u = userOf(res)!;
+  const [pod, coach] = await Promise.all([pods.unread(u), askCoach.unreadAnswers(u.id)]);
+  return GetAppPodUnreadResponse.parse({ ...pod, coach });
+}));
 router.post('/fitness/app/pod/notify', wrap(async (req, res) => {
   const p = SetAppPodNotifyBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('Check the pod settings.');

@@ -1940,6 +1940,8 @@ export interface NearbyPodsInput {
 export interface AppPodUnread {
   /** New posts, comments and cheers since you last opened the Pod, by your notify setting. */
   count: number;
+  /** Coach answers you haven't opened yet (the Coach tab's badge). */
+  coach: number;
   notify: PodNotify;
   shareBests: boolean;
 }
