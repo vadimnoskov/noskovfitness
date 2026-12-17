@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenges (backend and console)
+
+- Console → Coaching → Challenges.
+  - **New challenge** sets the name, dates, workouts a week, goal, reward (English and Russian) and the date billing starts. Saving makes the challenge's pod, its "Sunday + 2" program and its invite link.
+  - The overview shows each person's dots for every week, their total, extras and how they joined, plus Add people and Remove. It also lists each week's training days, with a picker for Sunday's workout (decision 0041).
+- Any workout a member logs counts, one per day, up to 3 a Sunday-to-Saturday week. Extras don't add to the 12.
+- The "Sunday + 2" program takes three of each week's Minimal Equipment training days: Sunday's, then the next two for home. It follows any changes to Minimal Equipment, never changes a day already done, and shows nothing outside the challenge dates.
+- The challenge link and challenge members' own links join the challenge, its pod and its program. Joining is free until the day before billing starts, with the card entered at sign-up: Stripe Checkout runs its trial to that fixed date.
+- For the phone: Today's challenge card (count, weeks, this week's workouts, next workout), the board with the group total, the count after logging, and challenge details on invite links.
+
 ### Russian language (part 2: texts the server writes)
 
 - In Russian mode, the texts the server writes are Russian too: how it should feel (stimulus), the plan for today, why your version changed, the warm-up, slow-set instructions in plain words (also inside the workout lines), build-up warnings, the chips over the workout, the comparison after you log, the membership line, distances to pods and error messages. Movement names, benchmark names, workout lines and lb still stay English (decision 0038).
