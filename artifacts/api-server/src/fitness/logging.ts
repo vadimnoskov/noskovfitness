@@ -160,7 +160,7 @@ const workoutTitleText = (w: Workout) => [w.name, ...w.movements.map((m) => `${m
 /** This person's earlier results on a workout (before a date), newest first, in the shape coaching and comparison use. */
 /** On the home track: their own track, or a member of a minimal-equipment program (they get indoor versions of runs). */
 export async function onHomeTrack(athleteId: string): Promise<boolean> {
-  const [r] = await sql`SELECT (a.track = 'minimal' OR EXISTS (SELECT 1 FROM group_members m JOIN groups g ON g.id = m.group_id WHERE m.athlete_id = a.id AND g.track = 'minimal')) AS home
+  const [r] = await sql`SELECT (a.track = 'minimal' OR EXISTS (SELECT 1 FROM group_members m JOIN groups g ON g.id = m.group_id WHERE m.athlete_id = a.id AND g.track IN ('minimal', 'challenge'))) AS home
     FROM athletes a WHERE a.id = ${athleteId}`;
   return !!r?.home;
 }

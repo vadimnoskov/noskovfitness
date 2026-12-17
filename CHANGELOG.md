@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenges (backend and console)
+
+- Console → Coaching → Challenges.
+  - **New challenge** sets the name, dates, workouts a week, goal, reward (English and Russian) and the date billing starts. Saving makes the challenge's pod, its "Sunday + 2" program and its invite link.
+  - The overview shows each person's dots for every week, their total, extras and how they joined, plus Add people and Remove. It also lists each week's training days, with a picker for Sunday's workout (decision 0041).
+- Any workout a member logs counts, one per day, up to 3 a Sunday-to-Saturday week. Extras don't add to the 12.
+- The "Sunday + 2" program takes three of each week's Minimal Equipment training days: Sunday's, then the next two for home. It follows any changes to Minimal Equipment, never changes a day already done, and shows nothing outside the challenge dates.
+- The challenge link and challenge members' own links join the challenge, its pod and its program. Joining is free until the day before billing starts, with the card entered at sign-up: Stripe Checkout runs its trial to that fixed date.
+- For the phone: Today's challenge card (count, weeks, this week's workouts, next workout), the board with the group total, the count after logging, and challenge details on invite links.
 ### January challenge, part 1: invite and a faster web version
 
 - Invite a friend is easy to find: an orange "+ Invite" button at the top right of Pod, a card at the top of Profile, and a card once right after someone new joins with an invite link. The copy reads "Training is more fun together. You both get a month free." (decision 0039).

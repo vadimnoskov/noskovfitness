@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppChallenge } from './appChallenge';
 import type { AppPlanned } from './appPlanned';
 import type { AppResult } from './appResult';
 import type { AppWeekDay } from './appWeekDay';
@@ -20,4 +21,6 @@ export interface AppToday {
   checkIn: number | null;
   workouts: AppPlanned[];
   results: AppResult[];
+  /** The member's challenge (decision 0041), or null. */
+  challenge?: AppChallenge | null;
 }

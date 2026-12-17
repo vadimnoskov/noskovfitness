@@ -384,6 +384,18 @@ export interface EmailLoginInput {
   sex?: EmailLoginInputSex;
 }
 
+export interface InviteChallenge {
+  name: string;
+  start: string;
+  end: string;
+  /**
+     * Billing starts on this date (free until the day before)
+     * @nullable
+     */
+  trialEnd: string | null;
+  priceLabel: string;
+}
+
 export interface InviteInfo {
   valid: boolean;
   /** @nullable */
@@ -391,6 +403,14 @@ export interface InviteInfo {
   /** @nullable */
   label: string | null;
   trialDays: number;
+  /** The challenge this link joins (decision 0041), or null. */
+  challenge?: InviteChallenge | null;
+}
+
+export interface MyInviteChallenge {
+  name: string;
+  /** @nullable */
+  trialEnd: string | null;
 }
 
 export interface MyInvite {
@@ -399,6 +419,10 @@ export interface MyInvite {
   trialDays: number;
   /** First names of friends who joined with it. */
   joined: string[];
+  /** Free days a friend (and you) get through this link. */
+  freeDays?: number;
+  /** Friends join this challenge through your link, or null. */
+  challenge?: MyInviteChallenge | null;
 }
 
 export type CoachInvitesInvitesItemKind = typeof CoachInvitesInvitesItemKind[keyof typeof CoachInvitesInvitesItemKind];
@@ -592,6 +616,11 @@ export interface AppSession {
   /** Send as Authorization: Bearer <token>. Valid 90 days. */
   token: string;
   user: AppUser;
+  /**
+     * Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge's trial date).
+     * @nullable
+     */
+  checkoutUrl?: string | null;
 }
 
 export interface AppPerson {
@@ -1544,6 +1573,261 @@ export interface CoachLibraryActionResult {
   kept: number;
 }
 
+export interface AppChallengeWeek {
+  /** First day (Sunday) of the challenge week */
+  start: string;
+  /** Workouts counted that week (up to perWeek) */
+  done: number;
+}
+
+export type AppChallengeDaySlot = typeof AppChallengeDaySlot[keyof typeof AppChallengeDaySlot];
+
+
+export const AppChallengeDaySlot = {
+  sunday: 'sunday',
+  home: 'home',
+} as const;
+
+export interface AppChallengeDay {
+  dayId: string;
+  workoutId: string;
+  title: string;
+  slot: AppChallengeDaySlot;
+  date: string;
+  done: boolean;
+}
+
+export type AppChallengeNextSlot = typeof AppChallengeNextSlot[keyof typeof AppChallengeNextSlot];
+
+
+export const AppChallengeNextSlot = {
+  sunday: 'sunday',
+  home: 'home',
+} as const;
+
+export interface AppChallengeNext {
+  dayId: string;
+  workoutId: string;
+  date: string;
+  slot: AppChallengeNextSlot;
+}
+
+export type AppChallengeStatus = typeof AppChallengeStatus[keyof typeof AppChallengeStatus];
+
+
+export const AppChallengeStatus = {
+  upcoming: 'upcoming',
+  on: 'on',
+  over: 'over',
+} as const;
+
+export interface AppChallenge {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
+  goal: number;
+  perWeek: number;
+  /** @nullable */
+  reward: string | null;
+  status: AppChallengeStatus;
+  /** @nullable */
+  startsInDays: number | null;
+  count: number;
+  finished: boolean;
+  weeks: AppChallengeWeek[];
+  /** This week's goal is reached; more workouts are extras */
+  weekDone: boolean;
+  /** This challenge week's workouts (Sunday first) */
+  week: AppChallengeDay[];
+  /** The next challenge workout to show, or null (week done, or not started) */
+  next: AppChallengeNext | null;
+}
+
+export interface AppChallengeBoardRow {
+  athleteId: string;
+  name: string;
+  /** @nullable */
+  photo: string | null;
+  count: number;
+  me: boolean;
+}
+
+export interface AppChallengeBoard {
+  challenge: AppChallenge | null;
+  board: AppChallengeBoardRow[];
+  total: number;
+}
+
+export interface AppChallengeLogged {
+  count: number;
+  goal: number;
+  weekDone: boolean;
+  /** This result added to the count (in a challenge week, within its goal) */
+  counted: boolean;
+}
+
+export type CoachChallengeListItemStatus = typeof CoachChallengeListItemStatus[keyof typeof CoachChallengeListItemStatus];
+
+
+export const CoachChallengeListItemStatus = {
+  upcoming: 'upcoming',
+  on: 'on',
+  over: 'over',
+} as const;
+
+export interface CoachChallengeListItem {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
+  goal: number;
+  people: number;
+  status: CoachChallengeListItemStatus;
+}
+
+export interface CoachChallenges {
+  challenges: CoachChallengeListItem[];
+}
+
+/**
+ * @nullable
+ */
+export type CoachChallengeOptionSlot = typeof CoachChallengeOptionSlot[keyof typeof CoachChallengeOptionSlot] | null;
+
+
+export const CoachChallengeOptionSlot = {
+  sunday: 'sunday',
+  home: 'home',
+} as const;
+
+export interface CoachChallengeOption {
+  date: string;
+  seq: number;
+  title: string;
+  status: string;
+  /** @nullable */
+  slot: CoachChallengeOptionSlot;
+}
+
+export interface CoachChallengeWeek {
+  start: string;
+  end: string;
+  options: CoachChallengeOption[];
+  picked: boolean;
+}
+
+export type CoachChallengePersonVia = typeof CoachChallengePersonVia[keyof typeof CoachChallengePersonVia];
+
+
+export const CoachChallengePersonVia = {
+  link: 'link',
+  friend: 'friend',
+  coach: 'coach',
+} as const;
+
+export interface CoachChallengePerson {
+  athleteId: string;
+  name: string;
+  /** @nullable */
+  photo: string | null;
+  joinedAt: string;
+  via: CoachChallengePersonVia;
+  weeks: number[];
+  extras: number;
+  count: number;
+}
+
+export type CoachChallengeStatus = typeof CoachChallengeStatus[keyof typeof CoachChallengeStatus];
+
+
+export const CoachChallengeStatus = {
+  upcoming: 'upcoming',
+  on: 'on',
+  over: 'over',
+} as const;
+
+export interface CoachChallenge {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
+  perWeek: number;
+  goal: number;
+  /** @nullable */
+  reward: string | null;
+  /** @nullable */
+  rewardRu: string | null;
+  /** @nullable */
+  trialUntil: string | null;
+  status: CoachChallengeStatus;
+  /** @nullable */
+  pod: string | null;
+  /** @nullable */
+  program: string | null;
+  /** @nullable */
+  source: string | null;
+  /** @nullable */
+  sourceId: string | null;
+  /** @nullable */
+  programId: string | null;
+  /** @nullable */
+  link: string | null;
+  linkUses: number;
+  weeks: CoachChallengeWeek[];
+  people: CoachChallengePerson[];
+}
+
+export interface CoachChallengeInput {
+  /** @nullable */
+  id?: string | null;
+  name: string;
+  starts: string;
+  ends: string;
+  perWeek: number;
+  goal: number;
+  /** @nullable */
+  reward?: string | null;
+  /** @nullable */
+  rewardRu?: string | null;
+  /** @nullable */
+  trialUntil?: string | null;
+  /** @nullable */
+  sourceGroupId?: string | null;
+  /** @nullable */
+  podName?: string | null;
+  /** @nullable */
+  programName?: string | null;
+}
+
+export interface CoachChallengeSaved {
+  id: string;
+}
+
+export type CoachChallengeActionInputAction = typeof CoachChallengeActionInputAction[keyof typeof CoachChallengeActionInputAction];
+
+
+export const CoachChallengeActionInputAction = {
+  setSunday: 'setSunday',
+  addPeople: 'addPeople',
+  remove: 'remove',
+} as const;
+
+export interface CoachChallengeActionInput {
+  id: string;
+  action: CoachChallengeActionInputAction;
+  weekStart?: string;
+  /** @nullable */
+  from?: string | null;
+  seq?: number;
+  athleteIds?: string[];
+  athleteId?: string;
+}
+
+export interface CoachChallengeActionResult {
+  ok: boolean;
+}
+
 export type AppPodPodKind = typeof AppPodPodKind[keyof typeof AppPodPodKind];
 
 
@@ -1675,6 +1959,8 @@ export interface AppToday {
   checkIn: number | null;
   workouts: AppPlanned[];
   results: AppResult[];
+  /** The member's challenge (decision 0041), or null. */
+  challenge?: AppChallenge | null;
 }
 
 export interface AppHistory {
@@ -1704,6 +1990,8 @@ export interface AppLogResultOutput {
   duplicate: boolean;
   /** How it compares with last time and the best */
   comparison: string[];
+  /** The member's challenge count after this result, or null. */
+  challenge?: AppChallengeLogged | null;
 }
 
 export interface HealthStatus {
@@ -1886,6 +2174,14 @@ code: string;
 export type GetAppTodayParams = {
 date: string;
 athleteId?: string;
+};
+
+export type GetAppChallengeParams = {
+date?: string;
+};
+
+export type GetCoachChallengeParams = {
+id: string;
 };
 
 export type GetAppProgressParams = {
