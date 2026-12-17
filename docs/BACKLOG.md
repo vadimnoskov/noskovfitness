@@ -10,6 +10,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
   - Pick each week's Sunday workout.
   - In Stripe → Settings → Billing → Subscriptions and emails, turn on the reminder before a trial ends (Stripe sends it 7 days ahead).
   - Try the challenge link yourself once on a phone in a private browser tab: landing, email code, Stripe test card 4242 4242 4242 4242, "You're in!", Today's card and the board.
+  - Optional: upload a challenge photo in Console → Challenges (shown across the top of the phone's challenge card).
   - Then share the challenge link.
 - **Review the workout library** (Workouts → Library, filter Needs review): about 600 plannable workouts need a look. Until then the planner draws only from the ones already Reviewed. Proposed days planned before this change may show "Not reviewed".
 - **Coaching-client features:** talk with Olga about what coaching clients get (client-type switch like Trainerize, one "Olga" tab, check-ins, pricing). Nothing is built until then.

@@ -10,6 +10,11 @@ import type { CoachChallengeActionInputAction } from './coachChallengeActionInpu
 export interface CoachChallengeActionInput {
   id: string;
   action: CoachChallengeActionInputAction;
+  /**
+     * photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove
+     * @nullable
+     */
+  photo?: string | null;
   weekStart?: string;
   /** @nullable */
   from?: string | null;

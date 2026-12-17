@@ -862,6 +862,7 @@ router.post('/fitness/coach-challenges/action', wrap(async (req, res) => {
     for (const a of ids) if (!(await data.coachesAthlete(user, a))) throw new logging.InputError('You can only add people you coach.', 403);
     return CoachChallengeActionResponse.parse(await challenges.addPeople(d.id, ids));
   }
+  if (d.action === 'photo') return CoachChallengeActionResponse.parse(await challenges.setPhoto(d.id, d.photo ?? null));
   if (!d.athleteId) throw new logging.InputError('Choose a person.');
   return CoachChallengeActionResponse.parse(await challenges.removePerson(d.id, d.athleteId));
 }));
