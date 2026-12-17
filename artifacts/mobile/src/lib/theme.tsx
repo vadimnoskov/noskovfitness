@@ -19,7 +19,12 @@ const night: typeof day = {
 };
 export type Colors = typeof day;
 
-export const fonts = { display: 'PlayfairDisplay_700Bold', body: 'DMSans_400Regular', medium: 'DMSans_500Medium', bold: 'DMSans_700Bold' };
+const latinFonts = { display: 'PlayfairDisplay_700Bold', body: 'DMSans_400Regular', medium: 'DMSans_500Medium', bold: 'DMSans_700Bold' };
+// DM Sans has no Cyrillic letters, so Russian uses Manrope (a close match that has them); Playfair has both (decision 0038).
+const cyrillicFonts: typeof latinFonts = { display: 'PlayfairDisplay_700Bold', body: 'Manrope_400Regular', medium: 'Manrope_500Medium', bold: 'Manrope_700Bold' };
+/** The app's fonts. Read at render time, so switching the language switches them on the next render. */
+export const fonts = { ...latinFonts };
+export function setFontsFor(lang: 'en' | 'ru') { Object.assign(fonts, lang === 'ru' ? cyrillicFonts : latinFonts); }
 
 const isEvening = (d = new Date()) => d.getHours() >= 19 || d.getHours() < 6;
 

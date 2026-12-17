@@ -5,8 +5,9 @@ import type { AppProgress } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, H1, H2, Screen, Small } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
-const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const shortIn = (locale: string) => (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 
 /**
  * Progress (decision 0016: wins with evidence, not a fixed claim): days trained, weeks in a row, the last six weeks,
@@ -15,6 +16,8 @@ const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefi
 export default function Progress() {
   const router = useRouter();
   const { c } = useTheme();
+  const { t, tp, locale } = useI18n();
+  const short = shortIn(locale);
   const [p, setP] = useState<AppProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,25 +47,25 @@ export default function Progress() {
 
   return (
     <Screen refreshing={loading} onRefresh={load}>
-      <H1>Progress</H1>
+      <H1>{t('Progress')}</H1>
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
       {p ? (
         <>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {stat(p.last30, 'days trained in the last 30')}
-            {stat(p.weeksInARow, 'weeks in a row, 3+ days', 'accent')}
-            {stat(p.total, 'results logged')}
+            {stat(p.last30, t('days trained in the last 30'))}
+            {stat(p.weeksInARow, t('weeks in a row, 3+ days'), 'accent')}
+            {stat(p.total, t('results logged'))}
           </View>
 
           <Card>
-            <H2>Weeks trained</H2>
+            <H2>{t('Weeks trained')}</H2>
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <View style={{ width: 64 }} />
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
+                {t('M T W T F S S').split(' ').map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
               </View>
               {p.weeks.map((w) => (
-                <View key={w.start} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`Week of ${short(w.start)}: ${w.days.filter(Boolean).length} days trained`}>
+                <View key={w.start} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={t('Week of {date}: trained {days}', { date: short(w.start), days: tp(w.days.filter(Boolean).length, 'day', 'days') })}>
                   <Text style={{ width: 64, fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{short(w.start)}</Text>
                   {w.days.map((on, i) => {
                     const d = new Date(`${w.start}T12:00:00`); d.setDate(d.getDate() + i);
@@ -76,24 +79,24 @@ export default function Progress() {
                 </View>
               ))}
             </View>
-            <Small>Rest days never break your run of weeks.</Small>
+            <Small>{t('Rest days never break your run of weeks.')}</Small>
           </Card>
 
           <Card>
-            <H2>Getting better</H2>
-            <Small>Workouts you have done more than once: the first time, then your best.</Small>
-            {p.better.length ? p.better.map((b) => row(b.workoutId, b.title, `${short(b.first.date)} → ${short(b.best.date)} · ${b.times} times`, `${b.first.score} → ${b.best.score}`, () => router.push(`/workout/${b.workoutId}`)))
-              : <Small style={{ marginTop: 4 }}>Do a workout a second time and you'll see how you improved here.</Small>}
+            <H2>{t('Getting better')}</H2>
+            <Small>{t('Workouts you have done more than once: the first time, then your best.')}</Small>
+            {p.better.length ? p.better.map((b) => row(b.workoutId, b.title, `${short(b.first.date)} → ${short(b.best.date)} · ${tp(b.times, 'time', 'times')}`, `${b.first.score} → ${b.best.score}`, () => router.push(`/workout/${b.workoutId}`)))
+              : <Small style={{ marginTop: 4 }}>{t("Do a workout a second time and you'll see how you improved here.")}</Small>}
           </Card>
 
           {p.benchmarks.length ? (
             <Card>
-              <H2>Benchmarks</H2>
-              {p.benchmarks.map((b) => row(b.workoutId, b.title, `${short(b.best.date)}${b.times > 1 ? ` · ${b.times} times` : ''}`, b.best.score, () => router.push(`/workout/${b.workoutId}`)))}
+              <H2>{t('Benchmarks')}</H2>
+              {p.benchmarks.map((b) => row(b.workoutId, b.title, `${short(b.best.date)}${b.times > 1 ? ` · ${tp(b.times, 'time', 'times')}` : ''}`, b.best.score, () => router.push(`/workout/${b.workoutId}`)))}
             </Card>
           ) : null}
 
-          <Button kind="quiet" title="All my workouts" onPress={() => router.push('/history')} />
+          <Button kind="quiet" title={t('All my workouts')} onPress={() => router.push('/history')} />
         </>
       ) : null}
     </Screen>

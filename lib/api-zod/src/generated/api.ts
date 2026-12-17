@@ -547,7 +547,8 @@ export const AppLoginResponse = zod.object({
   "units": zod.enum(['lb', 'kg']),
   "isCoach": zod.boolean(),
   "canLogForOthers": zod.boolean(),
-  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
+  "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
 })
 })
 
@@ -574,7 +575,8 @@ export const GetAppMeResponse = zod.object({
   "units": zod.enum(['lb', 'kg']),
   "isCoach": zod.boolean(),
   "canLogForOthers": zod.boolean(),
-  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
+  "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
 }),
   "photos": zod.boolean().describe('Picture uploads are set up on the server.'),
   "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
@@ -883,6 +885,18 @@ export const SetAppPauseResponse = zod.object({
 
 
 /**
+ * @summary Set the app's language: English or Russian (decision 0038)
+ */
+export const SetAppLanguageBody = zod.object({
+  "language": zod.enum(['en', 'ru']).describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
+})
+
+export const SetAppLanguageResponse = zod.object({
+  "language": zod.enum(['en', 'ru']).describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
+})
+
+
+/**
  * @summary Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)
  */
 export const GetAppNearbyPodsResponse = zod.object({
@@ -969,7 +983,8 @@ export const AppEmailLoginResponse = zod.object({
   "units": zod.enum(['lb', 'kg']),
   "isCoach": zod.boolean(),
   "canLogForOthers": zod.boolean(),
-  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.')
+  "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
+  "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
 })
 })
 

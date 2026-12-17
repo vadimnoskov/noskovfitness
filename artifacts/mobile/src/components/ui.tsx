@@ -1,3 +1,4 @@
+import { useI18n } from '@/lib/i18n';
 /** Small building blocks in the brand style: screen, card, headings, buttons, chips, inputs. */
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, RefreshControl } from 'react-native';
@@ -88,7 +89,8 @@ export function Loading() {
 }
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return <Card tone="accent"><P>{message}</P>{onRetry ? <Button kind="quiet" title="Try again" onPress={onRetry} /> : null}</Card>;
+  const { t } = useI18n();
+  return <Card tone="accent"><P>{message}</P>{onRetry ? <Button kind="quiet" title={t('Try again')} onPress={onRetry} /> : null}</Card>;
 }
 
 /** A row of choices, one picked (check-in 1–5, night colors). */

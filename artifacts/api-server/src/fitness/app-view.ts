@@ -190,7 +190,7 @@ export function comparisonLines(c: Comparison): string[] {
 }
 
 /** The signed-in person as the phone sees them (login and "me"). */
-export const appUser = (u: accounts.User) => ({ id: u.id, name: u.name, sex: u.sex, units: u.units, isCoach: u.isCoach, canLogForOthers: u.canLogForOthers, photo: mediaUrl(u.photo) });
+export const appUser = (u: accounts.User) => ({ id: u.id, name: u.name, sex: u.sex, units: u.units, isCoach: u.isCoach, canLogForOthers: u.canLogForOthers, photo: mediaUrl(u.photo), language: u.language });
 
 /**
  * Sets or removes your profile picture. The phone sends a small square JPEG; each new picture gets a new file name
@@ -261,4 +261,11 @@ export async function progress(athleteId: string, today = new Date().toISOString
   better.sort((a, b) => b.best.date.localeCompare(a.best.date));
   benchmarks.sort((a, b) => a.title.localeCompare(b.title));
   return { total: all.length, last30, weeksInARow, weeks, better: better.slice(0, 8), benchmarks: benchmarks.slice(0, 12) };
+}
+
+/** Sets the app's language for this person (decision 0038). */
+export async function setLanguage(user: accounts.User, language: string): Promise<{ language: accounts.Language }> {
+  if (language !== 'en' && language !== 'ru') throw new logging.InputError('Choose English or Russian.');
+  await sql`UPDATE athletes SET language = ${language} WHERE id = ${user.id}`;
+  return { language };
 }

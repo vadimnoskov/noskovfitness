@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppLanguage } from './appLanguage';
 import type { AppUserSex } from './appUserSex';
 import type { AppUserUnits } from './appUserUnits';
 
@@ -20,4 +21,5 @@ export interface AppUser {
      * @nullable
      */
   photo?: string | null;
+  language?: AppLanguage;
 }

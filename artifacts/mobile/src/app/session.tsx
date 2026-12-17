@@ -6,6 +6,7 @@ import { logTarget, setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, ErrorNote, Screen, Small } from '@/components/ui';
 import { DemoStrip } from '@/components/demos';
+import { useI18n } from '@/lib/i18n';
 
 const clock = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
@@ -23,6 +24,7 @@ export default function Session() {
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
+  const { t: tx } = useI18n();
   const [base, setBase] = useState(0); // seconds counted before the last start
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [, tick] = useState(0);
@@ -43,7 +45,7 @@ export default function Session() {
   // A countdown stops on its own at zero.
   useEffect(() => { if (running && over && down !== null) { setBase(down); setStartedAt(null); } }, [running, over, down]);
 
-  if (!t) return <Screen><ErrorNote message="Open a workout from Today first." /></Screen>;
+  if (!t) return <Screen><ErrorNote message={tx('Open a workout from Today first.')} /></Screen>;
 
   const [head, ...rest] = t.lines;
   const headIsTitle = !!head && /:$/.test(head.trim());
@@ -66,17 +68,17 @@ export default function Session() {
     <Screen>
       <Stack.Screen options={{ title: t.title }} />
       <View style={{ alignItems: 'center', gap: 2 }}>
-        <Text accessibilityRole="timer" accessibilityLabel={`${down !== null ? 'Time left' : 'Time'} ${clock(shown)}`}
-          style={{ fontFamily: fonts.bold, fontSize: 72, lineHeight: 84, color: over ? c.accent : c.ink, fontVariant: ['tabular-nums'] }}>{over ? 'Time!' : clock(shown)}</Text>
-        <Small>{down !== null ? `${t.countdownMin} min on the clock` : cap ? `Time cap ${cap}:00` : 'Counts up'} · the screen stays on</Small>
+        <Text accessibilityRole="timer" accessibilityLabel={`${down !== null ? tx('Time left') : tx('Time')} ${clock(shown)}`}
+          style={{ fontFamily: fonts.bold, fontSize: 72, lineHeight: 84, color: over ? c.accent : c.ink, fontVariant: ['tabular-nums'] }}>{over ? tx('Time!') : clock(shown)}</Text>
+        <Small>{down !== null ? tx('{n} min on the clock', { n: t.countdownMin! }) : cap ? tx('Time cap {cap}:00', { cap }) : tx('Counts up')} · {tx('the screen stays on')}</Small>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button style={{ flex: 2 }} kind={running ? 'quiet' : 'primary'} title={running ? 'Pause' : over ? 'Done' : elapsed ? 'Resume' : 'Start clock'} disabled={over} onPress={toggleClock} />
-        {!running && elapsed > 0 ? <Button style={{ flex: 1 }} kind="quiet" title="Reset" onPress={() => { setBase(0); setDone({}); setRounds(0); }} /> : null}
+        <Button style={{ flex: 2 }} kind={running ? 'quiet' : 'primary'} title={running ? tx('Pause') : over ? tx('Done') : elapsed ? tx('Resume') : tx('Start clock')} disabled={over} onPress={toggleClock} />
+        {!running && elapsed > 0 ? <Button style={{ flex: 1 }} kind="quiet" title={tx('Reset')} onPress={() => { setBase(0); setDone({}); setRounds(0); }} /> : null}
       </View>
 
       {headIsTitle ? <Text style={{ fontFamily: fonts.display, fontSize: 20, color: c.ink }}>{head}</Text> : null}
-      <Small>Tap a movement when you finish it.</Small>
+      <Small>{tx('Tap a movement when you finish it.')}</Small>
       <View style={{ gap: 8 }}>
         {steps.map((l, i) => {
           const on = !!done[i];
@@ -95,15 +97,15 @@ export default function Session() {
       {hasRounds ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>Rounds done</Text>
-            <Small>Tap + at the end of each round.</Small>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>{tx('Rounds done')}</Text>
+            <Small>{tx('Tap + at the end of each round.')}</Small>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="One round less" onPress={() => setRounds((r) => Math.max(0, r - 1))}
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('One round less')} onPress={() => setRounds((r) => Math.max(0, r - 1))}
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.sand, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.ink }}>−</Text>
           </Pressable>
           <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.bold, fontSize: 28, minWidth: 36, textAlign: 'center', color: c.ink }}>{rounds}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="One more round" onPress={() => { setRounds((r) => r + 1); setDone({}); }}
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('One more round')} onPress={() => { setRounds((r) => r + 1); setDone({}); }}
             style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.bold, fontSize: 26, color: c.accentInk }}>+</Text>
           </Pressable>
@@ -111,7 +113,7 @@ export default function Session() {
       ) : null}
 
       <DemoStrip demos={t.demos} />
-      <Button kind="teal" title="Finish and log" onPress={finish} />
+      <Button kind="teal" title={tx('Finish and log')} onPress={finish} />
     </Screen>
   );
 }

@@ -8,18 +8,20 @@ import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Small } from '@/compone
 import { pickPhoto as pickLibraryPhoto } from '@/lib/pick-photo';
 import { clearPodUnread } from '@/lib/pod-unread';
 import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 
 /** "Olga", "Olga and Sasha", "Olga, Sasha and Vadim". */
-const nameList = (n: string[]) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`);
+type T = ReturnType<typeof useI18n>['t'];
+const nameList = (n: string[], t: T) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} ${t('and')} ${n[n.length - 1]}`);
 
-const ago = (iso: string) => {
+const ago = (iso: string, t: T, locale: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min`;
+  if (m < 1) return t('just now');
+  if (m < 60) return t('{n} min', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h`;
+  if (h < 24) return t('{n} h', { n: h });
   const d = Math.round(h / 24);
-  return d < 7 ? `${d} d` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d < 7 ? t('{n} d', { n: d }) : new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 };
 
 /**
@@ -29,6 +31,7 @@ const ago = (iso: string) => {
  */
 export default function Pod() {
   const { c } = useTheme();
+  const { t, tp } = useI18n();
   const router = useRouter();
   const [data, setData] = useState<AppPod | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export default function Pod() {
     try {
       const out = await pickLibraryPhoto();
       if (out) setPhoto(out);
-    } catch (e) { setError(`That photo didn't work: ${(e as Error).message}`); }
+    } catch (e) { setError(t("That photo didn't work: {why}", { why: (e as Error).message })); }
   };
   const pin = async (id: string, pinned: boolean) => {
     try { await api.podPin(id, pinned); await load(); } catch (e) { setError((e as Error).message); }
@@ -74,12 +77,12 @@ export default function Pod() {
   if (data && !data.pod) {
     return (
       <Screen refreshing={loading} onRefresh={load}>
-        <Title c={c} title="Pod" sub="" />
-        <Card><H2>You're not in a pod yet</H2><P mute>Olga or Vadim will place you in a small group with similar goals. You'll see who trained, cheer each other and answer Olga's question.</P></Card>
+        <Title c={c} title={t('Pod')} sub="" />
+        <Card><H2>{t("You're not in a pod yet")}</H2><P mute>{t("Olga or Vadim will place you in a small group with similar goals. You'll see who trained, cheer each other and answer Olga's question.")}</P></Card>
         <Card>
-          <H2>Pods near you</H2>
-          <P mute>Rather be with people who live nearby? Add your ZIP code and ask to join a pod close to you.</P>
-          <Button kind="teal" title="Find a pod near me" onPress={() => router.push('/nearby')} />
+          <H2>{t('Pods near you')}</H2>
+          <P mute>{t('Rather be with people who live nearby? Add your ZIP code and ask to join a pod close to you.')}</P>
+          <Button kind="teal" title={t('Find a pod near me')} onPress={() => router.push('/nearby')} />
         </Card>
       </Screen>
     );
@@ -89,11 +92,11 @@ export default function Pod() {
     <Screen refreshing={loading} onRefresh={load}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Title c={c} title={data?.pod?.name ?? 'Pod'} sub={data?.pod ? `${data.pod.kind === 'family' ? 'Family pod' : 'Your pod'} · ${data.pod.members.length} ${data.pod.members.length === 1 ? 'person' : 'people'}` : ''} />
+          <Title c={c} title={data?.pod?.name ?? t('Pod')} sub={data?.pod ? `${data.pod.kind === 'family' ? t('Family pod') : t('Your pod')} · ${tp(data.pod.members.length, 'person', 'people')}` : ''} />
         </View>
         {data?.pod && data.pod.kind !== 'family' ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/invite')} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>+ Invite a friend</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>+ {t('Invite a friend')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -102,14 +105,14 @@ export default function Pod() {
       {data ? (
         <>
           <Card>
-            <H2>This week</H2>
+            <H2>{t('This week')}</H2>
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row' }}>
                 <View style={{ width: 92 }} />
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
+                {t('M T W T F S S').split(' ').map((d, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: c.mute }}>{d}</Text>)}
               </View>
               {data.week.map((m) => (
-                <View key={m.athleteId} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`${m.name}: trained ${m.trained.filter(Boolean).length} days this week`}>
+                <View key={m.athleteId} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`${m.name}: ${t('trained {days} this week', { days: tp(m.trained.filter(Boolean).length, 'day', 'days') })}`}>
                   <View style={{ width: 92, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Avatar name={m.name} photo={data.pod?.members.find((x) => x.id === m.athleteId)?.photo} size={22} />
                     <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: c.ink }}>{m.name}</Text>
@@ -128,41 +131,41 @@ export default function Pod() {
                 </View>
               ))}
             </View>
-            <Small>Filled = trained. Dashed = rest day.</Small>
+            <Small>{t('Filled = trained. Dashed = rest day.')}</Small>
           </Card>
 
           {pinned ? (
             <Card tone="accent">
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.accentSoftInk }}>📌 Pinned by {pinned.author.name.split(' ')[0]}{pinned.comments.length ? ` · ${pinned.comments.length} ${pinned.comments.length === 1 ? 'answer' : 'answers'}` : ''}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.accentSoftInk }}>📌 {t('Pinned by {name}', { name: pinned.author.name.split(' ')[0]! })}{pinned.comments.length ? ` · ${tp(pinned.comments.length, 'answer', 'answers')}` : ''}</Text>
               <Post p={pinned} patch={patch} onError={setError} names={names} canPin={data.canPin} onPin={pin} top />
             </Card>
           ) : null}
 
           <Card>
-            <H2>Pod chat</H2>
+            <H2>{t('Pod chat')}</H2>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-              <TextInput value={draft} onChangeText={setDraft} placeholder="Say something to your pod" placeholderTextColor={c.mute} accessibilityLabel="Message your pod" multiline maxLength={1000}
+              <TextInput value={draft} onChangeText={setDraft} placeholder={t('Say something to your pod')} placeholderTextColor={c.mute} accessibilityLabel={t('Message your pod')} multiline maxLength={1000}
                 style={{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: c.ink, backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 44, paddingHorizontal: 12, paddingVertical: 10 }} />
               <Pressable accessibilityRole="button" onPress={send} disabled={posting || (!draft.trim() && !photo)}
                 style={{ backgroundColor: c.tealBtn, borderRadius: 12, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', opacity: posting || (!draft.trim() && !photo) ? 0.5 : 1 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' }}>{posting ? 'Posting…' : 'Post'}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' }}>{posting ? t('Posting…') : t('Post')}</Text>
               </Pressable>
             </View>
             <Mentions text={draft} names={names} onPick={setDraft} />
             {photo ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Image source={{ uri: photo.uri }} style={{ width: 72, height: 72, borderRadius: 10 }} accessibilityLabel="Photo to post" />
+                <Image source={{ uri: photo.uri }} style={{ width: 72, height: 72, borderRadius: 10 }} accessibilityLabel={t('Photo to post')} />
                 <Pressable accessibilityRole="button" onPress={() => setPhoto(null)} style={{ minHeight: 36, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>Remove photo</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>{t('Remove photo')}</Text>
                 </Pressable>
               </View>
             ) : data.photos ? (
               <Pressable accessibilityRole="button" onPress={pickPhoto} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.mute }}>📷 Add a photo</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.mute }}>📷 {t('Add a photo')}</Text>
               </Pressable>
             ) : null}
-            {data.posts.length === 0 ? <Small>No posts yet. Share a result when you log it, or say hi.</Small> : null}
-            {data.posts.some((p) => p.isNew || p.comments.some((cm) => cm.isNew)) ? <Small>New since your last visit is marked in orange. Newest activity is on top.</Small> : null}
+            {data.posts.length === 0 ? <Small>{t('No posts yet. Share a result when you log it, or say hi.')}</Small> : null}
+            {data.posts.some((p) => p.isNew || p.comments.some((cm) => cm.isNew)) ? <Small>{t('New since your last visit is marked in orange. Newest activity is on top.')}</Small> : null}
             {data.posts.filter((p) => !p.pinned).map((p) => <Post key={p.id} p={p} patch={patch} onError={setError} names={names} canPin={data.canPin} onPin={pin} />)}
           </Card>
         </>
@@ -185,13 +188,14 @@ const byPinThenActivity = (a: AppPodPost, b: AppPodPost) => Number(b.pinned) - N
 /** Typing "@" or "@Ol" offers the pod's names; a tap finishes the name. */
 function Mentions({ text, names, onPick }: { text: string; names: string[]; onPick: (t: string) => void }) {
   const { c } = useTheme();
+  const { t } = useI18n();
   const m = /(^|\s)@([\p{L}\p{N}_-]*)$/u.exec(text);
   if (!m) return null;
   const part = m[2]!.toLowerCase();
   const hits = names.filter((n) => n.toLowerCase().startsWith(part) && n.toLowerCase() !== part);
   if (!hits.length) return null;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel="Mention someone">
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel={t('Mention someone')}>
       {hits.map((n) => (
         <Pressable key={n} accessibilityRole="button" onPress={() => onPick(`${text.slice(0, text.length - m[2]!.length)}${n} `)}
           style={{ minHeight: 32, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: c.tealSoft }}>
@@ -219,6 +223,7 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
   names: string[]; canPin: boolean; onPin: (id: string, pinned: boolean) => void; top?: boolean;
 }) {
   const { c } = useTheme();
+  const { t, tp, locale } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false); // the reply box
   const [all, setAll] = useState(!!top); // every comment, not just the latest 3 (all answers on the pinned question)
@@ -253,11 +258,11 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
         <Avatar name={p.author.name} photo={p.author.photo} size={36} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{p.author.name} <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{ago(p.createdAt)}</Text>
-            {p.isNew ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>  ● New</Text> : null}</Text>
-          {p.kind === 'best' ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>🎉 NEW BEST</Text> : null}
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{p.author.name} <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.mute }}>{ago(p.createdAt, t, locale)}</Text>
+            {p.isNew ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>  ● {t('New')}</Text> : null}</Text>
+          {p.kind === 'best' ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: c.accentSoftInk }}>🎉 {t('NEW BEST')}</Text> : null}
           {p.body ? <Rich body={p.body} names={names} style={{ fontFamily: fonts.body, fontSize: top ? 17 : 15, lineHeight: top ? 24 : 21, color: c.ink }} /> : null}
-          {p.photo ? <Image source={{ uri: p.photo }} resizeMode="cover" accessibilityLabel={`Photo from ${p.author.name}`} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: c.sand }} /> : null}
+          {p.photo ? <Image source={{ uri: p.photo }} resizeMode="cover" accessibilityLabel={t('Photo from {name}', { name: p.author.name })} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: c.sand }} /> : null}
           {p.result ? (
             <Pressable accessibilityRole="link" onPress={() => router.push(`/workout/${p.result!.workoutId}`)} style={{ alignSelf: 'flex-start' }}>
               <Text style={{ backgroundColor: c.tealSoft, color: c.tealInk, fontFamily: fonts.bold, fontSize: 13, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>{p.result.title} · {p.result.score}</Text>
@@ -266,18 +271,18 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 6, paddingLeft: 46, flexWrap: 'wrap' }}>
-        {chip(`💪 ${p.cheers}`, p.cheered, cheer, p.cheered ? 'Take back your cheer' : 'Cheer')}
-        {chip('Comment', open, () => setOpen(!open))}
-        {canPin ? chip(p.pinned ? 'Unpin' : 'Pin', false, () => onPin(p.id, !p.pinned), p.pinned ? 'Unpin from the top' : 'Pin to the top as this week\'s question') : null}
-        {p.mine ? chip(sure ? 'Tap again to delete' : 'Delete', false, remove) : null}
+        {chip(`💪 ${p.cheers}`, p.cheered, cheer, p.cheered ? t('Take back your cheer') : t('Cheer'))}
+        {chip(t('Comment'), open, () => setOpen(!open))}
+        {canPin ? chip(p.pinned ? t('Unpin') : t('Pin'), false, () => onPin(p.id, !p.pinned), p.pinned ? t('Unpin from the top') : t("Pin to the top as this week's question")) : null}
+        {p.mine ? chip(sure ? t('Tap again to delete') : t('Delete'), false, remove) : null}
       </View>
-      {p.cheeredBy.length ? <Small style={{ paddingLeft: 46 }}>💪 from {nameList(p.cheeredBy)}</Small> : null}
+      {p.cheeredBy.length ? <Small style={{ paddingLeft: 46 }}>💪 {t('from {names}', { names: nameList(p.cheeredBy, t) })}</Small> : null}
       {/* Comments show open, like a Facebook group: the latest 3, and the rest a tap away. */}
       {p.comments.length || open ? (
         <View style={{ paddingLeft: 46, gap: 6 }}>
           {p.comments.length > 3 && !all ? (
             <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: 32, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>See {p.comments.length - 3} earlier {p.comments.length - 3 === 1 ? 'comment' : 'comments'}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>{t('See earlier: {comments}', { comments: tp(p.comments.length - 3, 'comment', 'comments') })}</Text>
             </Pressable>
           ) : null}
           {(all ? p.comments : p.comments.slice(-3)).map((cm) => (
@@ -286,21 +291,21 @@ function Post({ p, patch, onError, names, canPin, onPin, top }: {
               <View style={{ flex: 1, backgroundColor: cm.isNew ? c.accentSoft : c.sand, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
                 <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: cm.isNew ? c.accentSoftInk : c.ink }}>{cm.author.name}</Text>
                 <Rich body={cm.body} names={names} style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: cm.isNew ? c.accentSoftInk : c.ink }} />
-                <Text style={{ fontFamily: fonts.body, fontSize: 11, color: cm.isNew ? c.accentSoftInk : c.mute }}>{ago(cm.createdAt)}{cm.isNew ? ' · New' : ''}</Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: 11, color: cm.isNew ? c.accentSoftInk : c.mute }}>{ago(cm.createdAt, t, locale)}{cm.isNew ? ` · ${t('New')}` : ''}</Text>
               </View>
             </View>
           ))}
           {!open ? (
             <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={{ minHeight: 32, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>Write a reply…</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: c.mute }}>{t('Write a reply…')}</Text>
             </Pressable>
           ) : (
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <TextInput value={reply} onChangeText={setReply} placeholder="Write a reply" placeholderTextColor={c.mute} accessibilityLabel="Reply" maxLength={1000} onSubmitEditing={comment} autoFocus
+            <TextInput value={reply} onChangeText={setReply} placeholder={t('Write a reply')} placeholderTextColor={c.mute} accessibilityLabel={t('Reply')} maxLength={1000} onSubmitEditing={comment} autoFocus
               style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: c.ink, backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 40, paddingHorizontal: 10 }} />
             <Pressable accessibilityRole="button" onPress={comment} disabled={!reply.trim()}
               style={{ backgroundColor: c.tealBtn, borderRadius: 12, minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', opacity: reply.trim() ? 1 : 0.5 }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' }}>Reply</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' }}>{t('Reply')}</Text>
             </Pressable>
           </View>
           )}

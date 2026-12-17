@@ -5,6 +5,7 @@ import type { AppMembership } from '@workspace/api-zod';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, ErrorNote, H2, Loading, P, Screen, Small } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * Membership (decision 0034): free days, the subscription, or a comp. Subscribing and cancelling happen on Stripe's
@@ -13,6 +14,7 @@ import { Button, Card, ErrorNote, H2, Loading, P, Screen, Small } from '@/compon
 export default function Membership() {
   const { me, refresh, signOut } = useAuth();
   const router = useRouter();
+  const { t } = useI18n();
   const { done } = useLocalSearchParams<{ done?: string }>();
   const [m, setM] = useState<AppMembership | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,28 +33,28 @@ export default function Membership() {
   if (!m) return error ? <Screen><ErrorNote message={error} /></Screen> : <Loading />;
   return (
     <Screen>
-      {done && m.state === 'subscribed' ? <Card tone="teal"><H2>Welcome aboard</H2><P>You're subscribed. Thank you for supporting Olga's work.</P></Card> : null}
-      {done && m.state !== 'subscribed' ? <Card tone="accent"><P>Payment is being confirmed. Pull down to refresh in a moment.</P></Card> : null}
+      {done && m.state === 'subscribed' ? <Card tone="teal"><H2>{t('Welcome aboard')}</H2><P>{t("You're subscribed. Thank you for supporting Olga's work.")}</P></Card> : null}
+      {done && m.state !== 'subscribed' ? <Card tone="accent"><P>{t('Payment is being confirmed. Pull down to refresh in a moment.')}</P></Card> : null}
       <Card tone={m.locked ? 'accent' : undefined}>
         <H2>{m.label}</H2>
         <P>{m.detail}</P>
         {m.state === 'free' || m.state === 'ended' ? <Small>{m.price}</Small> : null}
-        {m.canSubscribe ? <Button title={`Subscribe, ${m.price.replace(/^Founding member, /, '')}`} busy={busy} onPress={() => void open(api.checkout)} /> : null}
-        {m.canManage ? <Button kind="quiet" title={m.state === 'past_due' ? 'Update my card' : 'Manage or cancel'} busy={busy} onPress={() => void open(api.billingPortal)} /> : null}
-        {m.state === 'ended' && !m.canSubscribe ? <Small>Subscriptions open soon. Ask Olga or Vadim in the meantime.</Small> : null}
+        {m.canSubscribe ? <Button title={t('Subscribe, {price}', { price: m.price.replace(/^(Founding member|Цена для первых участниц), /, '') })} busy={busy} onPress={() => void open(api.checkout)} /> : null}
+        {m.canManage ? <Button kind="quiet" title={m.state === 'past_due' ? t('Update my card') : t('Manage or cancel')} busy={busy} onPress={() => void open(api.billingPortal)} /> : null}
+        {m.state === 'ended' && !m.canSubscribe ? <Small>{t('Subscriptions open soon. Ask Olga or Vadim in the meantime.')}</Small> : null}
       </Card>
       {m.state === 'free' || m.state === 'ended' ? (
         <Card>
-          <H2>What you get</H2>
-          <P>• A new workout every training day, written by Olga, for light dumbbells at home</P>
-          <P>• Short demo videos and plain-words coaching</P>
-          <P>• Your small pod to cheer you on, and Olga's note each week</P>
-          <P>• Ask Coach: questions answered by Olga or Vadim</P>
-          <Small>Cancel any time in two taps. You can also pause for up to 3 months a year.</Small>
+          <H2>{t('What you get')}</H2>
+          <P>• {t('A new workout every training day, written by Olga, for light dumbbells at home')}</P>
+          <P>• {t('Short demo videos and plain-words coaching')}</P>
+          <P>• {t("Your small pod to cheer you on, and Olga's note each week")}</P>
+          <P>• {t('Ask Coach: questions answered by Olga or Vadim')}</P>
+          <Small>{t('Cancel any time in two taps. You can also pause for up to 3 months a year.')}</Small>
         </Card>
       ) : null}
       {error ? <ErrorNote message={error} /> : null}
-      {m.locked ? <Button kind="quiet" title="Sign out" onPress={() => void signOut()} /> : me && !m.locked ? <Button kind="quiet" title="Back" onPress={() => router.back()} /> : null}
+      {m.locked ? <Button kind="quiet" title={t('Sign out')} onPress={() => void signOut()} /> : me && !m.locked ? <Button kind="quiet" title={t('Back')} onPress={() => router.back()} /> : null}
     </Screen>
   );
 }
