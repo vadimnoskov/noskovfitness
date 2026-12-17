@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Today without the check-in
+
+- "How do you feel today?" is gone from Today for now, so the challenge card and the workout fit higher on the screen. The planner only used the answers for people whose answers predicted their results, so planning doesn't change. It can come back as an option later.
+
 ### Challenge card and tab bar
 
 - The challenge card on Today has a thin orange frame, so it stands out from the workout cards (day and night colors).
