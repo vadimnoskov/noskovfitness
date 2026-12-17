@@ -409,6 +409,8 @@ export const challenges = pgTable('challenges', {
   starts: date('starts', { mode: 'string' }).notNull(), ends: date('ends', { mode: 'string' }).notNull(),
   weekStart: integer('week_start').notNull().default(0), perWeek: integer('per_week').notNull().default(3), goal: integer('goal').notNull().default(12),
   counts: text('counts').notNull().default('logged_workouts'), reward: text('reward'), rewardRu: text('reward_ru'),
+  /** Optional wide photo for the phone's challenge card (R2 key challenges/<id>-<rand>.jpg, decision 0042). */
+  photo: text('photo'),
   podId: uuid('pod_id').references(() => pods.id, { onDelete: 'set null' }),
   groupId: text('group_id').references(() => groups.id, { onDelete: 'set null' }),
   sourceGroupId: text('source_group_id').references(() => groups.id, { onDelete: 'set null' }),

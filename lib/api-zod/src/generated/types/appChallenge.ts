@@ -13,6 +13,11 @@ import type { AppChallengeWeek } from './appChallengeWeek';
 export interface AppChallenge {
   id: string;
   name: string;
+  /**
+     * Optional challenge photo (a wide JPEG) shown across the top of the Today card
+     * @nullable
+     */
+  photo: string | null;
   start: string;
   end: string;
   goal: number;

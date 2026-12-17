@@ -13,4 +13,5 @@ export const CoachChallengeActionInputAction = {
   setSunday: 'setSunday',
   addPeople: 'addPeople',
   remove: 'remove',
+  photo: 'photo',
 } as const;

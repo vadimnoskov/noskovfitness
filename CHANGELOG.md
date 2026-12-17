@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge photo (console and API)
+
+- Console → Challenges: a challenge can have a photo. Upload, replace or remove it in the challenge's settings card. The browser shrinks it to 1200 px wide before saving (decision 0042).
+- The phone receives it as the challenge's `photo` and shows it across the top of the challenge card; no photo means the card stays as it is.
+
 ### Challenge card and tab bar
 
 - The challenge card on Today has a thin orange frame, so it stands out from the workout cards (day and night colors).
