@@ -4,7 +4,7 @@
  */
 import { Platform } from 'react-native';
 import { currentLang } from './i18n';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -72,6 +72,7 @@ export const api = {
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
   today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
+  challenge: (date: string) => call<AppChallengeBoard>(`/app/challenge${q({ date })}`),
   history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),
   pod: (date: string) => call<AppPod>(`/app/pod${q({ date })}`),
   podPost: (body: string, photo?: string) => call<AppPodPost>('/app/pod/posts', { method: 'POST', body: JSON.stringify({ body, ...(photo ? { photo } : {}) }) }),

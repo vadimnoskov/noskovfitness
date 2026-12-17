@@ -30,8 +30,11 @@ function Gate() {
   useEffect(() => {
     if (!ready) return;
     const onLogin = segments[0] === 'login' || segments[0] === 'join';
-    if (!me && !onLogin) router.replace('/login');
+    // The page after Stripe Checkout: open signed in or out, before the first-run questions.
+    const welcome = segments[0] === 'welcome';
+    if (!me && !onLogin && !welcome) router.replace('/login');
     else if (me && onLogin) router.replace(me.needsIntake ? '/intake' : '/');
+    else if (welcome) { /* stay */ }
     else if (me?.needsIntake && segments[0] !== 'intake') router.replace('/intake');
     else if (me?.membership.locked && !['membership', 'profile', 'intake'].includes(segments[0] ?? '')) router.replace('/membership');
     if (me) void flush();
@@ -44,6 +47,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="join" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="invite" options={{ title: t('Invite a friend') }} />
         <Stack.Screen name="profile" options={{ title: t('Profile and settings') }} />
         <Stack.Screen name="intake" options={{ title: t('About you') }} />

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useScreenOn } from '@/lib/keep-awake';
-import type { LogResultInput } from '@workspace/api-zod';
+import type { AppChallengeLogged, LogResultInput } from '@workspace/api-zod';
+import { ChallengeLogged } from '@/components/challenge';
 import { logTarget } from '@/lib/log-target';
 import { useAuth } from '@/lib/auth';
 import { newClientId, submit } from '@/lib/outbox';
@@ -36,7 +37,7 @@ export default function Log() {
   const [podMessage, setPodMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<{ lines: string[]; queued: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ lines: string[]; queued: boolean; challenge?: AppChallengeLogged | null } | null>(null);
   const clientId = useMemo(newClientId, []);
 
   // One box per set (strength), lift after lift.
@@ -77,7 +78,7 @@ export default function Log() {
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(own && share ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
-      setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false });
+      setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -89,10 +90,13 @@ export default function Log() {
           <H2>{saved.queued ? tx('Saved on this phone') : tx('Saved')}</H2>
           {saved.queued ? <P>{tx("You're offline. It will be sent when you're back online.")}</P> : saved.lines.map((l, i) => <P key={i}>{l}</P>)}
         </Card>
+        {own && saved.challenge ? <ChallengeLogged c={saved.challenge} /> : null}
         {own && !saved.queued ? (
           <Card>
             <H2>{tx('Tell your friends')}</H2>
-            <Button kind="teal" title={tx('Share to WhatsApp')} onPress={() => void shareToWhatsApp(tx("Done: {title} 💪 Training with Noskov Fitness.", { title: t.title }))} />
+            <Button kind="teal" title={tx('Share to WhatsApp')} onPress={() => void shareToWhatsApp(saved.challenge?.counted
+              ? tx('Challenge workout {n} of {goal} done 💪 Training with Noskov Fitness.', { n: saved.challenge.count, goal: saved.challenge.goal })
+              : tx("Done: {title} 💪 Training with Noskov Fitness.", { title: t.title }))} />
           </Card>
         ) : null}
         <Button title={tx('Done')} onPress={() => router.back()} />
