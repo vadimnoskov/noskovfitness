@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { AppWorkout } from '@workspace/api-zod';
+import { useLive } from '@/lib/live';
 import { api, dateWithYear, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { setLogTarget } from '@/lib/log-target';
@@ -19,7 +20,7 @@ export default function WorkoutPage() {
   const load = useCallback(async () => {
     try { setW(await api.workout(String(id))); } catch (e) { setError((e as Error).message); }
   }, [id]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLive(load);
   if (error) return <Screen><ErrorNote message={error} onRetry={load} /></Screen>;
   if (!w) return <Screen><Small>{t('Loading…')}</Small></Screen>;
   return (

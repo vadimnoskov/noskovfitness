@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Linking, Platform } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { AppMembership } from '@workspace/api-zod';
+import { useLive } from '@/lib/live';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, ErrorNote, H2, Loading, P, Screen, Small } from '@/components/ui';
@@ -22,7 +23,7 @@ export default function Membership() {
   const load = useCallback(async () => {
     try { setM(await api.membership()); await refresh(); } catch (e) { setError((e as Error).message); }
   }, [refresh]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLive(load);
   const open = async (get: () => Promise<{ url: string }>) => {
     setBusy(true); setError(null);
     try {

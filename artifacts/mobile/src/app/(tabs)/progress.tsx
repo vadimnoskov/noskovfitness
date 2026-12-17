@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import type { AppProgress } from '@workspace/api-zod';
+import { useLive } from '@/lib/live';
 import { api, localDate } from '@/lib/api';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, H1, H2, Screen, Small } from '@/components/ui';
@@ -26,7 +27,7 @@ export default function Progress() {
     setLoading(true); setError(null);
     try { setP(await api.progress(today)); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, [today]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLive(load);
 
   const stat = (n: number, label: string, tone?: 'accent') => (
     <View style={{ flex: 1, backgroundColor: tone ? c.accentSoft : c.card, borderRadius: 16, borderWidth: tone ? 0 : 1, borderColor: c.line, padding: 12, gap: 2 }}>
