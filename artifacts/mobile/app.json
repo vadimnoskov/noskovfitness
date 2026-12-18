@@ -24,7 +24,7 @@
       "output": "single",
       "bundler": "metro",
       "name": "Noskov Fitness",
-      "shortName": "Noskov",
+      "shortName": "Noskov Fitness",
       "themeColor": "#F7F4EF",
       "backgroundColor": "#F7F4EF",
       "favicon": "./assets/images/favicon.png"

@@ -1,6 +1,6 @@
 {
   "name": "Noskov Fitness",
-  "short_name": "Noskov",
+  "short_name": "Noskov Fitness",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
