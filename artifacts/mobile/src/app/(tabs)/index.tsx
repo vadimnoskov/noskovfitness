@@ -25,6 +25,10 @@ const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good 
  * its chips and a "Let's go" button that opens the workout clock. The family's full view keeps the warm-up, skill work,
  * their version, the stimulus, the plan and earlier results, folded so the workout stays on top.
  */
+/** "How do you feel today?" is off for now (Vadim, 2026-12-17: nobody taps it, and Today needs the room). The planner uses the
+ * answers only for people whose answers predicted their results, so with none it plans as before. Set true to bring it back. */
+const ASK_CHECK_IN = false;
+
 export default function Today() {
   const { me } = useAuth();
   const { t, tp, locale } = useI18n();
@@ -112,7 +116,7 @@ export default function Today() {
       {waiting ? <Card tone="accent"><P>{t("Saved on this phone: {results}. They'll be sent when you're back online.", { results: tp(waiting, 'result', 'results') })}</P></Card> : null}
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
 
-      {data && date === today ? (
+      {ASK_CHECK_IN && data && date === today ? (
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <H2>{t('How do you feel today?')}</H2>
