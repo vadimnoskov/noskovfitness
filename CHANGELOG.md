@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Web version updates itself
+
+- A browser tab left open now picks up a newly published version: when you come back to the tab, and every 10 minutes while it's showing, it checks for a new version and reloads. It waits while you're logging a result, on the workout clock or signing in.
+
 ### Challenge photo on the phone
 
 - When the coach adds a challenge photo, it shows as a strip across the top of the challenge card on Today (day and night colors). Without a photo the card looks as before (decision 0042).
