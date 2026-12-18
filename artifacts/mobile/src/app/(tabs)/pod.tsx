@@ -45,6 +45,7 @@ export default function Pod() {
   // The challenge pod (decision 0039): the board instead of the week grid, and the chat folded (it's optional).
   const [board, setBoard] = useState<AppChallengeBoard | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const today = localDate();
   const names = (data?.pod?.members ?? []).map((m) => m.name.split(' ')[0]!).filter(Boolean);
 
@@ -56,6 +57,8 @@ export default function Pod() {
     } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, [today]);
   useLive(load);
+  // Coaches and family members in a challenge keep their own pod (decision 0041): there the board folds above the usual Pod.
+  const inChallengePod = !!board?.challenge && !!data?.pod && board.challenge.podId === data.pod.id;
 
   // Newest activity first: a new comment moves its post to the top, as in Facebook groups.
   const patch = (id: string, f: (p: AppPodPost) => AppPodPost | null) =>
@@ -113,8 +116,18 @@ export default function Pod() {
 
       {data ? (
         <>
-          {board ? <ChallengeBoard b={board} /> : null}
-          {board ? null : <Card>
+          {inChallengePod ? <ChallengeBoard b={board!} /> : null}
+          {board && !inChallengePod ? (boardOpen ? <Pressable accessibilityRole="button" onPress={() => setBoardOpen(false)}><ChallengeBoard b={board} /></Pressable> : (
+            <Pressable accessibilityRole="button" onPress={() => setBoardOpen(true)}>
+              <Card>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <H2>{t(board.challenge!.name)}</H2>
+                  <Small>{t('{n} of {goal}', { n: board.challenge!.count, goal: board.challenge!.goal })} · {t('See the board')} ▼</Small>
+                </View>
+              </Card>
+            </Pressable>
+          )) : null}
+          {inChallengePod ? null : <Card>
             <H2>{t('This week')}</H2>
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row' }}>
@@ -151,7 +164,7 @@ export default function Pod() {
             </Card>
           ) : null}
 
-          {board && !chatOpen ? (
+          {inChallengePod && !chatOpen ? (
             <Pressable accessibilityRole="button" onPress={() => setChatOpen(true)}>
               <Card>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
