@@ -1629,6 +1629,11 @@ export interface AppChallenge {
      * @nullable
      */
   photo: string | null;
+  /**
+     * The challenge's pod. Coaches and family members in a challenge keep their own pod, so compare with AppPod.id before showing the board in place of the week grid
+     * @nullable
+     */
+  podId: string | null;
   start: string;
   end: string;
   goal: number;

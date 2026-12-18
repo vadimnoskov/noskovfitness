@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Coaches in the family pod and in challenges
+
+- Coaches (Olga, Vadim) belong to the family pod when they're in no other pod. Console → Pods lists everyone in no pod, also people in no program (decision 0043).
+- Console → Challenges → Add people lists coaches too. Coaches and the family program's people join only the count and the board, and keep their own pod and program. The phone gets `podId` on the challenge so it shows the board only inside the challenge's own pod.
+
 ### Full screen from the home screen
 
 - Added to the home screen (Share → Add to Home Screen on iPhone, Install app on Android), the web version opens full screen with the Noskov Fitness icon, without the browser's address bar and buttons. The home-screen name is "Noskov Fitness". In a normal browser tab they stay; browsers don't let a page hide them.

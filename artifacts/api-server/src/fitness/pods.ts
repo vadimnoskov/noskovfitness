@@ -20,13 +20,14 @@ import type { User } from './accounts';
 const FAMILY_POD = 'Noskov family';
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** The family pod: made once, with every member of the family program in it. */
+/** The family pod: made once, with every member of the family program and every coach in it. */
 async function familyPod(): Promise<string> {
   let [p] = await sql`SELECT id FROM pods WHERE kind = 'family' LIMIT 1`;
   if (!p) [p] = await sql`INSERT INTO pods (name, kind, group_id) VALUES (${FAMILY_POD}, 'family', ${GROUP_ID}) RETURNING id`;
   // Only people in no pod: someone the coach placed in another pod stays there.
-  await sql`INSERT INTO pod_members (pod_id, athlete_id) SELECT ${p!.id}, gm.athlete_id FROM group_members gm WHERE gm.group_id = ${GROUP_ID}
-    AND NOT EXISTS (SELECT 1 FROM pod_members x WHERE x.athlete_id = gm.athlete_id) ON CONFLICT DO NOTHING`;
+  await sql`INSERT INTO pod_members (pod_id, athlete_id) SELECT ${p!.id}, a.id FROM athletes a
+    WHERE (a.is_coach OR EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}))
+      AND NOT EXISTS (SELECT 1 FROM pod_members x WHERE x.athlete_id = a.id) ON CONFLICT DO NOTHING`;
   return p!.id as string;
 }
 
@@ -34,7 +35,8 @@ async function familyPod(): Promise<string> {
 export async function podOf(athleteId: string): Promise<string | null> {
   const [m] = await sql`SELECT pod_id FROM pod_members WHERE athlete_id = ${athleteId} ORDER BY joined_at LIMIT 1`;
   if (m) return m.pod_id as string;
-  if ((await programOfAthlete(athleteId)) !== GROUP_ID) return null;
+  const coach = (await sql`SELECT 1 FROM athletes WHERE id = ${athleteId} AND is_coach`).length > 0;
+  if (!coach && (await programOfAthlete(athleteId)) !== GROUP_ID) return null;
   const id = await familyPod();
   const [again] = await sql`SELECT 1 FROM pod_members WHERE pod_id = ${id} AND athlete_id = ${athleteId}`;
   return again ? id : null;
@@ -261,7 +263,7 @@ export const QUIET_POD_DAYS = 7;
 
 /** Every pod with the people the coach can see, its activity, and the people in no pod (decision 0027). */
 export async function coachPods(user: User, today: string, visible: Set<string>): Promise<CoachPods> {
-  if (await sql`SELECT 1 FROM group_members WHERE group_id = ${GROUP_ID} LIMIT 1`.then((r) => r.length)) await familyPod();
+  if (await sql`SELECT 1 FROM athletes WHERE is_coach OR id IN (SELECT athlete_id FROM group_members WHERE group_id = ${GROUP_ID}) LIMIT 1`.then((r) => r.length)) await familyPod();
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - QUIET_POD_DAYS * 86400000).toISOString().slice(0, 10);
   const [pods, members, last, activity, programs] = await Promise.all([
     sql`SELECT id, name, kind FROM pods ORDER BY (kind = 'family') DESC, name`,
@@ -296,8 +298,9 @@ export async function coachPods(user: User, today: string, visible: Set<string>)
     return { id: p.id as string, name: p.name as string, kind: p.kind as 'family' | 'members', members: mine, trainedWeek, lastActivity, posts7d: a?.posts ?? 0, quiet,
       zip: place?.zip ?? null, area: place?.nearArea ?? '', listed: p.kind === 'members' && (place?.listed ?? true) };
   }).filter((p) => user.isCoach || p.members.length || p.kind === 'members');
-  const unplaced = [...visible].filter((id) => !placed.has(id) && programOf.has(id))
-    .map((id) => ({ id, name: '', programName: programOf.get(id)!, area: '', nearest: [] as { podId: string; name: string; distance: string }[] }));
+  // Everyone in no pod, also people in no program, so the coach can always place them.
+  const unplaced = [...visible].filter((id) => !placed.has(id))
+    .map((id) => ({ id, name: '', programName: programOf.get(id) ?? 'No program', area: '', nearest: [] as { podId: string; name: string; distance: string }[] }));
   if (unplaced.length) {
     const rows = new Map((await sql`SELECT id, name, zip FROM athletes WHERE id = ANY(${unplaced.map((u) => u.id)})`).map((r) => [r.id as string, r]));
     for (const u of unplaced) {
