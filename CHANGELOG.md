@@ -8,7 +8,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ### Full screen from the home screen
 
-- Added to the home screen (Share → Add to Home Screen on iPhone, Install app on Android), the web version opens full screen with the Noskov Fitness icon, without the browser's address bar and buttons. In a normal browser tab they stay; browsers don't let a page hide them.
+- Added to the home screen (Share → Add to Home Screen on iPhone, Install app on Android), the web version opens full screen with the Noskov Fitness icon, without the browser's address bar and buttons. The home-screen name is "Noskov Fitness". In a normal browser tab they stay; browsers don't let a page hide them.
 
 ### Web version updates itself
 
