@@ -423,6 +423,7 @@ export const ru: Record<string, string> = {
   "iPhone": "iPhone",
   "{name} (you)": "{name} (ты)",
   "{n} of {goal}": "{n} из {goal}",
+  "See the board": "Смотреть таблицу",
   "{perWeek} workouts a week, any days.": "{perWeek} тренировки в неделю, в любые дни.",
   "{start} to {end}: 3 workouts a week, any days, with the group cheering you on. Finish all 12 and get a gift from Olga.": "С {start} по {end}: 3 тренировки в неделю, в любые дни, а группа тебя поддерживает. Сделай все 12 и получи подарок от Ольги.",
   "January challenge": "Январский челлендж",

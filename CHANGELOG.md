@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge board for coaches and family
+
+- Coaches and family members who join a challenge keep their own Pod. There the challenge shows as a folded line at the top ("January challenge · 0 of 12 · See the board"); tap it to open the board. In the challenge's own pod the board stays in place of the week grid, as before.
+
 ### Coaches in the family pod and in challenges
 
 - Coaches (Olga, Vadim) belong to the family pod when they're in no other pod. Console → Pods lists everyone in no pod, also people in no program (decision 0043).
