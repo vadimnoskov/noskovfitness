@@ -52,12 +52,16 @@ export async function enroll(athleteId: string, challengeId: string, tx: typeof 
   const [c] = await tx`SELECT pod_id, group_id FROM challenges WHERE id = ${challengeId}`;
   if (!c) throw new InputError('Challenge not found.', 404);
   await tx`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${challengeId}, ${athleteId}) ON CONFLICT DO NOTHING`;
+  // Coaches and the family program's people only join the count and the board: they keep their pod and program,
+  // so Vadim and Olga can try a challenge without leaving the family pod.
+  const [stay] = await tx`SELECT 1 FROM athletes a WHERE a.id = ${athleteId}
+    AND (a.is_coach OR EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}))`;
+  if (stay) return;
   if (c.pod_id) {
     await tx`DELETE FROM pod_members WHERE athlete_id = ${athleteId} AND pod_id <> ${c.pod_id}`;
     await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${c.pod_id}, ${athleteId}) ON CONFLICT DO NOTHING`;
   }
-  const [fam] = await tx`SELECT 1 FROM group_members WHERE athlete_id = ${athleteId} AND group_id = ${GROUP_ID}`;
-  if (c.group_id && !fam) {
+  if (c.group_id) {
     await tx`DELETE FROM group_members WHERE athlete_id = ${athleteId} AND group_id <> ${c.group_id}`;
     await tx`INSERT INTO group_members (group_id, athlete_id) VALUES (${c.group_id}, ${athleteId}) ON CONFLICT DO NOTHING`;
   }
@@ -108,7 +112,7 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
   const nextDay = weekDone ? undefined : week.find((d) => !d.done);
   const count = counted(c, counts);
   return {
-    id: c.id, name: c.name, start: c.starts, end: c.ends, goal: c.goal, perWeek: c.per_week, photo: mediaUrl(c.photo),
+    id: c.id, name: c.name, start: c.starts, end: c.ends, goal: c.goal, perWeek: c.per_week, photo: mediaUrl(c.photo), podId: c.pod_id,
     reward: (lang === 'ru' ? c.reward_ru || c.reward : c.reward) ?? null, status,
     startsInDays: status === 'upcoming' ? daysBetween(date, c.starts) : null,
     count, finished: count >= c.goal,

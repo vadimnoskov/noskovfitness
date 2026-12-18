@@ -192,9 +192,9 @@ function AddPeople({ challenge, onClose, onAdd }: { challenge: CoachChallenge; o
   return (
     <Drawer title="Add people" onClose={onClose}>
       <div className="card">
-        <p className="note">They move to the challenge's pod and, unless they're in the family program, to its program. Their logged workouts count from the first day.</p>
+        <p className="note">Members move to the challenge's pod and program. Coaches and the family program's people only join the count and the board: they keep their own pod and program. Logged workouts count from the first day.</p>
         {programs.map((p) => {
-          const left = p.members.filter((m) => !inIt.has(m.id) && !m.isCoach);
+          const left = p.members.filter((m) => !inIt.has(m.id));
           if (!left.length) return null;
           return (
             <div key={p.id} className="item">
