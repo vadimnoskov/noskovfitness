@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Full screen from the home screen
+
+- Added to the home screen (Share → Add to Home Screen on iPhone, Install app on Android), the web version opens full screen with the Noskov Fitness icon, without the browser's address bar and buttons. In a normal browser tab they stay; browsers don't let a page hide them.
+
 ### Web version updates itself
 
 - A browser tab left open now picks up a newly published version: when you come back to the tab, and every 10 minutes while it's showing, it checks for a new version and reloads. It waits while you're logging a result, on the workout clock or signing in.
