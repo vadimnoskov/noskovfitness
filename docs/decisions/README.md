@@ -48,6 +48,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0040](0040-workout-library-review.md) | Workout library review: the planner proposes only Reviewed workouts | 2026-12-16 |
 | [0041](0041-challenges.md) | Challenges: the January challenge (backend and console) | 2026-12-17 |
 | [0042](0042-challenge-photo.md) | Challenge photo on the phone's challenge card | 2026-12-17 |
+| [0043](0043-coaches-family-in-pods-and-challenges.md) | Coaches belong to the family pod; coaches and family join challenges without moving | 2026-12-18 |
 
 ## Template
 

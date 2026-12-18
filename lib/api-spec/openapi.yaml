@@ -2609,11 +2609,12 @@ components:
         slot: { type: string, enum: [sunday, home] }
     AppChallenge:
       type: object
-      required: [id, name, start, end, goal, perWeek, reward, photo, status, startsInDays, count, finished, weeks, weekDone, week, next]
+      required: [id, name, start, end, goal, perWeek, reward, photo, podId, status, startsInDays, count, finished, weeks, weekDone, week, next]
       properties:
         id: { type: string }
         name: { type: string }
         photo: { type: [string, "null"], description: "Optional challenge photo (a wide JPEG) shown across the top of the Today card" }
+        podId: { type: [string, "null"], description: "The challenge's pod. Coaches and family members in a challenge keep their own pod, so compare with AppPod.id before showing the board in place of the week grid" }
         start: { type: string }
         end: { type: string }
         goal: { type: integer }
