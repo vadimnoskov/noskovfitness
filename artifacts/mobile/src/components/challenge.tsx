@@ -2,7 +2,7 @@
  * The January challenge (decisions 0039, 0041): the card on Today (X of 12, Sunday-first weeks of dots, a countdown
  * before it starts), the board in Pod (everyone's count, highest first) and the count after logging.
  */
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { AppChallenge, AppChallengeBoard, AppChallengeLogged } from '@workspace/api-zod';
 import { fonts, useTheme } from '@/lib/theme';
@@ -26,8 +26,7 @@ export function ChallengeCard({ ch }: { ch: AppChallenge }) {
   const { t, tp, locale } = useI18n();
   const router = useRouter();
   const startDay = day(ch.start, locale, { weekday: 'long', month: 'long', day: 'numeric' });
-  return (
-    <Card style={{ borderWidth: 1.5, borderColor: c.accent }}>
+  const inner = (<>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 20, color: c.ink, flexShrink: 1 }}>{t(ch.name)}</Text>
         <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: c.ink }}>{t('{n} of {goal}', { n: ch.count, goal: ch.goal })}</Text>
@@ -53,7 +52,16 @@ export function ChallengeCard({ ch }: { ch: AppChallenge }) {
       {ch.status !== 'upcoming' ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/pod')}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>{t('See everyone on the board')}</Small></Pressable>
       ) : null}
+</>);
+  // The coach's optional challenge photo: a strip across the top, so the count and dots below stay easy to read (decision 0042).
+  if (ch.photo) return (
+    <Card style={{ borderWidth: 1.5, borderColor: c.accent, padding: 0, gap: 0, overflow: 'hidden' }}>
+      <Image source={{ uri: ch.photo }} style={{ width: '100%', height: 120 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <View style={{ padding: 18, gap: 10 }}>{inner}</View>
     </Card>
+  );
+  return (
+    <Card style={{ borderWidth: 1.5, borderColor: c.accent }}>{inner}    </Card>
   );
 }
 

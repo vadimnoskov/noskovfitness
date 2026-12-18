@@ -6,6 +6,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge photo on the phone
+
+- When the coach adds a challenge photo, it shows as a strip across the top of the challenge card on Today (day and night colors). Without a photo the card looks as before (decision 0042).
+
+### Today without the check-in
+
+- "How do you feel today?" is gone from Today for now, so the challenge card and the workout fit higher on the screen. The planner only used the answers for people whose answers predicted their results, so planning doesn't change. It can come back as an option later.
+
 ### Challenge photo (console and API)
 
 - Console → Challenges: a challenge can have a photo. Upload, replace or remove it in the challenge's settings card. The browser shrinks it to 1200 px wide before saving (decision 0042).
