@@ -58,7 +58,7 @@ export const api = {
   emailCode: (input: EmailCodeInput) => call<EmailCodeSent>('/app/email-code', { method: 'POST', body: JSON.stringify(input) }),
   emailLogin: (input: EmailLoginInput) => call<AppSession>('/app/email-login', { method: 'POST', body: JSON.stringify(input) }),
   inviteInfo: (code: string) => call<InviteInfo>(`/app/invite-info?code=${encodeURIComponent(code)}`),
-  myInvite: () => call<MyInvite>('/app/invite'),
+  myInvite: (toPod = true) => call<MyInvite>(`/app/invite?pod=${toPod ? 1 : 0}`),
   membership: () => call<AppMembership>('/app/membership'),
   checkout: () => call<{ url: string }>('/app/membership/checkout', { method: 'POST' }),
   billingPortal: () => call<{ url: string }>('/app/membership/portal', { method: 'POST' }),

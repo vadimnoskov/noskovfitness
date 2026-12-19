@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Invite a friend, with or without your pod
+
+- **Pod → + Invite** puts the friend in your pod, in every pod (the family pod too).
+- **Profile → Invite a friend** has an **Also add them to my Pod** check box, off by default. Off: the friend joins the app with no pod, and Olga or Vadim places them in Console → Pods. On: they join your pod. Challenge invites still put friends in the challenge and its pod (decision 0044).
+
 ### Workout clock, after the family's first try (Dec 18)
 
 - Ticking the last movement of the last round now finishes: the clock stops, a bigger confetti burst plays, and the top button becomes **Finish**, which opens the log with the time filled in. Rounds count by themselves when you tick the last movement of a round ("3 rounds", and rep schemes like 21-15-9 count as 3 rounds, with the reps for the round shown: "Round 1 of 3 (21 reps)"). On AMRAPs the rounds counter stays, also counted by itself, and can be fixed by hand.

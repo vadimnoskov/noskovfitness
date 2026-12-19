@@ -853,6 +853,9 @@ paths:
       operationId: getAppInvite
       tags: [app]
       summary: Your own invite link and who joined with it
+      description: Two links per member (decision 0044). pod=1 (default) puts friends in your pod; pod=0 joins them with no pod, for the coach to place.
+      parameters:
+        - { name: pod, in: query, required: false, schema: { type: string, enum: ["0", "1"] } }
       responses:
         "200":
           description: Your link
@@ -1841,7 +1844,8 @@ components:
         code: { type: string }
         url: { type: string }
         trialDays: { type: integer }
-        joined: { type: array, items: { type: string }, description: "First names of friends who joined with it." }
+        toPod: { type: boolean, description: "Friends who join with this link go in your pod." }
+        joined: { type: array, items: { type: string }, description: "First names of friends who joined with either of your links." }
         freeDays: { type: integer, description: "Free days a friend (and you) get through this link." }
         challenge: { description: "Friends join this challenge through your link, or null.", oneOf: [{ $ref: "#/components/schemas/MyInviteChallenge" }, { type: "null" }] }
     CoachInvites:
