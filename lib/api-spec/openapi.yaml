@@ -904,6 +904,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MemberEmailSaved" }
+  /fitness/coach-member-zip:
+    post:
+      operationId: setMemberZip
+      tags: [fitness]
+      summary: Set or clear someone's home ZIP (null or empty clears it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberZipInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberZipSaved" }
   /fitness/app/membership:
     get:
       operationId: getAppMembership
@@ -1887,6 +1903,18 @@ components:
       properties:
         athleteId: { type: string }
         email: { type: [string, "null"] }
+    MemberZipInput:
+      type: object
+      required: [athleteId, zip]
+      properties:
+        athleteId: { type: string }
+        zip: { type: [string, "null"] }
+    MemberZipSaved:
+      type: object
+      required: [zip, area]
+      properties:
+        zip: { type: [string, "null"] }
+        area: { type: string }
     MemberEmailSaved:
       type: object
       required: [email]
@@ -2279,6 +2307,8 @@ components:
               pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
               email: { type: [string, "null"], description: "Sign-in email." }
               membership: { type: string, description: "Membership in words: Family, 5 free days left, $19 a month, On the house…" }
+              zip: { type: [string, "null"], description: "Home ZIP (set by the member in the app or by the coach), used for nearby pods." }
+              area: { type: string, description: "Town for the ZIP, like \"Boca Raton, FL\"; empty when unknown." }
               billing:
                 type: object
                 required: [state, detail, monthlyCents, trialing, daysLeft]

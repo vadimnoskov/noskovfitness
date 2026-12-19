@@ -1104,6 +1104,20 @@ export const SetMemberEmailResponse = zod.object({
 
 
 /**
+ * @summary Set or clear someone's home ZIP (null or empty clears it)
+ */
+export const SetMemberZipBody = zod.object({
+  "athleteId": zod.string(),
+  "zip": zod.string().nullable()
+})
+
+export const SetMemberZipResponse = zod.object({
+  "zip": zod.string().nullable(),
+  "area": zod.string()
+})
+
+
+/**
  * @summary Your membership (free days, subscription, comp) and whether the app is locked
  */
 export const GetAppMembershipResponse = zod.object({
@@ -1880,6 +1894,8 @@ export const GetCoachOverviewResponse = zod.object({
   "pausedUntil": zod.string().nullish().describe('On a membership pause until this day.'),
   "email": zod.string().nullish().describe('Sign-in email.'),
   "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…'),
+  "zip": zod.string().nullish().describe('Home ZIP (set by the member in the app or by the coach), used for nearby pods.'),
+  "area": zod.string().optional().describe('Town for the ZIP, like "Boca Raton, FL"; empty when unknown.'),
   "billing": zod.object({
   "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
   "detail": zod.string().describe('e.g. Free until January 15, then $19 a month.'),
