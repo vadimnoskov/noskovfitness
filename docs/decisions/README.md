@@ -50,6 +50,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0042](0042-challenge-photo.md) | Challenge photo on the phone's challenge card | 2026-12-17 |
 | [0043](0043-coaches-family-in-pods-and-challenges.md) | Coaches belong to the family pod; coaches and family join challenges without moving | 2026-12-18 |
 | [0044](0044-invite-to-pod-choice.md) | Invite links with or without the inviter's pod ("Also add them to my Pod") | 2026-12-19 |
+| [0045](0045-workout-details-levels.md) | Workout details on Today: Full, Simple or Off per section | 2026-12-19 |
 
 ## Template
 

@@ -44,6 +44,8 @@ export const athletes = pgTable('athletes', {
   zip: text('zip'),
   /** The app's language (decision 0038): 'en' or 'ru'. Movement names and workout lines stay English either way. */
   language: text('language').notNull().default('en'),
+  /** How much of the warm-up, stimulus and plan Today shows (decision 0045): { coach?: {warmUp?, stimulus?, plan?}, member?: {…} }, each 'full' | 'simple' | 'off'. */
+  detailPrefs: jsonb('detail_prefs'),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`), check('athletes_language_check', sql`${t.language} IN ('en','ru')`)]);
 
@@ -55,6 +57,8 @@ export const groups = pgTable('groups', {
   coachId: text('coach_id'),
   /** The program's track: 'full' (workouts as written) or 'dumbbell' (minimal equipment; Phase 8). */
   track: text('track').notNull().default('full'),
+  /** The program's default for Today's warm-up, stimulus and plan (decision 0045): {warmUp?, stimulus?, plan?}; missing = by track. */
+  detailDefaults: jsonb('detail_defaults'),
 });
 export const groupMembers = pgTable('group_members', {
   groupId: text('group_id').notNull().references(() => groups.id, { onDelete: 'cascade' }),

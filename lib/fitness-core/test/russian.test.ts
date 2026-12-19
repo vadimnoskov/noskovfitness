@@ -55,7 +55,8 @@ describe('Russian for the server texts (decision 0038)', () => {
     expect(toRussian('3 free days left')).toBe('Осталось 3 бесплатных дня');
     expect(toRussianLine(`Goblet Squat, 15/10 lb, ${SLOW_TEXT}`)).toBe(`Goblet Squat, 15/10 lb, ${SLOW_TEXT_RU}`);
     expect(toRussianTitle('Fran (minimal equipment)')).toBe('Fran (минимум инвентаря)');
-    expect(toRussian('Time cap 12:00. Break it into chunks early rather than redlining in round one.')).toBe('Лимит времени 12:00. Разбивай на части с самого начала, не выкладывайся полностью в первом раунде.');
+    expect(toRussian('Time cap 12:00. Break it into chunks early rather than redlining in round one.')).toBe('Лимит времени 12:00. Разбивай на части с самого начала, не выкладывайся полностью в первом раунде.');    expect(toRussian('Hard and fast, about 8 to 12 minutes.')).toBe('Тяжело и быстро, примерно 8–12 мин.');
+    expect(toRussian('Heavy and slow, about 20 minutes.')).toBe('Тяжело и медленно, примерно 20 мин.');
   });
 
   it('keeps movement names and workout lines in English', () => {

@@ -16,6 +16,7 @@ import { UsualWeights } from '@/pages/account';
 import { usePrograms } from './Program';
 import { FirstRunEditor } from './FirstRun';
 import { PriceCard } from './Billing';
+import { ProgramDetailsCard } from './Details';
 
 type Profile = ProgrammingPolicy['targets'] & { workouts: number };
 type SettingsData = { policy: ProgrammingPolicy; group: { training_days: number[]; default_equipment_id?: string | null; track?: string }; profiles: { id: string; name: string }[];
@@ -194,6 +195,7 @@ export default function SettingsScreen() {
         </div>
         <div className="legacy"><UsualWeights /></div>
       </section>
+      <ProgramDetailsCard />
       <PriceCard />
       <section className="card" id="st-first-run">
         <h2>First-run questions</h2>
