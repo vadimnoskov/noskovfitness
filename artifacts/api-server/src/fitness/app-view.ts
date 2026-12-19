@@ -6,6 +6,7 @@
 import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, toIndoor, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { liveDemoFor, mediaBase } from './demos';
 import { sql, syncFollower } from '@workspace/fitness-db';
+import { detailFor, warmUpAt, stimulusAt, planAt } from './details';
 import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
 import * as data from './data';
@@ -149,13 +150,14 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
   await syncFollower(group, GROUP_ID, iso(monday), iso(sunday));
   // The last day written in the plan (the family plan too, which home and challenge programs follow): later days
   // aren't rest, they aren't planned yet.
-  const [t, [person], home, week, note, [through]] = await Promise.all([
+  const [t, [person], home, week, note, [through], details] = await Promise.all([
     logging.getToday(date, athleteId, { group, skipSync: true }),
     sql`SELECT sex FROM athletes WHERE id = ${athleteId}`,
     logging.onHomeTrack(athleteId),
     weekOf(date, athleteId, { group, skipSync: true }),
     noteFor(athleteId, date, group, lang),
     sql`SELECT max(date)::text AS d FROM program_days WHERE group_id IN (${group}, ${GROUP_ID}) AND status <> 'skipped'`,
+    detailFor(athleteId, group),
   ]);
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
   // "Can't run outside? Do this instead": the indoor version of a home-track workout with a run.
@@ -168,22 +170,25 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       const name = nameOf(p.workout.movements[c.index]!.movement);
       return `${name} ${c.to} ${c.unit}${c.from !== undefined ? ` (standard Rx ${c.from} ${c.unit}${c.why ? `; ${c.why}` : ''})` : ''}`;
     });
+    // How much of the warm-up, stimulus and plan this person sees (decision 0045).
+    const warmUp = warmUpAt(p.warmUp.text, p.warmUp.minutes, details.warmUp);
+    const summary = summaryOf(p.workout, p.tags as WorkoutTags | undefined, warmUp.minutes, p.stimulus);
     return {
       dayId: p.dayId, workoutId: p.standard.id, status: p.status as AppPlanned['status'], title: workoutTitle(p.standard),
       lines: workoutLines(p.workout, { sex }), asWritten: asWrittenOf(p.workout), location: p.location ?? null,
       changes: [...loadChanges, ...(p.rx.standard ? [] : p.rx.changes.map((c) => c.text))], suggestions: p.rx.standard ? [] : p.rx.suggestions,
-      stimulus: stimulusOf(p.stimulus), warmUp: { text: p.warmUp.text, minutes: p.warmUp.minutes },
+      stimulus: stimulusAt(stimulusOf(p.stimulus), details.stimulus, summary.effort), warmUp,
       weaknessWork: p.weaknessWork ? { title: p.weaknessWork.title, lines: p.weaknessWork.lines, why: p.weaknessWork.why } : null,
-      tips: p.coaching, volumeWarnings: p.volumeWarnings,
+      tips: planAt(p.coaching, details.plan), volumeWarnings: p.volumeWarnings,
       previous: p.previous.map((x) => pastOf(x, p.standard)), previousCount: p.previousCount,
       best: p.best ? pastOf(p.best as Past, p.standard) : null,
       log: logFormOf(p.workout, sex),
       demos: demosOf(p.workout),
-      summary: summaryOf(p.workout, p.tags as WorkoutTags | undefined, p.warmUp.minutes, p.stimulus),
+      summary,
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, plannedThrough: (through?.d as string | null) ?? null, challenge: await challenge.appChallenge(athleteId, date, lang) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, details, plannedThrough: (through?.d as string | null) ?? null, challenge: await challenge.appChallenge(athleteId, date, lang) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {
@@ -193,14 +198,14 @@ export async function history(athleteId: string, opts: { q?: string; offset?: nu
 
 export async function workout(workoutId: string, athleteId: string): Promise<AppWorkout> {
   const d = await logging.getWorkoutDetail(workoutId, athleteId);
-  const [person] = await sql`SELECT sex FROM athletes WHERE id = ${athleteId}`;
+  const [[person], details] = await Promise.all([sql`SELECT sex FROM athletes WHERE id = ${athleteId}`, detailFor(athleteId)]);
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
   const w = { ...d.workout, originalText: d.originalText ?? undefined } as Workout;
   const results = d.results.map(resultOf);
   const best = bestOf(w.scoreType, d.results.map((r) => ({ id: r.id, date: r.date, score: r.score, rx: !!r.rx, completed: !!r.completed })));
   return {
     id: w.id, title: workoutTitle(w), lines: workoutLines(w, { sex }), asWritten: asWrittenOf(d.workout), published: d.published,
-    demos: demosOf(w), results, best: best ? results.find((r) => r.id === (best as { id: string }).id) ?? null : null, log: logFormOf(d.workout, sex),
+    demos: demosOf(w), results, best: best ? results.find((r) => r.id === (best as { id: string }).id) ?? null : null, log: logFormOf(d.workout, sex), details,
   };
 }
 

@@ -10,8 +10,11 @@ import type { AppPlanned } from './appPlanned';
 import type { AppResult } from './appResult';
 import type { AppWeekDay } from './appWeekDay';
 import type { AppWeekNote } from './appWeekNote';
+import type { DetailLevels } from './detailLevels';
 
 export interface AppToday {
+  /** How much of the warm-up, stimulus and plan this person sees (decision 0045); the workouts come already trimmed, so hide a section when its level is off */
+  details: DetailLevels;
   /** The coach's note for this week (Olga's weekly note). */
   note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */

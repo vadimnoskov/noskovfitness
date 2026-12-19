@@ -8,8 +8,10 @@
 import type { AppDemo } from './appDemo';
 import type { AppLogForm } from './appLogForm';
 import type { AppResult } from './appResult';
+import type { DetailLevels } from './detailLevels';
 
 export interface AppWorkout {
+  details: DetailLevels;
   demos: AppDemo[];
   id: string;
   title: string;

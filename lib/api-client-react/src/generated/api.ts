@@ -28,6 +28,7 @@ import type {
   AppChallengeBoard,
   AppCoachMessage,
   AppCoachThread,
+  AppDetailsInput,
   AppHistory,
   AppIntake,
   AppLogResultOutput,
@@ -59,6 +60,8 @@ import type {
   CoachDemoUploadInput,
   CoachDemoUploadLink,
   CoachDemos,
+  CoachDetailPrograms,
+  CoachDetailsInput,
   CoachDraftInput,
   CoachInbox,
   CoachInviteInput,
@@ -70,6 +73,7 @@ import type {
   CoachLibraryReading,
   CoachLibrarySaveInput,
   CoachLibraryWorkout,
+  CoachMemberDetailsInput,
   CoachMessageInput,
   CoachNoteInput,
   CoachNotes,
@@ -84,6 +88,7 @@ import type {
   CompInput,
   ConditioningPriorInput,
   DeleteAccountInput,
+  DetailView,
   EmailCodeInput,
   EmailCodeSent,
   EmailLoginInput,
@@ -105,6 +110,7 @@ import type {
   GetCoachChallengeParams,
   GetCoachDemosParams,
   GetCoachLibraryWorkoutParams,
+  GetCoachMemberDetailsParams,
   GetCoachNotesParams,
   GetCoachOverviewParams,
   GetCoachPodPostsParams,
@@ -4793,6 +4799,580 @@ export const useDeleteAppAccount = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteAppAccountMutationOptions(options), queryClient);
+    }
+
+export const getGetAppDetailsUrl = () => {
+
+
+
+
+  return `/api/fitness/app/details`
+}
+
+/**
+ * @summary How much of the warm-up, stimulus and plan Today shows you, and where it comes from (decision 0045)
+ */
+export const getAppDetails = async ( options?: Parameters<typeof customFetch>[1]): Promise<DetailView> => {
+
+  return customFetch<DetailView>(getGetAppDetailsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppDetailsQueryKey = () => {
+    return [
+    `/api/fitness/app/details`
+    ] as const;
+    }
+
+
+export const getGetAppDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAppDetails>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppDetailsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppDetails>>> = ({ signal }) => getAppDetails({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getAppDetails>>>
+export type GetAppDetailsQueryError = ErrorType<unknown>
+
+
+export function useGetAppDetails<TData = Awaited<ReturnType<typeof getAppDetails>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAppDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppDetails<TData = Awaited<ReturnType<typeof getAppDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAppDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppDetails<TData = Awaited<ReturnType<typeof getAppDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary How much of the warm-up, stimulus and plan Today shows you, and where it comes from (decision 0045)
+ */
+
+export function useGetAppDetails<TData = Awaited<ReturnType<typeof getAppDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppDetailsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetAppDetailsUrl = () => {
+
+
+
+
+  return `/api/fitness/app/details`
+}
+
+/**
+ * @summary Your own choice per section; a null field means use my program's, a null levels object clears all
+ */
+export const setAppDetails = async (appDetailsInput: AppDetailsInput, options?: Parameters<typeof customFetch>[1]): Promise<DetailView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DetailView>(getSetAppDetailsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appDetailsInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppDetailsMutationKey = () => ['setAppDetails'] as const;
+
+export const getSetAppDetailsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppDetails>>, TError,SetAppDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppDetails>>, TError,SetAppDetailsMutationVariables, TContext> => {
+
+const mutationKey = getSetAppDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppDetails>>, SetAppDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof setAppDetails>>>
+    export type SetAppDetailsMutationBody = BodyType<AppDetailsInput>
+    export type SetAppDetailsMutationError = ErrorType<unknown>
+    export type SetAppDetailsMutationVariables = {data: BodyType<AppDetailsInput>}
+
+    /**
+ * @summary Your own choice per section; a null field means use my program's, a null levels object clears all
+ */
+export const useSetAppDetails = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppDetails>>, TError,SetAppDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppDetails>>,
+        TError,
+        SetAppDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppDetailsMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachDetailsUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-details`
+}
+
+/**
+ * @summary Each program's default for the warm-up, stimulus and plan (decision 0045)
+ */
+export const getCoachDetails = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachDetailPrograms> => {
+
+  return customFetch<CoachDetailPrograms>(getGetCoachDetailsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachDetailsQueryKey = () => {
+    return [
+    `/api/fitness/coach-details`
+    ] as const;
+    }
+
+
+export const getGetCoachDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getCoachDetails>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachDetailsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachDetails>>> = ({ signal }) => getCoachDetails({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachDetails>>>
+export type GetCoachDetailsQueryError = ErrorType<unknown>
+
+
+export function useGetCoachDetails<TData = Awaited<ReturnType<typeof getCoachDetails>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachDetails<TData = Awaited<ReturnType<typeof getCoachDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachDetails<TData = Awaited<ReturnType<typeof getCoachDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Each program's default for the warm-up, stimulus and plan (decision 0045)
+ */
+
+export function useGetCoachDetails<TData = Awaited<ReturnType<typeof getCoachDetails>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachDetailsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetCoachDetailsUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-details`
+}
+
+/**
+ * @summary Set a program's defaults; a null field goes back to the track's default
+ */
+export const setCoachDetails = async (coachDetailsInput: CoachDetailsInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachDetailPrograms> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachDetailPrograms>(getSetCoachDetailsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachDetailsInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachDetailsMutationKey = () => ['setCoachDetails'] as const;
+
+export const getSetCoachDetailsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachDetails>>, TError,SetCoachDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachDetails>>, TError,SetCoachDetailsMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachDetails>>, SetCoachDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachDetails>>>
+    export type SetCoachDetailsMutationBody = BodyType<CoachDetailsInput>
+    export type SetCoachDetailsMutationError = ErrorType<unknown>
+    export type SetCoachDetailsMutationVariables = {data: BodyType<CoachDetailsInput>}
+
+    /**
+ * @summary Set a program's defaults; a null field goes back to the track's default
+ */
+export const useSetCoachDetails = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachDetails>>, TError,SetCoachDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachDetails>>,
+        TError,
+        SetCoachDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachDetailsMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachMemberDetailsUrl = (params: GetCoachMemberDetailsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-member-details?${stringifiedParams}` : `/api/fitness/coach-member-details`
+}
+
+/**
+ * @summary One person's levels: their own choice, the coach's choice, the program's
+ */
+export const getCoachMemberDetails = async (params: GetCoachMemberDetailsParams, options?: Parameters<typeof customFetch>[1]): Promise<DetailView> => {
+
+  return customFetch<DetailView>(getGetCoachMemberDetailsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachMemberDetailsQueryKey = (params?: GetCoachMemberDetailsParams,) => {
+    return [
+    `/api/fitness/coach-member-details`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachMemberDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getCoachMemberDetails>>, TError = ErrorType<unknown>>(params: GetCoachMemberDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachMemberDetailsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachMemberDetails>>> = ({ signal }) => getCoachMemberDetails(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachMemberDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachMemberDetails>>>
+export type GetCoachMemberDetailsQueryError = ErrorType<unknown>
+
+
+export function useGetCoachMemberDetails<TData = Awaited<ReturnType<typeof getCoachMemberDetails>>, TError = ErrorType<unknown>>(
+ params: GetCoachMemberDetailsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachMemberDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachMemberDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachMemberDetails<TData = Awaited<ReturnType<typeof getCoachMemberDetails>>, TError = ErrorType<unknown>>(
+ params: GetCoachMemberDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachMemberDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachMemberDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachMemberDetails<TData = Awaited<ReturnType<typeof getCoachMemberDetails>>, TError = ErrorType<unknown>>(
+ params: GetCoachMemberDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One person's levels: their own choice, the coach's choice, the program's
+ */
+
+export function useGetCoachMemberDetails<TData = Awaited<ReturnType<typeof getCoachMemberDetails>>, TError = ErrorType<unknown>>(
+ params: GetCoachMemberDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMemberDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachMemberDetailsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetCoachMemberDetailsUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-member-details`
+}
+
+/**
+ * @summary The coach's choice for one person; a null field means the program's, a null levels object clears all
+ */
+export const setCoachMemberDetails = async (coachMemberDetailsInput: CoachMemberDetailsInput, options?: Parameters<typeof customFetch>[1]): Promise<DetailView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DetailView>(getSetCoachMemberDetailsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachMemberDetailsInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachMemberDetailsMutationKey = () => ['setCoachMemberDetails'] as const;
+
+export const getSetCoachMemberDetailsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachMemberDetails>>, TError,SetCoachMemberDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachMemberDetails>>, TError,SetCoachMemberDetailsMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachMemberDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachMemberDetails>>, SetCoachMemberDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachMemberDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachMemberDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachMemberDetails>>>
+    export type SetCoachMemberDetailsMutationBody = BodyType<CoachMemberDetailsInput>
+    export type SetCoachMemberDetailsMutationError = ErrorType<unknown>
+    export type SetCoachMemberDetailsMutationVariables = {data: BodyType<CoachMemberDetailsInput>}
+
+    /**
+ * @summary The coach's choice for one person; a null field means the program's, a null levels object clears all
+ */
+export const useSetCoachMemberDetails = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachMemberDetails>>, TError,SetCoachMemberDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachMemberDetails>>,
+        TError,
+        SetCoachMemberDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachMemberDetailsMutationOptions(options), queryClient);
     }
 
 export const getGetAppPauseUrl = (params: GetAppPauseParams,) => {
