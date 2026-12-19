@@ -6,6 +6,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Workout clock, after the family's first try (Dec 18)
+
+- Ticking the last movement of the last round now finishes: the clock stops, a bigger confetti burst plays, and the top button becomes **Finish**, which opens the log with the time filled in. Rounds count by themselves when you tick the last movement of a round ("3 rounds", and rep schemes like 21-15-9 count as 3 rounds, with the reps for the round shown: "Round 1 of 3 (21 reps)"). On AMRAPs the rounds counter stays, also counted by itself, and can be fixed by hand.
+- **Start clock** gives a 10-second "Get ready" countdown with a beep at 3, 2 and 1 and a longer, stronger beep on Go. Resume after a pause starts at once. On iPhone the sound plays even in silent mode only if the ring switch allows web audio; without sound the countdown still shows.
+- The screen stays on during the workout in the web version too (Wake Lock, Safari 16.4+ and Chrome). Where the browser doesn't allow it, the clock says so: "Your phone may dim. Set Auto-Lock to Never while you train."
+- The clock, round and Start/Pause buttons stay pinned at the top while the movements scroll under them. The list only scrolls when the next movement is out of view.
+- A little confetti on each ticked movement.
+
 ### Challenge board for coaches and family
 
 - Coaches and family members who join a challenge keep their own Pod. There the challenge shows as a folded line at the top ("January challenge · 0 of 12 · See the board"); tap it to open the board. In the challenge's own pod the board stays in place of the week grid, as before.
