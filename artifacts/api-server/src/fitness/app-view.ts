@@ -22,10 +22,30 @@ import * as challenge from './challenge';
 type Row = Awaited<ReturnType<typeof logging.myResults>>[number];
 type Past = Awaited<ReturnType<typeof logging.previousOn>>[number];
 
+/**
+ * What the log form needs to edit a result entered in the app (Edit on Today's Done box): the raw score, the notes
+ * without the "Scaled: ..." line (sent back as scaling), the weights used per movement, and whether it was indoors.
+ */
+const editOf = (r: Row): AppResult['edit'] => {
+  if (!r.editable) return null;
+  const lines: string[] = String(r.notes ?? '').split('\n');
+  const scaled = lines.filter((l) => l.startsWith('Scaled: ')).map((l) => l.slice(8));
+  const used = (r.performed?.movements ?? []).flatMap((m, index) => {
+    const l = m.load;
+    const value = l && !l.percentOf ? l.female ?? l.male : undefined;
+    const male = l && !l.percentOf ? l.male ?? l.female : undefined;
+    return value !== undefined || male !== undefined ? [{ index, female: value ?? male!, male: male ?? value! }] : [];
+  });
+  return {
+    score: r.score ?? {}, scaling: scaled.join('; ') || null, notes: lines.filter((l) => !l.startsWith('Scaled: ')).join('\n').trim() || null,
+    used, indoor: !!(r.performed as { indoor?: boolean } | undefined)?.indoor,
+  };
+};
+
 const resultOf = (r: Row): AppResult => ({
   id: r.id, date: r.date, workoutId: r.workout.id, dayId: r.dayId ?? null, title: workoutTitle(r.workout),
   score: scoreText({ score: r.score, completed: r.completed }, r.performed ?? r.workout), rx: !!r.rx, completed: !!r.completed,
-  notes: r.notes ?? null, editable: !!r.editable,
+  notes: r.notes ?? null, editable: !!r.editable, edit: editOf(r),
 });
 
 /** An earlier result on the same workout (previousOn has no workout columns: the workout is known). */
@@ -127,12 +147,15 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const sunday = new Date(monday); sunday.setUTCDate(monday.getUTCDate() + 6);
   await syncFollower(group, GROUP_ID, iso(monday), iso(sunday));
-  const [t, [person], home, week, note] = await Promise.all([
+  // The last day written in the plan (the family plan too, which home and challenge programs follow): later days
+  // aren't rest, they aren't planned yet.
+  const [t, [person], home, week, note, [through]] = await Promise.all([
     logging.getToday(date, athleteId, { group, skipSync: true }),
     sql`SELECT sex FROM athletes WHERE id = ${athleteId}`,
     logging.onHomeTrack(athleteId),
     weekOf(date, athleteId, { group, skipSync: true }),
     noteFor(athleteId, date, group, lang),
+    sql`SELECT max(date)::text AS d FROM program_days WHERE group_id IN (${group}, ${GROUP_ID}) AND status <> 'skipped'`,
   ]);
   const sex = (person?.sex as 'male' | 'female' | undefined) ?? 'male';
   // "Can't run outside? Do this instead": the indoor version of a home-track workout with a run.
@@ -160,7 +183,7 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, challenge: await challenge.appChallenge(athleteId, date, lang) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, plannedThrough: (through?.d as string | null) ?? null, challenge: await challenge.appChallenge(athleteId, date, lang) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

@@ -21,15 +21,18 @@ export default function Log() {
   const router = useRouter();
   const { c } = useTheme();
   const { t: tx } = useI18n();
-  // Filled in from the workout clock when the person comes from "Let's go".
+  // Filled in from the workout clock when the person comes from "Let's go", or from the saved result when editing.
   const pre = t?.prefill;
-  const preTime = pre?.timeSec && t?.log.scoreType === 'time' ? pre.timeSec : undefined;
+  const ed = t?.edit;
+  const es = ed?.score;
+  const str = (v: number | undefined) => (v !== undefined && v !== null ? String(v) : '');
+  const preTime = es?.timeSec ?? (pre?.timeSec && t?.log.scoreType === 'time' ? pre.timeSec : undefined);
   const [min, setMin] = useState(preTime ? String(Math.floor(preTime / 60)) : ''); const [sec, setSec] = useState(preTime ? String(preTime % 60) : '');
-  const [capped, setCapped] = useState(!!(preTime && t?.log.capMin && preTime > t.log.capMin * 60));
-  const [rounds, setRounds] = useState(pre?.rounds ? String(pre.rounds) : ''); const [reps, setReps] = useState('');
-  const [distance, setDistance] = useState(''); const [calories, setCalories] = useState('');
-  const [rx, setRx] = useState(!t?.indoor);
-  const [notes, setNotes] = useState('');
+  const [capped, setCapped] = useState(ed ? !ed.completed && t?.log.scoreType === 'time' : !!(preTime && t?.log.capMin && preTime > t.log.capMin * 60));
+  const [rounds, setRounds] = useState(es ? str(es.rounds) : pre?.rounds ? String(pre.rounds) : ''); const [reps, setReps] = useState(str(es?.reps));
+  const [distance, setDistance] = useState(str(es?.distanceM)); const [calories, setCalories] = useState(str(es?.calories));
+  const [rx, setRx] = useState(ed ? ed.rx : !t?.indoor);
+  const [notes, setNotes] = useState(ed?.notes ?? '');
   // Share a new result of your own with your pod (on by default; the pod sees the score and these words, not your notes).
   const { me } = useAuth();
   const own = !!me && t?.athleteId === me.user.id;
@@ -42,7 +45,7 @@ export default function Log() {
 
   // One box per set (strength), lift after lift.
   const sets = useMemo(() => (t?.log.lifts ?? []).flatMap((l) => Array.from({ length: l.sets }, (_, k) => ({ name: l.name, k }))), [t]);
-  const [loads, setLoads] = useState<string[]>([]);
+  const [loads, setLoads] = useState<string[]>((es?.loads ?? []).map(String));
   // One weight box per distinct weighted movement; it applies to every line of that movement.
   const weighted = useMemo(() => {
     const out: { name: string; value: number; unit: 'lb' | 'kg'; all: number[] }[] = [];
@@ -53,7 +56,14 @@ export default function Log() {
     }
     return out;
   }, [t]);
-  const [used, setUsed] = useState<Record<number, string>>({});
+  const [used, setUsed] = useState<Record<number, string>>(() => {
+    // Editing a scaled result: the weights it was saved with.
+    if (!ed || ed.rx) return {};
+    const sex = me?.user.sex === 'female' ? 'female' : 'male';
+    const out: Record<number, string> = {};
+    weighted.forEach((w, i) => { const u = ed.used.find((x) => x.index === w.all[0]); if (u && u[sex] !== w.value) out[i] = String(u[sex]); });
+    return out;
+  });
 
   if (!t) return <Screen><ErrorNote message={tx('Open a workout first.')} /></Screen>;
   const type = t.log.scoreType;
@@ -76,7 +86,8 @@ export default function Log() {
         athleteId: t.athleteId, date: t.date, workoutId: t.workoutId, ...(t.dayId ? { dayId: t.dayId } : {}),
         asPrescribed: rx && !t.indoor, ...(t.indoor ? { indoor: true } : {}), completed: type !== 'time' || !capped, score, ...(scaled.length ? { loads: scaled } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-        ...(own && share ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
+        ...(ed ? { resultId: ed.resultId, ...(ed.scaling && !t.indoor ? { scaling: ed.scaling } : {}) } : {}),
+        ...(own && share && !ed ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
@@ -150,14 +161,14 @@ export default function Log() {
       <Card>
         <Field label={tx('Notes (optional, for you and your coach)')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
       </Card>
-      {own ? (
+      {own && !ed ? (
         <Card>
           <Toggle label={tx('Share with my pod')} value={share} onChange={setShare} />
           {share ? <Field label={tx('Say something to your pod (optional)')} value={podMessage} onChangeText={setPodMessage} placeholder={tx('Done before work!')} /> : <Small>{tx('Only you and your coach will see this result.')}</Small>}
         </Card>
       ) : null}
       {error ? <ErrorNote message={error} /> : null}
-      <Button title={tx('Save result')} onPress={save} busy={busy} />
+      <Button title={ed ? tx('Save changes') : tx('Save result')} onPress={save} busy={busy} />
       <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}><Text style={{ fontFamily: fonts.medium, color: c.mute }}>{tx('Cancel')}</Text></Pressable>
     </Screen>
   );
