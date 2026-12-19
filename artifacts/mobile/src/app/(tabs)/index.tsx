@@ -17,6 +17,10 @@ import { DemoStrip } from '@/components/demos';
 import { useI18n } from '@/lib/i18n';
 
 const noon = (date: string) => new Date(`${date}T12:00:00`);
+/** The date n days later, as YYYY-MM-DD (local). */
+const addDays = (date: string, n: number) => { const d = noon(date); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** How far ahead the week strip goes: this week and the next two. */
+const WEEKS_AHEAD = 2;
 const longDate = (date: string, locale: string) => noon(date).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 
@@ -110,7 +114,7 @@ export default function Today() {
           <Button kind="teal" title={t("I'm back")} onPress={() => router.push('/pause')} />
         </Card>
       ) : null}
-      {data ? <Week week={data.week} date={date} today={today} onPick={setDate} /> : null}
+      {data ? <Week week={data.week} date={date} today={today} through={data.plannedThrough ?? null} onPick={setDate} /> : null}
       {date !== today ? <Pressable accessibilityRole="button" onPress={() => setDate(today)}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>{t('Back to today')}</Small></Pressable> : null}
 
       {waiting ? <Card tone="accent"><P>{t("Saved on this phone: {results}. They'll be sent when you're back online.", { results: tp(waiting, 'result', 'results') })}</P></Card> : null}
@@ -134,10 +138,17 @@ export default function Today() {
         <>
           {data.workouts.length && date === today ? <KeepAwake /> : null}
           {data.workouts.length === 0 && !loading && !(live && (nextW || ch?.weekDone)) ? (
-            <Card>
-              <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Rest day')}</Text>
-              <P>{t('Walk, stretch, sleep. If you missed a day this week, you can do it today instead.')}</P>
-            </Card>
+            date > today && (!data.plannedThrough || date > data.plannedThrough) ? (
+              <Card>
+                <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Not planned yet')}</Text>
+                <P>{t("This day's workout isn't written yet. Check back later.")}</P>
+              </Card>
+            ) : (
+              <Card>
+                <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Rest day')}</Text>
+                <P>{t('Walk, stretch, sleep. If you missed a day this week, you can do it today instead.')}</P>
+              </Card>
+            )
           ) : null}
           {live && nextW ? <Small style={{ fontFamily: fonts.bold, color: c.teal }}>{nextW.dayId && ch?.next?.slot === 'sunday' ? t("Next challenge workout: Sunday's") : t('Next challenge workout')}</Small> : null}
           {(live && (nextW || ch?.weekDone) ? (nextW ? [nextW] : []) : data.workouts).map((w) => (
@@ -145,6 +156,10 @@ export default function Today() {
               done={data.results.filter((r) => r.workoutId === w.workoutId)}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
               onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/log'); } }}
+              onEdit={(r) => {
+                const t = r.edit ? target(w, r.edit.indoor) : null;
+                if (t && r.edit) { setLogTarget({ ...t, date: r.date, edit: { ...r.edit, resultId: r.id, rx: r.rx, completed: r.completed } }); router.push('/log'); }
+              }}
               onOpen={() => router.push(`/workout/${w.workoutId}`)} />
           ))}
 
@@ -175,16 +190,29 @@ export default function Today() {
 }
 
 /** Monday to Sunday: tap a day to see it. A check means you logged that day; "rest" means nothing is planned. */
-function Week({ week, date, today, onPick }: { week: AppToday['week']; date: string; today: string; onPick: (d: string) => void }) {
+function Week({ week, date, today, through, onPick }: { week: AppToday['week']; date: string; today: string; through: string | null; onPick: (d: string) => void }) {
   const { c } = useTheme();
   const { t, locale } = useI18n();
+  // ‹ › step a week back or ahead (the same weekday), up to WEEKS_AHEAD weeks after this one.
+  const first = week[0]?.date ?? date;
+  const lastAllowed = addDays(today, 7 * WEEKS_AHEAD + 6 - ((noon(today).getDay() + 6) % 7));
+  const canNext = addDays(first, 7) <= lastAllowed;
+  // Days after the last planned one aren't rest, they aren't written yet: no "rest" mark.
+  const unwritten = (d: string) => d > today && (!through || d > through);
+  const arrow = (label: string, glyph: string, enabled: boolean, go: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={go}
+      style={{ width: 26, minHeight: 58, alignItems: 'center', justifyContent: 'center', opacity: enabled ? 1 : 0.25 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.teal }}>{glyph}</Text>
+    </Pressable>
+  );
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center', marginHorizontal: -6 }}>
+      {arrow(t('Previous week'), '‹', true, () => onPick(addDays(date, -7)))}
       {week.map((d) => {
         const on = d.date === date;
         const isToday = d.date === today;
         const day = noon(d.date);
-        const mark = d.done ? '✓' : d.planned === 0 ? t('rest') : isToday ? t('today') : ' ';
+        const mark = d.done ? '✓' : d.planned === 0 && !unwritten(d.date) ? t('rest') : isToday ? t('today') : ' ';
         const fg = on ? '#FFFFFF' : c.ink;
         return (
           <Pressable key={d.date} accessibilityRole="button" accessibilityState={{ selected: on }}
@@ -198,6 +226,7 @@ function Week({ week, date, today, onPick }: { week: AppToday['week']; date: str
           </Pressable>
         );
       })}
+      {arrow(t('Next week'), '›', canNext, () => onPick(addDays(date, 7) > lastAllowed ? lastAllowed : addDays(date, 7)))}
     </View>
   );
 }
@@ -208,7 +237,7 @@ function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 
   return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
 }
 
-function Planned({ w, done, when, onStart, onLog, onOpen, indoorFirst }: { indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onOpen: () => void }) {
+function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst }: { indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onEdit: (r: AppToday['results'][number]) => void; onOpen: () => void }) {
   const { c } = useTheme();
   const { t, tp } = useI18n();
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -293,13 +322,20 @@ function Planned({ w, done, when, onStart, onLog, onOpen, indoorFirst }: { indoo
         ) : null}
 
         {done.length ? (
-          <>
-            <Box tone="teal">
-              {done.map((r) => <Text key={r.id} style={{ fontFamily: fonts.bold, fontSize: 16, ...tealText }}>{t('Done: {score}', { score: r.score })}{r.rx ? ' Rx' : ` ${t('scaled')}`}</Text>)}
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>{t('Nice work.')}</Text>
-            </Box>
-            <Button kind="quiet" title={t('Log another result')} onPress={() => onLog(indoor)} />
-          </>
+          <Box tone="teal">
+            {done.map((r) => (
+              <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, ...tealText }}>{t('Done: {score}', { score: r.score })}{r.rx ? ' Rx' : ` ${t('scaled')}`}</Text>
+                {r.edit ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('Edit this result')} onPress={() => onEdit(r)}
+                    style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: c.teal, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>{t('Edit')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+            <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>{t('Nice work.')}</Text>
+          </Box>
         ) : when === 'future' ? (
           <Small>{t('Coming up.')}</Small>
         ) : (

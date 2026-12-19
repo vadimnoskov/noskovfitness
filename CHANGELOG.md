@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Edit a result, see the next weeks
+
+- The Done box on Today has an **Edit** button. It opens the log form filled in with what was saved (score, Rx or scaled weights, notes) and saves over it. Results imported from BTWB stay read-only. "Log another result" is gone.
+- The week strip on Today has ‹ and › arrows: back to earlier weeks, and up to two weeks ahead. Days past the last planned one show no "rest" mark, and tapping one says "Not planned yet" instead of "Rest day" (`AppToday.plannedThrough`).
+
 ### Invite a friend, with or without your pod
 
 - **Pod → + Invite** puts the friend in your pod, in every pod (the family pod too).

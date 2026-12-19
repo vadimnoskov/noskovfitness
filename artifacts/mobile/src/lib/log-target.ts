@@ -1,5 +1,5 @@
 /** What the log sheet is for: handed over from Today or a workout page when "Log result" is tapped. */
-import type { AppDemo, AppLogForm } from '@workspace/api-zod';
+import type { AppDemo, AppLogForm, AppResultEdit } from '@workspace/api-zod';
 
 export type LogTarget = { athleteId: string; date: string; workoutId: string; dayId?: string; title: string; lines: string[]; log: AppLogForm; units: 'lb' | 'kg';
   /** From the workout clock: the time and rounds to fill in. */
@@ -9,7 +9,9 @@ export type LogTarget = { athleteId: string; date: string; workoutId: string; da
   /** Olga's demo clips for the movements ("See how" on the workout clock). */
   demos?: AppDemo[];
   /** The indoor (no running) version of a home-track workout: saved as scaled, not compared with runs. */
-  indoor?: boolean };
+  indoor?: boolean;
+  /** Editing a saved result (Edit on Today's Done box): the form opens filled in and saves over it. */
+  edit?: AppResultEdit & { resultId: string; rx: boolean; completed: boolean } };
 let current: LogTarget | null = null;
 export const setLogTarget = (t: LogTarget) => { current = t; };
 export const logTarget = () => current;
