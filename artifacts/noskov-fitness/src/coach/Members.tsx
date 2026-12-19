@@ -8,7 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  useGetCoachOverview, getGetCoachOverviewQueryKey, useGetPeople, getGetPeopleQueryKey, usePeopleAction, useSetAthletePassword, getGetMeQueryKey,
+  useGetCoachOverview, getGetCoachOverviewQueryKey, useGetPeople, getGetPeopleQueryKey, usePeopleAction, useSetAthletePassword, useSetMemberZip, getGetMeQueryKey,
   type CoachOverview,
 } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
@@ -84,7 +84,7 @@ export default function Members() {
           <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
           <div className="card scroll">
             <table className="t">
-              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>Last trained</th><th>Membership</th><th>Sign-in</th></tr></thead>
+              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>ZIP</th><th>Last trained</th><th>Membership</th><th>Sign-in</th></tr></thead>
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
@@ -92,12 +92,13 @@ export default function Members() {
                     <td>{m.programName}</td>
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
                     <td>{m.pod ?? <span className="note">none</span>}</td>
+                    <td>{m.zip ? <span title={m.area || undefined}>{m.zip}</span> : <span className="note">–</span>}</td>
                     <td>{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
                     <td><MembershipCell m={m} /></td>
                     <td>{m.email ? 'Email' : m.hasPassword ? 'Password' : <span className="pill p-or">Not yet</span>}</td>
                   </tr>
                 ))}
-                {!list.length ? <tr><td colSpan={7} className="note">No one here.</td></tr> : null}
+                {!list.length ? <tr><td colSpan={8} className="note">No one here.</td></tr> : null}
               </tbody>
             </table>
           </div>
@@ -152,6 +153,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
         </div>
       ) : null}
       <EmailCard key={m.id} athleteId={m.id} name={m.name.split(' ')[0]!} email={m.email} />
+      <ZipCard key={`zip-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} zip={m.zip ?? null} area={m.area ?? ''} />
       <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">
@@ -165,6 +167,26 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
         <div className="note">Birth date, units, program and equipment are still on the old <Link href="/athletes">Athletes</Link> page.</div>
       </div>
     </Drawer>
+  );
+}
+
+/** Home ZIP: what the member typed in the app (Profile → Nearby pods), editable here. Used for nearby pods. */
+function ZipCard({ athleteId, name, zip, area }: { athleteId: string; name: string; zip: string | null; area: string }) {
+  const qc = useQueryClient();
+  const save = useSetMemberZip();
+  const [value, setValue] = useState(zip ?? '');
+  const [ok, setOk] = useState<string | null>(null);
+  return (
+    <div className="card">
+      <h2>Home ZIP</h2>
+      <div className="note">{zip ? `${zip}${area ? ` · ${area}` : ''}. ` : 'None yet. '}{name} can also set it in the app; nearby pods are measured from it. Other members never see it.</div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); setOk(null); save.mutate({ data: { athleteId, zip: value.trim() || null } }, { onSuccess: (r) => { setValue(r.zip ?? ''); setOk(r.zip ? `Saved: ${r.zip}${r.area ? ` (${r.area})` : ''}.` : 'ZIP removed.'); void qc.invalidateQueries({ queryKey: getGetCoachOverviewQueryKey({ date: localToday() }) }); } }); }}>
+        <input className="in" style={{ width: 120 }} inputMode="numeric" maxLength={10} value={value} onChange={(e) => { setValue(e.target.value); setOk(null); }} placeholder="33431" aria-label={`Home ZIP for ${name}`} />
+        <button className="b t sm" type="submit" disabled={save.isPending || value.trim() === (zip ?? '')}>{value.trim() ? 'Save ZIP' : 'Remove'}</button>
+      </form>
+      {ok ? <div className="okbox" role="status">{ok}</div> : null}
+      {save.isError ? <div className="warnbox">{errText(save.error, 'Could not save the ZIP.')}</div> : null}
+    </div>
   );
 }
 

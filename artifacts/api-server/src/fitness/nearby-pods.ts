@@ -54,16 +54,21 @@ export async function view(user: User, current: string | null): Promise<AppNearb
 
 export interface NearbyAction { action: 'zip' | 'ask' | 'cancel'; zip?: string | null; podId?: string }
 
+/** Sets or clears someone's home ZIP (the member in the app, or a coach in Members). Blank clears it. */
+export async function setZip(athleteId: string, text: string | null | undefined): Promise<{ zip: string | null; area: string }> {
+  const blank = !text || !text.trim();
+  const zip = blank ? null : cleanZip(text);
+  if (!blank && !zip) throw new InputError('Type a 5-digit US ZIP code, like 33431.');
+  if (zip && !placeOf(zip)) throw new InputError(`We don't know ZIP ${zip}. Check it and try again.`);
+  await sql`UPDATE athletes SET zip = ${zip} WHERE id = ${athleteId}`;
+  return { zip, area: areaOf(zip) };
+}
+
 export async function act(user: User, a: NearbyAction, current: string | null): Promise<AppNearbyPods> {
   switch (a.action) {
-    case 'zip': {
-      const blank = !a.zip || !a.zip.trim();
-      const zip = blank ? null : cleanZip(a.zip);
-      if (!blank && !zip) throw new InputError('Type a 5-digit US ZIP code, like 33431.');
-      if (zip && !placeOf(zip)) throw new InputError(`We don't know ZIP ${zip}. Check it and try again.`);
-      await sql`UPDATE athletes SET zip = ${zip} WHERE id = ${user.id}`;
+    case 'zip':
+      await setZip(user.id, a.zip);
       break;
-    }
     case 'ask': {
       const [me] = await sql`SELECT zip FROM athletes WHERE id = ${user.id}`;
       // Only a pod on their own nearby list: nobody can ask for a pod they can't see.
