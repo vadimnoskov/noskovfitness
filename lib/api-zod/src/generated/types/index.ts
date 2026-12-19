@@ -226,6 +226,8 @@ export * from './measurementsInputValues';
 export * from './measurementsInputWeightUnit';
 export * from './memberEmailInput';
 export * from './memberEmailSaved';
+export * from './memberZipInput';
+export * from './memberZipSaved';
 export * from './myInvite';
 export * from './myInviteChallenge';
 export * from './nearbyPodsInput';
