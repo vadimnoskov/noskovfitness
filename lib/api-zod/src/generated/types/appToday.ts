@@ -19,6 +19,11 @@ export interface AppToday {
   note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
+  /**
+     * The last date the plan is written for; later days are not planned yet (not rest).
+     * @nullable
+     */
+  plannedThrough?: string | null;
   date: string;
   /** @nullable */
   checkIn: number | null;

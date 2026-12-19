@@ -129,7 +129,7 @@ export function stimulusAt(s: Stim, level: DetailLevel, effort: string | null): 
   const lo = s.window ? Math.max(1, Math.round(s.window.min)) : 0, hi = s.window ? Math.max(1, Math.round(s.window.max)) : 0;
   const time = s.window ? (lo === hi ? `about ${hi} minutes` : `about ${lo} to ${hi} minutes`) : '';
   const lead = effort ?? s.intent.split(/(?<=[.:])\s/)[0]!.replace(/[.:]$/, '');
-  return { intent: time ? `${lead}, ${time}.` : `${lead}.`, window: s.window, rounds: null, checkpoints: [], scaleIf: null };
+  return { intent: time ? `${lead}, ${time}.` : `${lead}.`, window: null, rounds: null, checkpoints: [], scaleIf: null };
 }
 
 /** The plan (coach notes) at a level. Simple keeps the goal for today: the target or aim line, else the first note. */

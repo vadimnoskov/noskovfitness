@@ -2110,6 +2110,33 @@ components:
         completed: { type: boolean }
         notes: { type: [string, "null"] }
         editable: { type: boolean, description: "Entered in the app (imported history can't be changed)" }
+        edit: { description: "What the log form needs to edit it (editable results only).", oneOf: [{ $ref: "#/components/schemas/AppResultEdit" }, { type: "null" }] }
+    AppResultEdit:
+      type: object
+      required: [score, scaling, notes, used, indoor]
+      properties:
+        score:
+          type: object
+          properties:
+            timeSec: { type: number }
+            rounds: { type: number }
+            reps: { type: number }
+            loads: { type: array, items: { type: number } }
+            distanceM: { type: number }
+            calories: { type: number }
+        scaling: { type: [string, "null"], description: "The 'Scaled:' part of the notes, sent back as scaling" }
+        notes: { type: [string, "null"], description: "The notes without the 'Scaled:' line" }
+        used:
+          type: array
+          description: "Weights per movement line as saved"
+          items:
+            type: object
+            required: [index, male, female]
+            properties:
+              index: { type: integer }
+              male: { type: number }
+              female: { type: number }
+        indoor: { type: boolean }
     AppLogMovement:
       type: object
       required: [index, name, load]
@@ -3019,6 +3046,7 @@ components:
         details: { description: "How much of the warm-up, stimulus and plan this person sees (decision 0045); the workouts come already trimmed, so hide a section when its level is off", $ref: "#/components/schemas/DetailLevels" }
         note: { description: "The coach's note for this week (Olga's weekly note).", oneOf: [{ $ref: "#/components/schemas/AppWeekNote" }, { type: "null" }] }
         week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
+        plannedThrough: { type: [string, "null"], description: "The last date the plan is written for; later days are not planned yet (not rest)." }
         date: { type: string }
         checkIn: { type: [integer, "null"] }
         workouts: { type: array, items: { $ref: "#/components/schemas/AppPlanned" } }

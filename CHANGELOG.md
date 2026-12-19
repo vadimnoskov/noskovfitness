@@ -12,6 +12,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - Console → Settings → "Workout details on Today" sets each program's default (a challenge is its own program). Without a saved choice, the family program shows everything; Minimal Equipment and challenges show the simple warm-up and stimulus and no plan.
 - Console → Members → a person's panel → "Workout details" sets one person. Members can choose for themselves in the app's Profile (phone side next), and their choice wins.
 
+### Edit a result, see the next weeks
+
+- The Done box on Today has an **Edit** button. It opens the log form filled in with what was saved (score, Rx or scaled weights, notes) and saves over it. Results imported from BTWB stay read-only. "Log another result" is gone.
+- The week strip on Today has ‹ and › arrows: back to earlier weeks, and up to two weeks ahead. Days past the last planned one show no "rest" mark, and tapping one says "Not planned yet" instead of "Rest day" (`AppToday.plannedThrough`).
+
 ### Invite a friend, with or without your pod
 
 - **Pod → + Invite** puts the friend in your pod, in every pod (the family pod too).

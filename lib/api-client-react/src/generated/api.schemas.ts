@@ -669,6 +669,38 @@ export interface AppMe {
   today: string;
 }
 
+export type AppResultEditScore = {
+  timeSec?: number;
+  rounds?: number;
+  reps?: number;
+  loads?: number[];
+  distanceM?: number;
+  calories?: number;
+};
+
+export type AppResultEditUsedItem = {
+  index: number;
+  male: number;
+  female: number;
+};
+
+export interface AppResultEdit {
+  score: AppResultEditScore;
+  /**
+     * The 'Scaled:' part of the notes, sent back as scaling
+     * @nullable
+     */
+  scaling: string | null;
+  /**
+     * The notes without the 'Scaled:' line
+     * @nullable
+     */
+  notes: string | null;
+  /** Weights per movement line as saved */
+  used: AppResultEditUsedItem[];
+  indoor: boolean;
+}
+
 export interface AppResult {
   id: string;
   date: string;
@@ -684,6 +716,8 @@ export interface AppResult {
   notes: string | null;
   /** Entered in the app (imported history can't be changed) */
   editable: boolean;
+  /** What the log form needs to edit it (editable results only). */
+  edit?: AppResultEdit | null;
 }
 
 export type AppLogMovementLoadUnit = typeof AppLogMovementLoadUnit[keyof typeof AppLogMovementLoadUnit];
@@ -2019,6 +2053,11 @@ export interface AppToday {
   note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
   week: AppWeekDay[];
+  /**
+     * The last date the plan is written for; later days are not planned yet (not rest).
+     * @nullable
+     */
+  plannedThrough?: string | null;
   date: string;
   /** @nullable */
   checkIn: number | null;
