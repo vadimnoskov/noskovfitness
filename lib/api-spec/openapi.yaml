@@ -733,6 +733,86 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppOk" }
+  /fitness/app/details:
+    get:
+      operationId: getAppDetails
+      tags: [app]
+      summary: How much of the warm-up, stimulus and plan Today shows you, and where it comes from (decision 0045)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DetailView" }
+    post:
+      operationId: setAppDetails
+      tags: [app]
+      summary: "Your own choice per section; a null field means use my program's, a null levels object clears all"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppDetailsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DetailView" }
+  /fitness/coach-details:
+    get:
+      operationId: getCoachDetails
+      tags: [fitness]
+      summary: Each program's default for the warm-up, stimulus and plan (decision 0045)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachDetailPrograms" }
+    post:
+      operationId: setCoachDetails
+      tags: [fitness]
+      summary: Set a program's defaults; a null field goes back to the track's default
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachDetailsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachDetailPrograms" }
+  /fitness/coach-member-details:
+    get:
+      operationId: getCoachMemberDetails
+      tags: [fitness]
+      summary: "One person's levels: their own choice, the coach's choice, the program's"
+      parameters:
+        - { name: athleteId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DetailView" }
+    post:
+      operationId: setCoachMemberDetails
+      tags: [fitness]
+      summary: The coach's choice for one person; a null field means the program's, a null levels object clears all
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachMemberDetailsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DetailView" }
   /fitness/app/pause:
     get:
       operationId: getAppPause
@@ -2934,8 +3014,9 @@ components:
         shareBests: { type: boolean }
     AppToday:
       type: object
-      required: [date, checkIn, workouts, results, week, note]
+      required: [date, checkIn, workouts, results, week, note, details]
       properties:
+        details: { description: "How much of the warm-up, stimulus and plan this person sees (decision 0045); the workouts come already trimmed, so hide a section when its level is off", $ref: "#/components/schemas/DetailLevels" }
         note: { description: "The coach's note for this week (Olga's weekly note).", oneOf: [{ $ref: "#/components/schemas/AppWeekNote" }, { type: "null" }] }
         week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
         date: { type: string }
@@ -2950,10 +3031,77 @@ components:
         results: { type: array, items: { $ref: "#/components/schemas/AppResult" } }
         more: { type: boolean }
         total: { type: integer }
+    DetailLevel:
+      type: string
+      enum: [full, simple, "off"]
+      description: "full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today's goal in the plan; off = not shown"
+    DetailLevels:
+      type: object
+      required: [warmUp, stimulus, plan]
+      properties:
+        warmUp: { $ref: "#/components/schemas/DetailLevel" }
+        stimulus: { $ref: "#/components/schemas/DetailLevel" }
+        plan: { $ref: "#/components/schemas/DetailLevel" }
+    DetailLevelsPartial:
+      type: object
+      description: "Only the sections chosen; a missing section falls through to the next layer"
+      properties:
+        warmUp: { $ref: "#/components/schemas/DetailLevel" }
+        stimulus: { $ref: "#/components/schemas/DetailLevel" }
+        plan: { $ref: "#/components/schemas/DetailLevel" }
+    DetailLevelsInput:
+      type: object
+      description: "Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is"
+      properties:
+        warmUp: { oneOf: [{ $ref: "#/components/schemas/DetailLevel" }, { type: "null" }] }
+        stimulus: { oneOf: [{ $ref: "#/components/schemas/DetailLevel" }, { type: "null" }] }
+        plan: { oneOf: [{ $ref: "#/components/schemas/DetailLevel" }, { type: "null" }] }
+    DetailView:
+      type: object
+      required: [mine, coach, program, effective]
+      properties:
+        mine: { description: "The member's own choice (app Profile)", oneOf: [{ $ref: "#/components/schemas/DetailLevelsPartial" }, { type: "null" }] }
+        coach: { description: "The coach's choice for this person (console Members)", oneOf: [{ $ref: "#/components/schemas/DetailLevelsPartial" }, { type: "null" }] }
+        program: { $ref: "#/components/schemas/DetailLevels" }
+        effective: { $ref: "#/components/schemas/DetailLevels" }
+    AppDetailsInput:
+      type: object
+      required: [levels]
+      properties:
+        levels: { oneOf: [{ $ref: "#/components/schemas/DetailLevelsInput" }, { type: "null" }] }
+    CoachMemberDetailsInput:
+      type: object
+      required: [athleteId, levels]
+      properties:
+        athleteId: { type: string }
+        levels: { oneOf: [{ $ref: "#/components/schemas/DetailLevelsInput" }, { type: "null" }] }
+    CoachDetailsInput:
+      type: object
+      required: [programId, levels]
+      properties:
+        programId: { type: string }
+        levels: { $ref: "#/components/schemas/DetailLevelsInput" }
+    CoachDetailPrograms:
+      type: object
+      required: [programs]
+      properties:
+        programs:
+          type: array
+          items:
+            type: object
+            required: [id, name, track, challenge, saved, defaults]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              track: { type: string }
+              challenge: { type: boolean }
+              saved: { oneOf: [{ $ref: "#/components/schemas/DetailLevelsPartial" }, { type: "null" }] }
+              defaults: { $ref: "#/components/schemas/DetailLevels" }
     AppWorkout:
       type: object
-      required: [id, title, lines, asWritten, published, results, best, log, demos]
+      required: [id, title, lines, asWritten, published, results, best, log, demos, details]
       properties:
+        details: { $ref: "#/components/schemas/DetailLevels" }
         demos: { type: array, items: { $ref: "#/components/schemas/AppDemo" } }
         id: { type: string }
         title: { type: string }

@@ -1994,7 +1994,27 @@ export interface PodNotifyInput {
   shareBests?: boolean;
 }
 
+/**
+ * full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today's goal in the plan; off = not shown
+ */
+export type DetailLevel = typeof DetailLevel[keyof typeof DetailLevel];
+
+
+export const DetailLevel = {
+  full: 'full',
+  simple: 'simple',
+  off: 'off',
+} as const;
+
+export interface DetailLevels {
+  warmUp: DetailLevel;
+  stimulus: DetailLevel;
+  plan: DetailLevel;
+}
+
 export interface AppToday {
+  /** How much of the warm-up, stimulus and plan this person sees (decision 0045); the workouts come already trimmed, so hide a section when its level is off */
+  details: DetailLevels;
   /** The coach's note for this week (Olga's weekly note). */
   note: AppWeekNote | null;
   /** Monday to Sunday of the week of this date. */
@@ -2014,7 +2034,62 @@ export interface AppHistory {
   total: number;
 }
 
+/**
+ * Only the sections chosen; a missing section falls through to the next layer
+ */
+export interface DetailLevelsPartial {
+  warmUp?: DetailLevel;
+  stimulus?: DetailLevel;
+  plan?: DetailLevel;
+}
+
+/**
+ * Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is
+ */
+export interface DetailLevelsInput {
+  warmUp?: DetailLevel | null;
+  stimulus?: DetailLevel | null;
+  plan?: DetailLevel | null;
+}
+
+export interface DetailView {
+  /** The member's own choice (app Profile) */
+  mine: DetailLevelsPartial | null;
+  /** The coach's choice for this person (console Members) */
+  coach: DetailLevelsPartial | null;
+  program: DetailLevels;
+  effective: DetailLevels;
+}
+
+export interface AppDetailsInput {
+  levels: DetailLevelsInput | null;
+}
+
+export interface CoachMemberDetailsInput {
+  athleteId: string;
+  levels: DetailLevelsInput | null;
+}
+
+export interface CoachDetailsInput {
+  programId: string;
+  levels: DetailLevelsInput;
+}
+
+export type CoachDetailProgramsProgramsItem = {
+  id: string;
+  name: string;
+  track: string;
+  challenge: boolean;
+  saved: DetailLevelsPartial | null;
+  defaults: DetailLevels;
+};
+
+export interface CoachDetailPrograms {
+  programs: CoachDetailProgramsProgramsItem[];
+}
+
 export interface AppWorkout {
+  details: DetailLevels;
   demos: AppDemo[];
   id: string;
   title: string;
@@ -2203,6 +2278,10 @@ athleteId?: string;
 
 export type GetCoachNotesParams = {
 week: string;
+};
+
+export type GetCoachMemberDetailsParams = {
+athleteId: string;
 };
 
 export type GetAppPauseParams = {

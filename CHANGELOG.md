@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Simpler workout details (console and API)
+
+- Today's warm-up, stimulus and plan each show at Full, Simple or Off (decision 0045). Simple warm-up = General and Specific only (no skill block); simple stimulus = one line with effort and time; simple plan = only today's goal.
+- Console → Settings → "Workout details on Today" sets each program's default (a challenge is its own program). Without a saved choice, the family program shows everything; Minimal Equipment and challenges show the simple warm-up and stimulus and no plan.
+- Console → Members → a person's panel → "Workout details" sets one person. Members can choose for themselves in the app's Profile (phone side next), and their choice wins.
+
 ### Invite a friend, with or without your pod
 
 - **Pod → + Invite** puts the friend in your pod, in every pod (the family pod too).

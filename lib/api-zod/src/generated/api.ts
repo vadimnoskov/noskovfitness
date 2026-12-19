@@ -851,6 +851,190 @@ export const DeleteAppAccountResponse = zod.object({
 
 
 /**
+ * @summary How much of the warm-up, stimulus and plan Today shows you, and where it comes from (decision 0045)
+ */
+export const GetAppDetailsResponse = zod.object({
+  "mine": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The member\'s own choice (app Profile)'),
+  "coach": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The coach\'s choice for this person (console Members)'),
+  "program": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}),
+  "effective": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+})
+
+
+/**
+ * @summary Your own choice per section; a null field means use my program's, a null levels object clears all
+ */
+export const SetAppDetailsBody = zod.object({
+  "levels": zod.union([zod.object({
+  "warmUp": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "stimulus": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "plan": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional()
+}).describe('Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is'),zod.null()])
+})
+
+export const SetAppDetailsResponse = zod.object({
+  "mine": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The member\'s own choice (app Profile)'),
+  "coach": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The coach\'s choice for this person (console Members)'),
+  "program": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}),
+  "effective": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+})
+
+
+/**
+ * @summary Each program's default for the warm-up, stimulus and plan (decision 0045)
+ */
+export const GetCoachDetailsResponse = zod.object({
+  "programs": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "track": zod.string(),
+  "challenge": zod.boolean(),
+  "saved": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]),
+  "defaults": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+}))
+})
+
+
+/**
+ * @summary Set a program's defaults; a null field goes back to the track's default
+ */
+export const SetCoachDetailsBody = zod.object({
+  "programId": zod.string(),
+  "levels": zod.object({
+  "warmUp": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "stimulus": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "plan": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional()
+}).describe('Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is')
+})
+
+export const SetCoachDetailsResponse = zod.object({
+  "programs": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "track": zod.string(),
+  "challenge": zod.boolean(),
+  "saved": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]),
+  "defaults": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+}))
+})
+
+
+/**
+ * @summary One person's levels: their own choice, the coach's choice, the program's
+ */
+export const GetCoachMemberDetailsQueryParams = zod.object({
+  "athleteId": zod.coerce.string()
+})
+
+export const GetCoachMemberDetailsResponse = zod.object({
+  "mine": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The member\'s own choice (app Profile)'),
+  "coach": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The coach\'s choice for this person (console Members)'),
+  "program": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}),
+  "effective": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+})
+
+
+/**
+ * @summary The coach's choice for one person; a null field means the program's, a null levels object clears all
+ */
+export const SetCoachMemberDetailsBody = zod.object({
+  "athleteId": zod.string(),
+  "levels": zod.union([zod.object({
+  "warmUp": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "stimulus": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
+  "plan": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional()
+}).describe('Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is'),zod.null()])
+})
+
+export const SetCoachMemberDetailsResponse = zod.object({
+  "mine": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The member\'s own choice (app Profile)'),
+  "coach": zod.union([zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('Only the sections chosen; a missing section falls through to the next layer'),zod.null()]).describe('The coach\'s choice for this person (console Members)'),
+  "program": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}),
+  "effective": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+})
+})
+
+
+/**
  * @summary Your pause status (up to 90 days in any 12 months)
  */
 export const GetAppPauseQueryParams = zod.object({
@@ -1206,6 +1390,11 @@ export const GetAppTodayQueryParams = zod.object({
 })
 
 export const GetAppTodayResponse = zod.object({
+  "details": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}).describe('How much of the warm-up, stimulus and plan this person sees (decision 0045); the workouts come already trimmed, so hide a section when its level is off'),
   "note": zod.union([zod.object({
   "body": zod.string(),
   "author": zod.object({
@@ -2413,6 +2602,11 @@ export const GetAppWorkoutQueryParams = zod.object({
 })
 
 export const GetAppWorkoutResponse = zod.object({
+  "details": zod.object({
+  "warmUp": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "stimulus": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
+  "plan": zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown')
+}),
   "demos": zod.array(zod.object({
   "name": zod.string().describe('The movement as this workout names it'),
   "slug": zod.string(),
