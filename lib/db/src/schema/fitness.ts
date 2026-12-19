@@ -377,6 +377,9 @@ export const invites = pgTable('invites', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   /** A challenge link (decision 0041): joining puts them in the challenge, its pod and program, free until its trial date. */
   challengeId: uuid('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
+  /** A member's link (decision 0044): true puts the friend in the inviter's pod (Pod's Invite, or "Also add them to my
+   * Pod" ticked in Profile); false joins the app with no pod, and the coach places them. */
+  toPod: boolean('to_pod').notNull().default(true),
 }, (t) => [index('invites_inviter_idx').on(t.inviterId), check('invites_kind_check', sql`${t.kind} IN ('member','coach')`)]);
 
 /**

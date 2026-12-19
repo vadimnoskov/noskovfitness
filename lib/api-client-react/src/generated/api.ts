@@ -95,6 +95,7 @@ import type {
   GetAppHistoryParams,
   GetAppIntakeParams,
   GetAppInviteInfoParams,
+  GetAppInviteParams,
   GetAppPauseParams,
   GetAppPodParams,
   GetAppProgressParams,
@@ -5551,20 +5552,28 @@ export function useGetAppInviteInfo<TData = Awaited<ReturnType<typeof getAppInvi
 
 
 
-export const getGetAppInviteUrl = () => {
+export const getGetAppInviteUrl = (params?: GetAppInviteParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/fitness/app/invite`
+  return stringifiedParams.length > 0 ? `/api/fitness/app/invite?${stringifiedParams}` : `/api/fitness/app/invite`
 }
 
 /**
+ * Two links per member (decision 0044). pod=1 (default) puts friends in your pod; pod=0 joins them with no pod, for the coach to place.
  * @summary Your own invite link and who joined with it
  */
-export const getAppInvite = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyInvite> => {
+export const getAppInvite = async (params?: GetAppInviteParams, options?: Parameters<typeof customFetch>[1]): Promise<MyInvite> => {
 
-  return customFetch<MyInvite>(getGetAppInviteUrl(),
+  return customFetch<MyInvite>(getGetAppInviteUrl(params),
   {
     ...options,
     method: 'GET'
@@ -5577,23 +5586,23 @@ export const getAppInvite = async ( options?: Parameters<typeof customFetch>[1])
 
 
 
-export const getGetAppInviteQueryKey = () => {
+export const getGetAppInviteQueryKey = (params?: GetAppInviteParams,) => {
     return [
-    `/api/fitness/app/invite`
+    `/api/fitness/app/invite`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetAppInviteQueryOptions = <TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetAppInviteQueryOptions = <TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(params?: GetAppInviteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetAppInviteQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetAppInviteQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppInvite>>> = ({ signal }) => getAppInvite({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppInvite>>> = ({ signal }) => getAppInvite(params, { signal, ...requestOptions });
 
 
 
@@ -5607,7 +5616,7 @@ export type GetAppInviteQueryError = ErrorType<unknown>
 
 
 export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
+ params: undefined |  GetAppInviteParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAppInvite>>,
           TError,
@@ -5617,7 +5626,7 @@ export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
+ params?: GetAppInviteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAppInvite>>,
           TError,
@@ -5627,7 +5636,7 @@ export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetAppInviteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -5635,11 +5644,11 @@ export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>
  */
 
 export function useGetAppInvite<TData = Awaited<ReturnType<typeof getAppInvite>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetAppInviteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppInvite>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetAppInviteQueryOptions(options)
+  const queryOptions = getGetAppInviteQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

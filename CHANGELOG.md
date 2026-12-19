@@ -6,6 +6,19 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Invite a friend, with or without your pod
+
+- **Pod → + Invite** puts the friend in your pod, in every pod (the family pod too).
+- **Profile → Invite a friend** has an **Also add them to my Pod** check box, off by default. Off: the friend joins the app with no pod, and Olga or Vadim places them in Console → Pods. On: they join your pod. Challenge invites still put friends in the challenge and its pod (decision 0044).
+
+### Workout clock, after the family's first try (Dec 18)
+
+- Ticking the last movement of the last round now finishes: the clock stops, a bigger confetti burst plays, and the top button becomes **Finish**, which opens the log with the time filled in. Rounds count by themselves when you tick the last movement of a round ("3 rounds", and rep schemes like 21-15-9 count as 3 rounds, with the reps for the round shown: "Round 1 of 3 (21 reps)"). On AMRAPs the rounds counter stays, also counted by itself, and can be fixed by hand.
+- **Start clock** gives a 10-second "Get ready" countdown with a beep at 3, 2 and 1 and a longer, stronger beep on Go. Resume after a pause starts at once. On iPhone the sound plays even in silent mode only if the ring switch allows web audio; without sound the countdown still shows.
+- The screen stays on during the workout in the web version too (Wake Lock, Safari 16.4+ and Chrome). Where the browser doesn't allow it, the clock says so: "Your phone may dim. Set Auto-Lock to Never while you train."
+- The clock, round and Start/Pause buttons stay pinned at the top while the movements scroll under them. The list only scrolls when the next movement is out of view.
+- A little confetti on each ticked movement.
+
 ### Members: home ZIP
 
 - Console → Members has a ZIP column (hover shows the town). Each person's panel has a Home ZIP card where the coach can set, change or remove it, with the same checks as the app's Nearby pods (decision 0037).

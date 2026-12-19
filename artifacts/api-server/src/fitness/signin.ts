@@ -29,7 +29,7 @@ export async function athleteByEmail(email: string) {
   return r ? await accounts.getAthlete(r.id as string) : undefined;
 }
 
-type Invite = { challenge_id: string | null; code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean };
+type Invite = { to_pod: boolean; challenge_id: string | null; code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean };
 async function inviteOf(code: string | undefined | null): Promise<Invite | null> {
   if (!code) return null;
   const [r] = await sql`SELECT i.*, a.name AS inviter_name FROM invites i JOIN athletes a ON a.id = i.inviter_id WHERE i.code = ${code.trim().toUpperCase()}`;
@@ -116,12 +116,10 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
     const [g] = await sql`SELECT id, track FROM groups WHERE id = ${inviterProgram}`;
     programId = g?.track === 'minimal' ? (g.id as string) : ((await sql`SELECT id FROM groups WHERE track = 'minimal' ORDER BY id LIMIT 1`)[0]?.id as string | undefined) ?? inviterProgram;
   }
-  // Their pod: the invite's, or the inviter's (not the private family pod: the coach places them then).
+  // Their pod: the challenge's or the invite's, else the inviter's pod (any pod, the family's too) when the link says so
+  // (decision 0044). A link without the pod leaves them in no pod; the coach places them from the console.
   let podId = ch?.pod_id ?? i.pod_id;
-  if (!podId && i.kind === 'member') {
-    const p = await podOf(i.inviter_id);
-    if (p) { const [k] = await sql`SELECT kind FROM pods WHERE id = ${p}`; if (k?.kind !== 'family') podId = p; }
-  }
+  if (!podId && i.kind === 'member' && i.to_pod) podId = await podOf(i.inviter_id);
   const base = name.split(' ')[0]!.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'member';
   const taken = new Set((await sql`SELECT id FROM athletes WHERE id LIKE ${`${base}%`}`).map((r) => r.id as string));
   let id = base;
@@ -140,13 +138,16 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
 
 const linkFor = (base: string, code: string) => `${base.replace(/\/$/, '')}/app/join?i=${code}`;
 
-/** Your own invite link (made the first time you ask) and who joined with it. */
-export async function myInvite(user: accounts.User, base: string) {
-  let [i] = await sql`SELECT code, trial_days FROM invites WHERE inviter_id = ${user.id} AND kind = 'member' AND NOT disabled ORDER BY created_at LIMIT 1`;
-  if (!i) [i] = await sql`INSERT INTO invites (code, kind, inviter_id) VALUES (${newCode()}, 'member', ${user.id}) RETURNING code, trial_days`;
-  const joined = await sql`SELECT name FROM athletes WHERE invited_by = ${i!.code} ORDER BY joined_at`;
+/**
+ * Your own invite link (made the first time you ask) and who joined with it. Each member has two: one that puts friends
+ * in their pod (Pod's Invite; "Also add them to my Pod") and one that doesn't (decision 0044). "Joined" lists both.
+ */
+export async function myInvite(user: accounts.User, base: string, toPod = true) {
+  let [i] = await sql`SELECT code, trial_days FROM invites WHERE inviter_id = ${user.id} AND kind = 'member' AND to_pod = ${toPod} AND NOT disabled ORDER BY created_at LIMIT 1`;
+  if (!i) [i] = await sql`INSERT INTO invites (code, kind, inviter_id, to_pod) VALUES (${newCode()}, 'member', ${user.id}, ${toPod}) RETURNING code, trial_days`;
+  const joined = await sql`SELECT a.name FROM athletes a JOIN invites v ON v.code = a.invited_by WHERE v.inviter_id = ${user.id} AND v.kind = 'member' ORDER BY a.joined_at`;
   const c = await challenge.openChallengeOf(user.id);
-  return { code: i!.code as string, url: linkFor(base, i!.code as string), trialDays: i!.trial_days as number, joined: joined.map((r) => (r.name as string).split(' ')[0]!),
+  return { code: i!.code as string, url: linkFor(base, i!.code as string), toPod, trialDays: i!.trial_days as number, joined: joined.map((r) => (r.name as string).split(' ')[0]!),
     freeDays: i!.trial_days as number, challenge: c ? { name: c.name, trialEnd: c.trial_until } : null };
 }
 
