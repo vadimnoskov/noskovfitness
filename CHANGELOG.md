@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Workout details in Profile
+
+- Profile → **Workout details**: Warm-up, Stimulus and Plan for today each set to Default, Full, Simple or Off. Default is what the coach set for you or your program (shown under each row). Today hides a section that's Off; a Simple stimulus is one line (decision 0046).
+
 ### Simpler workout details (console and API)
 
 - Today's warm-up, stimulus and plan each show at Full, Simple or Off (decision 0045). Simple warm-up = General and Specific only (no skill block); simple stimulus = one line with effort and time; simple plan = only today's goal.

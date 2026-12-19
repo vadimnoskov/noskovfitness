@@ -160,7 +160,7 @@ export default function Today() {
                 const t = r.edit ? target(w, r.edit.indoor) : null;
                 if (t && r.edit) { setLogTarget({ ...t, date: r.date, edit: { ...r.edit, resultId: r.id, rx: r.rx, completed: r.completed } }); router.push('/log'); }
               }}
-              onOpen={() => router.push(`/workout/${w.workoutId}`)} />
+              onOpen={() => router.push(`/workout/${w.workoutId}`)} simpleStimulus={data.details?.stimulus === 'simple'} />
           ))}
 
           {data.results.filter((r) => !data.workouts.some((w) => w.workoutId === r.workoutId)).map((r) => (
@@ -237,7 +237,7 @@ function Box({ children, tone }: { children: ReactNode; tone: 'teal' | 'sand' | 
   return <View style={{ backgroundColor: bg, borderRadius: 14, padding: 12, gap: 4 }}>{children}</View>;
 }
 
-function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst }: { indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onEdit: (r: AppToday['results'][number]) => void; onOpen: () => void }) {
+function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, simpleStimulus }: { simpleStimulus?: boolean; indoorFirst: boolean; w: AppPlanned; done: AppToday['results']; when: 'past' | 'today' | 'future'; onStart: (indoor: boolean) => void; onLog: (indoor: boolean) => void; onEdit: (r: AppToday['results'][number]) => void; onOpen: () => void }) {
   const { c } = useTheme();
   const { t, tp } = useI18n();
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -252,9 +252,11 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst }:
   const lines = v ? v.lines : w.asWritten ? w.asWritten.split('\n').filter((l) => l.trim()) : w.lines;
   return (
     <View style={{ gap: 10 }}>
-      <Fold title={t('Warm-up')} right={t('about {n} min', { n: w.warmUp.minutes })} open={!!open.w} onToggle={() => toggle('w')}>
-        <WarmUpText text={w.warmUp.text} />
-      </Fold>
+      {w.warmUp.text.trim() ? (
+        <Fold title={t('Warm-up')} right={t('about {n} min', { n: w.warmUp.minutes })} open={!!open.w} onToggle={() => toggle('w')}>
+          <WarmUpText text={w.warmUp.text} />
+        </Fold>
+      ) : null}
       {w.weaknessWork ? (
         <Fold title={w.weaknessWork.title} right={t('in the warm-up')} open={!!open.k} onToggle={() => toggle('k')}>
           <P mute>{t('Why: {why}.', { why: w.weaknessWork.why })}</P>
@@ -301,7 +303,7 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst }:
           <Box tone="sand">
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.ink }}>{t('Stimulus')}</Text>
             <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: c.ink }}>
-              {s.intent}{s.window ? ` ${t('Aim to finish in about {min}–{max} min.', s.window)}` : ''}{s.rounds ? ` ${t('About {min}–{max} rounds.', s.rounds)}` : ''}
+              {s.intent}{!simpleStimulus && s.window ? ` ${t('Aim to finish in about {min}–{max} min.', s.window)}` : ''}{!simpleStimulus && s.rounds ? ` ${t('About {min}–{max} rounds.', s.rounds)}` : ''}
             </Text>
           </Box>
         ) : null}

@@ -11,6 +11,7 @@ import { pickPhoto } from '@/lib/pick-photo';
 import type { PodNotify } from '@workspace/api-zod';
 import { useI18n } from '@/lib/i18n';
 import { InviteCard } from '@/components/invite-card';
+import { DetailsCard } from '@/components/details-card';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
@@ -91,6 +92,8 @@ export default function Profile() {
           options={[{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }]} />
         {langError ? <Small style={{ color: c.danger }}>{langError}</Small> : null}
       </Card>
+
+      <DetailsCard />
 
       <Card>
         <H2>{t('Display')}</H2>

@@ -4,7 +4,7 @@
  */
 import { Platform } from 'react-native';
 import { currentLang } from './i18n';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -67,6 +67,8 @@ export const api = {
   setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),
   nearbyPods: () => call<AppNearbyPods>('/app/nearby-pods'),
   nearbyPodsAction: (input: NearbyPodsInput) => call<AppNearbyPods>('/app/nearby-pods', { method: 'POST', body: JSON.stringify(input) }),
+  details: () => call<DetailView>('/app/details'),
+  setDetails: (levels: Partial<Record<'warmUp' | 'stimulus' | 'plan', DetailLevel | null>> | null) => call<DetailView>('/app/details', { method: 'POST', body: JSON.stringify({ levels }) }),
   setLanguage: (language: 'en' | 'ru') => call<{ language: 'en' | 'ru' }>('/app/language', { method: 'POST', body: JSON.stringify({ language }) }),
   deleteAccount: (confirm: string) => call<{ ok: true }>('/app/delete-account', { method: 'POST', body: JSON.stringify({ confirm }) }),
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
