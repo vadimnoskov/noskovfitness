@@ -1220,6 +1220,7 @@ export const GetAppTodayResponse = zod.object({
   "planned": zod.int().describe('Workouts planned for the day (0 = rest day).'),
   "done": zod.boolean().describe('The person logged a result that day.')
 })).describe('Monday to Sunday of the week of this date.'),
+  "plannedThrough": zod.string().nullish().describe('The last date the plan is written for; later days are not planned yet (not rest).'),
   "date": zod.string(),
   "checkIn": zod.int().nullable(),
   "workouts": zod.array(zod.object({
@@ -1306,7 +1307,25 @@ export const GetAppTodayResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 })),
   "previousCount": zod.int(),
   "best": zod.union([zod.object({
@@ -1319,7 +1338,25 @@ export const GetAppTodayResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 }),zod.null()]),
   "log": zod.object({
   "scoreType": zod.enum(['time', 'rounds-reps', 'reps', 'load', 'distance', 'calories', 'none']),
@@ -1349,7 +1386,25 @@ export const GetAppTodayResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 })),
   "challenge": zod.union([zod.object({
   "id": zod.string(),
@@ -2397,7 +2452,25 @@ export const GetAppHistoryResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 })),
   "more": zod.boolean(),
   "total": zod.int()
@@ -2434,7 +2507,25 @@ export const GetAppWorkoutResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 })),
   "best": zod.union([zod.object({
   "id": zod.string(),
@@ -2446,7 +2537,25 @@ export const GetAppWorkoutResponse = zod.object({
   "rx": zod.boolean(),
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
-  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)')
+  "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "edit": zod.union([zod.object({
+  "score": zod.object({
+  "timeSec": zod.number().optional(),
+  "rounds": zod.number().optional(),
+  "reps": zod.number().optional(),
+  "loads": zod.array(zod.number()).optional(),
+  "distanceM": zod.number().optional(),
+  "calories": zod.number().optional()
+}),
+  "scaling": zod.string().nullable().describe('The \'Scaled:\' part of the notes, sent back as scaling'),
+  "notes": zod.string().nullable().describe('The notes without the \'Scaled:\' line'),
+  "used": zod.array(zod.object({
+  "index": zod.int(),
+  "male": zod.number(),
+  "female": zod.number()
+})).describe('Weights per movement line as saved'),
+  "indoor": zod.boolean()
+}),zod.null()]).optional().describe('What the log form needs to edit it (editable results only).')
 }),zod.null()]),
   "log": zod.object({
   "scoreType": zod.enum(['time', 'rounds-reps', 'reps', 'load', 'distance', 'calories', 'none']),
