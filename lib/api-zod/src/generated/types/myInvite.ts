@@ -11,7 +11,9 @@ export interface MyInvite {
   code: string;
   url: string;
   trialDays: number;
-  /** First names of friends who joined with it. */
+  /** Friends who join with this link go in your pod. */
+  toPod?: boolean;
+  /** First names of friends who joined with either of your links. */
   joined: string[];
   /** Free days a friend (and you) get through this link. */
   freeDays?: number;

@@ -602,7 +602,7 @@ router.post('/fitness/coach-notes', wrap(async (req, res) => {
   const user = userOf(res)!;
   return SaveCoachNoteResponse.parse(await notes.saveNote(user, p.data, await data.isCoaching(user)));
 }));
-router.get('/fitness/app/invite', wrap(async (req, res) => GetAppInviteResponse.parse(await signin.myInvite(userOf(res)!, publicBase(req)))));
+router.get('/fitness/app/invite', wrap(async (req, res) => GetAppInviteResponse.parse(await signin.myInvite(userOf(res)!, publicBase(req), req.query.pod !== '0'))));
 router.get('/fitness/coach-invites', wrap(async (req, res) => {
   if (!(await data.isCoaching(userOf(res)!))) throw new logging.InputError('For coaches only.', 403);
   return GetCoachInvitesResponse.parse(await signin.coachInvites(publicBase(req)));

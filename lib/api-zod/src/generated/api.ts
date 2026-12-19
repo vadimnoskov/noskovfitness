@@ -1017,13 +1017,19 @@ export const GetAppInviteInfoResponse = zod.object({
 
 
 /**
+ * Two links per member (decision 0044). pod=1 (default) puts friends in your pod; pod=0 joins them with no pod, for the coach to place.
  * @summary Your own invite link and who joined with it
  */
+export const GetAppInviteQueryParams = zod.object({
+  "pod": zod.enum(['0', '1']).optional()
+})
+
 export const GetAppInviteResponse = zod.object({
   "code": zod.string(),
   "url": zod.string(),
   "trialDays": zod.int(),
-  "joined": zod.array(zod.string()).describe('First names of friends who joined with it.'),
+  "toPod": zod.boolean().optional().describe('Friends who join with this link go in your pod.'),
+  "joined": zod.array(zod.string()).describe('First names of friends who joined with either of your links.'),
   "freeDays": zod.int().optional().describe('Free days a friend (and you) get through this link.'),
   "challenge": zod.union([zod.object({
   "name": zod.string(),

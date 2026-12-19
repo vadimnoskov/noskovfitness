@@ -106,8 +106,8 @@ export default function Pod() {
         <View style={{ flex: 1 }}>
           <Title c={c} title={data?.pod?.name ?? t('Pod')} sub={data?.pod ? `${data.pod.kind === 'family' ? t('Family pod') : t('Your pod')} · ${tp(data.pod.members.length, 'person', 'people')}` : ''} />
         </View>
-        {data?.pod && data.pod.kind !== 'family' ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/invite')} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.accent, opacity: pressed ? 0.85 : 1, justifyContent: 'center' })}>
+        {data?.pod ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/invite?pod=1')} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.accent, opacity: pressed ? 0.85 : 1, justifyContent: 'center' })}>
             <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.accentInk }}>+ {t('Invite')}</Text>
           </Pressable>
         ) : null}
