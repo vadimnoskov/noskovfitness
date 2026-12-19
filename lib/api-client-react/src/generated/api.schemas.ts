@@ -484,6 +484,18 @@ export interface MemberEmailInput {
   email: string | null;
 }
 
+export interface MemberZipInput {
+  athleteId: string;
+  /** @nullable */
+  zip: string | null;
+}
+
+export interface MemberZipSaved {
+  /** @nullable */
+  zip: string | null;
+  area: string;
+}
+
 export interface MemberEmailSaved {
   /** @nullable */
   email: string | null;
@@ -1052,6 +1064,13 @@ export type CoachOverviewMembersItem = {
   email?: string | null;
   /** Membership in words: Family, 5 free days left, $19 a month, On the house… */
   membership: string;
+  /**
+     * Home ZIP (set by the member in the app or by the coach), used for nearby pods.
+     * @nullable
+     */
+  zip?: string | null;
+  /** Town for the ZIP, like "Boca Raton, FL"; empty when unknown. */
+  area?: string;
   billing: CoachOverviewMembersItemBilling;
 };
 

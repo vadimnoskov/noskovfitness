@@ -11,6 +11,7 @@ import * as intake from './intake';
 import { pausedIds } from './pause';
 import { membershipOf } from './billing';
 import { requestsFor } from './nearby-pods';
+import { areaOf } from './zips';
 
 const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minimal Equipment', minimal: 'Minimal Equipment' };
 /** Days without a logged result before someone shows under "Gone quiet". */
@@ -30,13 +31,14 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     programIds.length ? sql`SELECT group_id, date::text AS date, status, warnings FROM program_days
       WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : none,
     inbox(user),
-    ids.length ? sql`SELECT id, intake, email FROM athletes WHERE id IN ${sql(ids)}` : none,
+    ids.length ? sql`SELECT id, intake, email, zip FROM athletes WHERE id IN ${sql(ids)}` : none,
     intake.questions(),
   ]);
   const paused = await pausedIds(ids, today);
   const memberships = new Map(await Promise.all(ids.map(async (id) => [id, await membershipOf(id)] as const)));
   const intakeOf = new Map(answers.map((r) => [r.id as string, intake.describe(questions, (r.intake as intake.Answers | null) ?? null)]));
   const emailOf = new Map(answers.map((r) => [r.id as string, (r.email as string | null) ?? null]));
+  const zipOf = new Map(answers.map((r) => [r.id as string, (r.zip as string | null) ?? null]));
   const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));
   const podOf = new Map(pods.map((r) => [r.athlete_id as string, r.name as string]));
   const seen = new Set<string>();
@@ -46,6 +48,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
       id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
       programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? m.program.track] ?? 'Full equipment',
       pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null, pausedUntil: paused.get(m.id) ?? null, email: emailOf.get(m.id) ?? null, membership: memberships.get(m.id)?.label ?? '',
+      zip: zipOf.get(m.id) ?? null, area: areaOf(zipOf.get(m.id)),
       billing: (() => { const b = memberships.get(m.id); return b ? { state: b.state, detail: b.detail, monthlyCents: b.monthlyCents, trialing: b.trialing, daysLeft: b.daysLeft } : { state: 'added' as const, detail: '', monthlyCents: 0, trialing: false, daysLeft: null }; })(),
     };
   });

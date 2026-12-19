@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Members: home ZIP
+
+- Console → Members has a ZIP column (hover shows the town). Each person's panel has a Home ZIP card where the coach can set, change or remove it, with the same checks as the app's Nearby pods (decision 0037).
+
 ### Challenge board for coaches and family
 
 - Coaches and family members who join a challenge keep their own Pod. There the challenge shows as a folded line at the top ("January challenge · 0 of 12 · See the board"); tap it to open the board. In the challenge's own pod the board stays in place of the week grid, as before.
