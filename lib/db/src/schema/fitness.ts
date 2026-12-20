@@ -46,6 +46,8 @@ export const athletes = pgTable('athletes', {
   language: text('language').notNull().default('en'),
   /** How much of the warm-up, stimulus and plan Today shows (decision 0045): { coach?: {warmUp?, stimulus?, plan?}, member?: {…} }, each 'full' | 'simple' | 'off'. */
   detailPrefs: jsonb('detail_prefs'),
+  /** Comes to Olga's Sunday park workouts: sees the challenge program's Sunday workout (decision 0047). */
+  sundayPark: boolean('sunday_park').notNull().default(false),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`), check('athletes_language_check', sql`${t.language} IN ('en','ru')`)]);
 

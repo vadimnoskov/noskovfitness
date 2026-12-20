@@ -492,6 +492,19 @@ export interface MemberZipInput {
   zip: string | null;
 }
 
+export interface ParkInput {
+  on: boolean;
+}
+
+export interface MemberParkInput {
+  athleteId: string;
+  on: boolean;
+}
+
+export interface ParkSaved {
+  on: boolean;
+}
+
 export interface MemberZipSaved {
   /** @nullable */
   zip: string | null;
@@ -1107,6 +1120,8 @@ export type CoachOverviewMembersItem = {
   zip?: string | null;
   /** Town for the ZIP, like "Boca Raton, FL"; empty when unknown. */
   area?: string;
+  /** Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047) */
+  sundayPark?: boolean;
   billing: CoachOverviewMembersItemBilling;
 };
 
@@ -1707,6 +1722,8 @@ export interface AppChallenge {
   week: AppChallengeDay[];
   /** The next challenge workout to show, or null (week done, or not started) */
   next: AppChallengeNext | null;
+  /** This person comes to the Sunday park workouts and sees the program's Sunday workout (decision 0047); set with POST /fitness/app/park */
+  sundayPark?: boolean;
 }
 
 export interface AppChallengeBoardRow {

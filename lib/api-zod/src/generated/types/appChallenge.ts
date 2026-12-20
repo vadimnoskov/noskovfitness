@@ -41,4 +41,6 @@ export interface AppChallenge {
   week: AppChallengeDay[];
   /** The next challenge workout to show, or null (week done, or not started) */
   next: AppChallengeNext | null;
+  /** This person comes to the Sunday park workouts and sees the program's Sunday workout (decision 0047); set with POST /fitness/app/park */
+  sundayPark?: boolean;
 }
