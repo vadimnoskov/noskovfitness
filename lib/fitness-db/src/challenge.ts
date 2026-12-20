@@ -1,9 +1,9 @@
 /**
- * Challenge programs (decision 0041). A challenge's program ("Sunday + 2") is built from another program (Minimal
- * Equipment): each challenge week (Sunday to Saturday) takes three of that program's workouts from the same week.
- * The Sunday one is the coach's pick (challenge_weeks), by default the week's first; the next two in order are the
- * home workouts, put on Tuesday and Thursday (members do them on any days). Days are kept in step whenever the program
- * is read, like a following program; days already done are never touched, and nothing is planned outside the challenge dates.
+ * Challenge programs (decisions 0041, 0047). A challenge's program is built from another program (Minimal Equipment):
+ * from the day it exists, each week's first five training days of that program go on Monday to Friday (weekends are
+ * rest days; a missed day can be made up then). The coach can write a Sunday park workout on the program's Sundays;
+ * only people marked as coming to the park see it. The challenge itself only counts (Sunday-to-Saturday weeks, up to
+ * per_week each). Days are kept in step whenever the program is read, like a following program.
  */
 import { sql } from './client';
 import { syncFollower } from './follow';
@@ -53,31 +53,41 @@ export function weekPicks(days: SourceDay[], pick?: { sundayFrom: string | null 
   return [{ slot: 'sunday' as const, date: sunday }, ...dates.filter((d) => d !== sunday).slice(0, 2).map((date) => ({ slot: 'home' as const, date }))];
 }
 
-/** Keep a challenge program's days in step with its source program for from..to. Returns how many days changed. */
+const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+/** The Monday of the week holding `date`. */
+export const mondayOf = (date: string) => addDaysIso(date, -((dow(date) + 6) % 7));
+
+/**
+ * Keep a challenge program's days in step with its source program for from..to (decision 0047). Every week, from
+ * today on, the source week's first five training days go on Monday to Friday; Saturday and Sunday stay rest days,
+ * except a Sunday park workout the coach writes (shown only to people who come to the park). Days the sync didn't
+ * write (the coach's), days already done and days before today are never touched. Returns how many days changed.
+ */
 export async function syncChallengeProgram(groupId: string, from: string, to: string, leaderId = 'family'): Promise<number> {
-  const [c] = await sql`SELECT id, starts::text AS starts, ends::text AS ends, week_start, source_group_id FROM challenges WHERE group_id = ${groupId} ORDER BY starts DESC LIMIT 1`;
+  const [c] = await sql`SELECT id, source_group_id FROM challenges WHERE group_id = ${groupId} ORDER BY starts DESC LIMIT 1`;
   if (!c?.source_group_id) return 0;
-  const weeks = challengeWeeks(c as never, from, to);
-  if (!weeks.length) return 0;
+  const today = todayNY();
+  const lo = from < today ? today : from;
+  const hi = to > addDaysIso(today, 70) ? addDaysIso(today, 70) : to;
+  if (lo > hi) return 0;
   const [g] = await sql`SELECT default_equipment_id FROM groups WHERE id = ${groupId}`;
-  const picks = new Map((await sql`SELECT week_start::text AS w, sunday_from::text AS f, sunday_seq FROM challenge_weeks WHERE challenge_id = ${c.id} AND week_start = ANY(${weeks})`)
-    .map((r) => [r.w as string, { sundayFrom: r.f as string | null, sundaySeq: r.sunday_seq as number }]));
   let changed = 0;
-  for (const w of weeks) {
-    const chosen = weekPicks(await sourceWeek(c.source_group_id as string, leaderId, w), picks.get(w));
-    // Sunday, then Tuesday and Thursday (inside the challenge dates); each with all of that training day's parts.
-    const want = chosen.flatMap((p, i) => p.date.days.map((day, k) => ({ slot: p.slot, day, seq: k + 1, date: addDaysIso(w, [0, 2, 4][i]!) })))
-      .filter((p) => p.date >= c.starts && p.date <= c.ends);
-    const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${w} AND ${addDaysIso(w, 6)}`;
+  for (let w = mondayOf(lo); w <= hi; w = addDaysIso(w, 7)) {
+    const dates = byDate(await sourceWeek(c.source_group_id as string, leaderId, w)).slice(0, 5);
+    const want = dates.flatMap((sd, i) => sd.days.map((day, k) => ({ day, seq: k + 1, date: addDaysIso(w, i) })))
+      .filter((p) => p.date >= lo && p.date <= hi);
+    const mine = await sql`SELECT id, date::text AS date, seq, status, main_workout_id, origin FROM program_days
+      WHERE group_id = ${groupId} AND date BETWEEN ${lo > w ? lo : w} AND ${addDaysIso(w, 6) < hi ? addDaysIso(w, 6) : hi}`;
+    const ours = (m: (typeof mine)[number]) => (m.origin as { by?: string } | null)?.by === 'challenge';
     const kept = new Set<string>();
     for (const p of want) {
       const here = mine.find((m) => m.date === p.date && m.seq === p.seq);
-      const origin = { by: 'challenge', challenge: c.id, slot: p.slot, from: p.day.id, fromDate: p.day.date };
+      const origin = { by: 'challenge', challenge: c.id, slot: 'home', from: p.day.id, fromDate: p.day.date };
       if (here) {
         kept.add(here.id as string);
-        if (here.status === 'done' || here.status === 'skipped') continue;
+        if (!ours(here) || here.status === 'done' || here.status === 'skipped') continue;
         const o = here.origin as { slot?: string; from?: string };
-        if (here.main_workout_id === p.day.workoutId && o.slot === p.slot && o.from === p.day.id) continue;
+        if (here.main_workout_id === p.day.workoutId && o.slot === 'home' && o.from === p.day.id) continue;
         await sql`UPDATE program_days SET main_workout_id = ${p.day.workoutId}, status = 'approved', origin = ${sql.json(origin as never)}, updated_at = now() WHERE id = ${here.id}`;
       } else {
         await sql`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
@@ -86,7 +96,7 @@ export async function syncChallengeProgram(groupId: string, from: string, to: st
       changed++;
     }
     for (const m of mine) {
-      if (kept.has(m.id as string) || m.status === 'done' || m.status === 'skipped') continue;
+      if (kept.has(m.id as string) || !ours(m) || m.status === 'done' || m.status === 'skipped') continue;
       await sql`DELETE FROM program_days WHERE id = ${m.id}`;
       changed++;
     }

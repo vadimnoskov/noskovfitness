@@ -1000,6 +1000,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MemberZipSaved" }
+  /fitness/coach-member-park:
+    post:
+      operationId: setMemberPark
+      tags: [fitness]
+      summary: "Mark someone as coming to the Sunday park workouts (decision 0047)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberParkInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParkSaved" }
+  /fitness/app/park:
+    post:
+      operationId: setAppPark
+      tags: [app]
+      summary: "I come to the Sunday park workouts: show me the challenge program's Sunday workout (decision 0047)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ParkInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParkSaved" }
   /fitness/app/membership:
     get:
       operationId: getAppMembership
@@ -1989,6 +2021,22 @@ components:
       properties:
         athleteId: { type: string }
         zip: { type: [string, "null"] }
+    ParkInput:
+      type: object
+      required: [on]
+      properties:
+        on: { type: boolean }
+    MemberParkInput:
+      type: object
+      required: [athleteId, on]
+      properties:
+        athleteId: { type: string }
+        on: { type: boolean }
+    ParkSaved:
+      type: object
+      required: [on]
+      properties:
+        on: { type: boolean }
     MemberZipSaved:
       type: object
       required: [zip, area]
@@ -2416,6 +2464,7 @@ components:
               membership: { type: string, description: "Membership in words: Family, 5 free days left, $19 a month, On the house…" }
               zip: { type: [string, "null"], description: "Home ZIP (set by the member in the app or by the coach), used for nearby pods." }
               area: { type: string, description: "Town for the ZIP, like \"Boca Raton, FL\"; empty when unknown." }
+              sundayPark: { type: boolean, description: "Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047)" }
               billing:
                 type: object
                 required: [state, detail, monthlyCents, trialing, daysLeft]
@@ -2769,6 +2818,7 @@ components:
         weekDone: { type: boolean, description: "This week's goal is reached; more workouts are extras" }
         week: { type: array, items: { $ref: "#/components/schemas/AppChallengeDay" }, description: "This challenge week's workouts (Sunday first)" }
         next: { description: "The next challenge workout to show, or null (week done, or not started)", oneOf: [{ $ref: "#/components/schemas/AppChallengeNext" }, { type: "null" }] }
+        sundayPark: { type: boolean, description: "This person comes to the Sunday park workouts and sees the program's Sunday workout (decision 0047); set with POST /fitness/app/park" }
     AppChallengeBoardRow:
       type: object
       required: [athleteId, name, photo, count, me]

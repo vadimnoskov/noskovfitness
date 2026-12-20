@@ -5,7 +5,7 @@
  */
 import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, toIndoor, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { liveDemoFor, mediaBase } from './demos';
-import { sql, syncFollower } from '@workspace/fitness-db';
+import { sql, syncFollower, mondayOf } from '@workspace/fitness-db';
 import { detailFor, warmUpAt, stimulusAt, planAt } from './details';
 import type { AppProgress, AppHistory, AppDemo, AppLogForm, AppMe, AppPlanned, AppResult, AppToday, AppWorkout } from '@workspace/api-zod';
 import * as logging from './logging';
@@ -107,6 +107,21 @@ export function summaryOf(w: Workout, tags: WorkoutTags | undefined, warmUpMin: 
   return { effort, minutes, equipment: gear.size ? [...gear] : ['No equipment'], countdownMin };
 }
 
+/**
+ * The date a phone result is saved on (decision 0047). A missed weekday workout logged on Saturday or Sunday of the
+ * same week (New York time) lands on the day it was done; an edit keeps the date it was saved with.
+ */
+export async function loggedOn(userId: string, d: { athleteId: string; date: string; dayId?: string; resultId?: string }): Promise<string> {
+  if (d.resultId) {
+    const [old] = await sql`SELECT date::text AS date FROM results WHERE id = ${d.resultId}`;
+    return (old?.date as string | undefined) ?? d.date;
+  }
+  if (d.athleteId !== userId || !d.dayId) return d.date;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const wd = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return (wd === 6 || wd === 0) && d.date < today && d.date >= mondayOf(today) ? today : d.date;
+}
+
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Monday to Sunday around a date: how many workouts are planned each day and whether the person logged one. */
 export async function weekOf(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean }): Promise<AppToday['week']> {
@@ -118,9 +133,11 @@ export async function weekOf(date: string, athleteId: string, opts?: { group?: s
   const [planned, done] = await Promise.all([
     sql`SELECT date::text AS date, count(*)::int AS n FROM program_days
       WHERE group_id = ${group} AND date BETWEEN ${days[0]!} AND ${days[6]!} AND status IN ('proposed','approved','done') GROUP BY date`,
-    sql`SELECT DISTINCT date::text AS date FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${days[0]!} AND ${days[6]!}`,
+    sql`SELECT DISTINCT r.date::text AS date FROM results r WHERE r.athlete_id = ${athleteId} AND r.date BETWEEN ${days[0]!} AND ${days[6]!}
+      UNION SELECT DISTINCT d.date::text FROM results r JOIN program_days d ON d.id = r.day_id WHERE r.athlete_id = ${athleteId} AND d.date BETWEEN ${days[0]!} AND ${days[6]!}`,
   ]);
   const n = new Map(planned.map((r) => [String(r.date).slice(0, 10), Number(r.n)]));
+  if (await challenge.hidesSunday(group, athleteId)) n.delete(days[6]!);
   const logged = new Set(done.map((r) => String(r.date).slice(0, 10)));
   return days.map((x) => ({ date: x, planned: n.get(x) ?? 0, done: logged.has(x) }));
 }
@@ -165,7 +182,9 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
     const v = home ? toIndoor(w) : undefined;
     return v ? { title: v.workout.name ? workoutTitle(v.workout) : `${workoutTitle(w)} (indoor)`, lines: workoutLines(v.workout, { sex }), changes: v.changes, log: logFormOf(v.workout, sex), demos: demosOf(v.workout) } : null;
   };
-  const workouts = t.planned.map((p): AppPlanned => {
+  // A challenge program's Sunday is the park workout: only park people see it (decision 0047).
+  const planned = challenge.isSunday(date) && await challenge.hidesSunday(group, athleteId) ? [] : t.planned;
+  const workouts = planned.map((p): AppPlanned => {
     const loadChanges = p.changes.map((c) => {
       const name = nameOf(p.workout.movements[c.index]!.movement);
       return `${name} ${c.to} ${c.unit}${c.from !== undefined ? ` (standard Rx ${c.from} ${c.unit}${c.why ? `; ${c.why}` : ''})` : ''}`;
@@ -188,7 +207,10 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       indoor: indoorOf(p.workout),
     };
   });
-  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, details, plannedThrough: (through?.d as string | null) ?? null, challenge: await challenge.appChallenge(athleteId, date, lang) };
+  // A workout made up on another day (a weekend, decision 0047) shows as done on its own day too.
+  const ids = planned.map((p) => p.dayId as string);
+  const madeUp = ids.length ? await logging.myResults(athleteId, sql`r.day_id = ANY(${ids}) AND r.date <> ${date}`) : [];
+  return { date: t.date, checkIn: t.checkIn, workouts, results: [...t.results, ...madeUp].map(resultOf), week, note, details, plannedThrough: (through?.d as string | null) ?? null, challenge: await challenge.appChallenge(athleteId, date, lang) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

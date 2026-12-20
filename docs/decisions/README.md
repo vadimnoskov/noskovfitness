@@ -52,6 +52,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0044](0044-invite-to-pod-choice.md) | Invite links with or without the inviter's pod ("Also add them to my Pod") | 2026-12-19 |
 | [0045](0045-workout-details-levels.md) | Workout details on Today: Full, Simple or Off per section | 2026-12-19 |
 | [0046](0046-workout-details-on-the-phone.md) | Workout details on the phone: Profile choice (Default/Full/Simple/Off) and hiding on Today | 2026-12-19 |
+| [0047](0047-challenge-program-mon-fri-and-sunday-park.md) | Challenge program: Minimal Mon–Fri from sign-up, Sunday park, weekend make-ups | 2026-12-19 |
 
 ## Template
 

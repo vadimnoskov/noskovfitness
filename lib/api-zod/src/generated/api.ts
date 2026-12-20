@@ -1302,6 +1302,31 @@ export const SetMemberZipResponse = zod.object({
 
 
 /**
+ * @summary Mark someone as coming to the Sunday park workouts (decision 0047)
+ */
+export const SetMemberParkBody = zod.object({
+  "athleteId": zod.string(),
+  "on": zod.boolean()
+})
+
+export const SetMemberParkResponse = zod.object({
+  "on": zod.boolean()
+})
+
+
+/**
+ * @summary I come to the Sunday park workouts: show me the challenge program's Sunday workout (decision 0047)
+ */
+export const SetAppParkBody = zod.object({
+  "on": zod.boolean()
+})
+
+export const SetAppParkResponse = zod.object({
+  "on": zod.boolean()
+})
+
+
+/**
  * @summary Your membership (free days, subscription, comp) and whether the app is locked
  */
 export const GetAppMembershipResponse = zod.object({
@@ -1627,7 +1652,8 @@ export const GetAppTodayResponse = zod.object({
   "workoutId": zod.string(),
   "date": zod.string(),
   "slot": zod.enum(['sunday', 'home'])
-}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)')
+}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)'),
+  "sundayPark": zod.boolean().optional().describe('This person comes to the Sunday park workouts and sees the program\'s Sunday workout (decision 0047); set with POST /fitness/app/park')
 }),zod.null()]).optional().describe('The member\'s challenge (decision 0041), or null.')
 })
 
@@ -1672,7 +1698,8 @@ export const GetAppChallengeResponse = zod.object({
   "workoutId": zod.string(),
   "date": zod.string(),
   "slot": zod.enum(['sunday', 'home'])
-}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)')
+}),zod.null()]).describe('The next challenge workout to show, or null (week done, or not started)'),
+  "sundayPark": zod.boolean().optional().describe('This person comes to the Sunday park workouts and sees the program\'s Sunday workout (decision 0047); set with POST /fitness/app/park')
 }),zod.null()]),
   "board": zod.array(zod.object({
   "athleteId": zod.string(),
@@ -2140,6 +2167,7 @@ export const GetCoachOverviewResponse = zod.object({
   "membership": zod.string().describe('Membership in words: Family, 5 free days left, $19 a month, On the house…'),
   "zip": zod.string().nullish().describe('Home ZIP (set by the member in the app or by the coach), used for nearby pods.'),
   "area": zod.string().optional().describe('Town for the ZIP, like "Boca Raton, FL"; empty when unknown.'),
+  "sundayPark": zod.boolean().optional().describe('Comes to the Sunday park workouts: sees the challenge program\'s Sunday workout (decision 0047)'),
   "billing": zod.object({
   "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
   "detail": zod.string().describe('e.g. Free until January 15, then $19 a month.'),

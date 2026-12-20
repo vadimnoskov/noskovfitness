@@ -8,7 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  useGetCoachOverview, getGetCoachOverviewQueryKey, useGetPeople, getGetPeopleQueryKey, usePeopleAction, useSetAthletePassword, useSetMemberZip, getGetMeQueryKey,
+  useGetCoachOverview, getGetCoachOverviewQueryKey, useGetPeople, getGetPeopleQueryKey, usePeopleAction, useSetAthletePassword, useSetMemberZip, useSetMemberPark, getGetMeQueryKey,
   type CoachOverview,
 } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
@@ -155,6 +155,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
       ) : null}
       <EmailCard key={m.id} athleteId={m.id} name={m.name.split(' ')[0]!} email={m.email} />
       <ZipCard key={`zip-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} zip={m.zip ?? null} area={m.area ?? ''} />
+      <ParkCard key={`park-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} on={!!m.sundayPark} />
       <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
       <MemberDetailsCard key={`det-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
@@ -188,6 +189,23 @@ function ZipCard({ athleteId, name, zip, area }: { athleteId: string; name: stri
       </form>
       {ok ? <div className="okbox" role="status">{ok}</div> : null}
       {save.isError ? <div className="warnbox">{errText(save.error, 'Could not save the ZIP.')}</div> : null}
+    </div>
+  );
+}
+
+function ParkCard({ athleteId, name, on }: { athleteId: string; name: string; on: boolean }) {
+  const qc = useQueryClient();
+  const save = useSetMemberPark();
+  return (
+    <div className="card">
+      <h2>Sunday park</h2>
+      <div className="note">{on ? `${name} comes to the Sunday park workouts and sees the challenge program's Sunday workout.` : `${name} sees Sunday as a rest day. Turn this on for people who come to the park.`} Members can change it in their Profile too.</div>
+      <div className="row">
+        <button className={`b ${on ? '' : 't'} sm`} type="button" disabled={save.isPending} onClick={() => save.mutate({ data: { athleteId, on: !on } }, { onSuccess: () => void qc.invalidateQueries({ queryKey: getGetCoachOverviewQueryKey({ date: localToday() }) }) })}>
+          {on ? 'Comes to the park: turn off' : 'Comes to the park'}
+        </button>
+      </div>
+      {save.isError ? <div className="warnbox">{errText(save.error, 'Could not save.')}</div> : null}
     </div>
   );
 }
