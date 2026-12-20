@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Tabata clock
+
+- A workout written as a Tabata ("Tabata:", "Tabata, 4 times:") now gets its own clock: 10 s "Get ready", then 8 rounds of **20 s work / 10 s rest**, a big seconds countdown, orange for work and teal for rest, **Round 1/8 … 8/8**, and the movement (during rest: "Next: …").
+- Beeps 3-2-1 before every switch, a high "Go" beep when work starts and a lower beep when rest starts; works on web after tapping Start (phones vibrate in Expo Go).
+- Several movements each get their own Tabata with 1 minute's rest between ("Tabata 2 of 4"). At the end, Finish opens the log for the one score, as before.
+
 ### Sunday park switch in Profile
 
 - Challenge members see **Sunday park** in Profile: "I come to Olga's Sunday park workouts". On, Sunday shows the park workout; off, Sunday is a rest day (decision 0047). Today reloads after a change.
