@@ -67,6 +67,7 @@ export const api = {
   setPause: (input: PauseInput) => call<PauseStatus>('/app/pause', { method: 'POST', body: JSON.stringify(input) }),
   nearbyPods: () => call<AppNearbyPods>('/app/nearby-pods'),
   nearbyPodsAction: (input: NearbyPodsInput) => call<AppNearbyPods>('/app/nearby-pods', { method: 'POST', body: JSON.stringify(input) }),
+  setPark: (on: boolean) => call<{ on: boolean }>('/app/park', { method: 'POST', body: JSON.stringify({ on }) }),
   details: () => call<DetailView>('/app/details'),
   setDetails: (levels: Partial<Record<'warmUp' | 'stimulus' | 'plan', DetailLevel | null>> | null) => call<DetailView>('/app/details', { method: 'POST', body: JSON.stringify({ levels }) }),
   setLanguage: (language: 'en' | 'ru') => call<{ language: 'en' | 'ru' }>('/app/language', { method: 'POST', body: JSON.stringify({ language }) }),

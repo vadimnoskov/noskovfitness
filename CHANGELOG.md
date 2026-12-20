@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Sunday park switch in Profile
+
+- Challenge members see **Sunday park** in Profile: "I come to Olga's Sunday park workouts". On, Sunday shows the park workout; off, Sunday is a rest day (decision 0047). Today reloads after a change.
+
 ### Challenge: train from sign-up, Sunday park, weekend make-ups
 
 - The challenge program now puts each week's Minimal Equipment workouts on **Monday to Friday**, starting the day someone joins and continuing after the challenge. Saturday and Sunday are rest days (decision 0047).
