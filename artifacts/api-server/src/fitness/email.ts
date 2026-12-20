@@ -21,3 +21,14 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   await transport.sendMail({ from: env.MAIL_FROM || `Noskov Fitness <${env.SMTP_USER}>`, to, subject, text });
   return { sent: true };
 }
+
+/**
+ * A short note to the owner (Replit Secret NOTIFY_EMAIL, e.g. vadim@noskovfitness.com; several comma-separated) when
+ * someone signs up, puts a card on file or cancels. Nothing is sent without it, and it never fails the request.
+ */
+export async function notifyOwner(subject: string, lines: (string | null | undefined | false)[]): Promise<void> {
+  const to = env.NOTIFY_EMAIL?.trim();
+  if (!to) return;
+  try { await sendEmail(to, `Noskov Fitness: ${subject}`, lines.filter(Boolean).join('\n')); }
+  catch (err) { logger.warn({ err: String(err) }, 'owner notification not sent'); }
+}
