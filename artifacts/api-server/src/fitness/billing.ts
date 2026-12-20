@@ -19,6 +19,7 @@ import { InputError } from './logging';
 import { GROUP_ID } from './data';
 import { challengeTrialOf } from './challenge';
 import { logger } from '../lib/logger';
+import { notifyOwner } from './email';
 
 const env = process.env;
 let client: Stripe | null = null;
@@ -195,16 +196,50 @@ export async function webhook(raw: Buffer, signature: string | undefined) {
   switch (event.type) {
     case 'checkout.session.completed': {
       const s = event.data.object as Stripe.Checkout.Session;
-      if (s.subscription) await saveSubscription(await stripe().subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id));
+      if (s.subscription) {
+        const sub = await stripe().subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id);
+        await saveSubscription(sub);
+        await tellOwner('card on file', sub, (who) => [
+          `${who} just put a card on file in Stripe.`,
+          sub.trial_end ? `Free until ${dayOf(sub.trial_end)}, then ${planLabel(sub)}.` : `Plan: ${planLabel(sub)}.`,
+        ]);
+      }
       break;
     }
-    case 'customer.subscription.created': case 'customer.subscription.updated': case 'customer.subscription.deleted':
+    case 'customer.subscription.updated': {
+      const sub = event.data.object as Stripe.Subscription;
+      await saveSubscription(sub);
+      const before = (event.data.previous_attributes ?? {}) as Partial<Stripe.Subscription>;
+      if (sub.cancel_at_period_end && before.cancel_at_period_end === false) {
+        await tellOwner('cancellation', sub, (who) => [`${who} canceled. The membership ends ${sub.cancel_at ? dayOf(sub.cancel_at) : 'at the end of the period'}.`]);
+      }
+      break;
+    }
+    case 'customer.subscription.created': case 'customer.subscription.deleted':
     case 'customer.subscription.paused': case 'customer.subscription.resumed':
       await saveSubscription(event.data.object as Stripe.Subscription);
       break;
     default: break;
   }
   return { received: true };
+}
+
+const dayOf = (sec: number) => new Date(sec * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+const planLabel = (sub: Stripe.Subscription) => {
+  const p = sub.items.data[0]?.price;
+  return p?.unit_amount ? `$${(p.unit_amount / 100).toFixed(0)} a month` : 'the monthly plan';
+};
+/** Emails the owner about a subscription (who it is: the athlete id on the subscription, or our copy). */
+async function tellOwner(what: string, sub: Stripe.Subscription, lines: (who: string) => string[]) {
+  try { await tellOwnerNow(what, sub, lines); } catch (err) { logger.warn({ err: String(err) }, 'owner notification failed'); }
+}
+async function tellOwnerNow(what: string, sub: Stripe.Subscription, lines: (who: string) => string[]) {
+  const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+  const id = (sub.metadata?.athleteId as string | undefined)
+    ?? ((await sql`SELECT athlete_id FROM memberships WHERE stripe_customer_id = ${customer}`)[0]?.athlete_id as string | undefined);
+  const [a] = id ? await sql`SELECT name, email FROM athletes WHERE id = ${id}` : [];
+  const who = a ? `${String(a.name)}${a.email ? ` (${String(a.email)})` : ''}` : 'Someone';
+  await notifyOwner(`${what}, ${a ? String(a.name) : 'a member'}`, lines(who));
 }
 
 /** A membership pause pauses billing until `resumesOn` (YYYY-MM-DD); null resumes it. Quietly does nothing without a subscription. */
