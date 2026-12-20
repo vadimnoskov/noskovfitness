@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge: train from sign-up, Sunday park, weekend make-ups
+
+- The challenge program now puts each week's Minimal Equipment workouts on **Monday to Friday**, starting the day someone joins and continuing after the challenge. Saturday and Sunday are rest days (decision 0047).
+- **Sunday park:** Members → a person → "Sunday park" switch (phone: `POST /fitness/app/park`). Write the park workout with "+ Add" on a Sunday of the challenge program in the full planner; only park people see it.
+- A missed weekday workout logged on **Saturday or Sunday** is saved on that day, and the missed day shows as done.
+- Propose / Re-plan are refused on a challenge program. New challenges get a "(Mon–Fri)" program.
+
 ### Stripe test → live switch
 
 - When the server first runs with a Stripe key of the other mode (sk_test_ → sk_live_ or back), it forgets every stored Stripe customer and subscription id once, so checkout and "Manage membership" make fresh customers instead of failing with "No such customer". Comps, comp notes and free days stay. The mode last seen is kept in `app_meta` `stripe_mode`.

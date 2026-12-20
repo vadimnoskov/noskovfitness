@@ -83,6 +83,25 @@ const counted = (c: Row, weeks: number[]) => weeks.reduce((s, n) => s + Math.min
 
 const titleOf = (r: Record<string, any>) => workoutTitle({ name: r.name ?? undefined, structure: r.structure, movements: r.movements, benchmark: r.benchmark ?? undefined } as Workout);
 
+/**
+ * Sunday park workouts (decision 0047): a challenge program's Sunday days are the coach's park workout, shown only to
+ * people marked as coming to the park. Everyone else sees Sunday as a rest day.
+ */
+export async function hidesSunday(group: string, athleteId: string): Promise<boolean> {
+  const [r] = await sql`SELECT g.track, a.sunday_park FROM groups g, athletes a WHERE g.id = ${group} AND a.id = ${athleteId}`;
+  return r?.track === 'challenge' && !r.sunday_park;
+}
+export async function parkOf(athleteId: string): Promise<boolean> {
+  const [r] = await sql`SELECT sunday_park FROM athletes WHERE id = ${athleteId}`;
+  return !!r?.sunday_park;
+}
+export async function setPark(athleteId: string, on: boolean): Promise<{ on: boolean }> {
+  const [r] = await sql`UPDATE athletes SET sunday_park = ${on} WHERE id = ${athleteId} RETURNING sunday_park`;
+  if (!r) throw new InputError('Person not found.', 404);
+  return { on: !!r.sunday_park };
+}
+export const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+
 /** The member's challenge for Today: count, weeks, this week's workouts, and the next one to do. */
 export async function appChallenge(athleteId: string, date: string, lang: 'en' | 'ru' = 'en') {
   const c = await challengeOf(athleteId, date);
@@ -106,7 +125,8 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
     const done = new Set<string>();
     const rest = logged.filter((r) => { const d = days.find((x) => x.id === r.day_id); if (d && !done.has(d.id as string)) { done.add(d.id as string); return false; } return true; });
     for (const r of rest) { const d = days.find((x) => x.wid === r.workout_id && !done.has(x.id as string)); if (d) done.add(d.id as string); }
-    week = days.map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: ((d.origin as { slot?: string }).slot === 'sunday' ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: done.has(d.id as string) }));
+    const hide = await hidesSunday(c.group_id, athleteId);
+    week = days.filter((d) => !(hide && isSunday(d.date as string))).map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: (isSunday(d.date as string) ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: done.has(d.id as string) }));
   }
   const weekDone = wi >= 0 && counts[wi]! >= c.per_week;
   const nextDay = weekDone ? undefined : week.find((d) => !d.done);
@@ -119,6 +139,7 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
     weeks: weeksAll.map((start, i) => ({ start, done: Math.min(counts[i] ?? 0, c.per_week) })),
     weekDone, week,
     next: nextDay ? { dayId: nextDay.dayId, workoutId: nextDay.workoutId, date: nextDay.date, slot: nextDay.slot } : null,
+    sundayPark: await parkOf(athleteId),
   };
 }
 
@@ -173,7 +194,7 @@ export async function create(coachId: string, i: ChallengeInput) {
     const taken = new Set((await tx`SELECT id FROM groups`).map((r) => r.id as string));
     let gid = slug(i.name);
     for (let n = 2; taken.has(gid); n++) gid = `${slug(i.name)}-${n}`;
-    await tx`INSERT INTO groups (id, name, training_days, track) VALUES (${gid}, ${(i.programName ?? '').trim() || `${i.name.trim()} (Sunday + 2)`}, ${[7, 2, 4]}, 'challenge')`;
+    await tx`INSERT INTO groups (id, name, training_days, track) VALUES (${gid}, ${(i.programName ?? '').trim() || `${i.name.trim()} (Mon–Fri)`}, ${[1, 2, 3, 4, 5]}, 'challenge')`;
     // The same home location as the source program (light dumbbells, jump rope, running).
     const [prof] = src.default_equipment_id ? await tx`SELECT name, items, limits FROM equipment_profiles WHERE id = ${src.default_equipment_id}` : [];
     if (prof) {
@@ -195,8 +216,7 @@ export async function update(id: string, i: ChallengeInput) {
   const [c] = await sql`UPDATE challenges SET name = ${i.name.trim()}, starts = ${i.starts}, ends = ${i.ends}, per_week = ${i.perWeek}, goal = ${i.goal},
       reward = ${i.reward?.trim() || null}, reward_ru = ${i.rewardRu?.trim() || null}, trial_until = ${i.trialUntil || null} WHERE id = ${id} RETURNING group_id`;
   if (!c) throw new InputError('Challenge not found.', 404);
-  // Days outside the new dates go (unless done); the rest follow on the next read.
-  if (c.group_id) await sql`DELETE FROM program_days WHERE group_id = ${c.group_id} AND status NOT IN ('done','skipped') AND (date < ${i.starts} OR date > ${i.ends})`;
+  // The program keeps going outside the challenge dates (decision 0047); only the counting follows the dates.
   return { id };
 }
 

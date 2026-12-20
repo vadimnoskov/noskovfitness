@@ -33,7 +33,7 @@ export default function Challenges() {
         <button className="b sm" type="button" onClick={() => setForm('new')}>New challenge</button>
       </div>
       {!list ? <p className="sub">{q.isError ? "Couldn't load the challenges." : 'Loading…'}</p> : !list.length ? (
-        <div className="card"><h2>No challenge yet</h2><p className="note">A challenge gets its own pod, a "Sunday + 2" program built from Minimal Equipment, and an invite link. Members log their own workouts; any logged workout counts, up to the weekly goal.</p></div>
+        <div className="card"><h2>No challenge yet</h2><p className="note">A challenge gets its own pod, a program built from Minimal Equipment (Monday to Friday), and an invite link. Members log their own workouts; any logged workout counts, up to the weekly goal.</p></div>
       ) : (
         <>
           {list.length > 1 ? (
@@ -110,31 +110,9 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
         )}
       </section>
       <section className="card">
-        <h2>Workouts each week</h2>
-        <p className="note">Each week takes three of that week's {c.source ?? 'source'} training days: Sunday's (the park workout; pick it here), then the next two as the home workouts. Members see the next one to do, whatever the day. Weeks the program hasn't planned yet show nothing: plan the family's weeks up to the end of the challenge.</p>
-        {c.weeks.map((w, i) => (
-          <div key={w.start} className="item">
-            <div className="row sp"><b>Week {i + 1} · {shortDay(w.start)} – {shortDay(w.end)}</b>
-              {w.options.length ? (
-                <label className="row note">Sunday's workout
-                  <select className="in" style={{ width: 'auto' }} value={w.options.find((o) => o.slot === 'sunday')?.date ?? ''}
-                    onChange={(e) => void act({ id, action: 'setSunday', weekStart: w.start, from: e.target.value || null })}>
-                    {w.options.map((o) => <option key={o.date} value={o.date}>{shortDay(o.date)}: {o.title.slice(0, 60)}</option>)}
-                  </select>
-                </label>
-              ) : null}
-            </div>
-            {!w.options.length ? <span className="note">Not planned yet.</span> : (
-              <ul className="ch-week">
-                {w.options.map((o) => (
-                  <li key={o.date} className={o.slot ? '' : 'off'}>
-                    <span className={`pill ${o.slot === 'sunday' ? 'p-or' : o.slot ? 'p-te' : ''}`}>{o.slot === 'sunday' ? 'Sunday' : o.slot ? 'Home' : 'Not used'}</span> <span className="note">{shortDay(o.date)}</span> {o.title}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
+        <h2>Workouts</h2>
+        <p className="note">The challenge's program ({c.program ?? 'its own program'}) puts each week's {c.source ?? 'Minimal Equipment'} workouts on Monday to Friday, from today on, before and after the challenge dates. Saturday and Sunday are rest days, when members can make up a missed workout (it's saved on the day they do it).</p>
+        <p className="note"><b>Sunday park workout:</b> open Program → full planner, pick the program "{c.program ?? 'January challenge'}", and use "+ Add" on a Sunday. Only people marked "Comes to the park" (Members, or their Profile) see it; everyone else sees a rest day. Any logged workout counts toward the {c.perWeek} a week.</p>
       </section>
       {adding ? <AddPeople challenge={c} onClose={() => setAdding(false)} onAdd={async (ids) => { await act({ id, action: 'addPeople', athleteIds: ids }); setAdding(false); }} /> : null}
     </>
@@ -255,7 +233,7 @@ function ChallengeForm({ current, onClose, onSaved }: { current: CoachChallenge 
               </select>
             </label>
             <label className="f">Pod name (optional)<input className="in" value={f.podName ?? ''} placeholder={f.name} onChange={(e) => set('podName', e.target.value)} /></label>
-            <p className="note">Saving makes the challenge's pod, its "Sunday + 2" program and its invite link.</p>
+            <p className="note">Saving makes the challenge's pod, its program (Minimal Equipment, Monday to Friday) and its invite link.</p>
             <div className="ch-later note">Later, without a rebuild: food check-ins, weigh-ins, steps, points, pods competing as teams, 6-week formats.</div>
           </>
         ) : null}

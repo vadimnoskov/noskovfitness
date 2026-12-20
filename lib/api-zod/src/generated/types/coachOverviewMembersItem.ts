@@ -45,5 +45,7 @@ export type CoachOverviewMembersItem = {
   zip?: string | null;
   /** Town for the ZIP, like "Boca Raton, FL"; empty when unknown. */
   area?: string;
+  /** Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047) */
+  sundayPark?: boolean;
   billing: CoachOverviewMembersItemBilling;
 };

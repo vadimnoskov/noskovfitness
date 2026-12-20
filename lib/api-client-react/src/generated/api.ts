@@ -138,11 +138,14 @@ import type {
   MeasurementsInput,
   MemberEmailInput,
   MemberEmailSaved,
+  MemberParkInput,
   MemberZipInput,
   MemberZipSaved,
   MyInvite,
   NearbyPodsInput,
   NewWorkoutInput,
+  ParkInput,
+  ParkSaved,
   PasswordChange,
   PasswordSet,
   PauseInput,
@@ -6604,6 +6607,182 @@ export const useSetMemberZip = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetMemberZipMutationOptions(options), queryClient);
+    }
+
+export const getSetMemberParkUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-member-park`
+}
+
+/**
+ * @summary Mark someone as coming to the Sunday park workouts (decision 0047)
+ */
+export const setMemberPark = async (memberParkInput: MemberParkInput, options?: Parameters<typeof customFetch>[1]): Promise<ParkSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ParkSaved>(getSetMemberParkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberParkInput)
+  }
+);}
+
+
+
+
+
+export const getSetMemberParkMutationKey = () => ['setMemberPark'] as const;
+
+export const getSetMemberParkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberPark>>, TError,SetMemberParkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMemberPark>>, TError,SetMemberParkMutationVariables, TContext> => {
+
+const mutationKey = getSetMemberParkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMemberPark>>, SetMemberParkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMemberPark(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMemberParkMutationResult = NonNullable<Awaited<ReturnType<typeof setMemberPark>>>
+    export type SetMemberParkMutationBody = BodyType<MemberParkInput>
+    export type SetMemberParkMutationError = ErrorType<unknown>
+    export type SetMemberParkMutationVariables = {data: BodyType<MemberParkInput>}
+
+    /**
+ * @summary Mark someone as coming to the Sunday park workouts (decision 0047)
+ */
+export const useSetMemberPark = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMemberPark>>, TError,SetMemberParkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMemberPark>>,
+        TError,
+        SetMemberParkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMemberParkMutationOptions(options), queryClient);
+    }
+
+export const getSetAppParkUrl = () => {
+
+
+
+
+  return `/api/fitness/app/park`
+}
+
+/**
+ * @summary I come to the Sunday park workouts: show me the challenge program's Sunday workout (decision 0047)
+ */
+export const setAppPark = async (parkInput: ParkInput, options?: Parameters<typeof customFetch>[1]): Promise<ParkSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ParkSaved>(getSetAppParkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(parkInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppParkMutationKey = () => ['setAppPark'] as const;
+
+export const getSetAppParkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPark>>, TError,SetAppParkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppPark>>, TError,SetAppParkMutationVariables, TContext> => {
+
+const mutationKey = getSetAppParkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppPark>>, SetAppParkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppPark(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppParkMutationResult = NonNullable<Awaited<ReturnType<typeof setAppPark>>>
+    export type SetAppParkMutationBody = BodyType<ParkInput>
+    export type SetAppParkMutationError = ErrorType<unknown>
+    export type SetAppParkMutationVariables = {data: BodyType<ParkInput>}
+
+    /**
+ * @summary I come to the Sunday park workouts: show me the challenge program's Sunday workout (decision 0047)
+ */
+export const useSetAppPark = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppPark>>, TError,SetAppParkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppPark>>,
+        TError,
+        SetAppParkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppParkMutationOptions(options), queryClient);
     }
 
 export const getGetAppMembershipUrl = () => {
