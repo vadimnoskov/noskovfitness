@@ -36,6 +36,33 @@ type Plan = keyof typeof PLANS;
 const DEFAULT_FREE_DAYS = 7;
 const DAY = 86400000;
 
+/**
+ * Stripe ids from test mode don't exist in live mode (and back). The first time the server runs with a key of the other
+ * mode, it forgets every stored Stripe customer/subscription once (comps, notes and free days stay), so checkout and the
+ * portal make fresh live customers instead of failing with "No such customer". The mode last seen is in app_meta 'stripe_mode'.
+ */
+let modeChecked: Promise<void> | null = null;
+export function stripeModeOf(key: string | undefined): 'live' | 'test' | null {
+  if (!key) return null;
+  return /^(sk|rk)_live_/.test(key) ? 'live' : 'test';
+}
+function ensureStripeMode(): Promise<void> {
+  const mode = stripeModeOf(env.STRIPE_SECRET_KEY);
+  if (!mode) return Promise.resolve();
+  modeChecked ??= (async () => {
+    const [r] = await sql`SELECT value FROM app_meta WHERE key = 'stripe_mode'`;
+    const before = (r?.value as string | undefined) ?? 'test';
+    if (before !== mode) {
+      const gone = await sql`UPDATE memberships SET stripe_customer_id = NULL, stripe_subscription_id = NULL, status = NULL, plan = NULL,
+        trial_end = NULL, period_end = NULL, cancel_at_period_end = false, updated_at = now()
+        WHERE stripe_customer_id IS NOT NULL OR stripe_subscription_id IS NOT NULL`;
+      logger.info({ from: before, to: mode, cleared: gone.count }, 'Stripe mode changed: cleared old Stripe ids');
+    }
+    await sql`INSERT INTO app_meta (key, value) VALUES ('stripe_mode', ${mode}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  })().catch((err) => { modeChecked = null; throw err; });
+  return modeChecked;
+}
+
 export async function currentPlan(): Promise<Plan> {
   const [r] = await sql`SELECT value FROM app_meta WHERE key = 'price_plan'`;
   return r?.value === 'standard' ? 'standard' : 'founders';
@@ -69,6 +96,7 @@ const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day
 
 /** What someone's membership is now, in words, and whether the app is locked for them. */
 export async function membershipOf(athleteId: string, now = new Date()): Promise<Membership> {
+  await ensureStripeMode();
   const [a] = await sql`SELECT a.is_coach, a.joined_at, i.trial_days,
       EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}) AS family
     FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by WHERE a.id = ${athleteId}`;
@@ -104,6 +132,7 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
 }
 
 async function customerFor(user: User): Promise<string> {
+  await ensureStripeMode();
   const [m] = await sql`SELECT stripe_customer_id FROM memberships WHERE athlete_id = ${user.id}`;
   if (m?.stripe_customer_id) return m.stripe_customer_id as string;
   const [a] = await sql`SELECT email FROM athletes WHERE id = ${user.id}`;
@@ -133,6 +162,7 @@ export async function checkout(user: User, base: string, opts: { successPath?: s
 
 /** Stripe's customer portal: cancel, change card, invoices. */
 export async function portal(user: User, base: string): Promise<{ url: string }> {
+  await ensureStripeMode();
   const [m] = await sql`SELECT stripe_customer_id FROM memberships WHERE athlete_id = ${user.id}`;
   if (!m?.stripe_customer_id) throw new InputError("You don't have a subscription yet.");
   const s = await stripe().billingPortal.sessions.create({ customer: m.stripe_customer_id as string, return_url: `${base}/app/membership` });
@@ -161,6 +191,7 @@ export async function webhook(raw: Buffer, signature: string | undefined) {
   let event: Stripe.Event;
   try { event = stripe().webhooks.constructEvent(raw, signature ?? '', env.STRIPE_WEBHOOK_SECRET); }
   catch { throw new InputError('Bad signature.', 400); }
+  await ensureStripeMode();
   switch (event.type) {
     case 'checkout.session.completed': {
       const s = event.data.object as Stripe.Checkout.Session;
