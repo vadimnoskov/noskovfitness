@@ -9,6 +9,7 @@ import { DemoStrip } from '@/components/demos';
 import { Confetti } from '@/components/confetti';
 import { beep, unlockSound } from '@/lib/beep';
 import { useI18n } from '@/lib/i18n';
+import { TabataClock, tabataSets } from '@/components/tabata-clock';
 
 const clock = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
@@ -85,6 +86,13 @@ export default function Session() {
   const [head, ...rest] = t.lines;
   const headIsTitle = !!head && /:$/.test(head.trim());
   const steps = headIsTitle ? rest : t.lines;
+  const moves = steps.filter((l) => !/^time cap/i.test(l.trim()));
+  const tabata = tabataSets(head, moves.length);
+  if (tabata !== null) {
+    // A Tabata gets its own interval clock; the score is logged once at the end, as for any workout.
+    const done = () => { setLogTarget({ ...t, prefill: {} }); router.replace('/log'); };
+    return <><Stack.Screen options={{ title: t.title }} /><TabataClock sets={tabata} movements={moves} demos={t.demos} screenOn={screenOn} onFinish={done} /></>;
+  }
   const total = down === null ? roundsIn(head) : null;
   const scheme = schemeIn(head);
   const hasRounds = total === null && (t.log.scoreType === 'rounds-reps' || /\brounds?\b/i.test(head ?? ''));
