@@ -10,7 +10,7 @@ import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { sql } from '@workspace/fitness-db';
 import * as accounts from './accounts';
 import { InputError } from './logging';
-import { sendEmail, emailEnabled } from './email';
+import { sendEmail, emailEnabled, notifyOwner } from './email';
 import { podOf } from './pods';
 import { programOfAthlete } from './data';
 import * as challenge from './challenge';
@@ -133,6 +133,13 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
     if (podId) await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${podId}, ${id}) ON CONFLICT DO NOTHING`;
     if (ch) await tx`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${ch.id}, ${id}) ON CONFLICT DO NOTHING`;
   });
+  const [inviter] = await sql`SELECT name FROM athletes WHERE id = ${i.inviter_id}`;
+  void notifyOwner(`new sign-up, ${name}`, [
+    `${name} (${email}) just made an account in the app.`,
+    ch ? `Challenge: ${String(ch.name)}` : null,
+    `Invite: ${String(i.label || i.code)}${inviter ? `, from ${String(inviter.name)}` : ''}`,
+    ch ? 'Next step for them: card on file in Stripe (you get another email when that happens).' : null,
+  ]);
   return (await accounts.getAthlete(id))!;
 }
 

@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Emails to the owner
+
+- With the Replit Secret `NOTIFY_EMAIL` (e.g. vadim@noskovfitness.com), the app emails a short note when someone makes an account, when they put a card on file in Stripe (checkout done, with trial end and price), and when they cancel. Sent from the same Workspace mailbox as sign-in codes; never blocks the sign-up.
+
 ### Tabata clock
 
 - A workout written as a Tabata ("Tabata:", "Tabata, 4 times:") now gets its own clock: 10 s "Get ready", then 8 rounds of **20 s work / 10 s rest**, a big seconds countdown, orange for work and teal for rest, **Round 1/8 … 8/8**, and the movement (during rest: "Next: …").

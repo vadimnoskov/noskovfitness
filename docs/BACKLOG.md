@@ -4,6 +4,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Owner emails:** add Replit Secret `NOTIFY_EMAIL` = vadim@noskovfitness.com and republish (sign-ups, cards on file, cancellations).
 - **Challenge program (decision 0047)**, after PR publish: mark park people in Members → "Sunday park" (or they turn it on in Profile); write each Sunday's park workout with "+ Add" on a Sunday of the challenge program (Program → full planner); for testing make a separate "Test challenge" (New challenge) and add test people; remove test people from the January challenge before Olga shares the link.
 
 - **January challenge setup** (after the challenge PR is published):
