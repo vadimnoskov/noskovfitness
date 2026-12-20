@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Stripe test → live switch
+
+- When the server first runs with a Stripe key of the other mode (sk_test_ → sk_live_ or back), it forgets every stored Stripe customer and subscription id once, so checkout and "Manage membership" make fresh customers instead of failing with "No such customer". Comps, comp notes and free days stay. The mode last seen is kept in `app_meta` `stripe_mode`.
+
 ### Workout details in Profile
 
 - Profile → **Workout details**: Warm-up, Stimulus and Plan for today each set to Default, Full, Simple or Off. Default is what the coach set for you or your program (shown under each row). Today hides a section that's Off; a Simple stimulus is one line (decision 0046).
