@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Challenge link says "Olga invited you"
+
+- The join screen for a coach's link (the challenge link) names Olga, whoever made the link. Members' own links still show the member's name.
+
 ### Emails to the owner
 
 - With the Replit Secret `NOTIFY_EMAIL` (e.g. vadim@noskovfitness.com), the app emails a short note when someone makes an account, when they put a card on file in Stripe (checkout done, with trial end and price), and when they cancel. Sent from the same Workspace mailbox as sign-in codes; never blocks the sign-up.

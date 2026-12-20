@@ -35,13 +35,17 @@ async function inviteOf(code: string | undefined | null): Promise<Invite | null>
   const [r] = await sql`SELECT i.*, a.name AS inviter_name FROM invites i JOIN athletes a ON a.id = i.inviter_id WHERE i.code = ${code.trim().toUpperCase()}`;
   return (r as Invite | undefined) ?? null;
 }
+/** Who coach links say the invitation is from (Olga, the face of Noskov Fitness). */
+const HOST_ID = 'olga';
 const usable = (i: Invite | null) => !!i && !i.disabled && (i.max_uses === null || i.uses < i.max_uses);
 
 /** What the join screen shows for a link. */
 export async function invitePublic(code: string) {
   const i = await inviteOf(code);
   const c = i ? await challengeOfInvite(i) : undefined;
-  return { valid: usable(i), inviter: i ? i.inviter_name.split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0,
+  // A coach's link (the challenge link) is Olga's invitation, whoever made it: she is the face of Noskov Fitness.
+  const host = i?.kind === 'coach' ? (await sql`SELECT name FROM athletes WHERE id = ${HOST_ID}`)[0]?.name as string | undefined : undefined;
+  return { valid: usable(i), inviter: i ? (host ?? i.inviter_name).split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0,
     challenge: c ? { name: c.name, start: c.starts, end: c.ends, trialEnd: c.trial_until, priceLabel: PLANS[await currentPlan()].label } : null };
 }
 
