@@ -53,6 +53,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0045](0045-workout-details-levels.md) | Workout details on Today: Full, Simple or Off per section | 2026-12-19 |
 | [0046](0046-workout-details-on-the-phone.md) | Workout details on the phone: Profile choice (Default/Full/Simple/Off) and hiding on Today | 2026-12-19 |
 | [0047](0047-challenge-program-mon-fri-and-sunday-park.md) | Challenge program: Minimal Mon–Fri from sign-up, Sunday park, weekend make-ups | 2026-12-19 |
+| [0048](0048-whatsapp-group-link-without-a-card.md) | WhatsApp group link: no card until February 1, phone required at sign-up | 2026-12-21 |
 
 ## Template
 

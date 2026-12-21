@@ -13,4 +13,6 @@ export interface EmailLoginInput {
   invite?: string;
   name?: string;
   sex?: EmailLoginInputSex;
+  /** Someone new must give it (decision 0048). */
+  phone?: string;
 }

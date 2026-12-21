@@ -8,6 +8,8 @@ import { useAuth } from '@/lib/auth';
 import { Button, Card, ErrorNote, H2, Loading, P, Screen, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 
+const day = (d: string, locale: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { month: 'long', day: 'numeric' });
+
 /**
  * Membership (decision 0034): free days, the subscription, or a comp. Subscribing and cancelling happen on Stripe's
  * web pages (Checkout and the customer portal), then come back here.
@@ -15,7 +17,7 @@ import { useI18n } from '@/lib/i18n';
 export default function Membership() {
   const { me, refresh, signOut } = useAuth();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { done } = useLocalSearchParams<{ done?: string }>();
   const [m, setM] = useState<AppMembership | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,8 @@ export default function Membership() {
         <H2>{m.label}</H2>
         <P>{m.detail}</P>
         {m.state === 'free' || m.state === 'ended' ? <Small>{m.price}</Small> : null}
-        {m.canSubscribe ? <Button title={t('Subscribe, {price}', { price: m.price.replace(/^(Founding member|Участник-основатель), /, '') })} busy={busy} onPress={() => void open(api.checkout)} /> : null}
+        {m.offerUntil && m.canSubscribe ? <Small>{t('First charge on {date}, not before.', { date: day(m.offerUntil, locale) })}</Small> : null}
+        {m.canSubscribe ? <Button title={m.offerUntil ? t('Add a card to keep going') : t('Subscribe, {price}', { price: m.price.replace(/^(Founding member|Участник-основатель), /, '') })} busy={busy} onPress={() => void open(api.checkout)} /> : null}
         {m.canManage ? <Button kind="quiet" title={m.state === 'past_due' ? t('Update my card') : t('Manage or cancel')} busy={busy} onPress={() => void open(api.billingPortal)} /> : null}
         {m.state === 'ended' && !m.canSubscribe ? <Small>{t('Subscriptions open soon. Ask Olga or Vadim in the meantime.')}</Small> : null}
       </Card>

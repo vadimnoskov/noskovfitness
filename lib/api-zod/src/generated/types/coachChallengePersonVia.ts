@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * group = the no-card group link (decision 0048)
+ */
 export type CoachChallengePersonVia = typeof CoachChallengePersonVia[keyof typeof CoachChallengePersonVia];
 
 
@@ -13,4 +16,5 @@ export const CoachChallengePersonVia = {
   link: 'link',
   friend: 'friend',
   coach: 'coach',
+  group: 'group',
 } as const;

@@ -550,7 +550,8 @@ export const AppLoginResponse = zod.object({
   "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
   "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
 }),
-  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).')
+  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).'),
+  "noCard": zod.boolean().optional().describe('Joined through the group link (decision 0048): no Checkout, on to the welcome page.')
 })
 
 
@@ -592,7 +593,8 @@ export const GetAppMeResponse = zod.object({
   "canSubscribe": zod.boolean(),
   "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
   "price": zod.string(),
-  "compNote": zod.string().nullable()
+  "compNote": zod.string().nullable(),
+  "offerUntil": zod.string().nullish().describe('Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card.')
 }),
   "program": zod.object({
   "id": zod.string(),
@@ -1159,7 +1161,8 @@ export const AppEmailLoginBody = zod.object({
   "code": zod.string(),
   "invite": zod.string().optional(),
   "name": zod.string().optional(),
-  "sex": zod.enum(['male', 'female']).optional()
+  "sex": zod.enum(['male', 'female']).optional(),
+  "phone": zod.string().optional().describe('Someone new must give it (decision 0048).')
 })
 
 export const AppEmailLoginResponse = zod.object({
@@ -1174,7 +1177,8 @@ export const AppEmailLoginResponse = zod.object({
   "photo": zod.string().nullish().describe('Profile picture URL; null shows the initial.'),
   "language": zod.enum(['en', 'ru']).optional().describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
 }),
-  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).')
+  "checkoutUrl": zod.string().nullish().describe('Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge\'s trial date).'),
+  "noCard": zod.boolean().optional().describe('Joined through the group link (decision 0048): no Checkout, on to the welcome page.')
 })
 
 
@@ -1190,6 +1194,7 @@ export const GetAppInviteInfoResponse = zod.object({
   "inviter": zod.string().nullable(),
   "label": zod.string().nullable(),
   "trialDays": zod.int(),
+  "noCard": zod.boolean().optional().describe('The group link (decision 0048): no card at sign-up.'),
   "challenge": zod.union([zod.object({
   "name": zod.string(),
   "start": zod.string(),
@@ -1238,6 +1243,8 @@ export const GetCoachInvitesResponse = zod.object({
   "maxUses": zod.int().nullable(),
   "uses": zod.int(),
   "disabled": zod.boolean(),
+  "noCard": zod.boolean().optional().describe('The challenge\'s group link (decision 0048): no card until billing starts.'),
+  "expiresOn": zod.string().nullish().describe('The last day it works.'),
   "createdAt": zod.string()
 }))
 })
@@ -1269,6 +1276,8 @@ export const CoachInviteActionResponse = zod.object({
   "maxUses": zod.int().nullable(),
   "uses": zod.int(),
   "disabled": zod.boolean(),
+  "noCard": zod.boolean().optional().describe('The challenge\'s group link (decision 0048): no card until billing starts.'),
+  "expiresOn": zod.string().nullish().describe('The last day it works.'),
   "createdAt": zod.string()
 }))
 })
@@ -1338,7 +1347,8 @@ export const GetAppMembershipResponse = zod.object({
   "canSubscribe": zod.boolean(),
   "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
   "price": zod.string(),
-  "compNote": zod.string().nullable()
+  "compNote": zod.string().nullable(),
+  "offerUntil": zod.string().nullish().describe('Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card.')
 })
 
 
@@ -1376,7 +1386,8 @@ export const SetMemberCompResponse = zod.object({
   "canSubscribe": zod.boolean(),
   "canManage": zod.boolean().describe('Has a Stripe customer: the portal works.'),
   "price": zod.string(),
-  "compNote": zod.string().nullable()
+  "compNote": zod.string().nullable(),
+  "offerUntil": zod.string().nullish().describe('Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card.')
 })
 
 
@@ -1755,6 +1766,13 @@ export const GetCoachChallengeResponse = zod.object({
   "programId": zod.string().nullable(),
   "link": zod.string().nullable(),
   "linkUses": zod.int(),
+  "groupLink": zod.union([zod.object({
+  "url": zod.string(),
+  "expiresOn": zod.string().describe('The last day it works (New York time).'),
+  "status": zod.enum(['open', 'expired', 'off']),
+  "joined": zod.int().describe('People who came through it.'),
+  "withCard": zod.int().describe('Of them, how many have added a card.')
+}),zod.null()]).optional().describe('The no-card link for Olga\'s WhatsApp group (decision 0048), or null until made.'),
   "weeks": zod.array(zod.object({
   "start": zod.string(),
   "end": zod.string(),
@@ -1772,7 +1790,7 @@ export const GetCoachChallengeResponse = zod.object({
   "name": zod.string(),
   "photo": zod.string().nullable(),
   "joinedAt": zod.string(),
-  "via": zod.enum(['link', 'friend', 'coach']),
+  "via": zod.enum(['link', 'friend', 'coach', 'group']).describe('group = the no-card group link (decision 0048)'),
   "weeks": zod.array(zod.int()),
   "extras": zod.int(),
   "count": zod.int()
@@ -1808,7 +1826,9 @@ export const SaveCoachChallengeResponse = zod.object({
  */
 export const CoachChallengeActionBody = zod.object({
   "id": zod.string(),
-  "action": zod.enum(['setSunday', 'addPeople', 'remove', 'photo']),
+  "action": zod.enum(['setSunday', 'addPeople', 'remove', 'photo', 'groupLink']),
+  "expiresOn": zod.string().optional().describe('groupLink: the last day the no-card link works; makes the link the first time'),
+  "on": zod.boolean().optional().describe('groupLink: turn it off or back on'),
   "photo": zod.string().nullish().describe('photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove'),
   "weekStart": zod.string().optional(),
   "from": zod.string().nullish(),
@@ -2168,6 +2188,8 @@ export const GetCoachOverviewResponse = zod.object({
   "zip": zod.string().nullish().describe('Home ZIP (set by the member in the app or by the coach), used for nearby pods.'),
   "area": zod.string().optional().describe('Town for the ZIP, like "Boca Raton, FL"; empty when unknown.'),
   "sundayPark": zod.boolean().optional().describe('Comes to the Sunday park workouts: sees the challenge program\'s Sunday workout (decision 0047)'),
+  "phone": zod.string().nullish().describe('Mobile phone from sign-up (decision 0048).'),
+  "groupLink": zod.boolean().optional().describe('Came through the no-card WhatsApp group link (decision 0048).'),
   "billing": zod.object({
   "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
   "detail": zod.string().describe('e.g. Free until January 15, then $19 a month.'),

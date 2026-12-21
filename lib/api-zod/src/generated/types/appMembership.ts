@@ -21,4 +21,9 @@ export interface AppMembership {
   price: string;
   /** @nullable */
   compNote: string | null;
+  /**
+     * Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card.
+     * @nullable
+     */
+  offerUntil?: string | null;
 }

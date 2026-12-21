@@ -14,4 +14,5 @@ export const CoachChallengeActionInputAction = {
   addPeople: 'addPeople',
   remove: 'remove',
   photo: 'photo',
+  groupLink: 'groupLink',
 } as const;

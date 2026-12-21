@@ -10,8 +10,9 @@ import { Button, Field, P, Seg, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Email, then a 6-digit code (decision 0033). Someone new (only with an invite) also gives a name and which standard
- * weights to show (women's or men's Rx).
+ * Email, then a 6-digit code (decision 0033). Someone new (only with an invite) also gives a name, a mobile phone
+ * (decision 0048) and which standard weights
+ * to show (women's or men's Rx).
  */
 export function EmailSignIn({ invite }: { invite?: string }) {
   const { signInWithToken } = useAuth();
@@ -21,6 +22,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const [sent, setSent] = useState<{ isNew: boolean; devCode?: string } | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [sex, setSex] = useState<'female' | 'male' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const check = async () => {
     setBusy(true); setError(null);
     try {
-      const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: name.trim(), sex: sex ?? 'female' } : {}) });
+      const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: name.trim(), phone: phone.trim(), sex: sex ?? 'female' } : {}) });
       // Someone new from an invite link: show "Invite a friend" once after they're in.
       if (invite && sent?.isNew) await markJustJoined().catch(() => undefined);
       // Joined through a challenge: card details on Stripe's page next (free until the challenge's trial date), then
@@ -41,6 +43,12 @@ export function EmailSignIn({ invite }: { invite?: string }) {
       if (s.checkoutUrl && Platform.OS === 'web' && typeof window !== 'undefined') {
         await saveToken(s.token);
         window.location.assign(s.checkoutUrl);
+        return;
+      }
+      // The group link (decision 0048): no card, so straight to the page about getting the app on the phone.
+      if (invite && s.noCard && Platform.OS === 'web' && typeof window !== 'undefined') {
+        await saveToken(s.token);
+        window.location.assign('/app/welcome?nocard=1');
         return;
       }
       await signInWithToken(s.token);
@@ -57,7 +65,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
       </View>
     );
   }
-  const ready = code.replace(/\D/g, '').length === 6 && (!sent.isNew || (name.trim().length >= 2 && !!sex));
+  const ready = code.replace(/\D/g, '').length === 6 && (!sent.isNew || (name.trim().length >= 2 && phone.replace(/\D/g, '').length >= 8 && !!sex));
   return (
     <View style={{ gap: 12 }}>
       <P>{t('We sent a 6-digit code to')} <Text style={{ fontFamily: fonts.bold }}>{email.trim()}</Text>. {t('It works for 10 minutes.')}</P>
@@ -65,6 +73,10 @@ export function EmailSignIn({ invite }: { invite?: string }) {
       {sent.isNew ? (
         <>
           <Field label={t('Your name')} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
+          <View style={{ gap: 6 }}>
+            <Field label={t('Mobile phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="561-555-0123" />
+            <Small>{t('So Olga can reach you. Only your coaches see it.')}</Small>
+          </View>
           <View style={{ gap: 6 }}>
             <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: c.ink }}>{t('Standard weights to show')}</Text>
             <Seg<'female' | 'male'> label={t('Standard weights')} value={sex} onChange={setSex} options={[{ value: 'female', label: t("Women's") }, { value: 'male', label: t("Men's") }]} />

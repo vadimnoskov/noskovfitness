@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useLive, cached, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { InviteCard } from '@/components/invite-card';
+import { KeepGoingCard } from '@/components/keep-going-card';
 import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
@@ -106,6 +107,8 @@ export default function Today() {
       </View>
 
       {invitePrompt && !me?.user.isCoach ? <InviteCard onDone={dismissInvite} /> : null}
+
+      {date === today ? <KeepGoingCard /> : null}
 
       {me?.pausedUntil && date === today ? (
         <Card tone="teal">

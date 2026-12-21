@@ -85,6 +85,7 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
             <span className="note">{c.linkUses} joined with it. Members' own invite links bring friends into this challenge too.</span>
           </div>
         ) : null}
+        <GroupLink key={`${c.id}-${c.groupLink?.expiresOn ?? ''}`} c={c} onSave={(a) => act({ id, action: 'groupLink', ...a })} />
         <ChallengePhoto c={c} onSet={(photo) => act({ id, action: 'photo', photo })} />
       </section>
       <section className="card">
@@ -100,7 +101,7 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
                     {p.weeks.map((n, i) => <td key={i}><span className="ch-dots" aria-label={`${n} of ${c.perWeek}`}>{Array.from({ length: c.perWeek }, (_, k) => <i key={k} className={k < n ? 'on' : ''} />)}</span></td>)}
                     <td><b>{p.count}</b> / {c.goal}</td>
                     <td className="note">{p.extras || '–'}</td>
-                    <td className="note">{shortDay(p.joinedAt)} · {p.via === 'friend' ? 'friend' : p.via === 'link' ? 'link' : 'added'}</td>
+                    <td className="note">{shortDay(p.joinedAt)} · {p.via === 'group' ? 'WhatsApp group' : p.via === 'friend' ? 'friend' : p.via === 'link' ? 'link' : 'added'}</td>
                     <td><button className="b g sm" type="button" onClick={() => { if (window.confirm(`Take ${p.name} out of the challenge? They stay in its pod and program until you move them.`)) void act({ id, action: 'remove', athleteId: p.athleteId }); }}>Remove</button></td>
                   </tr>
                 ))}
@@ -116,6 +117,39 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
       </section>
       {adding ? <AddPeople challenge={c} onClose={() => setAdding(false)} onAdd={async (ids) => { await act({ id, action: 'addPeople', athleteIds: ids }); setAdding(false); }} /> : null}
     </>
+  );
+}
+
+/**
+ * The no-card link for Olga's WhatsApp group (decision 0048): make it with a last day, copy it, move the last day (the
+ * same link works again), turn it off. People who came through it say "WhatsApp group" below and in Members.
+ */
+function GroupLink({ c, onSave }: { c: CoachChallenge; onSave: (a: { expiresOn?: string; on?: boolean }) => Promise<void> }) {
+  const g = c.groupLink ?? null;
+  const [day, setDay] = useState(g?.expiresOn ?? c.start);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const save = async (a: { expiresOn?: string; on?: boolean }) => { setBusy(true); try { await onSave(a); } finally { setBusy(false); } };
+  const free = c.trialUntil ? withYear(new Date(Date.parse(`${c.trialUntil}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)) : null;
+  return (
+    <div className="ch-photo">
+      <div className="row"><b>WhatsApp group link (no card)</b>
+        {g ? <span className={`pill ${g.status === 'open' ? 'p-te' : 'p-or'}`}>{g.status === 'open' ? `Works through ${withYear(g.expiresOn)}` : g.status === 'off' ? 'Turned off' : `Stopped after ${withYear(g.expiresOn)}`}</span> : null}
+      </div>
+      <div className="note">People sign up with email and phone, no card, and train free{free ? ` until ${free}` : ''}. We email them three times in the last two weeks to add a card. Without one, their app locks the next day; nothing is deleted.</div>
+      {g ? (
+        <div className="row">
+          <input className="in" style={{ maxWidth: 420 }} readOnly value={g.url} aria-label="WhatsApp group link" onFocus={(e) => e.currentTarget.select()} />
+          <button className="b t sm" type="button" onClick={() => { void navigator.clipboard?.writeText(g.url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy group link'}</button>
+          <span className="note">{g.joined} came through it · {g.withCard} added a card</span>
+        </div>
+      ) : null}
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <label className="f">Last day it works<input className="in" type="date" value={day} max={c.end} onChange={(e) => setDay(e.target.value)} /></label>
+        <button className="b g sm" type="button" disabled={busy || !day || day === g?.expiresOn} onClick={() => void save({ expiresOn: day })}>{g ? 'Save the new day' : 'Make the group link'}</button>
+        {g ? <button className="b g sm" type="button" disabled={busy} onClick={() => void save({ on: g.status === 'off' })}>{g.status === 'off' ? 'Turn back on' : 'Turn off now'}</button> : null}
+      </div>
+    </div>
   );
 }
 

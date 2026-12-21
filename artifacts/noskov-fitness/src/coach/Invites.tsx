@@ -59,7 +59,7 @@ export function InvitesDrawer({ onClose }: { onClose: () => void }) {
         <h2>Links</h2>
         {!d ? <div className="note">Loading…</div> : !d.invites.length ? <div className="note">No links yet.</div> : d.invites.map((i) => (
           <div key={i.code} className="item" style={{ opacity: i.disabled ? 0.55 : 1 }}>
-            <div><b>{i.label ?? (i.kind === 'member' ? `${i.inviter}'s link` : 'Coach link')}</b> <span className="note">· {i.uses}{i.maxUses ? ` of ${i.maxUses}` : ''} joined · {i.trialDays} free days{i.program ? ` · ${i.program}` : ''}{i.pod ? ` · pod ${i.pod}` : ''}</span></div>
+            <div><b>{i.label ?? (i.kind === 'member' ? `${i.inviter}'s link` : 'Coach link')}</b> <span className="note">· {i.uses}{i.maxUses ? ` of ${i.maxUses}` : ''} joined · {i.noCard ? `no card, works through ${i.expiresOn}` : `${i.trialDays} free days`}{i.program ? ` · ${i.program}` : ''}{i.pod ? ` · pod ${i.pod}` : ''}</span></div>
             <div className="note" style={{ wordBreak: 'break-all' }}>{i.url}</div>
             <div className="row">
               <button className="b g sm" type="button" onClick={() => copy(i.url)}>{copied === i.url ? 'Copied' : 'Copy link'}</button>

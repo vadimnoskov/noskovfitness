@@ -16,4 +16,6 @@ export interface AppSession {
      * @nullable
      */
   checkoutUrl?: string | null;
+  /** Joined through the group link (decision 0048): no Checkout, on to the welcome page. */
+  noCard?: boolean;
 }
