@@ -8,6 +8,7 @@
 import type { CoachChallengePerson } from './coachChallengePerson';
 import type { CoachChallengeStatus } from './coachChallengeStatus';
 import type { CoachChallengeWeek } from './coachChallengeWeek';
+import type { CoachGroupLink } from './coachGroupLink';
 
 export interface CoachChallenge {
   id: string;
@@ -40,6 +41,8 @@ export interface CoachChallenge {
   /** @nullable */
   link: string | null;
   linkUses: number;
+  /** The no-card link for Olga's WhatsApp group (decision 0048), or null until made. */
+  groupLink?: CoachGroupLink | null;
   weeks: CoachChallengeWeek[];
   people: CoachChallengePerson[];
 }

@@ -382,6 +382,8 @@ export interface EmailLoginInput {
   invite?: string;
   name?: string;
   sex?: EmailLoginInputSex;
+  /** Someone new must give it (decision 0048). */
+  phone?: string;
 }
 
 export interface InviteChallenge {
@@ -403,6 +405,8 @@ export interface InviteInfo {
   /** @nullable */
   label: string | null;
   trialDays: number;
+  /** The group link (decision 0048): no card at sign-up. */
+  noCard?: boolean;
   /** The challenge this link joins (decision 0041), or null. */
   challenge?: InviteChallenge | null;
 }
@@ -451,6 +455,13 @@ export type CoachInvitesInvitesItem = {
   maxUses: number | null;
   uses: number;
   disabled: boolean;
+  /** The challenge's group link (decision 0048): no card until billing starts. */
+  noCard?: boolean;
+  /**
+     * The last day it works.
+     * @nullable
+     */
+  expiresOn?: string | null;
   createdAt: string;
 };
 
@@ -543,6 +554,11 @@ export interface AppMembership {
   price: string;
   /** @nullable */
   compNote: string | null;
+  /**
+     * Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card.
+     * @nullable
+     */
+  offerUntil?: string | null;
 }
 
 export interface UrlOut {
@@ -648,6 +664,8 @@ export interface AppSession {
      * @nullable
      */
   checkoutUrl?: string | null;
+  /** Joined through the group link (decision 0048): no Checkout, on to the welcome page. */
+  noCard?: boolean;
 }
 
 export interface AppPerson {
@@ -1122,6 +1140,13 @@ export type CoachOverviewMembersItem = {
   area?: string;
   /** Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047) */
   sundayPark?: boolean;
+  /**
+     * Mobile phone from sign-up (decision 0048).
+     * @nullable
+     */
+  phone?: string | null;
+  /** Came through the no-card WhatsApp group link (decision 0048). */
+  groupLink?: boolean;
   billing: CoachOverviewMembersItemBilling;
 };
 
@@ -1799,6 +1824,9 @@ export interface CoachChallengeWeek {
   picked: boolean;
 }
 
+/**
+ * group = the no-card group link (decision 0048)
+ */
 export type CoachChallengePersonVia = typeof CoachChallengePersonVia[keyof typeof CoachChallengePersonVia];
 
 
@@ -1806,6 +1834,7 @@ export const CoachChallengePersonVia = {
   link: 'link',
   friend: 'friend',
   coach: 'coach',
+  group: 'group',
 } as const;
 
 export interface CoachChallengePerson {
@@ -1814,6 +1843,7 @@ export interface CoachChallengePerson {
   /** @nullable */
   photo: string | null;
   joinedAt: string;
+  /** group = the no-card group link (decision 0048) */
   via: CoachChallengePersonVia;
   weeks: number[];
   extras: number;
@@ -1828,6 +1858,26 @@ export const CoachChallengeStatus = {
   on: 'on',
   over: 'over',
 } as const;
+
+export type CoachGroupLinkStatus = typeof CoachGroupLinkStatus[keyof typeof CoachGroupLinkStatus];
+
+
+export const CoachGroupLinkStatus = {
+  open: 'open',
+  expired: 'expired',
+  off: 'off',
+} as const;
+
+export interface CoachGroupLink {
+  url: string;
+  /** The last day it works (New York time). */
+  expiresOn: string;
+  status: CoachGroupLinkStatus;
+  /** People who came through it. */
+  joined: number;
+  /** Of them, how many have added a card. */
+  withCard: number;
+}
 
 export interface CoachChallenge {
   id: string;
@@ -1860,6 +1910,8 @@ export interface CoachChallenge {
   /** @nullable */
   link: string | null;
   linkUses: number;
+  /** The no-card link for Olga's WhatsApp group (decision 0048), or null until made. */
+  groupLink?: CoachGroupLink | null;
   weeks: CoachChallengeWeek[];
   people: CoachChallengePerson[];
 }
@@ -1898,11 +1950,16 @@ export const CoachChallengeActionInputAction = {
   addPeople: 'addPeople',
   remove: 'remove',
   photo: 'photo',
+  groupLink: 'groupLink',
 } as const;
 
 export interface CoachChallengeActionInput {
   id: string;
   action: CoachChallengeActionInputAction;
+  /** groupLink: the last day the no-card link works; makes the link the first time */
+  expiresOn?: string;
+  /** groupLink: turn it off or back on */
+  on?: boolean;
   /**
      * photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove
      * @nullable

@@ -1,5 +1,5 @@
 import { Linking, Platform, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, H1, H2, P, Screen, Small } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -9,7 +9,8 @@ const IOS_URL = process.env.EXPO_PUBLIC_IOS_APP_URL;
 const ANDROID_URL = process.env.EXPO_PUBLIC_ANDROID_APP_URL;
 
 /**
- * After Stripe Checkout (/app/welcome?i=CODE, decision 0039): you're in, then how to get the app. Until the store apps
+ * After Stripe Checkout (/app/welcome?i=CODE, decision 0039), or right after signing up through the group link
+ * (?nocard=1, decision 0048): you're in, then how to get the app. Until the store apps
  * are approved, "add to Home Screen" from the browser works on both phones; set EXPO_PUBLIC_IOS_APP_URL and
  * EXPO_PUBLIC_ANDROID_APP_URL to show the store links instead.
  */
@@ -17,6 +18,7 @@ export default function Welcome() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { me } = useAuth();
+  const { nocard } = useLocalSearchParams<{ nocard?: string }>();
   const router = useRouter();
   const step = (n: number, text: string) => (
     <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -28,7 +30,7 @@ export default function Welcome() {
     <Screen>
       <View style={{ height: 32 }} />
       <H1>{t("You're in!")}</H1>
-      <P>{t("Nothing was charged today. You'll see the challenge on Today, and your group in Pod.")}</P>
+      <P>{nocard ? t("You'll see the challenge on Today, and your group in Pod.") : t("Nothing was charged today. You'll see the challenge on Today, and your group in Pod.")}</P>
       <Card>
         <H2>{t('iPhone')}</H2>
         {IOS_URL ? <Button title={t('Get it on the App Store')} onPress={() => void Linking.openURL(IOS_URL)} /> : (

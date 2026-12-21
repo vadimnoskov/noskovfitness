@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
+import { tick as offerRemindersTick } from "./fitness/offer-reminders";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
@@ -29,6 +30,10 @@ app.listen(port, (err) => {
   seedDemoClips()
     .then((n) => { if (n) logger.info({ added: n }, "Added built-in demo clips"); })
     .catch((e) => logger.error({ err: e }, "Demo clips could not load"));
+
+  // Reminders to add a card (decision 0048): also checked on requests, because an idle server is stopped.
+  offerRemindersTick();
+  setInterval(offerRemindersTick, 30 * 60 * 1000).unref();
 
   // Stored tags are derived data; recompute them once when the derivation has changed (e.g. heavy days as their own category).
   rereadIntervalWorkouts()

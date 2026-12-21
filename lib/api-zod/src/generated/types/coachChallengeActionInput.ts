@@ -10,6 +10,10 @@ import type { CoachChallengeActionInputAction } from './coachChallengeActionInpu
 export interface CoachChallengeActionInput {
   id: string;
   action: CoachChallengeActionInputAction;
+  /** groupLink: the last day the no-card link works; makes the link the first time */
+  expiresOn?: string;
+  /** groupLink: turn it off or back on */
+  on?: boolean;
   /**
      * photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove
      * @nullable

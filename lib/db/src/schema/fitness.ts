@@ -48,6 +48,11 @@ export const athletes = pgTable('athletes', {
   detailPrefs: jsonb('detail_prefs'),
   /** Comes to Olga's Sunday park workouts: sees the challenge program's Sunday workout (decision 0047). */
   sundayPark: boolean('sunday_park').notNull().default(false),
+  /** Mobile phone ("+" and digits), asked at sign-up (decision 0048); only coaches see it. Null = joined before it was asked. */
+  phone: text('phone'),
+  /** The no-card group link they came through (invites.code, decision 0048), and when: free without a card until the challenge's trial date. */
+  offerCode: text('offer_code'),
+  offerAt: timestamp('offer_at', { withTimezone: true }),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`), check('athletes_language_check', sql`${t.language} IN ('en','ru')`)]);
 
@@ -386,6 +391,10 @@ export const invites = pgTable('invites', {
   /** A member's link (decision 0044): true puts the friend in the inviter's pod (Pod's Invite, or "Also add them to my
    * Pod" ticked in Profile); false joins the app with no pod, and the coach places them. */
   toPod: boolean('to_pod').notNull().default(true),
+  /** The group link (decision 0048): joining needs no card until the challenge's trial date. */
+  noCard: boolean('no_card').notNull().default(false),
+  /** The last day the link works (New York time); null = no end. The coach can move it, also after it has passed. */
+  expiresOn: date('expires_on', { mode: 'string' }),
 }, (t) => [index('invites_inviter_idx').on(t.inviterId), check('invites_kind_check', sql`${t.kind} IN ('member','coach')`)]);
 
 /**
@@ -439,3 +448,10 @@ export const challengeWeeks = pgTable('challenge_weeks', {
   sundayFrom: date('sunday_from', { mode: 'string' }),
   sundaySeq: integer('sunday_seq').notNull().default(1),
 }, (t) => [primaryKey({ columns: [t.challengeId, t.weekStart] })]);
+/** Reminders to add a card, already sent to someone who joined through a no-card link (decision 0048): each stage once. */
+export const offerReminders = pgTable('offer_reminders', {
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  offerCode: text('offer_code').notNull(),
+  stage: integer('stage').notNull(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.athleteId, t.offerCode, t.stage] })]);

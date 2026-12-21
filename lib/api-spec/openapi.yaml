@@ -1956,6 +1956,7 @@ components:
         invite: { type: string }
         name: { type: string }
         sex: { type: string, enum: [male, female] }
+        phone: { type: string, description: "Someone new must give it (decision 0048)." }
     InviteInfo:
       type: object
       required: [valid, inviter, label, trialDays]
@@ -1964,6 +1965,7 @@ components:
         inviter: { type: [string, "null"] }
         label: { type: [string, "null"] }
         trialDays: { type: integer }
+        noCard: { type: boolean, description: "The group link (decision 0048): no card at sign-up." }
         challenge: { description: "The challenge this link joins (decision 0041), or null.", oneOf: [{ $ref: "#/components/schemas/InviteChallenge" }, { type: "null" }] }
     MyInvite:
       type: object
@@ -1997,6 +1999,8 @@ components:
               maxUses: { type: [integer, "null"] }
               uses: { type: integer }
               disabled: { type: boolean }
+              noCard: { type: boolean, description: "The challenge's group link (decision 0048): no card until billing starts." }
+              expiresOn: { type: [string, "null"], description: "The last day it works." }
               createdAt: { type: string }
     CoachInviteInput:
       type: object
@@ -2061,6 +2065,7 @@ components:
         canManage: { type: boolean, description: "Has a Stripe customer: the portal works." }
         price: { type: string }
         compNote: { type: [string, "null"] }
+        offerUntil: { type: [string, "null"], description: "Free without a card through the group link (decision 0048): the day billing would start if they add one. Null once they add a card." }
     UrlOut:
       type: object
       required: [url]
@@ -2119,6 +2124,7 @@ components:
         token: { type: string, description: "Send as Authorization: Bearer <token>. Valid 90 days." }
         user: { $ref: "#/components/schemas/AppUser" }
         checkoutUrl: { type: [string, "null"], description: "Joined through a challenge and payments are set up: Stripe Checkout (card up front, free until the challenge's trial date)." }
+        noCard: { type: boolean, description: "Joined through the group link (decision 0048): no Checkout, on to the welcome page." }
     AppPerson:
       type: object
       required: [id, name, programId]
@@ -2465,6 +2471,8 @@ components:
               zip: { type: [string, "null"], description: "Home ZIP (set by the member in the app or by the coach), used for nearby pods." }
               area: { type: string, description: "Town for the ZIP, like \"Boca Raton, FL\"; empty when unknown." }
               sundayPark: { type: boolean, description: "Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047)" }
+              phone: { type: [string, "null"], description: "Mobile phone from sign-up (decision 0048)." }
+              groupLink: { type: boolean, description: "Came through the no-card WhatsApp group link (decision 0048)." }
               billing:
                 type: object
                 required: [state, detail, monthlyCents, trialing, daysLeft]
@@ -2899,7 +2907,7 @@ components:
         name: { type: string }
         photo: { type: [string, "null"] }
         joinedAt: { type: string }
-        via: { type: string, enum: [link, friend, coach] }
+        via: { type: string, enum: [link, friend, coach, group], description: "group = the no-card group link (decision 0048)" }
         weeks: { type: array, items: { type: integer } }
         extras: { type: integer }
         count: { type: integer }
@@ -2926,8 +2934,18 @@ components:
         programId: { type: [string, "null"] }
         link: { type: [string, "null"] }
         linkUses: { type: integer }
+        groupLink: { description: "The no-card link for Olga's WhatsApp group (decision 0048), or null until made.", oneOf: [{ $ref: "#/components/schemas/CoachGroupLink" }, { type: "null" }] }
         weeks: { type: array, items: { $ref: "#/components/schemas/CoachChallengeWeek" } }
         people: { type: array, items: { $ref: "#/components/schemas/CoachChallengePerson" } }
+    CoachGroupLink:
+      type: object
+      required: [url, expiresOn, status, joined, withCard]
+      properties:
+        url: { type: string }
+        expiresOn: { type: string, description: "The last day it works (New York time)." }
+        status: { type: string, enum: [open, expired, "off"] }
+        joined: { type: integer, description: "People who came through it." }
+        withCard: { type: integer, description: "Of them, how many have added a card." }
     CoachChallengeInput:
       type: object
       required: [name, starts, ends, perWeek, goal]
@@ -2954,7 +2972,9 @@ components:
       required: [id, action]
       properties:
         id: { type: string }
-        action: { type: string, enum: [setSunday, addPeople, remove, photo] }
+        action: { type: string, enum: [setSunday, addPeople, remove, photo, groupLink] }
+        expiresOn: { type: string, description: "groupLink: the last day the no-card link works; makes the link the first time" }
+        on: { type: boolean, description: "groupLink: turn it off or back on" }
         photo: { type: [string, "null"], description: "photo: a JPEG as base64 (resized in the browser, up to 3 MB), or null to remove" }
         weekStart: { type: string }
         from: { type: [string, "null"] }

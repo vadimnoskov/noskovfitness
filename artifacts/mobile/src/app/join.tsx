@@ -12,7 +12,10 @@ import { fonts, useTheme } from '@/lib/theme';
 const lastFree = (trialEnd: string) => { const d = new Date(`${trialEnd}T12:00:00`); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
 const nice = (d: string, locale: string, weekday = false) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { ...(weekday ? { weekday: 'short' } : {}), month: 'long', day: 'numeric' });
 
-/** A challenge link (decision 0039): what it is, what it costs ($0 today), then email; card details come next on Stripe. */
+/**
+ * A challenge link (decision 0039): what it is, what it costs ($0 today), then email; card details come next on Stripe.
+ * The WhatsApp group's link (decision 0048) asks for no card and says so.
+ */
 function ChallengeJoin({ info, invite }: { info: InviteInfo; invite: string }) {
   const { c } = useTheme();
   const { t, locale } = useI18n();
@@ -30,11 +33,14 @@ function ChallengeJoin({ info, invite }: { info: InviteInfo; invite: string }) {
       <Card>
         {row(t('Today'), '$0', true)}
         {ch.trialEnd ? row(t('Free until'), nice(lastFree(ch.trialEnd), locale)) : null}
-        {ch.trialEnd ? row(t('From {date}', { date: nice(ch.trialEnd, locale) }), t(ch.priceLabel)) : row(t('After the free days'), t(ch.priceLabel))}
-        <Small>{t("We'll email you a reminder before the first payment. Cancel any time in the app.")}</Small>
+        {info.noCard && ch.trialEnd ? row(t('Card'), t('Not needed')) : null}
+        {info.noCard && ch.trialEnd ? null : ch.trialEnd ? row(t('From {date}', { date: nice(ch.trialEnd, locale) }), t(ch.priceLabel)) : row(t('After the free days'), t(ch.priceLabel))}
+        <Small>{info.noCard && ch.trialEnd
+          ? t("Want to keep training after that? Add a card later and it's {price} from {date}. We'll email you a reminder. If you don't, nothing is charged.", { price: t(ch.priceLabel.replace(/^Founding member, /, '')), date: nice(ch.trialEnd, locale) })
+          : t("We'll email you a reminder before the first payment. Cancel any time in the app.")}</Small>
       </Card>
       <Card><EmailSignIn invite={invite} /></Card>
-      <Small>{t("Next: your card on Stripe's secure page. Nothing is charged today.")}</Small>
+      {info.noCard ? null : <Small>{t("Next: your card on Stripe's secure page. Nothing is charged today.")}</Small>}
     </>
   );
 }

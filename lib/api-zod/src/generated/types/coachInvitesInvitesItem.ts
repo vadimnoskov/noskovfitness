@@ -23,5 +23,12 @@ export type CoachInvitesInvitesItem = {
   maxUses: number | null;
   uses: number;
   disabled: boolean;
+  /** The challenge's group link (decision 0048): no card until billing starts. */
+  noCard?: boolean;
+  /**
+     * The last day it works.
+     * @nullable
+     */
+  expiresOn?: string | null;
   createdAt: string;
 };

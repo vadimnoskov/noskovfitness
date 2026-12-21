@@ -12,6 +12,7 @@ import {
   type CoachOverview,
 } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
+import { showPhone } from '@workspace/fitness-core';
 import { lastTrained } from './format';
 import { Drawer } from './Shell';
 import { AnswersCard } from './FirstRun';
@@ -21,7 +22,7 @@ import { MembershipCard } from './Billing';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
-const FILTERS = ['Everyone', 'Paying', 'Free days', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
+const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
 type Filter = (typeof FILTERS)[number];
 /** Can open the app: a password (first name + password) or an email for codes. */
 const canSignIn = (m: Member) => m.hasPassword || !!m.email;
@@ -33,6 +34,7 @@ const matches = (m: Member, f: Filter) => {
     case 'Everyone': return true;
     case 'Paying': return paying(m);
     case 'Free days': return m.billing.state === 'free' || m.billing.trialing;
+    case 'WhatsApp group': return !!m.groupLink;
     case 'Needs attention': return attention(m);
     case 'No sign-in yet': return !canSignIn(m);
     case 'Quiet': return !m.isCoach && (m.daysSince === null || m.daysSince >= 4);
@@ -89,7 +91,7 @@ export default function Members() {
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
-                    <td><b>{m.name}</b>{m.isCoach ? <span className="note"> · coach</span> : null}</td>
+                    <td><b>{m.name}</b>{m.isCoach ? <span className="note"> · coach</span> : null}{m.groupLink ? <div className="note">WhatsApp group</div> : null}</td>
                     <td>{m.programName}</td>
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
                     <td>{m.pod ?? <span className="note">none</span>}</td>
@@ -132,6 +134,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
   return (
     <Drawer title={m.name} onClose={onClose}>
       <div className="sub">{m.programName === m.track ? m.programName : `${m.programName} · ${m.track}`} · {m.pod ? `pod: ${m.pod}` : 'no pod'} · last trained {lastTrained(m.daysSince).toLowerCase()}{m.pausedUntil ? ` · paused until ${niceShort(m.pausedUntil)}` : ''}</div>
+      {m.phone || m.groupLink ? <div className="sub">{m.phone ? <>Phone: <a href={`tel:${m.phone}`}>{showPhone(m.phone)}</a></> : 'No phone yet'}{m.groupLink ? ' · came through the WhatsApp group link' : ''}</div> : null}
       {msg ? <div className="okbox" role="status">{msg}</div> : null}
       <div className="card">
         <h2>Sign-in</h2>
