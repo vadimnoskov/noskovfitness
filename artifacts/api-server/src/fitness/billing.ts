@@ -7,13 +7,15 @@
  *   app_meta 'price_plan' (founders until the coach switches it); people keep the price they signed up with.
  * - Access: the family and coaches free; comped by a coach; a live subscription; or within the free days from their
  *   invite (7 without one). People the coach added by hand before billing don't need to pay unless they subscribe.
- *   Nothing locks unless BILLING_REQUIRED=1.
+ *   Nothing locks unless BILLING_REQUIRED=1, except people from the no-card group link (decision 0048): they are free
+ *   until the challenge's trial date and locked from that day unless they added a card.
  * - A membership pause pauses billing (pause_collection) until the pause ends.
  *
  * Replit Secrets: STRIPE_SECRET_KEY (sk_test_… first), STRIPE_WEBHOOK_SECRET (whsec_…), optional BILLING_REQUIRED.
  */
 import Stripe from 'stripe';
 import { sql } from '@workspace/fitness-db';
+import { lastFreeDay } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
@@ -91,6 +93,8 @@ export type Membership = {
   trialing: boolean;
   /** Free through a challenge until this date (billing starts that day). */
   trialUntil?: string | null;
+  /** Free without a card through the group link (decision 0048): the day billing would start. Null once they add a card. */
+  offerUntil?: string | null;
 };
 
 const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -98,9 +102,10 @@ const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day
 /** What someone's membership is now, in words, and whether the app is locked for them. */
 export async function membershipOf(athleteId: string, now = new Date()): Promise<Membership> {
   await ensureStripeMode();
-  const [a] = await sql`SELECT a.is_coach, a.joined_at, i.trial_days,
+  const [a] = await sql`SELECT a.is_coach, a.joined_at, i.trial_days, oc.trial_until::text AS offer_until,
       EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}) AS family
-    FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by WHERE a.id = ${athleteId}`;
+    FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by
+      LEFT JOIN invites o ON o.code = a.offer_code LEFT JOIN challenges oc ON oc.id = o.challenge_id WHERE a.id = ${athleteId}`;
   const [m] = await sql`SELECT * FROM memberships WHERE athlete_id = ${athleteId}` as unknown as [Row | undefined];
   const plan = await currentPlan();
   const price = PLANS[(m?.plan as Plan) ?? plan]?.label ?? PLANS[plan].label;
@@ -116,6 +121,17 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
   }
   if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.' };
   if (m?.status === 'paused') return { ...base, state: 'subscribed', label: price, detail: 'Billing is paused with your membership.' };
+  // Came through the no-card group link (decision 0048): free until midnight (New York) when billing would start, then
+  // locked until they subscribe, whatever BILLING_REQUIRED says. Never locked while there is no way to pay.
+  const offerUntil = a?.offer_until as string | null | undefined;
+  if (offerUntil) {
+    const amount = price.replace(/^Founding member, /, '');
+    const left = Math.ceil((Date.parse(`${offerUntil}T05:00:00Z`) - now.getTime()) / DAY);
+    const day = (d: string) => niceDate(new Date(`${d}T12:00:00Z`));
+    if (left > 0) return { ...base, state: 'free', label: `Free until ${day(lastFreeDay(offerUntil))}`, detail: `No card needed. To keep training from ${day(offerUntil)}, add a card any time: ${amount}.`,
+      daysLeft: left, canSubscribe: billingEnabled(), trialUntil: offerUntil, offerUntil };
+    return { ...base, state: 'ended', label: 'Free days are over', detail: `Subscribe to keep training with your pod: ${amount}.`, locked: required || billingEnabled(), canSubscribe: billingEnabled() };
+  }
   // Joined through a challenge (decision 0041): free until its trial date, whatever day they joined.
   const until = await challengeTrialOf(athleteId);
   if (until) {

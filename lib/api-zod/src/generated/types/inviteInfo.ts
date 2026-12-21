@@ -14,6 +14,8 @@ export interface InviteInfo {
   /** @nullable */
   label: string | null;
   trialDays: number;
+  /** The group link (decision 0048): no card at sign-up. */
+  noCard?: boolean;
   /** The challenge this link joins (decision 0041), or null. */
   challenge?: InviteChallenge | null;
 }

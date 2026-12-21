@@ -267,6 +267,9 @@ const RULES: Rule[] = [
   [/^(\d+) free days? left$/, (n) => `${ruPlural(Number(n), 'Остался', 'Осталось', 'Осталось')} ${n} ${ruPlural(Number(n), 'бесплатный день', 'бесплатных дня', 'бесплатных дней')}`],
   [/^Comped by your coach: (.+)$/, (n) => `Бесплатно от тренера: ${n}`],
   [/^Free until (.+?), then (.+)\.$/, (d, p) => `Бесплатно до ${ruDate(d!)}, затем ${tr(p!)}.`],
+  [/^Free until (\w+ \d+)$/, (d) => `Бесплатно до ${ruDate(d!)}`],
+  [/^Then (.+) unless you cancel\.$/, (p) => `Затем ${tr(p!)}, если не отменить.`],
+  [/^No card needed\. To keep training from (\w+ \d+), add a card any time: (.+)\.$/, (d, p) => `Карта не нужна. Чтобы продолжить с ${ruDate(d!)}, добавь карту в любой момент: ${tr(p!)}.`],
   [/^(Ends|Renews) on (.+)\.$/, (w, d) => `${w === 'Ends' ? 'Заканчивается' : 'Продление'} ${ruDate(d!)}.`],
   [/^Subscribe to keep training with your pod: (.+)\.$/, (p) => `Подпишись, чтобы продолжать тренироваться со своей командой: ${tr(p!)}.`],
 

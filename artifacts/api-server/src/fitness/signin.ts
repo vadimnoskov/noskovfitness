@@ -4,15 +4,18 @@
  * - Sign-in: email -> a 6-digit code by email (10 minutes, 5 tries) -> a session token, like the password sign-in.
  * - Sign-up is by invite only until subscriptions exist: a member's own link puts the friend in the inviter's pod; a
  *   coach's link can name the program, the pod, the trial length and how many people may use it.
+ * - Someone new gives a name and a mobile phone (decision 0048). The challenge's group link needs no card and works
+ *   until its last day, which the coach can move.
  * - Name and password sign-in stays for the family and coaches.
  */
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { sql } from '@workspace/fitness-db';
+import { cleanPhone, nyDate, showPhone } from '@workspace/fitness-core';
 import * as accounts from './accounts';
 import { InputError } from './logging';
 import { sendEmail, emailEnabled, notifyOwner } from './email';
 import { podOf } from './pods';
-import { programOfAthlete } from './data';
+import { programOfAthlete, GROUP_ID } from './data';
 import * as challenge from './challenge';
 import { PLANS, currentPlan } from './billing';
 
@@ -29,15 +32,15 @@ export async function athleteByEmail(email: string) {
   return r ? await accounts.getAthlete(r.id as string) : undefined;
 }
 
-type Invite = { to_pod: boolean; challenge_id: string | null; code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean };
+type Invite = { to_pod: boolean; challenge_id: string | null; code: string; kind: string; inviter_id: string; inviter_name: string; label: string | null; program_id: string | null; pod_id: string | null; trial_days: number; max_uses: number | null; uses: number; disabled: boolean; no_card: boolean; works_until: string | null };
 async function inviteOf(code: string | undefined | null): Promise<Invite | null> {
   if (!code) return null;
-  const [r] = await sql`SELECT i.*, a.name AS inviter_name FROM invites i JOIN athletes a ON a.id = i.inviter_id WHERE i.code = ${code.trim().toUpperCase()}`;
+  const [r] = await sql`SELECT i.*, i.expires_on::text AS works_until, a.name AS inviter_name FROM invites i JOIN athletes a ON a.id = i.inviter_id WHERE i.code = ${code.trim().toUpperCase()}`;
   return (r as Invite | undefined) ?? null;
 }
 /** Who coach links say the invitation is from (Olga, the face of Noskov Fitness). */
 const HOST_ID = 'olga';
-const usable = (i: Invite | null) => !!i && !i.disabled && (i.max_uses === null || i.uses < i.max_uses);
+const usable = (i: Invite | null) => !!i && !i.disabled && (!i.works_until || nyDate() <= i.works_until) && (i.max_uses === null || i.uses < i.max_uses);
 
 /** What the join screen shows for a link. */
 export async function invitePublic(code: string) {
@@ -45,7 +48,7 @@ export async function invitePublic(code: string) {
   const c = i ? await challengeOfInvite(i) : undefined;
   // A coach's link (the challenge link) is Olga's invitation, whoever made it: she is the face of Noskov Fitness.
   const host = i?.kind === 'coach' ? (await sql`SELECT name FROM athletes WHERE id = ${HOST_ID}`)[0]?.name as string | undefined : undefined;
-  return { valid: usable(i), inviter: i ? (host ?? i.inviter_name).split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0,
+  return { valid: usable(i), inviter: i ? (host ?? i.inviter_name).split(' ')[0]! : null, label: i?.label ?? null, trialDays: i?.trial_days ?? 0, noCard: !!i?.no_card,
     challenge: c ? { name: c.name, start: c.starts, end: c.ends, trialEnd: c.trial_until, priceLabel: PLANS[await currentPlan()].label } : null };
 }
 
@@ -77,7 +80,7 @@ export async function requestCode(input: { email: string; invite?: string }) {
 }
 
 /** Step 2: check the code; sign in, or (new, with an invite) create the account. */
-export async function verifyCode(input: { email: string; code: string; invite?: string; name?: string; sex?: string }) {
+export async function verifyCode(input: { email: string; code: string; invite?: string; name?: string; sex?: string; phone?: string; language?: 'en' | 'ru' }) {
   const email = clean(input.email);
   const [row] = await sql`SELECT id, code_hash, tries FROM login_codes WHERE email = ${email} AND expires_at > now() ORDER BY created_at DESC LIMIT 1`;
   if (!row) throw new InputError('That code has expired. Ask for a new one.');
@@ -96,20 +99,37 @@ export async function verifyCode(input: { email: string; code: string; invite?: 
     // Someone with an account opening a challenge link joins the challenge (the family program stays theirs).
     const i = await inviteOf(input.invite);
     const c = i && usable(i) ? await challengeOfInvite(i) : undefined;
+    if (c && i!.no_card) await takeOffer(user.id, i!.code);
     if (c && !(await sql`SELECT 1 FROM challenge_members WHERE challenge_id = ${c.id} AND athlete_id = ${user.id}`).length) {
       await sql.begin((tx) => challenge.enroll(user!.id, c.id, tx as unknown as typeof sql));
     }
   }
   await sql`DELETE FROM login_codes WHERE email = ${email}`;
-  return { token: await accounts.createSession(user.id), user, created };
+  // Through the group link: no card asked, now or at a later sign-in; nor (this once) for family who only opened it.
+  const [o] = await sql`SELECT offer_code FROM athletes WHERE id = ${user.id}`;
+  const opened = await inviteOf(input.invite);
+  const noCard = !!o?.offer_code || (!!opened?.no_card && usable(opened));
+  return { token: await accounts.createSession(user.id), user, created, noCard };
+}
+
+/**
+ * Someone who already has an account opens the group link: free without a card like the rest of the group. Not for
+ * people who never pay (family, coaches, added by a coach) or who already have a subscription.
+ */
+async function takeOffer(athleteId: string, code: string) {
+  await sql`UPDATE athletes a SET offer_code = ${code}, offer_at = now() WHERE a.id = ${athleteId} AND a.offer_code IS NULL AND NOT a.is_coach AND a.joined_at IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID})
+    AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.athlete_id = a.id AND m.status IN ('trialing','active','past_due','unpaid','paused'))`;
 }
 
 /** A new member from an invite: on the invite's program (or Minimal Equipment), in the inviter's pod. */
-async function join(email: string, input: { invite?: string; name?: string; sex?: string }) {
+async function join(email: string, input: { invite?: string; name?: string; sex?: string; phone?: string; language?: 'en' | 'ru' }) {
   const invite = await inviteOf(input.invite);
   if (!usable(invite)) throw new InputError('That invite link has expired. Ask the person who sent it for a new one.');
   const name = (input.name ?? '').trim().replace(/\s+/g, ' ');
   if (name.length < 2 || name.length > 60) throw new InputError('Enter your name.');
+  const phone = cleanPhone(input.phone ?? '');
+  if (!phone) throw new InputError('Enter your mobile phone number, like 561-555-0123. Outside the US, start with + and the country code.');
   const sex = input.sex === 'male' ? 'male' : 'female';
   const i = invite!;
   const ch = await challengeOfInvite(i);
@@ -131,18 +151,19 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
   await sql.begin(async (tx) => {
     const [u] = await tx`UPDATE invites SET uses = uses + 1 WHERE code = ${i.code} AND NOT disabled AND (max_uses IS NULL OR uses < max_uses) RETURNING code`;
     if (!u) throw new InputError('That invite link has just been used up. Ask for a new one.');
-    await tx`INSERT INTO athletes (id, name, sex, units, is_coach, can_log_for_others, email, invited_by, joined_at)
-      VALUES (${id}, ${name}, ${sex}, 'lb', false, false, ${email}, ${i.code}, now())`;
+    await tx`INSERT INTO athletes (id, name, sex, units, is_coach, can_log_for_others, email, phone, language, invited_by, joined_at, offer_code, offer_at)
+      VALUES (${id}, ${name}, ${sex}, 'lb', false, false, ${email}, ${phone}, ${input.language ?? 'en'}, ${i.code}, now(), ${i.no_card ? i.code : null}, ${i.no_card ? new Date() : null})`;
     await tx`INSERT INTO group_members (group_id, athlete_id) VALUES (${programId!}, ${id})`;
     if (podId) await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${podId}, ${id}) ON CONFLICT DO NOTHING`;
     if (ch) await tx`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${ch.id}, ${id}) ON CONFLICT DO NOTHING`;
   });
   const [inviter] = await sql`SELECT name FROM athletes WHERE id = ${i.inviter_id}`;
   void notifyOwner(`new sign-up, ${name}`, [
-    `${name} (${email}) just made an account in the app.`,
+    `${name} (${email}, ${showPhone(phone)}) just made an account in the app.`,
     ch ? `Challenge: ${String(ch.name)}` : null,
     `Invite: ${String(i.label || i.code)}${inviter ? `, from ${String(inviter.name)}` : ''}`,
-    ch ? 'Next step for them: card on file in Stripe (you get another email when that happens).' : null,
+    i.no_card ? 'No card needed: free until the challenge ends, then they add a card to continue.'
+      : ch ? 'Next step for them: card on file in Stripe (you get another email when that happens).' : null,
   ]);
   return (await accounts.getAthlete(id))!;
 }
@@ -164,14 +185,14 @@ export async function myInvite(user: accounts.User, base: string, toPod = true) 
 
 /** The console's invite links. */
 export async function coachInvites(base: string) {
-  const rows = await sql`SELECT i.code, i.kind, i.label, i.program_id, g.name AS program, i.pod_id, p.name AS pod, i.trial_days, i.max_uses, i.uses, i.disabled, i.created_at, a.name AS inviter
+  const rows = await sql`SELECT i.code, i.kind, i.label, i.program_id, g.name AS program, i.pod_id, p.name AS pod, i.trial_days, i.max_uses, i.uses, i.disabled, i.no_card, i.expires_on::text AS expires_on, i.created_at, a.name AS inviter
     FROM invites i JOIN athletes a ON a.id = i.inviter_id LEFT JOIN groups g ON g.id = i.program_id LEFT JOIN pods p ON p.id = i.pod_id
     ORDER BY i.disabled, i.created_at DESC LIMIT 200`;
   return {
     invites: rows.map((r) => ({
       code: r.code as string, url: linkFor(base, r.code as string), kind: r.kind as 'member' | 'coach', label: (r.label as string | null) ?? null,
       inviter: r.inviter as string, program: (r.program as string | null) ?? null, pod: (r.pod as string | null) ?? null,
-      trialDays: r.trial_days as number, maxUses: (r.max_uses as number | null) ?? null, uses: r.uses as number, disabled: !!r.disabled,
+      trialDays: r.trial_days as number, maxUses: (r.max_uses as number | null) ?? null, uses: r.uses as number, disabled: !!r.disabled, noCard: !!r.no_card, expiresOn: (r.expires_on as string | null) ?? null,
       createdAt: new Date(r.created_at).toISOString(),
     })),
   };

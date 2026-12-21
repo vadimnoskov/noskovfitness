@@ -5,7 +5,7 @@
  * through the challenge's link (or a challenge member's own link) is free until the challenge's trial date.
  */
 import { sql, challengeWeekStart, challengeWeeks, sourceWeek, weekPicks, byDate, syncChallengeProgram, addDaysIso } from '@workspace/fitness-db';
-import { workoutTitle, type Workout } from '@workspace/fitness-core';
+import { nyDate, workoutTitle, type Workout } from '@workspace/fitness-core';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
 import { randomBytes } from 'node:crypto';
@@ -213,6 +213,7 @@ export async function create(coachId: string, i: ChallengeInput) {
 
 export async function update(id: string, i: ChallengeInput) {
   check(i);
+  if (!i.trialUntil && (await sql`SELECT 1 FROM invites WHERE challenge_id = ${id} AND no_card LIMIT 1`).length) throw new InputError('The WhatsApp group link needs the day billing starts. Keep a date there.');
   const [c] = await sql`UPDATE challenges SET name = ${i.name.trim()}, starts = ${i.starts}, ends = ${i.ends}, per_week = ${i.perWeek}, goal = ${i.goal},
       reward = ${i.reward?.trim() || null}, reward_ru = ${i.rewardRu?.trim() || null}, trial_until = ${i.trialUntil || null} WHERE id = ${id} RETURNING group_id`;
   if (!c) throw new InputError('Challenge not found.', 404);
@@ -233,9 +234,10 @@ export async function detail(id: string, base: string) {
   const c = await challengeById(id);
   if (!c) throw new InputError('Challenge not found.', 404);
   const weeks = challengeWeeks(c);
-  const [inv, people, pod, program, source, picks] = await Promise.all([
-    sql`SELECT code, uses FROM invites WHERE challenge_id = ${id} AND kind = 'coach' AND NOT disabled ORDER BY created_at LIMIT 1`,
-    sql`SELECT a.id, a.name, a.photo, m.joined_at, i.kind AS via FROM challenge_members m JOIN athletes a ON a.id = m.athlete_id LEFT JOIN invites i ON i.code = a.invited_by
+  const [inv, group, people, pod, program, source, picks] = await Promise.all([
+    sql`SELECT code, uses FROM invites WHERE challenge_id = ${id} AND kind = 'coach' AND NOT no_card AND NOT disabled ORDER BY created_at LIMIT 1`,
+    groupLink(id, base),
+    sql`SELECT a.id, a.name, a.photo, m.joined_at, i.kind AS via, o.challenge_id = m.challenge_id AS by_group FROM challenge_members m JOIN athletes a ON a.id = m.athlete_id LEFT JOIN invites i ON i.code = a.invited_by LEFT JOIN invites o ON o.code = a.offer_code
       WHERE m.challenge_id = ${id} ORDER BY m.joined_at`,
     c.pod_id ? sql`SELECT name FROM pods WHERE id = ${c.pod_id}` : Promise.resolve([]),
     c.group_id ? sql`SELECT name FROM groups WHERE id = ${c.group_id}` : Promise.resolve([]),
@@ -262,14 +264,49 @@ export async function detail(id: string, base: string) {
     photo: mediaUrl(c.photo), photosEnabled: photosEnabled(),
     status: statusOf(c, todayIso()), pod: (pod[0]?.name as string | undefined) ?? null, program: (program[0]?.name as string | undefined) ?? null,
     source: (source[0]?.name as string | undefined) ?? null, sourceId: c.source_group_id, programId: c.group_id,
-    link: code ? `${base.replace(/\/$/, '')}/app/join?i=${code}` : null, linkUses: (inv[0]?.uses as number | undefined) ?? 0,
+    link: code ? `${base.replace(/\/$/, '')}/app/join?i=${code}` : null, linkUses: (inv[0]?.uses as number | undefined) ?? 0, groupLink: group,
     weeks: weekRows,
     people: people.map((p) => {
       const w = counts.get(p.id as string)!;
       return { athleteId: p.id as string, name: p.name as string, photo: mediaUrl(p.photo as string | null), joinedAt: new Date(p.joined_at as string).toISOString(),
-        via: (p.via as string | null) === 'member' ? 'friend' : p.via ? 'link' : 'coach', weeks: w.map((n) => Math.min(n, c.per_week)), extras: w.reduce((s, n) => s + Math.max(0, n - c.per_week), 0), count: counted(c, w) };
+        via: p.by_group ? 'group' as const : (p.via as string | null) === 'member' ? 'friend' : p.via ? 'link' : 'coach', weeks: w.map((n) => Math.min(n, c.per_week)), extras: w.reduce((s, n) => s + Math.max(0, n - c.per_week), 0), count: counted(c, w) };
     }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   };
+}
+
+/** The challenge's no-card link for Olga's WhatsApp group (decision 0048), or null until the coach makes it. */
+async function groupLink(id: string, base: string) {
+  const [i] = await sql`SELECT i.code, i.disabled, i.expires_on::text AS expires_on, count(a.id)::int AS joined, count(m.athlete_id)::int AS with_card
+    FROM invites i LEFT JOIN athletes a ON a.offer_code = i.code LEFT JOIN memberships m ON m.athlete_id = a.id AND m.status IN ('trialing','active','past_due','paused')
+    WHERE i.challenge_id = ${id} AND i.no_card GROUP BY i.code ORDER BY i.created_at LIMIT 1`;
+  if (!i) return null;
+  return { url: `${base.replace(/\/$/, '')}/app/join?i=${i.code}`, expiresOn: i.expires_on as string, joined: i.joined as number, withCard: i.with_card as number,
+    status: (i.disabled ? 'off' : nyDate() > (i.expires_on as string) ? 'expired' : 'open') as 'open' | 'expired' | 'off' };
+}
+
+/** Coach: makes the group link, moves its last day (also after it has passed: the same link works again), or turns it off and on. */
+export async function setGroupLink(id: string, coachId: string, a: { expiresOn?: string; on?: boolean }) {
+  return sql.begin(async (tx) => {
+    // Locked, so two taps can't make two links.
+    const [c] = await tx`SELECT ends::text AS ends, trial_until::text AS trial_until, group_id, pod_id FROM challenges WHERE id = ${id} FOR UPDATE`;
+    if (!c) throw new InputError('Challenge not found.', 404);
+    if (a.expiresOn !== undefined) {
+      if (!DATE.test(a.expiresOn) || Number.isNaN(Date.parse(a.expiresOn))) throw new InputError('Choose the last day the link works.');
+      if (a.expiresOn < nyDate()) throw new InputError('Choose today or a later day. To stop the link now, turn it off.');
+      if (a.expiresOn > c.ends) throw new InputError("The link can't work longer than the challenge.");
+    }
+    const [i] = await tx`SELECT code FROM invites WHERE challenge_id = ${id} AND no_card ORDER BY created_at LIMIT 1`;
+    if (i) {
+      if (a.expiresOn !== undefined) await tx`UPDATE invites SET expires_on = ${a.expiresOn} WHERE code = ${i.code}`;
+      if (a.on !== undefined) await tx`UPDATE invites SET disabled = ${!a.on} WHERE code = ${i.code}`;
+      return { ok: true };
+    }
+    if (!c.trial_until) throw new InputError('First set the day billing starts (Edit), so the app knows how long they train free.');
+    if (a.expiresOn === undefined) throw new InputError('Choose the last day the link works.');
+    await tx`INSERT INTO invites (code, kind, inviter_id, label, program_id, pod_id, trial_days, challenge_id, no_card, expires_on)
+      VALUES (${newCode()}, 'coach', ${coachId}, 'WhatsApp group', ${c.group_id}, ${c.pod_id}, 0, ${id}, true, ${a.expiresOn})`;
+    return { ok: true };
+  });
 }
 
 /**

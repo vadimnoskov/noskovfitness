@@ -64,6 +64,8 @@ const ERRORS: Record<string, string> = {
   'That invite link has expired. Ask the person who sent it for a new one.': 'Срок ссылки-приглашения истёк. Попроси новую у того, кто её прислал.',
   'That invite link has just been used up. Ask for a new one.': 'Эта ссылка-приглашение уже использована. Попроси новую.',
   'Enter your name.': 'Введи имя.',
+  'Enter your mobile phone number, like 561-555-0123. Outside the US, start with + and the country code.':
+    'Введи номер мобильного, например 561-555-0123. Если номер не из США, начни с + и кода страны.',
   'Check your answers.': 'Проверь ответы.',
   'Choose English or Russian.': 'Выбери английский или русский.',
   'Choose a date.': 'Выбери дату.',

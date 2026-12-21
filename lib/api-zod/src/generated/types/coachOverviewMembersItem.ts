@@ -47,5 +47,12 @@ export type CoachOverviewMembersItem = {
   area?: string;
   /** Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047) */
   sundayPark?: boolean;
+  /**
+     * Mobile phone from sign-up (decision 0048).
+     * @nullable
+     */
+  phone?: string | null;
+  /** Came through the no-card WhatsApp group link (decision 0048). */
+  groupLink?: boolean;
   billing: CoachOverviewMembersItemBilling;
 };

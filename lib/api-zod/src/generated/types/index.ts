@@ -111,6 +111,8 @@ export * from './coachDetailsInput';
 export * from './coachDraft';
 export * from './coachDraftInput';
 export * from './coachDraftInputAction';
+export * from './coachGroupLink';
+export * from './coachGroupLinkStatus';
 export * from './coachInbox';
 export * from './coachInboxThreadsItem';
 export * from './coachInviteInput';

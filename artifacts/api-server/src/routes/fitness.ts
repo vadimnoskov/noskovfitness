@@ -31,6 +31,7 @@ import * as notes from '../fitness/notes';
 import * as pause from '../fitness/pause';
 import * as signin from '../fitness/signin';
 import * as billing from '../fitness/billing';
+import * as offerReminders from '../fitness/offer-reminders';
 import * as libraryReview from '../fitness/library-review';
 import * as challenges from '../fitness/challenge';
 import * as details from '../fitness/details';
@@ -133,17 +134,19 @@ router.post('/fitness/app/email-code', publicWrap(async (req) => {
 router.post('/fitness/app/email-login', publicWrap(async (req) => {
   const p = AppEmailLoginBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('Enter the code from the email.');
-  const r = await signin.verifyCode(p.data);
+  // A new account keeps the language the sign-up screens were in (the phone's), so its emails match; Profile changes it.
+  const r = await signin.verifyCode({ ...p.data, language: i18n.languageOf(req.get('accept-language')) });
   // Joined through a challenge (decision 0041): straight on to Stripe Checkout, card up front, free until the trial date.
+  // The WhatsApp group's link asks for no card (decision 0048).
   let checkoutUrl: string | null = null;
-  if (billing.billingEnabled() && await challenges.challengeTrialOf(r.user.id)) {
+  if (!r.noCard && billing.billingEnabled() && await challenges.challengeTrialOf(r.user.id)) {
     const m = await billing.membershipOf(r.user.id);
     if (m.canSubscribe) {
       const back = `/app/welcome${p.data.invite ? `?i=${encodeURIComponent(p.data.invite)}` : ''}`;
       checkoutUrl = (await billing.checkout(r.user, publicBase(req), { successPath: back, cancelPath: back }).catch(() => null))?.url ?? null;
     }
   }
-  return AppEmailLoginResponse.parse({ token: r.token, user: app.appUser(r.user), checkoutUrl });
+  return AppEmailLoginResponse.parse({ token: r.token, user: app.appUser(r.user), checkoutUrl, noCard: r.noCard });
 }));
 router.get('/fitness/app/invite-info', publicWrap(async (req) => {
   const p = GetAppInviteInfoQueryParams.safeParse(req.query);
@@ -163,6 +166,9 @@ router.post('/fitness/logout', async (req, res) => {
   res.clearCookie(SESSION_COOKIE, { path: '/' });
   res.json({ ok: true, redirect: '/login' });
 });
+
+// Reminders to add a card (decision 0048) go out while people use the app: Replit stops an idle server, so a timer alone could sleep.
+router.use('/fitness', (_req, _res, next) => { offerReminders.tick(); next(); });
 
 // Every other /fitness route needs a signed-in person. Local development without APP_PASSWORD runs as the coach.
 router.use('/fitness', async (req, res, next) => {
@@ -917,6 +923,7 @@ router.post('/fitness/coach-challenges/action', wrap(async (req, res) => {
     for (const a of ids) if (!(await data.coachesAthlete(user, a))) throw new logging.InputError('You can only add people you coach.', 403);
     return CoachChallengeActionResponse.parse(await challenges.addPeople(d.id, ids));
   }
+  if (d.action === 'groupLink') return CoachChallengeActionResponse.parse(await challenges.setGroupLink(d.id, user.id, { expiresOn: d.expiresOn, on: d.on }));
   if (d.action === 'photo') return CoachChallengeActionResponse.parse(await challenges.setPhoto(d.id, d.photo ?? null));
   if (!d.athleteId) throw new logging.InputError('Choose a person.');
   return CoachChallengeActionResponse.parse(await challenges.removePerson(d.id, d.athleteId));

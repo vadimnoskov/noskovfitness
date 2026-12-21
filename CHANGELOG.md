@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### WhatsApp group link without a card
+
+- Console → Challenges → **WhatsApp group link (no card)**: make the link with the last day it works, move that day later (the same link works again), or turn it off. Shows how many came through it and how many added a card (decision 0048).
+- People from the link sign up with email and phone, no card, and train free until January 31. They get three emails (January 17, 24, 29) and a card on Today to add a card; the first charge is on February 1. Without a card the app locks on February 1; nothing is deleted.
+- Members has a **WhatsApp group** filter, and shows each person's phone.
+- **Mobile phone is now required** for every new account. A new account keeps the language its sign-up screens were in.
+
 ### Challenge link says "Olga invited you"
 
 - The join screen for a coach's link (the challenge link) names Olga, whoever made the link. Members' own links still show the member's name.

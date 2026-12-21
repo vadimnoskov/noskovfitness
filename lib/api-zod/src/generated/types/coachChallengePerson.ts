@@ -13,6 +13,7 @@ export interface CoachChallengePerson {
   /** @nullable */
   photo: string | null;
   joinedAt: string;
+  /** group = the no-card group link (decision 0048) */
   via: CoachChallengePersonVia;
   weeks: number[];
   extras: number;
