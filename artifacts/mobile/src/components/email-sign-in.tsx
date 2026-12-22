@@ -45,10 +45,11 @@ export function EmailSignIn({ invite }: { invite?: string }) {
         window.location.assign(s.checkoutUrl);
         return;
       }
-      // The group link (decision 0048): no card, so straight to the page about getting the app on the phone.
+      // The group link (decision 0048): no card, so straight into the app (first-run questions, then Today). The app
+      // icon is offered after the first workout instead (decision 0049).
       if (invite && s.noCard && Platform.OS === 'web' && typeof window !== 'undefined') {
         await saveToken(s.token);
-        window.location.assign('/app/welcome?nocard=1');
+        window.location.assign('/app/');
         return;
       }
       await signInWithToken(s.token);

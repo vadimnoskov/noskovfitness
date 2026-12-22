@@ -54,6 +54,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0046](0046-workout-details-on-the-phone.md) | Workout details on the phone: Profile choice (Default/Full/Simple/Off) and hiding on Today | 2026-12-19 |
 | [0047](0047-challenge-program-mon-fri-and-sunday-park.md) | Challenge program: Minimal Mon–Fri from sign-up, Sunday park, weekend make-ups | 2026-12-19 |
 | [0048](0048-whatsapp-group-link-without-a-card.md) | WhatsApp group link: no card until February 1, phone required at sign-up | 2026-12-21 |
+| [0049](0049-app-icon-after-first-workout.md) | App icon offered after the first workout, not at sign-up | 2026-12-22 |
 
 ## Template
 

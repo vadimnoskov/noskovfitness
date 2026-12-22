@@ -4,7 +4,9 @@ import Constants from 'expo-constants';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme, type NightMode } from '@/lib/theme';
 import { ActivityIndicator } from 'react-native';
-import { Avatar, Card, H2, Screen, Seg, Small } from '@/components/ui';
+import { Avatar, Button, Card, H2, Screen, Seg, Small } from '@/components/ui';
+import { AppIconTile } from '@/components/app-icon-tile';
+import { canAddIcon } from '@/lib/app-icon';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { pickPhoto } from '@/lib/pick-photo';
@@ -85,6 +87,19 @@ export default function Profile() {
       {photoError ? <Small style={{ color: c.danger }}>{photoError}</Small> : null}
 
       {me?.user.isCoach ? null : <InviteCard />}
+
+      {canAddIcon() ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <AppIconTile size={52} label={false} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <H2>{t('App icon on your phone')}</H2>
+              <Small>{t('Open your workouts with one tap from the Home Screen.')}</Small>
+            </View>
+          </View>
+          <Button kind="quiet" title={t('Show me how')} onPress={() => router.push('/home-icon')} />
+        </Card>
+      ) : null}
 
       <Card>
         <H2>{t('Language')}</H2>
