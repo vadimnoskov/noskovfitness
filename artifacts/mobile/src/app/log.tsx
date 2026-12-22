@@ -1,3 +1,4 @@
+import { noteWorkoutLogged } from '@/lib/app-icon';
 import { useMemo, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -89,6 +90,7 @@ export default function Log() {
         ...(ed ? { resultId: ed.resultId, ...(ed.scaling && !t.indoor ? { scaling: ed.scaling } : {}) } : {}),
         ...(own && share && !ed ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
+      if (own && !ed) void noteWorkoutLogged();
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }

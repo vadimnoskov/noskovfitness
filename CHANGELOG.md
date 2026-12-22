@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### App icon after the first workout
+
+- Sign-up no longer stops on "You're in" with iPhone/Android steps: email code, the 4 questions, then Today (decision 0049).
+- After the first workout someone logs in a phone's browser, a sheet asks "Nice work! Want an app icon on your phone's Home Screen?" **Show me how** opens a 2-step guide (iPhone or Android, picked for you, with pictures of the buttons and the real icon); **Not now** asks again in a week.
+- Profile has an "App icon on your phone" card for later. Never shown when the app is already opened from the icon, or on a computer.
+
 ### WhatsApp group link without a card
 
 - Console → Challenges → **WhatsApp group link (no card)**: make the link with the last day it works, move that day later (the same link works again), or turn it off. Shows how many came through it and how many added a card (decision 0048).

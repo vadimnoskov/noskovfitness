@@ -50,6 +50,7 @@ function Gate() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="join" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        <Stack.Screen name="home-icon" options={{ headerShown: false }} />
         <Stack.Screen name="invite" options={{ title: t('Invite a friend') }} />
         <Stack.Screen name="profile" options={{ title: t('Profile and settings') }} />
         <Stack.Screen name="intake" options={{ title: t('About you') }} />
