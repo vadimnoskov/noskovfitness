@@ -20,3 +20,26 @@ export const ProfileIcon = ({ color, size }: P) => (
 export const CoachIcon = ({ color, size }: P) => (
   <Svg {...base(color, size)}><Path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></Svg>
 );
+/** Safari's Share button (a square with an arrow up). */
+export const ShareIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Path d="M12 3v12" /><Polyline points="8 7 12 3 16 7" /><Path d="M6 11v9h12v-9" /></Svg>
+);
+/** "Add to Home Screen" (a plus in a rounded square). */
+export const AddSquareIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Rect x="4" y="4" width="16" height="16" rx="4" /><Line x1="12" y1="8" x2="12" y2="16" /><Line x1="8" y1="12" x2="16" y2="12" /></Svg>
+);
+/** Safari's page menu (three lines next to the web address). */
+export const LinesIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Line x1="4" y1="7" x2="20" y2="7" /><Line x1="4" y1="12" x2="16" y2="12" /><Line x1="4" y1="17" x2="18" y2="17" /></Svg>
+);
+/** Chrome's menu (three dots, one above the other). */
+export const DotsIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)} fill={color as string}><Circle cx="12" cy="5" r="1.6" /><Circle cx="12" cy="12" r="1.6" /><Circle cx="12" cy="19" r="1.6" /></Svg>
+);
+/** Android's "Add to Home screen" (a phone with a plus). */
+export const AddPhoneIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Rect x="6" y="2" width="12" height="20" rx="3" /><Line x1="12" y1="8" x2="12" y2="14" /><Line x1="9" y1="11" x2="15" y2="11" /></Svg>
+);
+export const CloseIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Line x1="6" y1="6" x2="18" y2="18" /><Line x1="18" y1="6" x2="6" y2="18" /></Svg>
+);
