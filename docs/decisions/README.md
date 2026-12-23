@@ -55,6 +55,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0047](0047-challenge-program-mon-fri-and-sunday-park.md) | Challenge program: Minimal Mon–Fri from sign-up, Sunday park, weekend make-ups | 2026-12-19 |
 | [0048](0048-whatsapp-group-link-without-a-card.md) | WhatsApp group link: no card until February 1, phone required at sign-up | 2026-12-21 |
 | [0049](0049-app-icon-after-first-workout.md) | App icon offered after the first workout, not at sign-up | 2026-12-22 |
+| [0050](0050-movements-in-the-database.md) | Every movement is managed in the database | 2026-12-23 |
 
 ## Template
 

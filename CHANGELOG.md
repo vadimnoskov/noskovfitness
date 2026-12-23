@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Movements in the database (steps 1 and 2 of 4)
+
+- The list of movements the app knows now lives in the database, and the engine reads it from there (decision 0050). Nothing looks or plans differently yet: every library workout and eight weeks of planning were checked both ways. Next: the planner's facts per movement, then the Movements screen.
+
 ### Plank Pull-through
 
 - New movement **Plank Pull-through** (it used to read as Plank): weightlifting, counted in reps, one dumbbell or kettlebell. Workouts → Demo clips now lists every movement the app knows, so a clip can be linked to one before any workout uses it.

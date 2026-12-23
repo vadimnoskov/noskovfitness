@@ -8,3 +8,4 @@ export * from './tracks';
 export * from './follow';
 export * from './review';
 export * from './challenge';
+export * from './movement-catalog';

@@ -2,7 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -17,6 +17,12 @@ const port = Number(rawPort);
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
+
+// The movement catalog comes from the database (decision 0050), before the first request reads or plans a workout. If it
+// can't be read (e.g. the table isn't there yet), the server still starts, with the built-in list.
+await loadMovementCatalog()
+  .then((r) => logger.info(r, "Movement catalog loaded from the database"))
+  .catch((e) => logger.error({ err: e }, "Movement catalog could not load; using the built-in list"));
 
 app.listen(port, (err) => {
   if (err) {

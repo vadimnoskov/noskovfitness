@@ -4,7 +4,7 @@
  */
 import {
   isHeavyDay, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
-  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice, type Track,
+  type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice, type Track, type PlanInput,
 } from '@workspace/fitness-core';
 import { sql } from './client';
 import { trackCandidates, saveConversions } from './tracks';
@@ -148,8 +148,11 @@ export async function loadPublishedNext(): Promise<Map<string, Set<string>>> {
   return map;
 }
 
-/** `monoOnly`: only monostructural workouts (a run, row, bike, ski or swim), e.g. an extra weekend day. */
-export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
+/**
+ * Everything the planner needs for the open days in [from, to]: the library, the history and the settings.
+ * `monoOnly`: only monostructural workouts (a run, row, bike, ski or swim), e.g. an extra weekend day.
+ */
+export async function planInput(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
   const [saved, group, profiles, library] = await Promise.all([getPolicy(groupId), getGroup(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
   const onTrack = await trackCandidates(library, group.track ?? 'full');
   const candidates = opts.monoOnly ? onTrack.filter((c) => c.tags.modalityPattern.length > 0 && c.tags.modalityPattern.every((m) => m === 'M')) : onTrack;
@@ -166,7 +169,13 @@ export async function planRange(groupId: string, from: string, to: string, opts:
   const defaultProfile = profiles.find((p) => p.id === group.default_equipment_id) ?? profiles[0]!;
   const profileFor = (date: string) => profiles.find((p) => p.id === locByDate.get(date)) ?? defaultProfile;
   const [{ weaknessCells, usualVolumes }, publishedNext, timedCandidates] = await Promise.all([groupPicture(groupId, from), loadPublishedNext(), repeatsLeft(groupId, candidates, from, to)]);
-  const proposals = plan({ dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 });
+  const input: PlanInput = { dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 };
+  return { input, policy, dates, profileFor, candidates };
+}
+
+export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
+  const { input, policy, dates, profileFor, candidates } = await planInput(groupId, from, to, opts);
+  const proposals = plan(input);
   // Dumbbell versions the plan uses are saved as workouts of their own.
   const ids = await saveConversions(proposals.flatMap((p) => [p.candidateId, ...p.alternatives.map((a) => a.candidateId),
     ...(p.partB ? [p.partB.candidateId, ...p.partB.alternatives.map((a) => a.candidateId)] : [])]), candidates);
