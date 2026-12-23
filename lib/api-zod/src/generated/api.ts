@@ -2474,6 +2474,144 @@ export const CoachDemoActionResponse = zod.object({
 
 
 /**
+ * @summary Every base movement as the engine reads it, for the web app's own reading of workouts
+ */
+export const GetMovementCatalogResponse = zod.object({
+  "families": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+/**
+ * @summary Console: every movement with its use, its clip and its editable record
+ */
+export const GetCoachMovementsQueryParams = zod.object({
+  "date": zod.coerce.string()
+})
+
+export const GetCoachMovementsResponse = zod.object({
+  "movements": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "familyId": zod.string(),
+  "modality": zod.string(),
+  "unit": zod.string(),
+  "workouts": zod.int(),
+  "next": zod.string().nullable(),
+  "clip": zod.string().nullable().describe('The clip members see (its own or the nearest one)'),
+  "ownClip": zod.boolean()
+})),
+  "families": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "own": zod.boolean(),
+  "fixedName": zod.boolean(),
+  "modality": zod.string(),
+  "pattern": zod.string(),
+  "unit": zod.string(),
+  "implements": zod.array(zod.string()),
+  "spellings": zod.array(zod.string()),
+  "instructions": zod.string().nullable(),
+  "skill": zod.string(),
+  "impact": zod.string(),
+  "secPerRep": zod.number().nullable(),
+  "secPerMeter": zod.number().nullable(),
+  "secPerCalorie": zod.number().nullable(),
+  "easy": zod.boolean(),
+  "occasional": zod.boolean(),
+  "overhead": zod.boolean(),
+  "dumbbells": zod.string().nullable(),
+  "extra": zod.array(zod.string()),
+  "warmUp": zod.array(zod.object({
+  "when": zod.string().nullable(),
+  "text": zod.string()
+})),
+  "easier": zod.array(zod.string()),
+  "harder": zod.array(zod.string()),
+  "homeKey": zod.string().nullable(),
+  "homeTimes": zod.number().nullable(),
+  "homeRules": zod.string().nullable()
+})),
+  "options": zod.object({
+  "equipment": zod.array(zod.string()),
+  "extra": zod.array(zod.string()),
+  "patterns": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string()
+}))
+})
+})
+
+
+/**
+ * @summary Console: add or change a movement; with check, only say what it would change
+ */
+export const CoachMovementSaveBody = zod.object({
+  "id": zod.string().nullish().describe('Empty for a new movement'),
+  "check": zod.boolean().optional(),
+  "name": zod.string(),
+  "modality": zod.string(),
+  "pattern": zod.string(),
+  "unit": zod.string(),
+  "implements": zod.array(zod.string()),
+  "spellings": zod.array(zod.string()),
+  "instructions": zod.string().nullish(),
+  "skill": zod.string(),
+  "impact": zod.string(),
+  "secPerRep": zod.number().nullish(),
+  "secPerMeter": zod.number().nullish(),
+  "secPerCalorie": zod.number().nullish(),
+  "easy": zod.boolean(),
+  "occasional": zod.boolean(),
+  "overhead": zod.boolean(),
+  "dumbbells": zod.string().nullish(),
+  "extra": zod.array(zod.string()),
+  "warmUp": zod.array(zod.string()),
+  "easier": zod.array(zod.string()),
+  "harder": zod.array(zod.string()),
+  "homeKey": zod.string().nullish().describe('Left out: keep the home version as it is. Null: none.'),
+  "homeTimes": zod.number().nullish()
+})
+
+export const CoachMovementSaveResponse = zod.object({
+  "ok": zod.boolean(),
+  "id": zod.string(),
+  "readsAs": zod.string().nullable().describe('What a new movement\'s name reads as today'),
+  "workouts": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "line": zod.string(),
+  "was": zod.string().nullable(),
+  "safe": zod.boolean()
+})),
+  "safe": zod.int(),
+  "unsafe": zod.int()
+})
+
+
+/**
+ * @summary Console: delete a movement the coach added that nothing uses
+ */
+export const CoachMovementDeleteBody = zod.object({
+  "id": zod.string()
+})
+
+export const CoachMovementDeleteResponse = zod.object({
+  "ok": zod.boolean(),
+  "id": zod.string(),
+  "readsAs": zod.string().nullable().describe('What a new movement\'s name reads as today'),
+  "workouts": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "line": zod.string(),
+  "was": zod.string().nullable(),
+  "safe": zod.boolean()
+})),
+  "safe": zod.int(),
+  "unsafe": zod.int()
+})
+
+
+/**
  * @summary Console: every workout in the library, compact, for review (decision 0040)
  */
 export const GetCoachLibraryResponse = zod.object({

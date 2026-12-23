@@ -73,7 +73,7 @@ export async function detail(id: string) {
 }
 
 /** What the planner reads from a written workout (nothing saved). Throws when nothing can be read. */
-function parse(text: string) {
+export function parse(text: string) {
   const p = readWrittenWorkout(text);
   const w = p.workout as Workout | undefined;
   const unknown = ((p as { unknown?: string[] }).unknown ?? []).filter(Boolean);
@@ -93,6 +93,28 @@ export async function read(text: string) {
   };
 }
 
+/** Which movements a workout has, for searches and counts. */
+async function indexMovements(tx: any, id: string, w: Workout) {
+  await tx`DELETE FROM workout_movements WHERE workout_id = ${id}`;
+  for (const [i, m] of w.movements.entries()) {
+    if (!FAMILY_BY_ID[m.movement.family]) continue;
+    const key = keyOf(m.movement);
+    await tx`INSERT INTO movements (key, family, name, modality, pattern, ref) VALUES (${key}, ${m.movement.family}, ${nameOf(m.movement)}, ${movementModality({ movement: m.movement })}, ${FAMILY_BY_ID[m.movement.family]!.pattern}, ${tx.json(m.movement as MovementRef as never)})
+      ON CONFLICT (key) DO NOTHING`;
+    await tx`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
+  }
+}
+
+/** Store a new reading of a workout whose text stays the same (a movement was added or got a new spelling). */
+export async function saveReading(id: string, w: Workout) {
+  await sql.begin(async (tx) => {
+    await tx`UPDATE workouts SET structure = ${tx.json(w.structure as never)}, movements = ${tx.json(w.movements as never)}, score_type = ${w.scoreType}, tags = ${tx.json(deriveTags(w) as never)} WHERE id = ${id}`;
+    await indexMovements(tx, id, w);
+  });
+  await refreshWorkoutTags(id);
+  await recheckText([id]);
+}
+
 /** Edit a workout's text (read again; its results stay linked) or add a new workout. Returns the workout's detail. */
 export async function save(input: { id?: string | null; text: string; name?: string | null; review: boolean }) {
   const text = input.text.trim();
@@ -109,14 +131,7 @@ export async function save(input: { id?: string | null; text: string; name?: str
       await tx`UPDATE workouts SET structure = ${tx.json(w.structure as never)}, movements = ${tx.json(w.movements as never)}, score_type = ${w.scoreType},
           tags = ${tx.json(deriveTags(w) as never)}, original_text = ${text}, name = ${input.name === undefined ? cur.name : name}
         WHERE id = ${id}`;
-      await tx`DELETE FROM workout_movements WHERE workout_id = ${id}`;
-      for (const [i, m] of w.movements.entries()) {
-        if (!FAMILY_BY_ID[m.movement.family]) continue;
-        const key = keyOf(m.movement);
-        await tx`INSERT INTO movements (key, family, name, modality, pattern, ref) VALUES (${key}, ${m.movement.family}, ${nameOf(m.movement)}, ${movementModality({ movement: m.movement })}, ${FAMILY_BY_ID[m.movement.family]!.pattern}, ${tx.json(m.movement as MovementRef as never)})
-          ON CONFLICT (key) DO NOTHING`;
-        await tx`INSERT INTO workout_movements (workout_id, position, movement_key) VALUES (${id}, ${i}, ${key}) ON CONFLICT DO NOTHING`;
-      }
+      await indexMovements(tx, id!, w);
     });
     await refreshWorkoutTags(id); // tags from the members' logged times, as for any other workout
   } else {

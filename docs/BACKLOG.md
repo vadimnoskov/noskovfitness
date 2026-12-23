@@ -36,8 +36,13 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
 - Light food and weight tracking in the app (no MyFitnessPal link). Waiting for Vadim's talk with Olga.
 
+- One name for Dumbbell and Double Dumbbell (decision 0050, step 4b).
+- A living page that shows, with a diagram, how the engine builds a program; updated with every engine change, then questions to Vadim with real examples.
+
 ## Later / ideas
 
+- Show a movement's instructions in the phone app (kept in Console → Movements, not shown yet).
+- The warm-up's double-under practice line never shows (it looks at the wrong field).
 - Bring back "How do you feel today?" as an option (per member or for everyone), if it proves useful. Off since 2026-12-17; the code stays (ASK_CHECK_IN in the Today screen).
 - After a challenge: move finishers to a regular program and pod; more things to count (food check-ins, weigh-ins, points), team challenges (decision 0041).
 - Reading fixes for what the library text check finds most often: box heights, "Snatch, 30 reps", movements split in two (decision 0040).

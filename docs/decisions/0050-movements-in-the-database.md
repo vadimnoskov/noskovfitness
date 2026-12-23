@@ -16,12 +16,17 @@
 1. The list moves to table `movement_families`; the server loads it into the engine at start. No visible change.
 2. Proof: `verify:catalog` reads every library workout and plans eight weeks with the built-in list and with the database, and must find no difference.
 3. The planner's facts move onto each movement, with the same proof.
-4. The Movements screen (List and Grid, add, edit, merge), with Demo clips inside it; then the Double Dumbbell clean-up.
+4. The Movements screen (List and Grid, add, edit), with Demo clips inside it; then the Double Dumbbell clean-up.
 
 ## Good to know
 
 - A movement's facts (`PlannerFacts` in catalog.ts, column `facts`): main stress, skill, impact, easier and harder versions, seconds per rep, metre and calorie, warm-up drill, extra equipment, home version, one or two dumbbells, and marks such as "goes overhead" or "about once a month".
 - Still in code, because they are rules or formulas rather than facts of one movement: the skill blocks, the indoor mix for runs, strength standards, the work and power formulas, and the two movements the L1 names for eccentric soreness.
-- `lib/fitness-core/src/movements/seed.ts` is the list the table starts from. It is also what tests and the browser use. A movement added there later is inserted into the table; a change to one that is already there is not, because the table wins.
+- `lib/fitness-core/src/movements/seed.ts` is the list the table starts from. It is also what tests use; the console loads the database's list when it opens. A movement added there later is inserted into the table; a change to one that is already there is not, because the table wins.
+- **Spellings the coach adds win** over the built-in text patterns; a new spelling, or a new movement's name, shows which library workouts would read differently before saving. Workouts where only that movement changes are read again; the rest are left for the coach to open. Logged results are never changed.
+- A movement keeps its key when it is renamed, so clips, workouts and results stay attached. Four names are put together by the engine (jump rope, carry, clean and jerk, skill drill) and can't be renamed.
+- Built-in movements can't be deleted; an added one can, while no workout, result or home version uses it. There is no merge button: one-at-a-time clean-up is enough (Vadim).
+- Usual equipment and equipment that workouts already use can't be taken off a movement.
+- Only the head coach changes movements; everyone coaching can look. Every change is kept with who, when, before and after (`movement_changes`).
 - If the table can't be read at start, the server runs on the built-in list and logs an error.
 - Mockup: https://claude.ai/artifact/4rAwRAvoFFgvPUjBP7MurM

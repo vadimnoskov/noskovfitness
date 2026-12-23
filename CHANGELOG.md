@@ -6,10 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
-### Movements in the database (steps 1 to 3 of 4)
+### Movements in the database (steps 1 to 4a)
 
+- Console → Programming → **Movements**: every movement the app knows, as a List or a Grid of clips. Add a movement, or edit one: name, other spellings, type, how it's counted, equipment, what the planner needs to know, instructions, clip. "No clip yet, coming up in the plan" is on top.
+- **Demo clips moved here** from Workouts. "Not linked" is now "Clips with no movement". Old links to the clips tab open the new screen.
+- A new spelling shows which library workouts it would change before you save, and those are read again. Logged results stay as they are.
 - What the planner knows about each movement (seconds per rep, warm-up drill, home version, extra equipment, skill, easier versions) is now part of its own record in the database, instead of about a dozen separate lists in code. Nothing plans differently.
-- The list of movements the app knows now lives in the database, and the engine reads it from there (decision 0050). Nothing looks or plans differently yet: every library workout and eight weeks of planning were checked both ways. Next: the Movements screen.
+- The list of movements the app knows now lives in the database, and the engine reads it from there (decision 0050). Nothing looks or plans differently yet: every library workout and eight weeks of planning were checked both ways.
 
 ### Plank Pull-through
 
