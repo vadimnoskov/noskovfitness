@@ -15,7 +15,7 @@ export async function savePolicyAction(f: FormData) {
   const next: ProgrammingPolicy = {
     version: cur.version + 1,
     windowDays: num(f, 'windowDays', cur.windowDays),
-    targets: { movementCount: group('movementCount', t.movementCount), timeDomain: group('timeDomain', t.timeDomain), priority: group('priority', t.priority), load: group('load', t.load), modality: group('modality', t.modality) },
+    targets: { movementCount: group('movementCount', t.movementCount), volume: group('volume', t.volume), timeDomain: group('timeDomain', t.timeDomain), priority: group('priority', t.priority), load: group('load', t.load), modality: group('modality', t.modality) },
     weights: group('weights', cur.weights),
     rules: {
       noRepeatWorkoutDays: num(f, 'rules.noRepeatWorkoutDays', cur.rules.noRepeatWorkoutDays),
@@ -23,6 +23,11 @@ export async function savePolicyAction(f: FormData) {
       noConsecutiveHeavyDays: f.get('rules.noConsecutiveHeavyDays') === 'on',
       maxBenchmarksPerWeek: num(f, 'rules.maxBenchmarksPerWeek', cur.rules.maxBenchmarksPerWeek),
       benchmarkExceptionDays: num(f, 'rules.benchmarkExceptionDays', cur.rules.benchmarkExceptionDays),
+      heavyPerWeek: num(f, 'rules.heavyPerWeek', cur.rules.heavyPerWeek),
+      cardioPerWeek: num(f, 'rules.cardioPerWeek', cur.rules.cardioPerWeek),
+      heavyRepsMax: num(f, 'rules.heavyRepsMax', cur.rules.heavyRepsMax),
+      shortMixShare: num(f, 'rules.shortMixShare', cur.rules.shortMixShare),
+      movementGapDays: num(f, 'rules.movementGapDays', cur.rules.movementGapDays),
       maxMinutes: num(f, 'rules.maxMinutes', cur.rules.maxMinutes),
       longMinutes: num(f, 'rules.longMinutes', cur.rules.longMinutes),
       longEveryDays: num(f, 'rules.longEveryDays', cur.rules.longEveryDays),

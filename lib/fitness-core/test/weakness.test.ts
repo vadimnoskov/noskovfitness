@@ -18,6 +18,7 @@ describe('weakness grid', () => {
     expect(gridColumn(['W', 'W'])).toBe('W');
     expect(gridColumn(['W', 'G'])).toBe('mixed');
     expect(gridRow(3.9)).toBe('short');
+    expect(gridRow(10)).toBe('medium');
     expect(gridRow(12)).toBe('long');
   });
   it('shows the level against the curve without flagging it', () => {

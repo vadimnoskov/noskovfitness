@@ -126,6 +126,8 @@ export interface WorkoutTags {
   timeDomain: TimeDomain;
   priority: 'task' | 'time';
   pathway: 'phosphagen' | 'glycolytic' | 'oxidative';
+  /** A barbell movement has no weight in the text: `load` is a placeholder and the planner waits for the coach to set it. */
+  loadUnknown?: true;
 }
 
 // ---------- Program calendar ----------
