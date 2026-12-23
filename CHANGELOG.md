@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Replanning a week keeps its balance
+
+- When later weeks were already planned, replanning an earlier one pushed away every movement used later, however far off, and forgot when those movements were last done. Now the nearest day counts, before or after. Plans with nothing after them stay the same.
+- "Why this workout" shows how long ago each movement was really done, also when it is planned again later.
+- Movements screen: the note under "Kind of movement" now says what it is used for today.
+
 ### Movements in the database
 
 - **One name for Dumbbell and Double Dumbbell** (decision 0050): "Double Dumbbell Thruster" is now "Dumbbell Thruster" everywhere, with one clip and one count of workouts. One dumbbell is "Single-arm". A Dumbbell Snatch and a Turkish Get-up already mean one dumbbell, so those lose the "Single-arm".

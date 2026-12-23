@@ -253,7 +253,7 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
           <div className="row sp"><h2>What the planner needs to know</h2>
             <select className="in mv-type" aria-label="Copy from another movement" value="" onChange={(e) => copyFrom(e.target.value)}><option value="">Copy from another…</option>{d.families.filter((x) => x.id !== f.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
           <label className="f">Kind of movement<select className="in" value={f.pattern} onChange={(e) => set({ pattern: e.target.value })}><option value="" disabled>Choose…</option>{d.options.patterns.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</select>
-            <span className="note">The planner uses it to keep the week balanced and to not repeat the same kind two days in a row.</span></label>
+            <span className="note">Used for warm-ups, to pick a coaching client's weak-spot work, and when the app designs a workout.</span></label>
           <div className="mv-two">
             {f.unit === 'reps' || f.secPerRep !== null ? num('Seconds per rep', 'secPerRep', f.modality === 'G' ? 'about 2.2' : 'about 3') : null}
             {f.unit.startsWith('distance') || f.secPerMeter !== null ? num('Seconds per metre', 'secPerMeter', 'about 0.5') : null}

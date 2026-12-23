@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseBtwbRow, deriveTags, plan, blocked, checkEquipment, maxBarbellLb, DEFAULT_POLICY, withDefaults, toPastDay,
-  trainingDates, pushForward, skipDay, insertDay, volumeJumpFor, unfamiliarSkills, amountsMissing, type Candidate, type EquipmentProfile, type PlanInput, type Workout,
+  candidateMovementKeys, trainingDates, pushForward, skipDay, insertDay, volumeJumpFor, unfamiliarSkills, amountsMissing, type Candidate, type EquipmentProfile, type PlanInput, type PastDay, type Workout,
 } from '../src/index';
 
 const mk = (id: string, name: string, desc: string, result: string, bench?: number): Candidate => {
@@ -66,6 +66,24 @@ describe('equipment', () => {
     expect(c.warnings.join(' ')).toMatch(/45 lb → 40 lb or 50 lb/);
     const w30 = mk('d30', 'DB', '6 rounds of:\n5 Dumbbell Power Clean & Jerks, 30 lbs\n5 Burpees', '10 mins').workout;
     expect(checkEquipment(w30, db, 4).problems.join(' ')).toMatch(/no dumbbell near that weight/);
+  });
+});
+
+describe('replanning with later days already planned', () => {
+  const kbdu = C.find((c) => c.id === 'kbdu')!;
+  const freshness = (history: PastDay[], last: [string, string][] = []) => plan(input({ dates: ['2026-12-07'], candidates: [kbdu], history, lastMovementDate: new Map(last) }))[0]!.score;
+  const day = (date: string) => ({ ...toPastDay(date, [kbdu]), workoutIds: ['another'] });
+  const keys = candidateMovementKeys(kbdu);
+  it('a movement planned far ahead is as fresh as one never done, never below zero', () => {
+    expect(freshness([day('2027-02-20')], keys.map((k) => [k, '2027-02-20'])).freshness).toBe(1);
+  });
+  it('one planned soon counts like one done as long ago', () => {
+    expect(freshness([day('2026-12-17')]).freshness).toBe(freshness([day('2026-11-27')]).freshness);
+  });
+  it('a later plan does not hide that it was done last week', () => {
+    const s = freshness([day('2026-11-30'), day('2027-02-20')], keys.map((k) => [k, '2027-02-20']));
+    expect(s.freshness).toBeLessThan(0.6);
+    expect(s.why!.movements.every((m) => m.daysSince === 7)).toBe(true);
   });
 });
 

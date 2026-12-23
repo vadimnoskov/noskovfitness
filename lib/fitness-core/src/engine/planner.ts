@@ -125,6 +125,8 @@ export interface PlanInput {
   /** Last date each workout / movement was done (history + plan). */
   lastWorkoutDate: Map<string, string>;
   lastMovementDate: Map<string, string>;
+  /** Next date each movement is already planned after the day being filled (set by plan(), when later days are planned). */
+  nextMovementDate?: Map<string, string>;
   /** 0..1 per movement family: higher = group is weaker / less exposed there. Empty until fitness profiles exist. */
   weakness?: Map<string, number>;
   /** Weakness-grid cells to favour (key "row|col", e.g. "long|G"), 0–1: see plannerWeakness. */
@@ -273,6 +275,22 @@ function windowShares(window: PastDay[]) {
   return { movementCount: share((x) => mcBucket(x.movementCount)), timeDomain: share((x) => x.timeDomain), priority: share((x) => x.priority), load: share((x) => x.load), modality: modShare, n: t.length };
 }
 
+/** Days between this date and the nearest day with the movement, before or after; Infinity when there is none. */
+function daysToNearest(key: string, date: string, input: Pick<PlanInput, 'lastMovementDate' | 'nextMovementDate'>): number {
+  const near = [input.lastMovementDate.get(key), input.nextMovementDate?.get(key)].filter((d): d is string => !!d);
+  return Math.min(Infinity, ...near.map((d) => Math.abs(days(d, date))));
+}
+
+/** For one date: when each movement was last done or planned before it, and when it is planned next. */
+function movementDates(timeline: PastDay[], known: Map<string, string>, date: string) {
+  const last = new Map([...known].filter(([, d]) => d < date)), next = new Map([...known].filter(([, d]) => d > date));
+  for (const day of timeline) for (const k of day.movementKeys) {
+    if (day.date < date && (last.get(k) ?? '') < day.date) last.set(k, day.date);
+    if (day.date > date && (next.get(k) ?? '9999') > day.date) next.set(k, day.date);
+  }
+  return { lastMovementDate: last, nextMovementDate: next };
+}
+
 export function score(c: Candidate, date: string, input: PlanInput, window: PastDay[], yesterday?: PastDay, tomorrow?: PastDay): ScoreBreakdown {
   const { policy } = input;
   const notes: string[] = [];
@@ -293,9 +311,10 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
 
   // Freshness: movements not used recently score higher; a workout not repeated recently too.
   const keys = candidateMovementKeys(c);
-  const fresh = keys.map((k) => { const l = input.lastMovementDate.get(k); return l ? Math.min(1, days(l, date) / 30) : 1; });
+  // The nearest use counts, before this day or already planned after it (a week can be re-planned with later weeks in place).
+  const fresh = keys.map((k) => Math.min(1, daysToNearest(k, date, input) / 30));
   const lw = input.lastWorkoutDate.get(c.id);
-  const workoutFresh = lw ? Math.min(1, days(lw, date) / 365) : 1;
+  const workoutFresh = lw ? Math.min(1, Math.abs(days(lw, date)) / 365) : 1;
   const freshness = 0.7 * (fresh.reduce((a, b) => a + b, 0) / (fresh.length || 1)) + 0.3 * workoutFresh;
 
   // Weakness: average group weakness of the families involved (0 until profiles exist).
@@ -360,7 +379,8 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   // Low-power, controlled movements (Turkish get-up) are "useful occasionally" in workouts (L2): fine about once a
   // month, strongly avoided more often than that.
   if (inMetcon(c.workout) && c.workout.movements.some((m) => factsOf(m.movement.family)?.occasional)) {
-    const recent = [...input.lastMovementDate].some(([k, d]) => factsOf(familyOf(k))?.occasional && days(d, date) < OCCASIONAL_DAYS);
+    const recent = [...new Set([...input.lastMovementDate.keys(), ...(input.nextMovementDate?.keys() ?? [])])]
+      .some((k) => factsOf(familyOf(k))?.occasional && daysToNearest(k, date, input) < OCCASIONAL_DAYS);
     if (recent) { penalty += 0.35; notes.push('Turkish get-ups in a metcon again within 4 weeks'); }
     else { penalty += 0.08; notes.push('Turkish get-ups in a metcon: occasional use'); }
   }
@@ -475,7 +495,7 @@ const OVERLAP_COST = 0.05;
 export function plan(input: PlanInput): Proposal[] {
   const out: Proposal[] = [];
   const timeline = [...input.history].sort((a, b) => a.date.localeCompare(b.date));
-  const lastW = new Map(input.lastWorkoutDate), lastM = new Map(input.lastMovementDate);
+  const lastW = new Map(input.lastWorkoutDate);
   const lastL = new Map(input.lastLiftTest ?? []);
   if (!input.lastLiftTest) for (const c of input.candidates) {
     const d = isLiftTest(c) ? lastW.get(c.id) : undefined;
@@ -488,8 +508,9 @@ export function plan(input: PlanInput): Proposal[] {
   const lastLong = input.lastLongDate ?? timeline.filter((d) => d.workoutIds.some(isLong)).at(-1)?.date;
   // Repeats left are counted down as this plan uses them (a copy: the caller's candidates stay as they are).
   const candidates = input.candidates.map((c) => (c.repeat?.times !== undefined ? { ...c, repeat: { ...c.repeat } } : c));
-  const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastMovementDate: lastM, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
+  const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
   for (const date of [...input.dates].sort()) {
+    Object.assign(local, movementDates(timeline, input.lastMovementDate, date));
     const window = timeline.filter((d) => d.date < date && days(d.date, date) <= input.policy.windowDays);
     const prevDay = timeline.filter((d) => d.date < date).at(-1);
     const yesterday = prevDay && days(prevDay.date, date) === 1 ? prevDay : undefined;
@@ -522,7 +543,6 @@ export function plan(input: PlanInput): Proposal[] {
       lastW.set(c.id, date);
       if (isLong(c.id)) local.lastLongDate = date;
       if (isLiftTest(c)) lastL.set(liftOf(c), date);
-      for (const k of candidateMovementKeys(c)) lastM.set(k, date);
     }
   }
   return out;
