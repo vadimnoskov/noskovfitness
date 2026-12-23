@@ -5,11 +5,13 @@
  *
  *   DATABASE_URL=... pnpm --filter @workspace/fitness-db run calibrate:estimate
  *
- * Read-only: it changes nothing in the database or the code.
+ * Read-only (it only fills the movement table if that is empty): it changes nothing in the database or the code.
  */
 import { estimateMinutes, timeDomainOf, ESTIMATE_SCALE, type Workout } from '@workspace/fitness-core';
 import { sql } from './client';
+import { loadMovementCatalog } from './movement-catalog';
 
+await loadMovementCatalog();
 const rows = await sql`
   SELECT r.performed, (r.score->>'timeSec')::numeric AS sec
   FROM results r JOIN athletes a ON a.id = r.athlete_id
