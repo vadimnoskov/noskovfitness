@@ -1,4 +1,4 @@
-import { FAMILIES, FAMILY_BY_ID, type Family, type Implement, type Count, type Start, type Receive, type Style, type Position } from './catalog';
+import { FAMILY_BY_ID, familyMatchers, matcherOf, type Family, type Implement, type Count, type Start, type Receive, type Style, type Position } from './catalog';
 
 /** A canonical movement: one family plus the attributes that change what the movement is. */
 export interface MovementRef {
@@ -65,52 +65,11 @@ const POSITION_RX: [Position, RegExp][] = [
   ['front-rack', /\bfront[- ]rack\b/], ['back-rack', /\bback[- ]rack\b/], ['goblet', /\bgoblet\b/], ['suitcase', /\bsuitcase\b/],
   ['farmers', /\bfarmer'?s?\b/], ['bear-hug', /\bbear hug\b/], ['overhead', /\boverhead\b/],
 ];
-/** Family-specific variant detection. */
-const VARIANT_RX: Record<string, [string, RegExp][]> = {
-  burpee: [['bar-facing', /bar[- ]facing/], ['box-jump-over', /box jump over/], ['box-step-over', /box step over/], ['box', /box jumps?$|box get over/],
-    ['lateral-over', /lateral|over (bars?|barbells?|rowers?|dumbbells?|parallettes?|barriers?)/], ['to-target', /target/], ['pull-up', /pull[- ]?ups?/],
-    ['broad-jump', /broad jump/], ['over-object', /over|plate jump/]],
-  'clean-and-jerk': [['split-jerk', /split jerk/], ['push-jerk', /push jerk/], ['power-jerk', /power jerk/]],
-  jerk: [['behind-the-neck', /behind[- ]the[- ]neck/], ['split', /split/], ['push', /push/], ['power', /power jerk/]],
-  'push-press': [['behind-the-neck', /behind[- ]the[- ]neck/], ['snatch-grip', /snatch grip/]],
-  press: [['half-kneeling', /half kneeling/], ['seated', /seated/], ['z-press', /z press/]],
-  'bench-press': [['close-grip', /close grip/], ['incline', /incline/], ['floor', /floor press/]],
-  deadlift: [['sumo', /sumo/], ['romanian', /romanian|\brdl\b/], ['single-leg', /single[- ]leg/], ['snatch-grip', /snatch grip/], ['suitcase', /suitcase/], ['clean-grip', /clean deadlift/]],
-  'front-squat': [['box', /box/]], 'back-squat': [['box', /box/]],
-  'kb-swing': [['russian', /russian/], ['american', /american/]],
-  lunge: [['lateral', /cossack/], ['jumping', /jumping/], ['walking', /walking/], ['reverse', /reverse/], ['lateral', /side|lateral/], ['stationary', /stationary/]],
-  'split-squat': [['bulgarian', /bulgarian/], ['cyclist', /cyclist/]],
-  'step-up': [['step-over', /step[- ]?overs?/], ['russian', /russian/]],
-  'bent-row': [['renegade', /renegade/], ['plank', /plank/], ['chest-supported', /chest supported/], ['push-up', /push-up/]],
-  sled: [['push-high', /push(es)? high|high handle/], ['push-low', /push(es)? low|low handle/], ['drag', /drag/], ['pull', /pull/]],
-  'medball-throw': [['slam', /slam/], ['sit-up-throw', /sit[- ]?up/], ['side-toss', /side/]],
-  accessory: [['curl', /curl/], ['rear-delt-fly', /fl(y|ies)/], ['skull-crusher', /skull/], ['kickback', /kick ?back/], ['arm-lift', /arm lift/],
-    ['triceps-extension', /tricep extension/], ['cable-row', /pulley row/], ['windmill', /windmill/]],
-  hspu: [['pike', /pike/]],
-  'handstand-hold': [['freestanding', /freestanding/], ['shoulder-taps', /shoulder|hip (touch|tap)/]],
-  'pull-up': [['chest-to-bar', /chest[- ]to[- ]bar/], ['chin-up', /chin[- ]?up|supinated/]],
-  'push-up': [['hand-release', /hand[- ]release/], ['feet-elevated', /feet elevated/], ['clapping', /clapping/], ['deficit', /deficit/], ['inchworm', /inchworm/]],
-  'sit-up': [['ghd', /ghd/], ['abmat', /abmat/], ['anchored', /anchored/], ['overhead', /overhead/]],
-  hollow: [['hollow', /hollow/], ['superman', /superm[ae]n/]],
-  plank: [['side', /side|left|right/], ['shoulder-taps', /taps?$/]],
-  'hip-extension': [['hip-and-back', /hip & back|hip and back/], ['back', /back/], ['hip', /hip/]],
-  'air-squat': [['jumping', /jump/], ['hold', /hold/]],
-  'broad-jump': [['vertical', /vertical/]],
-  'v-up': [['tuck-up', /tuck|knees[- ]to[- ]chest/], ['leg-raise', /leg raise/]],
-  'box-jump': [['over', /over/], ['lateral', /lateral/], ['seated', /seated/]],
-  'skill-drill': [['pass-through', /pass[- ]?through/], ['toe-taps', /toe taps/], ['skin-the-cat', /skin/], ['shoot-through', /shoot/],
-    ['forward-roll', /roll/], ['ring-out', /ring out/], ['candlestick', /candle ?stick/], ['leg-throws', /leg throw/],
-    ['hands-to-feet', /hands[- ]to[- ]feet/], ['support-hold', /support hold/], ['iron-cross', /iron cross/]],
-  'jump-rope': [['double-under', /double[- ]?under|\bdus?\b/], ['triple-under', /triple/], ['crossover', /cross ?over|over[- ]?under/], ['single-under', /single[- ]?under|singles|jump rope/]],
-  run: [['shuttle', /shuttle/], ['sprint', /sprint|fast feet/], ['trail', /trail/], ['backward', /backward/], ['lateral-shuffle', /lateral shuffle/]],
-};
 
 const PARAM_RX: [keyof PrescriptionParams, RegExp][] = [
   ['unbroken', /\bunbroken\b/], ['weighted', /\bweighted\b/], ['tempo', /\btempo\b/], ['pause', /\bpause\b/],
   ['deficit', /\bdeficit\b/], ['synchronized', /\bsynchronized\b/],
 ];
-
-const familyRx: [Family, RegExp[]][] = FAMILIES.map((f) => [f, f.match.map((m) => new RegExp(m))]);
 
 export function normalize(raw: string): string {
   let s = raw.toLowerCase().split('|')[0] ?? '';
@@ -126,7 +85,7 @@ function firstMatch<T>(table: [T, RegExp][], s: string): T | undefined {
 }
 
 function matchesFamily(s: string): Family[] {
-  return familyRx.filter(([, rxs]) => rxs.some((rx) => rx.test(s))).map(([f]) => f);
+  return familyMatchers().filter((m) => m.match.some((rx) => rx.test(s))).map((m) => m.family);
 }
 
 /** Retired or non-movement phrases (decided by the coach, Nov 23 2026): never become movements. */
@@ -165,43 +124,15 @@ export function resolve(raw: string): Resolution {
   const pos = firstMatch(POSITION_RX, s);
   if (pos && fam.position?.includes(pos)) ref.position = pos;
   if (fam.id === 'carry' && !ref.position) ref.position = 'farmers';
-  const vr = VARIANT_RX[fam.id];
-  const v = vr ? firstMatch(vr, s) : undefined;
+  const v = firstMatch(matcherOf(fam.id)?.variants ?? [], s);
   if (v && (fam.variants?.includes(v) ?? false)) ref.variant = v;
   if (fam.id === 'jump-rope' && !ref.variant) ref.variant = 'single-under';
   // Bodyweight-only family matched alongside a loaded movement (e.g. "kettlebell clean lunges") = complex.
-  const others = fams.slice(1).filter((f) => !isContainedVariant(fam, f));
+  const others = fams.slice(1).filter((f) => !fam.contains?.includes(f.id));
   const review = others.length > 0 ? 'complex' : undefined;
   return { input: raw, ref, key: keyOf(ref), name: nameOf(ref), params, ...(review ? { review } : {}) };
 }
 
-/** Pairs that legitimately co-match (one family's name contains the other's keyword). */
-function isContainedVariant(primary: Family, other: Family): boolean {
-  const pairs: Record<string, string[]> = {
-    burpee: ['box-jump', 'pull-up', 'broad-jump', 'lateral-jump', 'row', 'push-up', 'lunge', 'run', 'step-up', 'deadlift'],
-    sdhp: ['deadlift'],
-    cluster: ['thruster', 'clean', 'front-squat', 'burpee', 'goblet-squat'],
-    'clean-and-jerk': ['clean', 'jerk', 'push-press'],
-    'ground-to-overhead': ['clean'],
-    'shoulder-to-overhead': [],
-    'snatch-balance': ['snatch'], 'snatch-pull': ['snatch'], 'clean-pull': ['clean', 'pull-up'],
-    deadlift: ['clean', 'snatch'],
-    'push-press': ['snatch', 'press'],
-    'bench-press': ['press'],
-    'overhead-squat': ['air-squat'], 'front-squat': ['air-squat'], 'back-squat': ['air-squat'], 'goblet-squat': ['air-squat'],
-    snatch: ['air-squat'], clean: ['air-squat'],
-    'bent-row': ['push-up', 'plank', 'row'],
-    'plank-pull-through': ['plank'],
-    'medball-throw': ['sit-up'],
-    lunge: ['overhead-squat', 'carry', 'clean'],
-    'step-up': ['box-jump'],
-    hspu: ['push-up'],
-    'muscle-up': ['pull-up', 'dip'],
-    'toes-to-bar': [], 'ring-row': ['row'], 'bar-hang': ['pull-up'], 'bar-pullover': ['pull-up'],
-    'air-squat': ['box-jump'], 'box-jump': ['lateral-jump'], 'handstand-hold': [], 'sit-up': ['hip-extension'], hold: ['carry'], carry: ['hold', 'run'], run: ['carry'],
-  };
-  return pairs[primary.id]?.includes(other.id) ?? false;
-}
 
 export function keyOf(r: MovementRef): string {
   const parts = [r.family];
@@ -222,31 +153,6 @@ const IMPLEMENT_LABEL: Partial<Record<Implement, string>> = {
   'air-bike': 'Air Bike', 'bike-erg': 'Bike Erg', medball: 'Med Ball', parallettes: 'Parallette', rings: 'Ring', bar: 'Bar', box: 'Bench',
 };
 const COUNT_LABEL: Record<Count, string> = { single: 'Single-arm', double: 'Double', alternating: 'Alternating' };
-/** Name used when no variant is set (family default implement made explicit where it matters). */
-const DEFAULT_BASE: Record<string, string> = { dip: 'Ring Dip', 'muscle-up': 'Ring Muscle-up', bike: 'Air Bike', row: 'Row', 'hip-extension': 'Back Extension' };
-/** Full base names for family:variant (replaces family name). */
-const VARIANT_BASE: Record<string, string> = {
-  'burpee:bar-facing': 'Bar-facing Burpee', 'burpee:lateral-over': 'Lateral Burpee Over Object', 'burpee:box-jump-over': 'Burpee Box Jump Over',
-  'burpee:box-step-over': 'Burpee Box Step-over', 'burpee:box': 'Burpee Box Jump', 'burpee:to-target': 'Burpee to Target', 'burpee:pull-up': 'Burpee Pull-up',
-  'burpee:broad-jump': 'Burpee Broad Jump', 'burpee:over-object': 'Burpee Over Object',
-  'pull-up:chest-to-bar': 'Chest-to-bar Pull-up', 'pull-up:chin-up': 'Chin-up',
-  'sit-up:ghd': 'GHD Sit-up', 'sit-up:abmat': 'AbMat Sit-up', 'sit-up:anchored': 'Anchored Sit-up', 'sit-up:overhead': 'Overhead Sit-up',
-  'hip-extension:hip': 'Hip Extension', 'hip-extension:back': 'Back Extension', 'hip-extension:hip-and-back': 'Hip and Back Extension',
-  'box-jump:over': 'Box Jump Over', 'box-jump:lateral': 'Lateral Box Jump', 'box-jump:seated': 'Seated Box Jump',
-  'step-up:step-over': 'Box Step-over', 'step-up:russian': 'Russian Step-up',
-  'air-squat:jumping': 'Jump Squat', 'air-squat:hold': 'Air Squat Hold',
-  'hollow:hollow': 'Hollow Hold', 'hollow:superman': 'Superman Hold', 'plank:side': 'Side Plank', 'plank:shoulder-taps': 'Plank Shoulder Taps',
-  'sled:push-high': 'Sled Push (high handle)', 'sled:push-low': 'Sled Push (low handle)', 'sled:drag': 'Sled Drag', 'sled:pull': 'Sled Pull',
-  'medball-throw:slam': 'Med Ball Slam', 'medball-throw:sit-up-throw': 'Med Ball Sit-up Throw', 'medball-throw:side-toss': 'Med Ball Side Toss',
-  'accessory:curl': 'Curl', 'accessory:triceps-extension': 'Triceps Extension', 'accessory:cable-row': 'Seated Cable Row', 'accessory:windmill': 'Windmill',
-  'handstand-hold:shoulder-taps': 'Handstand Shoulder Taps', 'broad-jump:vertical': 'Vertical Jump', 'v-up:tuck-up': 'Tuck-up', 'v-up:leg-raise': 'Lying Leg Raise', 'accessory:rear-delt-fly': 'Rear Delt Fly', 'accessory:skull-crusher': 'Skull Crusher', 'accessory:kickback': 'Triceps Kickback', 'accessory:arm-lift': 'Arm Lift',
-  'bent-row:renegade': 'Renegade Row', 'bent-row:plank': 'Plank Row', 'bent-row:chest-supported': 'Chest-supported Row', 'bent-row:push-up': 'Push-up Row',
-  'handstand-hold:freestanding': 'Freestanding Handstand Hold', 'hspu:pike': 'Pike Push-up',
-  'deadlift:romanian': 'Romanian Deadlift', 'deadlift:single-leg': 'Single-leg Deadlift', 'deadlift:snatch-grip': 'Snatch-grip Deadlift', 'deadlift:clean-grip': 'Clean Deadlift',
-  'jerk:behind-the-neck': 'Behind-the-neck Jerk', 'jerk:push': 'Push Jerk', 'jerk:split': 'Split Jerk', 'jerk:power': 'Power Jerk',
-  'front-squat:box': 'Front Box Squat', 'back-squat:box': 'Box Squat', 'bench-press:floor': 'Floor Press', 'press:z-press': 'Z Press',
-  'run:sprint': 'Sprint', 'run:shuttle': 'Shuttle Run', 'run:lateral-shuffle': 'Lateral Shuffle',
-};
 
 export function nameOf(r: MovementRef): string {
   const f = FAMILY_BY_ID[r.family];
@@ -267,9 +173,9 @@ export function nameOf(r: MovementRef): string {
   } else if (f.id === 'carry') {
     base = `${title(r.position ?? 'farmers')} Carry`.replace('Farmers Carry', "Farmer's Carry");
   } else if (r.variant) {
-    base = VARIANT_BASE[`${f.id}:${r.variant}`] ?? `${title(r.variant)} ${f.name}`;
+    base = f.variantNames?.[r.variant] ?? `${title(r.variant)} ${f.name}`;
   } else {
-    base = (r.implement && ['dip', 'muscle-up', 'bike'].includes(f.id)) ? f.name : (DEFAULT_BASE[f.id] ?? f.name);
+    base = (r.implement && ['dip', 'muscle-up', 'bike'].includes(f.id)) ? f.name : (f.baseName ?? f.name);
   }
   if (f.id === 'bike' && r.implement) base = '';
   if (f.id === 'kb-swing' && r.implement === 'dumbbell') base = 'Swing';

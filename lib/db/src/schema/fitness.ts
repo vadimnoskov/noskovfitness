@@ -7,6 +7,30 @@ export const movements = pgTable('movements', {
   modality: char('modality', { length: 1 }).notNull(), pattern: text('pattern').notNull(), ref: jsonb('ref').notNull(),
 }, t => [check('movements_modality_check', sql`${t.modality} IN ('G','W','M')`)]);
 
+/**
+ * The movement catalog (decision 0050): one row per base movement, read by the server into the engine at start. Filled
+ * once from the built-in list (fitness-core movements/seed.ts); after that this table is the source of truth.
+ * `movements` above holds the variants workouts actually use (Dumbbell Thruster), derived from it.
+ */
+export const movementFamilies = pgTable('movement_families', {
+  id: text('id').primaryKey(),
+  /** Matching order: the first movement whose spelling fits a line wins, so specific ones come first. */
+  sort: integer('sort').notNull(),
+  name: text('name').notNull(),
+  modality: char('modality', { length: 1 }).notNull(), pattern: text('pattern').notNull(), unit: text('unit').notNull(),
+  /** Equipment it can be done with; the first is the default. */
+  implements: jsonb('implements').notNull(),
+  /** What tells its versions apart: { count, start, receive, style, position, variants, defaultCount }. */
+  attributes: jsonb('attributes').notNull().default({}),
+  /** Patterns that find it in written text, and the ones that find its variants ([variant, pattern], first match wins). */
+  match: jsonb('match').notNull(), variantMatch: jsonb('variant_match').notNull().default([]),
+  /** Display names: per variant, and when no variant is set (Dip shows as Ring Dip). */
+  variantNames: jsonb('variant_names').notNull().default({}), baseName: text('base_name'),
+  /** Movements whose keyword is part of this one's text; naming both is not a complex. */
+  contains: jsonb('contains').notNull().default([]),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [check('movement_families_modality_check', sql`${t.modality} IN ('G','W','M')`)]);
+
 export const athletes = pgTable('athletes', {
   id: text('id').primaryKey(), name: text('name').notNull(), birthYear: integer('birth_year'), sex: text('sex').notNull(),
   units: text('units').notNull().default('lb'), isCoach: boolean('is_coach').notNull().default(false),
