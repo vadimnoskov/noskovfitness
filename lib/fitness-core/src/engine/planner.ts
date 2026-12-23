@@ -7,7 +7,10 @@
 import { cellKey, gridColumn, GRID_COL_LABEL } from '../workouts/weakness';
 import { plannedReps, volumeLabel, volumeKey, type UsualVolume } from '../workouts/volume';
 import { isSingleRepMax } from '../workouts/rx';
-import { amountsMissing } from '../workouts/tags';
+import { amountsMissing, movementModality } from '../workouts/tags';
+import { workAmount } from '../workouts/amount';
+import { isCardioDay, isShortMix, schemeOf, sharesOf, type Section } from './balance';
+import { worksheetRowsOfKey } from './worksheet';
 import type { EquipmentProfile, WorkoutTags, Workout } from '../model/types';
 import { keyOf } from '../movements/resolver';
 import { FAMILY_BY_ID, factsOf } from '../movements/catalog';
@@ -97,7 +100,11 @@ export function repeatDue(c: Candidate, date: string, last: string | undefined):
 /** A day already in the picture: done in history or planned. */
 export interface PastDay { date: string; workoutIds: string[]; tags: WorkoutTags[]; movementKeys: string[]; heavy: boolean; benchmarkCount: number; liftTestCount?: number;
   /** The muscles it loads with high volume, and heavy (see stress.ts). */
-  stress?: Stress }
+  stress?: Stress;
+  /** Its couplets and triplets of 15 minutes or less (see isShortMix). */
+  shortMix?: number;
+  /** Its workouts' formats ('tabata', 'emom', 'for-time'…). */
+  kinds?: string[] }
 
 export interface ScoreBreakdown { variety: number; freshness: number; weakness: number; benchmark: number; outline?: number; penalty: number; total: number; notes: string[]; why?: Why }
 /** The facts behind a pick, for the "why this workout" card. Only the chosen workout carries it. */
@@ -235,15 +242,15 @@ function extraBenchmarkUsed(date: string, window: PastDay[], later: PastDay[] = 
 }
 
 const CONFLICT_NOTE: Record<Conflict, string> = { heavy: 'heavy two days in a row', movement: 'same movement as a neighbouring day' };
-const mcBucket = (n: number) => (n <= 1 ? '1' : n <= 3 ? '2-3' : '4+') as '1' | '2-3' | '4+';
 
 export function candidateMovementKeys(c: Candidate): string[] {
   return [...new Set(c.workout.movements.map((m) => keyOf(m.movement)))];
 }
 const familyOf = (key: string) => key.split('|')[0]!;
-const MIX_LABEL: Record<string, string> = { movementCount: 'movements per workout', timeDomain: 'time domain', priority: 'task or time priority', load: 'load', modality: 'modality' };
-const BUCKET_LABEL: Record<string, string> = { '1': 'single movement', '2-3': 'couplet or triplet', '4+': 'four or more', heavy: 'heavy day', task: 'for time (task priority)', time: 'AMRAP/EMOM (time priority)',
-  G: 'gymnastics', W: 'weightlifting', M: 'monostructural', bodyweight: 'bodyweight' };
+const MIX_LABEL: Record<string, string> = { movementCount: 'movements per workout', volume: 'total reps', timeDomain: 'time domain', priority: 'task or time priority', load: 'load', modality: 'modality' };
+const BUCKET_LABEL: Record<string, string> = { '1': 'single movement', '2': 'couplet', '3': 'triplet', '4+': 'four or more', heavy: 'heavy day', task: 'for time (task priority)', time: 'AMRAP/EMOM (time priority)',
+  G: 'gymnastics', W: 'weightlifting', M: 'monostructural', bodyweight: 'bodyweight', short: 'under 5 min', medium: '5–10 min', long: '11–20 min', endurance: 'over 20 min' };
+const VOLUME_LABEL = { low: 'low (under 50)', medium: 'medium (50–200)', high: 'high (over 200)' };
 
 /** The "why" for a chosen workout: where it sits in the mix, how fresh its movements are, and the rules it passed. */
 export function explain(c: Candidate, date: string, input: PlanInput, window: PastDay[], yesterday?: PastDay, tomorrow?: PastDay): Why {
@@ -253,9 +260,10 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
   const b = (k: string) => BUCKET_LABEL[k] ?? k;
   const mix: Why['mix'] = [
     { label: MIX_LABEL.timeDomain!, bucket: b(c.tags.timeDomain), recent: r(sh.timeDomain.get(c.tags.timeDomain)), target: policy.targets.timeDomain[c.tags.timeDomain] },
-    { label: MIX_LABEL.movementCount!, bucket: b(mcBucket(c.tags.movementCount)), recent: r(sh.movementCount.get(mcBucket(c.tags.movementCount))), target: policy.targets.movementCount[mcBucket(c.tags.movementCount)] },
-    { label: MIX_LABEL.priority!, bucket: b(c.tags.priority), recent: r(sh.priority.get(c.tags.priority)), target: policy.targets.priority[c.tags.priority] },
-    { label: MIX_LABEL.load!, bucket: b(c.tags.load), recent: r(sh.load.get(c.tags.load)), target: policy.targets.load[c.tags.load] },
+    { label: MIX_LABEL.movementCount!, bucket: b(schemeOf(c.tags.movementCount)), recent: r(sh.movementCount.get(schemeOf(c.tags.movementCount))), target: policy.targets.movementCount[schemeOf(c.tags.movementCount)] },
+    { label: MIX_LABEL.volume!, bucket: VOLUME_LABEL[c.tags.volume], recent: r(sh.volume.get(c.tags.volume)), target: policy.targets.volume[c.tags.volume] },
+    ...(isHeavyDay(c.tags) ? [] : [{ label: MIX_LABEL.priority!, bucket: b(c.tags.priority), recent: r(sh.priority.get(c.tags.priority)), target: policy.targets.priority[c.tags.priority] }]),
+    { label: MIX_LABEL.load!, bucket: c.tags.load, recent: r(sh.load.get(c.tags.load)), target: policy.targets.load[c.tags.load] },
     ...[...new Set(c.tags.modalityPattern)].map((m) => ({ label: MIX_LABEL.modality!, bucket: b(m), recent: r(sh.modality.get(m)), target: policy.targets.modality[m] })),
   ];
   const byFam = new Map<string, number | null>();
@@ -285,6 +293,8 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
     ? `one more benchmark than usual this week: allowed once every ${policy.rules.benchmarkExceptionDays} days`
     : `within ${policy.rules.maxBenchmarksPerWeek} benchmark${policy.rules.maxBenchmarksPerWeek === 1 ? '' : 's'} a week`);
   if (isLiftTest(c)) rules.push(`no other lift test within ${policy.rules.minDaysBetweenLiftTests} days`);
+  const working = heavyReps(c);
+  if (working) rules.push(`${working} working reps: the guide says 7–25, the limit is ${policy.rules.heavyRepsMax}`);
   rules.push(`equipment checked for ${policy.rules.groupSize} people at ${input.equipmentFor(date).name}`);
   if (input.publishedNext?.size) rules.push(publishedChain(c, date, input, window) === 2 ? 'follows the published order of the previous day (two in a row is allowed; three is not)' : 'does not continue a stretch of the published programming');
   const slot = input.outline?.get(date);
@@ -296,14 +306,20 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
   };
 }
 
+type Shares = ReturnType<typeof countShares>;
+/** One window is scored against the whole library, so its shares are counted once. */
+const sharesCache = new WeakMap<PastDay[], Shares>();
+function windowShares(window: PastDay[]): Shares {
+  let sh = sharesCache.get(window);
+  if (!sh) sharesCache.set(window, (sh = countShares(window)));
+  return sh;
+}
 /** Shares (0..100) of each bucket in the window. */
-function windowShares(window: PastDay[]) {
-  const t = window.flatMap((d) => d.tags);
-  const n = t.length || 1;
-  const share = <K extends string>(f: (x: WorkoutTags) => K) => { const m = new Map<K, number>(); for (const x of t) m.set(f(x), (m.get(f(x)) ?? 0) + 100 / n); return m; };
-  const mods = t.flatMap((x) => x.modalityPattern);
-  const modShare = new Map<string, number>(); for (const m of mods) modShare.set(m, (modShare.get(m) ?? 0) + 100 / (mods.length || 1));
-  return { movementCount: share((x) => mcBucket(x.movementCount)), timeDomain: share((x) => x.timeDomain), priority: share((x) => x.priority), load: share((x) => x.load), modality: modShare, n: t.length };
+function countShares(window: PastDay[]) {
+  const items = window.flatMap((d) => d.tags).map((tags) => ({ tags }));
+  const of = (section: Section) => sharesOf(section, items);
+  return { movementCount: of('movementCount'), volume: of('volume'), timeDomain: of('timeDomain'), priority: of('priority'), load: of('load'), modality: of('modality'), n: items.length,
+    shortMix: (window.reduce((a, d) => a + (d.shortMix ?? 0), 0) * 100) / (items.length || 1) };
 }
 
 /** Days between this date and the nearest day with the movement, before or after; Infinity when there is none. */
@@ -329,15 +345,17 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   // Variety: how far below target the candidate's buckets are (positive gap = needed).
   const gap = (target: number, actual = 0) => (target - actual) / 100;
   const parts = [
-    gap(policy.targets.movementCount[mcBucket(c.tags.movementCount)], sh.movementCount.get(mcBucket(c.tags.movementCount))),
+    gap(policy.targets.movementCount[schemeOf(c.tags.movementCount)], sh.movementCount.get(schemeOf(c.tags.movementCount))),
     gap(policy.targets.timeDomain[c.tags.timeDomain], sh.timeDomain.get(c.tags.timeDomain)),
-    gap(policy.targets.priority[c.tags.priority], sh.priority.get(c.tags.priority)),
+    // A heavy day has no task or time priority.
+    isHeavyDay(c.tags) ? 0 : gap(policy.targets.priority[c.tags.priority], sh.priority.get(c.tags.priority)),
     gap(policy.targets.load[c.tags.load], sh.load.get(c.tags.load)),
+    gap(policy.targets.volume[c.tags.volume], sh.volume.get(c.tags.volume)),
   ];
   const mp = c.tags.modalityPattern;
   parts.push(mp.reduce((a, m) => a + gap(policy.targets.modality[m], sh.modality.get(m)), 0) / (mp.length || 1));
   const variety = Math.max(0, Math.min(1, 0.5 + (parts.reduce((a, b) => a + b, 0) / parts.length) * 2.5));
-  const labels = ['movement count', 'time domain', 'priority', 'load', 'modality'];
+  const labels = ['scheme', 'time', 'priority', 'load', 'total reps', 'modality'];
   parts.forEach((p, i) => { if (p > 0.08) notes.push(`fills ${labels[i]} gap`); });
 
   // Freshness: movements not used recently score higher; a workout not repeated recently too.
@@ -424,6 +442,21 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
       if (gap >= 14) { penalty -= gap >= 28 ? 0.2 : 0.1; notes.push(`no benchmark for ${gap >= 28 ? '4 weeks or more' : '2 weeks'}`); }
     }
   }
+  // The bulk of the programming is couplets and triplets of 15 minutes or less (L2): favoured while there are too few.
+  const short = (policy.rules.shortMixShare - sh.shortMix) / 100;
+  if (short > 0 && isShortMix(c.tags, c.minutes)) { penalty -= Math.min(0.1, short / 2); notes.push('a short couplet or triplet: there are too few of them'); }
+  // Movements of the guide's worksheet that have not come up for a while.
+  const gapDays = policy.rules.movementGapDays;
+  if (gapDays > 0) {
+    const missed = movementGaps(c, date, input, gapDays);
+    if (missed.length) { penalty -= Math.min(0.12, 0.06 * missed.length); notes.push(`brings back ${missed.join(', ')} (none in ${gapDays} days)`); }
+  }
+  // Tabatas and every-minute work fill several gaps at once: keep them apart, so the format stays a change.
+  const kind = c.workout.structure.kind;
+  if ((kind === 'tabata' || kind === 'emom') && window.some((d) => d.kinds?.includes(kind) && days(d.date, date) <= SAME_FORMAT_DAYS)) { penalty += 0.12; notes.push(`${kind === 'emom' ? 'every-minute work' : 'a Tabata'} again within ${SAME_FORMAT_DAYS} days`); }
+  // A minute or so of work is a text that was only partly read, or half a workout; real short tests are benchmarks.
+  if (c.minutes !== undefined && c.minutes < 2 && !c.benchmark && !isHeavyDay(c.tags)) { penalty += 0.3; notes.push('under 2 minutes of work: check how it was read'); }
+  if (kind === 'sets' && !isHeavyDay(c.tags) && workAmount(c.workout).total < 20) { penalty += 0.3; notes.push('sets of a few reps without a weight: check how it was read'); }
   // Low-power, controlled movements (Turkish get-up) are "useful occasionally" in workouts (L2): fine about once a
   // month, strongly avoided more often than that.
   if (inMetcon(c.workout) && c.workout.movements.some((m) => factsOf(m.movement.family)?.occasional)) {
@@ -440,6 +473,8 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   if (slot && outline >= 0.99) notes.push(`fits the week outline: ${slot.label}`);
   // Heavy days at least once a week (L2, strong): a non-heavy pick on the week's heavy day costs a penalty.
   if (slot?.kind === 'heavy' && outline < 0.99 && (w.outline ?? 0) > 0) penalty += 0.25;
+  // The same for the week's cardio day (coach, 2026-12-23: at least one interval or cardio-only day a week).
+  if (slot?.kind === 'mono' && !isCardioDay(c.tags) && (w.outline ?? 0) > 0) penalty += 0.2;
   // …and the other days of that week lean away from a second heavy day.
   if (isHeavyDay(c.tags) && slot?.kind !== 'heavy' && (w.outline ?? 0) > 0) {
     const mon = mondayOf(date);
@@ -455,8 +490,36 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   return { variety: r(variety), freshness: r(freshness), weakness: r(weakness), benchmark: r(benchmark), outline: r(outline), penalty: r(penalty), total: r(total), notes };
 }
 
+const rowsCache = new Map<string, ReturnType<typeof worksheetRowsOfKey>>();
+const rowsOf = (key: string) => { let r = rowsCache.get(key); if (!r) rowsCache.set(key, (r = worksheetRowsOfKey(key))); return r; };
+
+/** The worksheet movements used within `gap` days before or after the date (one set per date: every candidate asks). */
+function recentRows(date: string, input: Pick<PlanInput, 'lastMovementDate' | 'nextMovementDate'>, gap: number): Set<string> {
+  const known = rowsUsed.get(input.lastMovementDate);
+  if (known?.key === `${date} ${gap}` && known.next === input.nextMovementDate) return known.used;
+  const used = new Set<string>();
+  for (const k of new Set([...input.lastMovementDate.keys(), ...(input.nextMovementDate?.keys() ?? [])])) if (daysToNearest(k, date, input) < gap) for (const r of rowsOf(k)) used.add(r.id);
+  rowsUsed.set(input.lastMovementDate, { key: `${date} ${gap}`, next: input.nextMovementDate, used });
+  return used;
+}
+const rowsUsed = new WeakMap<Map<string, string>, { key: string; next?: Map<string, string>; used: Set<string> }>();
+
+/** The worksheet movements in a workout that have not come up within `gap` days of the date. */
+function movementGaps(c: Candidate, date: string, input: Pick<PlanInput, 'lastMovementDate' | 'nextMovementDate'>, gap: number): string[] {
+  const used = recentRows(date, input, gap);
+  return [...new Set(candidateMovementKeys(c).flatMap(rowsOf).filter((r) => !used.has(r.id)).map((r) => r.name.toLowerCase()))];
+}
+
+/** Working reps of a heavy day (its loaded lifts); undefined for other days and max attempts. */
+export function heavyReps(c: Pick<Candidate, 'workout' | 'tags'>): number | undefined {
+  if (!isHeavyDay(c.tags) || c.workout.structure.kind !== 'sets') return undefined;
+  const lifts = c.workout.movements.filter((m) => m.load || movementModality(m) === 'W');
+  return workAmount({ ...c.workout, movements: lifts.length ? lifts : c.workout.movements }).reps;
+}
+
 /** Movements done slowly and controlled: mostly warm-up and practice material, in a metcon only occasionally. */
 const OCCASIONAL_DAYS = 28;
+const SAME_FORMAT_DAYS = 14;
 const inMetcon = (w: Candidate['workout']) => w.scoreType !== 'load' && w.scoreType !== 'none' && w.structure.kind !== 'sets' && w.structure.kind !== 'skill-practice';
 
 /** Hard rules. Returns the reason a candidate is not allowed on this date, or undefined. */
@@ -466,6 +529,10 @@ export function blocked(c: Candidate, date: string, input: PlanInput, window: Pa
   // Machine or running pieces with no amount read (a bike "sprint" with no time, distance or calories) make no workout.
   const missing = amountsMissing(c.workout);
   if (missing.length && missing.every((m) => FAMILY_BY_ID[m.movement.family]?.modality === 'M')) return 'amounts not read from the text';
+  // A barbell without a weight in the text: the coach sets how heavy it is first (coach, 2026-12-23).
+  if (c.tags.loadUnknown && !repeatActive(c, date)) return 'a barbell without a weight: check it first';
+  const working = heavyReps(c);
+  if (working && rules.heavyRepsMax && working > rules.heavyRepsMax && !repeatActive(c, date)) return `${working} heavy reps: more than ${rules.heavyRepsMax}`;
   const lw = input.lastWorkoutDate.get(c.id);
   const due = benchmarkDue(c, date, input);
   const repeating = repeatActive(c, date);
@@ -515,6 +582,7 @@ export function toPastDay(date: string, picks: Candidate[]): PastDay {
     movementKeys: picks.flatMap(candidateMovementKeys), heavy: picks.some((p) => isHeavyDay(p.tags)),
     benchmarkCount: picks.filter((p) => p.benchmark && !isLiftTest(p)).length,
     liftTestCount: picks.filter(isLiftTest).length, stress: dayStress(picks.map((p) => p.workout)),
+    shortMix: picks.filter((p) => isShortMix(p.tags, p.minutes)).length, kinds: picks.map((p) => p.workout.structure.kind),
   };
 }
 
@@ -557,13 +625,14 @@ export function plan(input: PlanInput): Proposal[] {
     if (d && (lastL.get(liftOf(c)) ?? '') < d) lastL.set(liftOf(c), d);
   }
   const heavyWeeks = new Set(timeline.filter((d) => d.heavy).map((d) => mondayOf(d.date)));
+  const cardioWeeks = new Set(timeline.filter((d) => d.tags.length && d.tags.every(isCardioDay)).map((d) => mondayOf(d.date)));
   const minutesById = new Map(input.candidates.map((c) => [c.id, c.minutes]));
   const longMin = input.policy.rules.longMinutes ?? 40;
   const isLong = (id: string) => (minutesById.get(id) ?? 0) > longMin;
   const lastLong = input.lastLongDate ?? timeline.filter((d) => d.workoutIds.some(isLong)).at(-1)?.date;
   // Repeats left are counted down as this plan uses them (a copy: the caller's candidates stay as they are).
   const candidates = input.candidates.map((c) => (c.repeat?.times !== undefined ? { ...c, repeat: { ...c.repeat } } : c));
-  const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
+  const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks, { heavy: input.policy.rules.heavyPerWeek, cardio: input.policy.rules.cardioPerWeek, cardioWeeks }), lastLongDate: lastLong };
   if (!local.benchmarkDays && input.policy.rules.maxBenchmarksPerWeek === 1) local.benchmarkDays = benchmarkDays(input.dates, local.outline);
   for (const date of [...input.dates].sort()) {
     Object.assign(local, movementDates(timeline, input.lastMovementDate, date), { laterDays: timeline.filter((d) => d.date > date) });
@@ -597,6 +666,12 @@ export function plan(input: PlanInput): Proposal[] {
     if (local.outline!.get(date)?.kind === 'heavy' && !picks.some((c) => isHeavyDay(c.tags))) {
       const next = input.dates.filter((d) => d > date && mondayOf(d) === mondayOf(date)).sort()[0];
       if (next) local.outline!.set(next, HEAVY_SLOT);
+    }
+    // The same for the cardio day, on a day that is not the heavy one.
+    const slot = local.outline!.get(date);
+    if (slot?.kind === 'mono' && !picks.some((c) => isCardioDay(c.tags))) {
+      const next = input.dates.filter((d) => d > date && mondayOf(d) === mondayOf(date) && !local.outline!.has(d)).sort()[0];
+      if (next) local.outline!.set(next, slot);
     }
     for (const c of picks) if (c.repeat?.times !== undefined && repeatDue(c, date, lastW.get(c.id))) c.repeat.times--;
     timeline.push(toPastDay(date, picks));

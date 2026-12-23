@@ -14,7 +14,7 @@ import { FAMILY_BY_ID } from '../movements/catalog';
 export function volumeKey(m: MovementPrescription): string {
   const f = m.movement.family;
   if (f === 'pull-up' && m.movement.style === 'jumping') return 'pull-up:jumping';
-  if (f === 'sit-up' && m.movement.implement === 'ghd') return 'sit-up:ghd';
+  if (f === 'sit-up' && (m.movement.variant === 'ghd' || m.movement.implement === 'ghd')) return 'sit-up:ghd';
   if (f === 'jump-rope' && m.movement.variant === 'double-under') return 'jump-rope:du';
   return f;
 }

@@ -5,12 +5,12 @@ import { usePage, PageStatus } from '@/lib/api';
 import { ProgramPicker } from '@/lib/program';
 
 const WINDOWS = { '4w': 4, '12w': 12, '52w': 52 } as const;
-/** Reference targets: the default policy (the published programming's measured mix). */
+/** Reference targets: the default policy. */
 const TARGETS = {
-  movements: { '1': 31, '2–3': 58, '4+': 11 },
-  timeDomain: { heavy: 22, short: 5, medium: 27, long: 25, endurance: 21 },
-  priority: { task: 85, time: 15 },
-  load: { bodyweight: 42, light: 12, medium: 15, heavy: 31 },
+  movements: { '1': 35, '2–3': 57, '4+': 8 },
+  timeDomain: { heavy: 20, short: 10, medium: 30, long: 28, endurance: 12 },
+  priority: { task: 70, time: 30 },
+  load: { bodyweight: 38, light: 17, medium: 20, heavy: 25 },
 };
 const MOD_NAME = { G: 'Gymnastics', W: 'Weightlifting', M: 'Monostructural' } as const;
 

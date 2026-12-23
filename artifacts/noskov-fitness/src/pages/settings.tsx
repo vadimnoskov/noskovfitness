@@ -6,8 +6,8 @@ import { LibrarySection } from '@/components/LibrarySection';
 import { ProgramPicker } from '@/lib/program';
 
 const LABELS: Record<string, string> = {
-  movementCount: 'Movements per workout', timeDomain: 'Time domain', priority: 'Priority', load: 'Load', modality: 'Modality (share of movements)',
-  '1': '1 (single)', '2-3': '2–3 (couplet, triplet)', '4+': '4 or more', short: 'Short (< 4 min)', medium: 'Medium (4–12)', long: 'Long (12–20)', endurance: 'Endurance (20+)',
+  movementCount: 'Movements per workout', volume: 'Total reps', low: 'Low (under 50)', high: 'High (over 200)', 'volume.medium': 'Medium (50–200)', timeDomain: 'Time domain', priority: 'Priority', load: 'Load', modality: 'Modality (share of movements)',
+  '1': '1 (single)', '2': '2 (couplet)', '3': '3 (triplet)', '4+': '4 or more', short: 'Short (< 5 min)', medium: 'Medium (5–10)', long: 'Long (11–20)', endurance: 'Endurance (over 20)',
   'load.medium': 'Medium', 'load.light': 'Light', 'load.heavy': 'Heavy', 'timeDomain.heavy': 'Heavy day (sets of 1–5, max lifts)',
   task: 'Task priority (for time)', time: 'Time priority (AMRAP, EMOM)', bodyweight: 'Bodyweight', light: 'Light', heavy: 'Heavy',
   G: 'Gymnastics', W: 'Weightlifting', M: 'Monostructural', variety: 'Variety gap', freshness: 'Movement freshness', weakness: 'Weakness focus', benchmark: 'Benchmark due', outline: 'Week outline (Template slots)',

@@ -57,6 +57,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0049](0049-app-icon-after-first-workout.md) | App icon offered after the first workout, not at sign-up | 2026-12-22 |
 | [0050](0050-movements-in-the-database.md) | Every movement is managed in the database | 2026-12-23 |
 | [0051](0051-muscles-short-days-benchmarks.md) | Muscles on back-to-back days, short days, and benchmarks a week | 2026-12-23 |
+| [0052](0052-count-like-the-level-2-guide.md) | Count and balance workouts the way the Level 2 guide does | 2026-12-23 |
 
 ## Template
 

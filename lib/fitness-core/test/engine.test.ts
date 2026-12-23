@@ -116,9 +116,13 @@ describe('tags', () => {
     expect(mk('p2', 'P', '20 Pistols', '5 mins').tags.modalityPattern).toEqual(['G']);
     expect(mk('s1', 'S', '20 Box Step-ups, 24 in, 35 lbs', '5 mins').tags.modalityPattern).toEqual(['W']);
   });
-  it('moves heavy days out of a saved "short" target without changing the total', () => {
-    const p = withDefaults({ targets: { ...DEFAULT_POLICY.targets, timeDomain: { short: 27, medium: 27, long: 25, endurance: 21 } as never } });
-    expect(p.targets.timeDomain).toEqual({ heavy: 22, short: 5, medium: 27, long: 25, endurance: 21 });
+  it('starts targets saved before the guide\'s bands from the defaults, and keeps the rules', () => {
+    const { volume: _v, ...old } = DEFAULT_POLICY.targets;
+    const p = withDefaults({ targets: { ...old, movementCount: { '1': 31, '2-3': 58, '4+': 11 } } as never, rules: { ...DEFAULT_POLICY.rules, maxMinutes: 45 } });
+    expect(p.targets).toEqual(DEFAULT_POLICY.targets);
+    expect(p.rules.maxMinutes).toBe(45);
+    const mine = { ...DEFAULT_POLICY.targets, volume: { low: 10, medium: 60, high: 30 } };
+    expect(withDefaults({ targets: mine }).targets).toEqual(mine);
   });
 });
 
@@ -150,8 +154,8 @@ describe('planner', () => {
   });
 
   it('leaves a day open rather than break a rule when nothing fits', () => {
-    // Default policy: at most 1 benchmark a week. With this small library one day has no eligible workout.
-    expect(plan(input()).length).toBeLessThan(10);
+    // Two days, one workout that may not repeat: the second day stays open.
+    expect(plan(input({ dates: ['2026-12-07', '2026-12-10'], candidates: [C.find((c) => c.id === 'kbdu')!] }))).toHaveLength(1);
   });
 
   it('uses a back-to-back exception (heavy days, same movement) at most once in 4 weeks, and says so', () => {
@@ -199,8 +203,8 @@ describe('planner', () => {
 
   it('closes the biggest variety gap first', () => {
     // History full of short couplets → a long single-modality workout should rank above another couplet.
-    const hist = Array.from({ length: 6 }, (_, i) => toPastDay(`2026-11-${String(10 + i * 3).padStart(2, '0')}`, [C.find((c) => c.id === 'kbdu')!]));
-    const p = plan(input({ dates: ['2026-12-07'], history: hist, candidates: [C.find((c) => c.id === 'fran')!, C.find((c) => c.id === 'run5k')!], policy: withDefaults({ weights: { variety: 100, freshness: 0, weakness: 0, benchmark: 0, outline: 0 } }) }));
+    const hist = Array.from({ length: 6 }, (_, i) => toPastDay(`2026-11-${String(10 + i * 3).padStart(2, '0')}`, [C.find((c) => c.id === 'fran')!]));
+    const p = plan(input({ dates: ['2026-12-07'], history: hist, candidates: [C.find((c) => c.id === 'hspu')!, C.find((c) => c.id === 'run5k')!], policy: withDefaults({ weights: { variety: 100, freshness: 0, weakness: 0, benchmark: 0, outline: 0 }, rules: { ...DEFAULT_POLICY.rules, shortMixShare: 0, movementGapDays: 0 } }) }));
     expect(p[0]!.candidateId).toBe('run5k');
   });
 });

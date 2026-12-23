@@ -25,9 +25,11 @@ const hash = (s: string) => { let h = 2166136261; for (const ch of s) { h ^= ch.
 
 /**
  * The heavy and interval days for each week of open training dates. `heavyWeeks` = Mondays of weeks that already have a
- * heavy day (done or approved): those weeks get no heavy slot.
+ * heavy day (done or approved): those weeks get no heavy slot, and `cardioWeeks` the same for a cardio day. `want` = how
+ * many of each a week should have (the coach's rules).
  */
-export function weekOutline(dates: string[], heavyWeeks: Set<string> = new Set()): Map<string, Slot> {
+export function weekOutline(dates: string[], heavyWeeks: Set<string> = new Set(), want: { heavy?: number; cardio?: number; cardioWeeks?: Set<string> } = {}): Map<string, Slot> {
+  const { heavy = 1, cardio = 1, cardioWeeks } = want;
   const out = new Map<string, Slot>();
   const byWeek = new Map<string, string[]>();
   for (const d of [...dates].sort()) { const m = mondayOf(d); byWeek.set(m, [...(byWeek.get(m) ?? []), d]); }
@@ -40,12 +42,20 @@ export function weekOutline(dates: string[], heavyWeeks: Set<string> = new Set()
       return pool.length ? pool[(h + salt) % pool.length] : undefined;
     };
     let heavyDay: string | undefined;
-    if (!heavyWeeks.has(monday)) { heavyDay = pick(prevHeavy, [], 0); if (heavyDay) { out.set(heavyDay, HEAVY); prevHeavy = weekday(heavyDay); } }
+    if (heavy > 0 && !heavyWeeks.has(monday)) { heavyDay = pick(prevHeavy, [], 0); if (heavyDay) { out.set(heavyDay, HEAVY); prevHeavy = weekday(heavyDay); } }
     // The interval day: a different day, and not next to the heavy day when there is room.
     const notNext = heavyDay ? ds.filter((d) => Math.abs(Date.parse(d) - Date.parse(heavyDay!)) <= DAY) : [];
-    let monoDay = ds.length > 2 ? pick(prevMono, notNext, 7) : undefined;
-    if (!monoDay && ds.length > 1) monoDay = pick(prevMono, heavyDay ? [heavyDay] : [], 7);
+    const wantMono = cardio > 0 && !cardioWeeks?.has(monday);
+    let monoDay = wantMono && ds.length > 2 ? pick(prevMono, notNext, 7) : undefined;
+    if (wantMono && !monoDay && ds.length > 1) monoDay = pick(prevMono, heavyDay ? [heavyDay] : [], 7);
     if (monoDay && monoDay !== heavyDay) { out.set(monoDay, MONO); prevMono = weekday(monoDay); }
+    // More than one a week when the coach asks for it: on the days left, not next to one of the same kind.
+    for (const [slot, n] of [[HEAVY, heavy], [MONO, cardio]] as const) for (let i = 1; i < n; i++) {
+      const same = [...out].filter(([d, sl]) => sl === slot && mondayOf(d) === monday).map(([d]) => d);
+      const free = ds.filter((d) => !out.has(d)), apart = free.filter((d) => same.every((x) => Math.abs(Date.parse(d) - Date.parse(x)) > DAY));
+      const pool = apart.length ? apart : free;
+      if (pool.length > 1 || (pool.length && ds.length > 3)) out.set(pool[(h + i) % pool.length]!, slot);
+    }
   }
   return out;
 }

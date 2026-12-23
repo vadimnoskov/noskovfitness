@@ -18,8 +18,8 @@ import { nameOf } from '../movements/resolver';
 import { BEGINNER_RULES, beginnerMax } from './starter';
 
 /** Upper end of each time domain's window, in minutes (endurance uses the coach's 40-minute norm). */
-export const WINDOW_MAX: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 5, medium: 12, long: 20, endurance: 40 };
-const WINDOW_MIN: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 1, medium: 4, long: 12, endurance: 20 };
+export const WINDOW_MAX: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 5, medium: 10, long: 20, endurance: 40 };
+const WINDOW_MIN: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 1, medium: 5, long: 10, endurance: 20 };
 export const rampFactor = (level: number | null | undefined) => (level === null || level === undefined || level >= 1 ? 1 : Math.max(0.6, 0.6 + 0.4 * Math.max(0, level)));
 
 export interface RxChange { kind: 'load' | 'volume' | 'ramp' | 'teen' | 'beginner' | 'track'; text: string }

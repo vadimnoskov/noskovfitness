@@ -3,7 +3,7 @@
  * runs the pure planner from @nf/core, and saves proposed days.
  */
 import {
-  isHeavyDay, dayStress, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
+  isHeavyDay, isShortMix, dayStress, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
   type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice, type Track, type PlanInput,
 } from '@workspace/fitness-core';
 import { sql } from './client';
@@ -70,7 +70,10 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
     const d: PastDay = byDate.get(r.date) ?? { date: r.date, workoutIds: [], tags: [], movementKeys: [], heavy: false, benchmarkCount: 0, liftTestCount: 0 };
     if (!d.workoutIds.includes(r.id)) {
       d.workoutIds.push(r.id); d.tags.push(r.tags); d.movementKeys.push(...r.keys);
-      work.set(r.date, [...(work.get(r.date) ?? []), { id: r.id, structure: r.structure, movements: r.movements, scoreType: r.score_type }]);
+      const w: Workout = { id: r.id, structure: r.structure, movements: r.movements, scoreType: r.score_type };
+      work.set(r.date, [...(work.get(r.date) ?? []), w]);
+      if (isShortMix(r.tags, workMinutes(w))) d.shortMix = (d.shortMix ?? 0) + 1;
+      d.kinds = [...(d.kinds ?? []), w.structure.kind];
       d.heavy ||= isHeavyDay(r.tags);
       if (r.benchmark && r.benchmark.category !== 'lift') d.benchmarkCount++;
       if (r.benchmark?.category === 'lift') d.liftTestCount = (d.liftTestCount ?? 0) + 1;
