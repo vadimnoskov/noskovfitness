@@ -156,12 +156,14 @@ export default function SettingsScreen() {
                 <Num name="rules.noRepeatWorkoutDays" label="Don't repeat a workout within" value={p.rules.noRepeatWorkoutDays} max={730} unit="days" help="90 to 180 is sensible. Benchmarks keep their own retest times, and you can always pick any workout yourself." />
                 <Check name="rules.noSameMovementConsecutiveDays" label="Avoid the same movement two days in a row" value={p.rules.noSameMovementConsecutiveDays} />
                 <Num name="rules.movementExceptionDays" label="…but allow it once every" value={p.rules.movementExceptionDays} unit="days" />
+                <p className="note">Always on: no heavy lifting the day after a lot of volume for the same muscles.</p>
                 <Check name="rules.noConsecutiveHeavyDays" label="Avoid heavy days back to back" value={p.rules.noConsecutiveHeavyDays} />
                 <Num name="rules.heavyExceptionDays" label="…but allow it once every" value={p.rules.heavyExceptionDays} unit="days" help="A few heavy days back to back on occasion can be right. The two rules are separate." />
               </div>
               <div>
                 <h3>Benchmarks and tests</h3>
-                <Num name="rules.maxBenchmarksPerWeek" label="Most benchmarks in a week" value={p.rules.maxBenchmarksPerWeek} max={7} />
+                <Num name="rules.maxBenchmarksPerWeek" label="Benchmarks in a week, at most" value={p.rules.maxBenchmarksPerWeek} max={7} />
+                <Num name="rules.benchmarkExceptionDays" label="…but allow one more once every" value={p.rules.benchmarkExceptionDays} unit="days" />
                 <Num name="rules.minDaysBetweenLiftTests" label="Days between lift tests (1RM, 3RM…)" value={p.rules.minDaysBetweenLiftTests} max={90} unit="days" help="Each lift comes due 90 days after its last test, and tests only fall on heavy days." />
                 <h3>Length</h3>
                 <Num name="rules.maxMinutes" label="Longest workout ever" value={p.rules.maxMinutes} min={5} max={120} unit="min" />

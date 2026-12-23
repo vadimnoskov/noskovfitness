@@ -77,4 +77,14 @@ describe('warm-up complexes and skill blocks', () => {
     expect(wu.practice).toBeUndefined();
     expect(warmUpText(suggestWarmUp(gym, tags(['G', 'G']), { date: '2026-12-01', longPractice: true }))).toMatch(/Skill practice/);
   });
+  it('gives mobility instead of practice in a home program, and when the workout already works both skills', async () => {
+    const { suggestWarmUp, warmUpText } = await import('../src');
+    const home = suggestWarmUp(gym, tags(['G', 'G']), { date: '2026-12-01', longPractice: 'mobility' });
+    expect(home.practice).toBeUndefined();
+    expect(warmUpText(home)).toMatch(/Mobility\n- After the workout[\s\S]*Couch stretch/);
+    const both: Workout = { ...gym, movements: [{ movement: { family: 'hspu' }, reps: 10 }, { movement: { family: 'pull-up' }, reps: 10 }] };
+    const wu = suggestWarmUp(both, tags(['G', 'G']), { date: '2026-12-01', longPractice: true });
+    expect(wu.practice).toBeUndefined();
+    expect(wu.mobility!.join(' ')).toMatch(/Chest stretch.*Lat stretch/);
+  });
 });

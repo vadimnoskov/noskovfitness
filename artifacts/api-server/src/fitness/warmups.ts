@@ -20,13 +20,16 @@ export function resolveWarmUp(workout: Workout, tags: WorkoutTags | undefined, d
 }
 
 /**
- * Days whose warm-up adds a 10–15 minute skill practice:
+ * Days with room for more. Their warm-up adds a 10–15 minute skill practice, or mobility in the home programs (Minimal
+ * and the challenge), where that practice does not fit:
+ *  - every day with 8 minutes of work or less, such as Fran (coach, 2026-12-23),
  *  - the lightest planned day of each week in [from, to]: the non-heavy proposed or approved day with the shortest
  *    estimated work (all its workouts together), if that is 12 minutes or less (coach: not every week is fine), and
  *  - every day built around a short test (a max set, 100 double-unders…): a test leaves room for practice
  *    (coach, 2026-12-09: "a skill practice is also very welcomed").
  */
-export async function lightDays(groupId: string, from: string, to: string): Promise<Set<string>> {
+export async function lightDays(groupId: string, from: string, to: string): Promise<Map<string, true | 'mobility'>> {
+  const [g] = await sql`SELECT track FROM groups WHERE id = ${groupId}`;
   const rows = await sql`SELECT d.date::text AS date, d.seq, w.id, w.structure, w.movements, w.score_type, w.tags, w.original_text
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${groupId} AND d.status IN ('proposed','approved') AND d.date BETWEEN (${from}::date - 6) AND (${to}::date + 6)
@@ -40,18 +43,22 @@ export async function lightDays(groupId: string, from: string, to: string): Prom
     if (r.tags && isShortTest({ workout, tags: r.tags, minutes: min, practice: writtenPractice(r.original_text) })) d.test = true;
     byDate.set(r.date, d);
   }
-  const out = new Set<string>();
+  const extra = ['minimal', 'challenge'].includes(g?.track) ? 'mobility' : true;
+  const out = new Map<string, true | 'mobility'>();
   const best = new Map<string, { date: string; min: number }>();
   for (const [date, d] of byDate) {
-    if (d.test) out.add(date);
+    if (d.test) out.set(date, extra);
     if (d.heavy || d.unknown) continue;
+    if (d.min <= SHORT_DAY_MIN) out.set(date, extra);
     const wk = mondayOf(date);
     const cur = best.get(wk);
     if (!cur || d.min < cur.min) best.set(wk, { date, min: d.min });
   }
-  for (const b of best.values()) if (b.min <= 12) out.add(b.date);
+  for (const b of best.values()) if (b.min <= 12) out.set(b.date, extra);
   return out;
 }
+/** A day with this much work or less is not a full session. */
+const SHORT_DAY_MIN = 8;
 /** Implements at a location (for picking a warm-up complex). */
 export const implementsOf = (items: { implement: string; quantity: number }[] | null | undefined) =>
   items ? new Set(items.filter((i) => i.quantity > 0).map((i) => i.implement)) : undefined;
