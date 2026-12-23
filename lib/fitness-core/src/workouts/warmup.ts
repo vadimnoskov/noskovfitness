@@ -13,6 +13,7 @@
 import type { Workout, MovementPrescription, WorkoutTags } from '../model/types';
 import { FAMILY_BY_ID, factsOf, fits } from '../movements/catalog';
 import { distinctMovements, deriveTags } from './tags';
+import { movementAreas, type MuscleArea } from '../engine/stress';
 
 export interface WarmUp {
   minutes: number; general: string[]; specific: string[]; primer?: string;
@@ -22,14 +23,19 @@ export interface WarmUp {
   skill?: { title: string; lines: string[] };
   /** Longer skill practice on the week's lightest day (10–15 min, after the warm-up). */
   practice?: string[];
+  /** Mobility for after a short workout instead of practice, about 10 minutes. */
+  mobility?: string[];
 }
 export interface WarmUpOptions {
   /** Date of the session: picks the skill block and rotates the complex. */
   date?: string;
   /** Implements available where the session happens (complexes that need others are skipped). */
   implementsAvailable?: Set<string>;
-  /** True on the week's lightest day: add a 10–15 minute skill practice. */
-  longPractice?: boolean;
+  /**
+   * A day with room for more (a short workout, the week's lightest day): true adds a 10–15 minute skill practice, or
+   * mobility when the workout already works the muscles of both skills; 'mobility' always adds mobility (home programs).
+   */
+  longPractice?: boolean | 'mobility';
 }
 
 /** The rehearsal drill of a movement: a key (to avoid repeating a drill) and the text. */
@@ -125,6 +131,22 @@ function skillOfDay(w: Workout, date: string) {
 /** Movement families the family-wide skill segment works today (a person's weakness work skips these). */
 export const skillFamiliesToday = (w: Workout, date: string): string[] => [...SKILLS[skillOfDay(w, date).key].uses];
 
+const STRETCH: Record<MuscleArea, string> = {
+  legs: 'Couch stretch (back foot up on a sofa or against a wall): 2 minutes per side',
+  hips: 'Seated forward fold, back long: 2 minutes',
+  push: 'Chest stretch in a doorway, forearm on the frame: 1 minute per side',
+  pull: 'Lat stretch (hands on a chair or bar, hips back, chest down): 2 minutes',
+  midline: 'Cobra stretch, lying face down and pressing the chest up: 1 minute',
+};
+/** About 10 minutes for the muscles the workout used most, then the bottom of the squat. */
+function mobilityFor(w: Workout): string[] {
+  const n = new Map<MuscleArea, number>();
+  for (const m of distinctMovements(w)) for (const [a, x] of movementAreas(m.movement.family)) n.set(a, (n.get(a) ?? 0) + x);
+  // A run or a machine day: the legs did the work.
+  const areas = n.size ? [...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a) : (['legs', 'hips'] as MuscleArea[]);
+  return ['After the workout, about 10 minutes. Breathe slowly, never push into pain.', ...areas.map((a) => STRETCH[a]), 'Sit in the bottom of a squat, holding on to something if you need to: 2 minutes'];
+}
+
 function skillSegment(w: Workout, date: string, long: boolean): { title: string; lines: string[]; practice?: string[] } {
   const { b, key, usesBlock, usesOther } = skillOfDay(w, date);
   const sk = SKILLS[key];
@@ -171,11 +193,14 @@ export function suggestWarmUp(w: Workout, tags: WorkoutTags = deriveTags(w), opt
   if (!opts.date) return { minutes, general, specific, ...(primer ? { primer } : {}) };
   // Complex: on heavy days the build-up sets are the warm-up, so no complex.
   const complex = heavy || tags.timeDomain === 'heavy' ? undefined : complexFor(tags, opts.date, opts.implementsAvailable);
-  const sk = skillSegment(w, opts.date, !!opts.longPractice && tags.timeDomain !== 'heavy');
+  const extra = tags.timeDomain === 'heavy' ? undefined : opts.longPractice;
+  const day = skillOfDay(w, opts.date);
+  const mobility = extra === 'mobility' || (extra && day.usesBlock && day.usesOther) ? mobilityFor(w) : undefined;
+  const sk = skillSegment(w, opts.date, !!extra && !mobility);
   return {
     minutes: minutes + (complex ? 4 : 0) + 5, general, specific, ...(primer ? { primer } : {}),
     ...(complex ? { complex: { title: complex.title, rounds: complex.rounds } } : {}),
-    skill: { title: sk.title, lines: sk.lines }, ...(sk.practice ? { practice: sk.practice } : {}),
+    skill: { title: sk.title, lines: sk.lines }, ...(sk.practice ? { practice: sk.practice } : {}), ...(mobility ? { mobility } : {}),
   };
 }
 
@@ -187,6 +212,7 @@ export function warmUpText(wu: WarmUp): string {
   lines.push(`Specific`, ...wu.specific.map((s) => `- ${s}`));
   if (wu.primer) lines.push('Primer', `- ${wu.primer}`);
   if (wu.practice) lines.push('Skill practice', ...wu.practice.map((p) => `- ${p}`));
+  if (wu.mobility) lines.push('Mobility', ...wu.mobility.map((p) => `- ${p}`));
   return lines.join('\n');
 }
 

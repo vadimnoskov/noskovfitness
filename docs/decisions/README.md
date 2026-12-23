@@ -56,6 +56,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0048](0048-whatsapp-group-link-without-a-card.md) | WhatsApp group link: no card until February 1, phone required at sign-up | 2026-12-21 |
 | [0049](0049-app-icon-after-first-workout.md) | App icon offered after the first workout, not at sign-up | 2026-12-22 |
 | [0050](0050-movements-in-the-database.md) | Every movement is managed in the database | 2026-12-23 |
+| [0051](0051-muscles-short-days-benchmarks.md) | Muscles on back-to-back days, short days, and benchmarks a week | 2026-12-23 |
 
 ## Template
 

@@ -51,7 +51,7 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
   // The skill practice goes with the day's first workout only.
   const practiceShown = new Set<string>();
   return rows.map((r) => {
-    const practice = light.has(r.date) && !practiceShown.has(r.date); practiceShown.add(r.date);
+    const practice = !practiceShown.has(r.date) && light.get(r.date); practiceShown.add(r.date);
     const base: Workout = { id: r.wid, name: r.name ?? undefined, structure: withCap(r.structure, r.original_text), movements: r.movements, scoreType: r.score_type };
     // The reading can't show all of it (or the coach wrote or edited the text): send the workout as written too.
     const workout: Workout = showWritten(r, base) ? { ...base, originalText: r.original_text } : base;

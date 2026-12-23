@@ -13,7 +13,8 @@ import { keyOf } from '../movements/resolver';
 import { FAMILY_BY_ID, factsOf } from '../movements/catalog';
 import type { ProgrammingPolicy } from './policy';
 import { checkEquipment } from './equipment';
-import { weekOutline, slotFit, mondayOf, type Slot } from './outline';
+import { AREA_LABEL, dayStress, heavyAfterVolume, sharedAreas, stressOf, type Stress } from './stress';
+import { weekOutline, benchmarkDays, slotFit, mondayOf, type Slot } from './outline';
 
 export interface Candidate {
   id: string;
@@ -94,7 +95,9 @@ export function repeatDue(c: Candidate, date: string, last: string | undefined):
 }
 
 /** A day already in the picture: done in history or planned. */
-export interface PastDay { date: string; workoutIds: string[]; tags: WorkoutTags[]; movementKeys: string[]; heavy: boolean; benchmarkCount: number; liftTestCount?: number }
+export interface PastDay { date: string; workoutIds: string[]; tags: WorkoutTags[]; movementKeys: string[]; heavy: boolean; benchmarkCount: number; liftTestCount?: number;
+  /** The muscles it loads with high volume, and heavy (see stress.ts). */
+  stress?: Stress }
 
 export interface ScoreBreakdown { variety: number; freshness: number; weakness: number; benchmark: number; outline?: number; penalty: number; total: number; notes: string[]; why?: Why }
 /** The facts behind a pick, for the "why this workout" card. Only the chosen workout carries it. */
@@ -127,6 +130,8 @@ export interface PlanInput {
   lastMovementDate: Map<string, string>;
   /** Next date each movement is already planned after the day being filled (set by plan(), when later days are planned). */
   nextMovementDate?: Map<string, string>;
+  /** Days already planned after the one being filled (set by plan()): they count for the week's benchmarks too. */
+  laterDays?: PastDay[];
   /** 0..1 per movement family: higher = group is weaker / less exposed there. Empty until fitness profiles exist. */
   weakness?: Map<string, number>;
   /** Weakness-grid cells to favour (key "row|col", e.g. "long|G"), 0–1: see plannerWeakness. */
@@ -139,6 +144,8 @@ export interface PlanInput {
   lastLongDate?: string;
   /** Week outline slots by date (see weekOutline); computed from the open dates when absent. */
   outline?: Map<string, Slot>;
+  /** The day each week (by Monday) is keeping for its benchmark; computed by plan() when the usual number is one a week. */
+  benchmarkDays?: Map<string, string>;
   alternatives?: number;
   /** Last date each lift was tested, any rep max ("Back Squat" → date). Filled by plan() from lastWorkoutDate when absent. */
   lastLiftTest?: Map<string, string>;
@@ -207,6 +214,26 @@ function exceptionUsedRecently(window: PastDay[], date: string, rules: Programmi
   }
   return false;
 }
+/** Penalty for each muscle group a neighbouring day also loads, with high volume on one of the two; at most two count. */
+const SAME_MUSCLES_COST = 0.15;
+
+const dayAfter = (d: string) => new Date(Date.parse(d) + DAY).toISOString().slice(0, 10);
+
+/** Benchmarks (not lift tests) in the week of this date, without the date itself. */
+function benchmarksThisWeek(date: string, window: PastDay[], later: PastDay[] = []): number {
+  const mon = mondayOf(date);
+  return [...window, ...later].filter((d) => d.date !== date && mondayOf(d.date) === mon).reduce((a, d) => a + d.benchmarkCount, 0);
+}
+/** A week near this date (not its own) already went over the usual number of benchmarks. */
+function extraBenchmarkUsed(date: string, window: PastDay[], later: PastDay[] = [], rules: ProgrammingPolicy['rules']): boolean {
+  const span = rules.benchmarkExceptionDays ?? 28;
+  if (!span) return true;
+  const weeks = new Map<string, number>();
+  for (const d of [...window, ...later]) if (Math.abs(days(d.date, date)) <= span) weeks.set(mondayOf(d.date), (weeks.get(mondayOf(d.date)) ?? 0) + d.benchmarkCount);
+  weeks.delete(mondayOf(date));
+  return [...weeks.values()].some((n) => n > rules.maxBenchmarksPerWeek);
+}
+
 const CONFLICT_NOTE: Record<Conflict, string> = { heavy: 'heavy two days in a row', movement: 'same movement as a neighbouring day' };
 const mcBucket = (n: number) => (n <= 1 ? '1' : n <= 3 ? '2-3' : '4+') as '1' | '2-3' | '4+';
 
@@ -252,7 +279,11 @@ export function explain(c: Candidate, date: string, input: PlanInput, window: Pa
   else if (isHeavyDay(c.tags)) rules.push('no heavy day next to it');
   if (conflicts.includes('movement')) rules.push(`shares a movement with the next or previous day: the once-every-${policy.rules.movementExceptionDays}-days exception`);
   else rules.push('no movement shared with the day before or after');
-  if (c.benchmark && !isLiftTest(c)) rules.push(`within ${policy.rules.maxBenchmarksPerWeek} benchmark${policy.rules.maxBenchmarksPerWeek === 1 ? '' : 's'} a week`);
+  const same = [...new Set([yesterday, tomorrow].flatMap((nb) => (nb?.stress ? sharedAreas(nb.stress, stressOf(c.workout)) : [])))];
+  rules.push(same.length ? `loads the same muscles as the day before or after (${same.map((a) => AREA_LABEL[a]).join(', ')}): avoided, not forbidden` : 'no heavy work or high volume for muscles the day before or after also loads');
+  if (c.benchmark && !isLiftTest(c)) rules.push(benchmarksThisWeek(date, window, input.laterDays) >= policy.rules.maxBenchmarksPerWeek
+    ? `one more benchmark than usual this week: allowed once every ${policy.rules.benchmarkExceptionDays} days`
+    : `within ${policy.rules.maxBenchmarksPerWeek} benchmark${policy.rules.maxBenchmarksPerWeek === 1 ? '' : 's'} a week`);
   if (isLiftTest(c)) rules.push(`no other lift test within ${policy.rules.minDaysBetweenLiftTests} days`);
   rules.push(`equipment checked for ${policy.rules.groupSize} people at ${input.equipmentFor(date).name}`);
   if (input.publishedNext?.size) rules.push(publishedChain(c, date, input, window) === 2 ? 'follows the published order of the previous day (two in a row is allowed; three is not)' : 'does not continue a stretch of the published programming');
@@ -376,6 +407,23 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
     if (!nb) continue;
     for (const k of conflictsWith(c, nb, input.policy.rules)) { penalty += 0.3; notes.push(`${CONFLICT_NOTE[k]} (${when}): allowed occasionally`); }
   }
+  // The same muscles on neighbouring days, with a lot of volume on one of them (heavy after high volume is blocked()).
+  const mine = stressOf(c.workout);
+  const same = [...new Set([yesterday, tomorrow].flatMap((nb) => (nb?.stress ? sharedAreas(nb.stress, mine) : [])))];
+  if (same.length) { penalty += SAME_MUSCLES_COST * Math.min(2, same.length); notes.push(`same muscles as a neighbouring day (${same.map((a) => AREA_LABEL[a]).join(', ')})`); }
+  // The day before the week's heavy day: leave some muscles fresh for it.
+  if (!tomorrow && mine.volume.legs && mine.volume.hips && mine.volume.push && input.outline?.get(dayAfter(date))?.kind === 'heavy') { penalty += 0.2; notes.push('leaves nothing fresh for the heavy day tomorrow'); }
+  if (c.benchmark && !isLiftTest(c)) {
+    if (benchmarksThisWeek(date, window, input.laterDays) >= policy.rules.maxBenchmarksPerWeek) { penalty += 0.15; notes.push('one more benchmark than usual this week: allowed occasionally'); }
+    // Earlier in the week than the day kept for it. A test the coach asked back is not held up.
+    else if (date < (input.benchmarkDays?.get(mondayOf(date)) ?? '') && !repeatDue(c, date, lw)) { penalty += 0.3; notes.push('this week\'s benchmark is kept for a later day'); }
+    // About one a week: a week without is fine, several in a row lean towards one.
+    else if (benchmark > 0 && policy.rules.maxBenchmarksPerWeek > 0) {
+      const near = [...window, ...(input.laterDays ?? [])].filter((d) => d.benchmarkCount > 0).map((d) => Math.abs(days(d.date, date)));
+      const gap = Math.min(28, ...near);
+      if (gap >= 14) { penalty -= gap >= 28 ? 0.2 : 0.1; notes.push(`no benchmark for ${gap >= 28 ? '4 weeks or more' : '2 weeks'}`); }
+    }
+  }
   // Low-power, controlled movements (Turkish get-up) are "useful occasionally" in workouts (L2): fine about once a
   // month, strongly avoided more often than that.
   if (inMetcon(c.workout) && c.workout.movements.some((m) => factsOf(m.movement.family)?.occasional)) {
@@ -434,20 +482,27 @@ export function blocked(c: Candidate, date: string, input: PlanInput, window: Pa
   for (const [nb, when] of [[yesterday, 'yesterday'], [tomorrow, 'tomorrow']] as const) {
     if (!nb) continue;
     if (nb.workoutIds.includes(c.id)) return `same workout ${when}`;
+    // Heavy work for muscles that did a lot of volume the day before: never (coach, 2026-12-23).
+    if (nb.stress) {
+      const mine = stressOf(c.workout), hit = when === 'yesterday' ? heavyAfterVolume(nb.stress, mine) : heavyAfterVolume(mine, nb.stress);
+      if (hit) return `heavy ${hit.heavy} the day after a lot of ${hit.volume} (${AREA_LABEL[hit.area]})`;
+    }
     for (const k of conflictsWith(c, nb, rules)) {
       if (exceptionUsedRecently(window, date, rules, k)) return k === 'heavy' ? 'heavy two days in a row (exception already used recently)' : `movement used ${when} (exception already used recently)`;
     }
   }
   if (c.benchmark) {
-    const weekStart = new Date(Date.parse(date) - ((new Date(date).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
-    const week = window.filter((d) => d.date >= weekStart);
     // Lift tests (1RM, 3RM…) have their own spacing, so they neither crowd out the metcon benchmarks nor turn every
     // heavy day into a max attempt.
     if (isLiftTest(c)) {
       const gap = rules.minDaysBetweenLiftTests ?? 14;
       if (window.some((d) => (d.liftTestCount ?? 0) > 0 && days(d.date, date) < gap)) return `lift test within the last ${gap} days`;
     }
-    else if (week.reduce((a, d) => a + d.benchmarkCount, 0) >= rules.maxBenchmarksPerWeek) return 'benchmark limit this week';
+    // About one a week; one more only once in a while (coach, 2026-12-23).
+    else {
+      const n = benchmarksThisWeek(date, window, input.laterDays);
+      if (n > rules.maxBenchmarksPerWeek || (n === rules.maxBenchmarksPerWeek && (!n || extraBenchmarkUsed(date, window, input.laterDays, rules)))) return 'benchmark limit this week';
+    }
   }
   const eq = checkEquipment(c.workout, input.equipmentFor(date), rules.groupSize);
   if (!eq.ok) return eq.problems[0];
@@ -459,7 +514,7 @@ export function toPastDay(date: string, picks: Candidate[]): PastDay {
     date, workoutIds: picks.map((p) => p.id), tags: picks.map((p) => p.tags),
     movementKeys: picks.flatMap(candidateMovementKeys), heavy: picks.some((p) => isHeavyDay(p.tags)),
     benchmarkCount: picks.filter((p) => p.benchmark && !isLiftTest(p)).length,
-    liftTestCount: picks.filter(isLiftTest).length,
+    liftTestCount: picks.filter(isLiftTest).length, stress: dayStress(picks.map((p) => p.workout)),
   };
 }
 
@@ -509,8 +564,9 @@ export function plan(input: PlanInput): Proposal[] {
   // Repeats left are counted down as this plan uses them (a copy: the caller's candidates stay as they are).
   const candidates = input.candidates.map((c) => (c.repeat?.times !== undefined ? { ...c, repeat: { ...c.repeat } } : c));
   const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks), lastLongDate: lastLong };
+  if (!local.benchmarkDays && input.policy.rules.maxBenchmarksPerWeek === 1) local.benchmarkDays = benchmarkDays(input.dates, local.outline);
   for (const date of [...input.dates].sort()) {
-    Object.assign(local, movementDates(timeline, input.lastMovementDate, date));
+    Object.assign(local, movementDates(timeline, input.lastMovementDate, date), { laterDays: timeline.filter((d) => d.date > date) });
     const window = timeline.filter((d) => d.date < date && days(d.date, date) <= input.policy.windowDays);
     const prevDay = timeline.filter((d) => d.date < date).at(-1);
     const yesterday = prevDay && days(prevDay.date, date) === 1 ? prevDay : undefined;
@@ -536,6 +592,11 @@ export function plan(input: PlanInput): Proposal[] {
         // A heavy part B is this week's heavy day: later heavy slots that week are free again.
         if (isHeavyDay(b.c.tags)) for (const [d, sl] of [...local.outline!]) if (sl.kind === 'heavy' && d > date && mondayOf(d) === mondayOf(date)) local.outline!.delete(d);
       }
+    }
+    // The heavy day could not be filled (yesterday's volume, or something else was needed more): the week's next open day gets it.
+    if (local.outline!.get(date)?.kind === 'heavy' && !picks.some((c) => isHeavyDay(c.tags))) {
+      const next = input.dates.filter((d) => d > date && mondayOf(d) === mondayOf(date)).sort()[0];
+      if (next) local.outline!.set(next, HEAVY_SLOT);
     }
     for (const c of picks) if (c.repeat?.times !== undefined && repeatDue(c, date, lastW.get(c.id))) c.repeat.times--;
     timeline.push(toPastDay(date, picks));
