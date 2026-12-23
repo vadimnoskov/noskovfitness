@@ -53,7 +53,7 @@ const IMPLEMENT_RX: [Implement, RegExp][] = [
 const COUNT_RX: [Count, RegExp][] = [
   ['alternating', /\balternating\b/],
   ['single', /\b(single[- ]arm|one[- ]arm|1 arm|single (dumbbell|kettlebell|db|kb)|[lr] one arm)\b/],
-  ['double', /\b(double (dumbbell|kettlebell)|dual kettlebell|two arm)\b/],
+  ['double', /\b(double (dumbbell|kettlebell|db|kb)|dual (dumbbell|kettlebell)|two arm)\b/],
 ];
 const START_RX: [Start, RegExp][] = [['high-hang', /\bhigh[- ]hang\b/], ['hang', /\bhang\b(?! from)/], ['block', /\bblock\b/]];
 const RECEIVE_RX: [Receive, RegExp][] = [['power', /\bpower\b/], ['squat', /\b(squat (clean|snatch)|full (clean|snatch))/], ['split', /\bsplit (clean|snatch)/]];
@@ -115,7 +115,7 @@ export function resolve(raw: string): Resolution {
   const imp = firstMatch(IMPLEMENT_RX, s);
   if (imp && fam.implements.includes(imp) && imp !== fam.implements[0]) ref.implement = imp;
   const cnt = firstMatch(COUNT_RX, s);
-  if (cnt && fam.count?.includes(cnt) && cnt !== fam.defaultCount?.[ref.implement ?? fam.implements[0]!]) ref.count = cnt;
+  if (cnt && fam.count?.includes(cnt) && cnt !== usualCount(ref)) ref.count = cnt;
   const st = firstMatch(START_RX, s);
   if (st && fam.start?.includes(st)) ref.start = st;
   const rc = firstMatch(RECEIVE_RX, s);
@@ -135,7 +135,28 @@ export function resolve(raw: string): Resolution {
 }
 
 
-export function keyOf(r: MovementRef): string {
+/**
+ * How many weights are meant when a movement doesn't say. A pair for dumbbells (coach, 2026-12-22: DB, Dumbbell and Double
+ * Dumbbell Power Clean are one movement), one where the movement is done with one (snatch, Turkish get-up). Undefined:
+ * not a matter of one or two (a barbell, a swing with one dumbbell in both hands), or left open (kettlebells).
+ */
+export function usualCount(r: MovementRef): Count | undefined {
+  const f = FAMILY_BY_ID[r.family], imp = r.implement ?? f?.implements[0];
+  if (!f || !imp) return undefined;
+  if (f.defaultCount?.[imp]) return f.defaultCount[imp];
+  if (imp !== 'dumbbell') return undefined;
+  return f.facts?.dumbbells === 'one' ? 'single' : f.facts?.dumbbells === 'one-in-both-hands' ? undefined : 'double';
+}
+
+/** The movement without a count that says nothing new, so one movement has one name and one key. */
+export function canonical(r: MovementRef): MovementRef {
+  if (!r.count || r.count !== usualCount(r)) return r;
+  const { count: _, ...rest } = r;
+  return rest;
+}
+
+export function keyOf(ref: MovementRef): string {
+  const r = canonical(ref);
   const parts = [r.family];
   for (const k of ['implement', 'count', 'start', 'receive', 'style', 'position', 'variant'] as const) if (r[k]) parts.push(`${k}=${r[k]}`);
   return parts.join('|');
@@ -155,7 +176,8 @@ const IMPLEMENT_LABEL: Partial<Record<Implement, string>> = {
 };
 const COUNT_LABEL: Record<Count, string> = { single: 'Single-arm', double: 'Double', alternating: 'Alternating' };
 
-export function nameOf(r: MovementRef): string {
+export function nameOf(ref: MovementRef): string {
+  const r = canonical(ref);
   const f = FAMILY_BY_ID[r.family];
   if (!f) return r.family;
   if (f.id === 'jump-rope') return { 'single-under': 'Single-under', 'double-under': 'Double-under', 'triple-under': 'Triple-under', crossover: 'Crossover' }[r.variant ?? 'single-under'] ?? 'Jump Rope';

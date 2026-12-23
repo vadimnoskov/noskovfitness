@@ -36,7 +36,6 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 - Plan Minimal Equipment on its own (per-program switch, decision 0026).
 - Light food and weight tracking in the app (no MyFitnessPal link). Waiting for Vadim's talk with Olga.
 
-- One name for Dumbbell and Double Dumbbell (decision 0050, step 4b).
 - A living page that shows, with a diagram, how the engine builds a program; updated with every engine change, then questions to Vadim with real examples.
 
 ## Later / ideas

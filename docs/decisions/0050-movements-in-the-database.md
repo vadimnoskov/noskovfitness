@@ -8,7 +8,7 @@
 
 - **Facts about a movement live in the database**, one record per base movement: names, spellings, type, how it is counted, equipment, and later its planner facts (seconds per rep, effort, warm-up, swaps), instructions and clip.
 - **Programming rules stay in code** (balance, heavy days, recovery), and read the movement's record instead of its name.
-- **Two dumbbells is the default:** DB, Dumbbell and Double Dumbbell are one movement; the one-dumbbell version is "Single-arm".
+- **Two dumbbells is the default:** DB, Dumbbell and Double Dumbbell are one movement; the one-dumbbell version is "Single-arm". Movements done with one dumbbell anyway are the other way round: a Dumbbell Snatch or Turkish Get-up means one, and a pair is written "Double Dumbbell Snatch". Kettlebells keep what is written.
 - **Moving an external load makes it Weightlifting** (Plank Pull-through).
 
 ## Steps
@@ -28,5 +28,6 @@
 - Built-in movements can't be deleted; an added one can, while no workout, result or home version uses it. There is no merge button: one-at-a-time clean-up is enough (Vadim).
 - Usual equipment and equipment that workouts already use can't be taken off a movement.
 - Only the head coach changes movements; everyone coaching can look. Every change is kept with who, when, before and after (`movement_changes`).
+- `usualCount` and `canonical` (resolver.ts) hold the one-name rule; `oneNamePerMovement` brings stored keys in line at start. Stored workouts and results are not rewritten.
 - If the table can't be read at start, the server runs on the built-in list and logs an error.
 - Mockup: https://claude.ai/artifact/4rAwRAvoFFgvPUjBP7MurM

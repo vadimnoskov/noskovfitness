@@ -11,6 +11,7 @@
  * movement (running, rowing, burpees, sit-ups, …) gets no number rather than a guessed one; `missing` names them.
  */
 import type { Workout, MovementPrescription, Result } from '../model/types';
+import { usualCount } from '../movements/resolver';
 type Sex = 'male' | 'female';
 
 export interface BodyDims {
@@ -98,7 +99,9 @@ function loadLb(m: MovementPrescription, sex: Sex): number {
   const lb = toLb(v, l.unit);
   // Two dumbbells or kettlebells move twice the listed weight.
   const imp = m.movement.implement;
-  const pair = (imp === 'dumbbell' || imp === 'kettlebell') && m.movement.count !== 'single' && m.movement.count !== 'alternating';
+  // What the movement says, else its usual: one for a dumbbell snatch or swing, a pair for a dumbbell thruster.
+  const count = m.movement.count ?? usualCount(m.movement) ?? (imp === 'dumbbell' ? 'single' : 'double');
+  const pair = (imp === 'dumbbell' || imp === 'kettlebell') && count === 'double';
   return pair ? lb * 2 : lb;
 }
 

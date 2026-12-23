@@ -10,6 +10,7 @@
  */
 import type { Workout, MovementPrescription } from '../model/types';
 import { FAMILY_BY_ID } from '../movements/catalog';
+import { canonical } from '../movements/resolver';
 
 export type Track = 'full' | 'dumbbell' | 'minimal';
 export const TRACKS: { key: Track; name: string; note: string }[] = [
@@ -29,11 +30,13 @@ export function dumbbellMovement(m: MovementPrescription, heavy: boolean): Movem
   if (!isLoadedBy(m, ['barbell', 'kettlebell'])) return m;
   const fam = FAMILY_BY_ID[m.movement.family];
   if (!fam?.implements.includes('dumbbell')) return undefined;
-  const single = !!fam.facts?.dumbbells || m.movement.count === 'single';
+  const { count: _c, ...ref } = m.movement;
+  // A swing or goblet squat holds one dumbbell in both hands: not a single-arm movement.
+  const count = fam.facts?.dumbbells === 'one-in-both-hands' ? undefined : fam.facts?.dumbbells || m.movement.count === 'single' ? 'single' as const : m.movement.count ?? 'double' as const;
   const { load: _old, ...rest } = m;
   return {
     ...rest,
-    movement: { ...m.movement, implement: 'dumbbell', count: single ? 'single' : m.movement.count === 'alternating' ? 'alternating' : 'double' },
+    movement: canonical({ ...ref, implement: 'dumbbell', ...(count ? { count } : {}) }),
     // 50/35 per hand, or the heaviest pair the location has when that is lighter (coach, 2026-11-29).
     ...(heavy ? {} : { load: { ...DB_RX, upTo: true } }),
   };

@@ -2,7 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
-import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog } from "@workspace/fitness-db";
+import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog, oneNamePerMovement } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
 
@@ -23,6 +23,9 @@ if (Number.isNaN(port) || port <= 0) {
 await loadMovementCatalog()
   .then((r) => logger.info(r, "Movement catalog loaded from the database"))
   .catch((e) => logger.error({ err: e }, "Movement catalog could not load; using the built-in list"));
+await oneNamePerMovement()
+  .then((r) => { if (r.merged || r.workouts || r.clips) logger.info(r, "Movements with two names brought together"); })
+  .catch((e) => logger.error({ err: e }, "Movement names could not be brought together"));
 
 app.listen(port, (err) => {
   if (err) {
