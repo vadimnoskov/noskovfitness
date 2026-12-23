@@ -27,6 +27,9 @@ describe('minimal-equipment track', () => {
     expect(lines(x)).toEqual(['3 rounds for time of:', 'Run, 400 m', '100 Jumping Jack']);
     expect(workoutLines(toMinimal(x, { jumpRope: true })!.workout)).toContain('100 Single-under');
   });
+  it('a plank pull-through stays one dumbbell, never a pair', () => {
+    expect(lines(w('Pull-through', '3 rounds for time of:\n10 Plank Pull-throughs\n10 Burpees'))).toEqual(['3 rounds for time of:', '10 Plank Pull-through, 15 lb', '10 Burpee']);
+  });
   it('no high-skill gymnastics', () => {
     const x = w('MU HSPU T2B', 'AMRAP 12 mins:\n5 Muscle-ups\n10 Handstand Push-ups\n15 Toes-to-bar');
     const text = lines(x).join('\n');

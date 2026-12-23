@@ -191,6 +191,7 @@ function isContainedVariant(primary: Family, other: Family): boolean {
     'overhead-squat': ['air-squat'], 'front-squat': ['air-squat'], 'back-squat': ['air-squat'], 'goblet-squat': ['air-squat'],
     snatch: ['air-squat'], clean: ['air-squat'],
     'bent-row': ['push-up', 'plank', 'row'],
+    'plank-pull-through': ['plank'],
     'medball-throw': ['sit-up'],
     lunge: ['overhead-squat', 'carry', 'clean'],
     'step-up': ['box-jump'],
