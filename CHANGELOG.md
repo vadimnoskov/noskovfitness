@@ -6,6 +6,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### The planner looks at muscles, not only movements (decision 0051)
+
+- Never heavy the day after a lot of volume for the same muscles: no heavy bench press after a day of push-ups, no heavy squat after a day of lunges. Otherwise the same muscles two days in a row are avoided.
+- Planned days that break this show "Breaks a rule here", with Re-plan this day.
+- Short days (8 minutes of work or less, such as Fran) get a 10–15 minute skill practice. In Minimal and the challenge they get about 10 minutes of mobility, in English and Russian.
+- About one benchmark a week, on a different weekday each week. Once in four weeks there can be two (Settings → Rules), and a week can have none.
+- If the week's heavy day can't be filled, the next open day of that week becomes the heavy day.
+
 ### Replanning a week keeps its balance
 
 - When later weeks were already planned, replanning an earlier one pushed away every movement used later, however far off, and forgot when those movements were last done. Now the nearest day counts, before or after. Plans with nothing after them stay the same.

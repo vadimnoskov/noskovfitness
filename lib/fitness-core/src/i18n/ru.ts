@@ -69,7 +69,14 @@ const EXACT: Record<string, string> = {
   'chosen by the coach': 'выбрано тренером',
 
   // Warm-up headings and lines
-  General: 'Общая', Complex: 'Комплекс', Skill: 'Навык', Specific: 'Специальная', Primer: 'Подводка', 'Skill practice': 'Отработка навыка',
+  General: 'Общая', Complex: 'Комплекс', Skill: 'Навык', Specific: 'Специальная', Primer: 'Подводка', 'Skill practice': 'Отработка навыка', Mobility: 'Мобильность',
+  'After the workout, about 10 minutes. Breathe slowly, never push into pain.': 'После тренировки, около 10 минут. Дыши медленно, не тянись через боль.',
+  'Couch stretch (back foot up on a sofa or against a wall): 2 minutes per side': 'Couch stretch (задняя стопа на диване или у стены): по 2 минуты на сторону',
+  'Seated forward fold, back long: 2 minutes': 'Наклон вперёд сидя, спина прямая: 2 минуты',
+  'Chest stretch in a doorway, forearm on the frame: 1 minute per side': 'Растяжка груди в дверном проёме, предплечье на косяке: по 1 минуте на сторону',
+  'Lat stretch (hands on a chair or bar, hips back, chest down): 2 minutes': 'Растяжка широчайших (руки на стуле или перекладине, таз назад, грудь вниз): 2 минуты',
+  'Cobra stretch, lying face down and pressing the chest up: 1 minute': 'Поза кобры, лёжа на животе, грудь вверх: 1 минута',
+  'Sit in the bottom of a squat, holding on to something if you need to: 2 minutes': 'Посиди в нижней точке приседа, при необходимости держись за опору: 2 минуты',
   'Jog 400 m easy': 'Лёгкая пробежка 400 м',
   'Jog 3 min easy': 'Лёгкая пробежка 3 мин',
   'Then build up with the sets in the plan: they are the rest of the warm-up': 'Дальше набирай вес подходами из плана: они и есть остаток разминки',

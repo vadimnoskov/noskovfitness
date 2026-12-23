@@ -22,6 +22,7 @@ export async function savePolicyAction(f: FormData) {
       noSameMovementConsecutiveDays: f.get('rules.noSameMovementConsecutiveDays') === 'on',
       noConsecutiveHeavyDays: f.get('rules.noConsecutiveHeavyDays') === 'on',
       maxBenchmarksPerWeek: num(f, 'rules.maxBenchmarksPerWeek', cur.rules.maxBenchmarksPerWeek),
+      benchmarkExceptionDays: num(f, 'rules.benchmarkExceptionDays', cur.rules.benchmarkExceptionDays),
       maxMinutes: num(f, 'rules.maxMinutes', cur.rules.maxMinutes),
       longMinutes: num(f, 'rules.longMinutes', cur.rules.longMinutes),
       longEveryDays: num(f, 'rules.longEveryDays', cur.rules.longEveryDays),

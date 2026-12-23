@@ -37,7 +37,10 @@ export interface ProgrammingPolicy {
     volumeJumpMinReps: number;
     /** Days without a logged result after which a person is warned to scale volume for two weeks. */
     returnAfterDays: number;
+    /** Named benchmarks in a usual week (a week without one is fine)… */
     maxBenchmarksPerWeek: number;
+    /** …and how often a week may have one more (days between such weeks; 0 = never). */
+    benchmarkExceptionDays: number;
     /** Longest workout the engine proposes on a normal day, minutes. */
     maxMinutes: number;
     /** Workouts longer than this (minutes) are rare… */
@@ -60,7 +63,7 @@ export const DEFAULT_POLICY: ProgrammingPolicy = {
     modality: { G: 44, W: 39, M: 17 },
   },
   weights: { variety: 50, freshness: 20, weakness: 15, benchmark: 15, outline: 20 },
-  rules: { noRepeatWorkoutDays: 180, noSameMovementConsecutiveDays: true, noConsecutiveHeavyDays: true, maxBenchmarksPerWeek: 1, maxMinutes: 60, longMinutes: 40, longEveryDays: 90, groupSize: 4, heavyExceptionDays: 28, movementExceptionDays: 28, minDaysBetweenLiftTests: 14, volumeJumpFactor: 2, volumeJumpMinReps: 30, returnAfterDays: 30 },
+  rules: { noRepeatWorkoutDays: 180, noSameMovementConsecutiveDays: true, noConsecutiveHeavyDays: true, maxBenchmarksPerWeek: 1, benchmarkExceptionDays: 28, maxMinutes: 60, longMinutes: 40, longEveryDays: 90, groupSize: 4, heavyExceptionDays: 28, movementExceptionDays: 28, minDaysBetweenLiftTests: 14, volumeJumpFactor: 2, volumeJumpMinReps: 30, returnAfterDays: 30 },
 };
 
 /** Fill any missing fields from the defaults (older saved policies keep working when new settings are added). */

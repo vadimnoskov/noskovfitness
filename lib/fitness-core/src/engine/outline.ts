@@ -50,6 +50,25 @@ export function weekOutline(dates: string[], heavyWeeks: Set<string> = new Set()
   return out;
 }
 
+/**
+ * The day each week (by its Monday) that the week's benchmark is kept for, so it does not always land on the first open
+ * day: not a heavy or interval day, and not the same weekday as the week before, when there is room. A later day can
+ * still get it.
+ */
+export function benchmarkDays(dates: string[], outline: Map<string, Slot> = new Map()): Map<string, string> {
+  const out = new Map<string, string>();
+  const byWeek = new Map<string, string[]>();
+  for (const d of [...dates].sort()) { const m = mondayOf(d); byWeek.set(m, [...(byWeek.get(m) ?? []), d]); }
+  let prev = -1;
+  for (const [monday, ds] of [...byWeek].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const free = ds.filter((d) => !outline.has(d)), other = free.filter((d) => weekday(d) !== prev);
+    const pool = other.length ? other : free.length ? free : ds;
+    const day = pool[hash(`${monday} benchmark`) % pool.length]!;
+    out.set(monday, day); prev = weekday(day);
+  }
+  return out;
+}
+
 /** How well a workout fits its slot, 0–1. */
 export function slotFit(slot: Slot, tags: WorkoutTags, structureKind?: string): number {
   const heavy = tags.timeDomain === 'heavy';

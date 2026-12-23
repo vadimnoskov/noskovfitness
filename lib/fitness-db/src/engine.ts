@@ -3,7 +3,7 @@
  * runs the pure planner from @nf/core, and saves proposed days.
  */
 import {
-  isHeavyDay, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
+  isHeavyDay, dayStress, plan, blocked, withDefaults, workMinutes, keyOf, withCap, trainingDatesBetween, addDays,
   type Candidate, type PastDay, type ProgrammingPolicy, type EquipmentProfile, type Workout, type WorkoutTags, powerPoints, weaknessGrid, plannerWeakness, usualVolume, type UsualVolume, writtenPractice, type Track, type PlanInput,
 } from '@workspace/fitness-core';
 import { sql } from './client';
@@ -52,23 +52,25 @@ export async function loadCandidates(): Promise<Candidate[]> {
 async function loadPicture(groupId: string, from: string, exclude?: { from: string; to: string }) {
   const [res, planned] = await Promise.all([
     sql`
-      SELECT r.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
+      SELECT r.date::text AS date, w.id, w.tags, w.benchmark, w.structure, w.movements, w.score_type, array_agg(DISTINCT wm.movement_key) AS keys
       FROM results r JOIN workouts w ON w.id = r.workout_id JOIN workout_movements wm ON wm.workout_id = w.id
       WHERE r.date >= ${from} AND r.athlete_id IN (SELECT athlete_id FROM group_members WHERE group_id = ${groupId})
       GROUP BY r.date, w.id`,
     sql`
-      SELECT d.date::text AS date, w.id, w.tags, w.benchmark, array_agg(DISTINCT wm.movement_key) AS keys
+      SELECT d.date::text AS date, w.id, w.tags, w.benchmark, w.structure, w.movements, w.score_type, array_agg(DISTINCT wm.movement_key) AS keys
       FROM program_days d JOIN workouts w ON w.id = d.main_workout_id JOIN workout_movements wm ON wm.workout_id = w.id
       WHERE d.group_id = ${groupId} AND d.status IN ('approved','proposed') AND d.date >= ${from}
         ${exclude ? sql`AND NOT (d.status = 'proposed' AND d.date BETWEEN ${exclude.from} AND ${exclude.to})` : sql``}
       GROUP BY d.date, w.id`,
   ]);
   const byDate = new Map<string, PastDay>();
+  const work = new Map<string, Workout[]>();
   const lastWorkout = new Map<string, string>(), lastMovement = new Map<string, string>();
   for (const r of [...res, ...planned]) {
     const d: PastDay = byDate.get(r.date) ?? { date: r.date, workoutIds: [], tags: [], movementKeys: [], heavy: false, benchmarkCount: 0, liftTestCount: 0 };
     if (!d.workoutIds.includes(r.id)) {
       d.workoutIds.push(r.id); d.tags.push(r.tags); d.movementKeys.push(...r.keys);
+      work.set(r.date, [...(work.get(r.date) ?? []), { id: r.id, structure: r.structure, movements: r.movements, scoreType: r.score_type }]);
       d.heavy ||= isHeavyDay(r.tags);
       if (r.benchmark && r.benchmark.category !== 'lift') d.benchmarkCount++;
       if (r.benchmark?.category === 'lift') d.liftTestCount = (d.liftTestCount ?? 0) + 1;
@@ -77,6 +79,7 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
     if ((lastWorkout.get(r.id) ?? '') < r.date) lastWorkout.set(r.id, r.date);
     for (const k of r.keys) if ((lastMovement.get(k) ?? '') < r.date) lastMovement.set(k, r.date);
   }
+  for (const [date, d] of byDate) d.stress = dayStress(work.get(date) ?? []);
   return { history: [...byDate.values()], lastWorkout, lastMovement };
 }
 
@@ -243,6 +246,8 @@ export async function checkPlannedDays(groupId: string, from: string, to: string
     WHERE d.group_id = ${groupId} AND d.status IN ('proposed','approved') AND d.date BETWEEN ${from} AND ${to}`;
   if (!days.length) return out;
   const [{ history }, publishedNext] = await Promise.all([loadPicture(groupId, addDays(from, -policy.windowDays)), loadPublishedNext()]);
+  // Home programs follow another one, and their heavy days are slow sets with light dumbbells: no muscle check there.
+  if (['minimal', 'challenge'].includes(group?.track ?? '')) for (const h of history) delete h.stress;
   const byDate = new Map(history.map((h) => [h.date, h]));
   const defaultProfile = profiles.find((p) => p.id === group?.default_equipment_id) ?? profiles[0]!;
   for (const d of days) {

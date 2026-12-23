@@ -23,7 +23,7 @@ function sentencesOf(w: Workout, i: number): string[] {
   const out: (string | undefined)[] = [];
   const s = stimulusFor(w, tags, i % 3 === 0 ? { bestSec: 300 + (i % 20) * 60 } : undefined);
   out.push(s.intent, s.scaleIf, ...s.checkpoints);
-  out.push(warmUpText(suggestWarmUp(w, tags, { date: `2026-${String((i % 12) + 1).padStart(2, '0')}-1${i % 9}`, longPractice: i % 4 === 0 })));
+  out.push(warmUpText(suggestWarmUp(w, tags, { date: `2026-${String((i % 12) + 1).padStart(2, '0')}-1${i % 9}`, longPractice: i % 4 === 0 ? true : i % 4 === 1 ? 'mobility' : false })));
   const m = toMinimal(w);
   if (m) out.push(...m.changes);
   const v = toIndoor(m?.workout ?? w);
