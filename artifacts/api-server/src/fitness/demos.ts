@@ -127,11 +127,13 @@ async function processUpload(uploadId: string, file: string) {
 const CAMERA_SHY = new Set(['run', 'row', 'bike', 'ski', 'swim']);
 let movementCache: { at: number; list: { key: string; name: string }[] } | null = null;
 
-/** Every movement in the workout library, for the "which movement does this clip show" picker. */
+/** Every catalog movement plus every variant used in the workout library, for the "which movement does this clip show" picker. */
 async function libraryMovements() {
   if (movementCache && Date.now() - movementCache.at < 10 * 60_000) return movementCache.list;
   const rows = await sql`SELECT DISTINCT m->'movement' AS ref FROM workouts w, jsonb_array_elements(w.movements) m WHERE m ? 'movement'`;
   const seen = new Map<string, string>();
+  // Every catalog movement in its plain form, so a new one can be linked before any workout uses it.
+  for (const id of Object.keys(FAMILY_BY_ID)) { const ref: MovementRef = { family: id }; seen.set(keyOf(ref), nameOf(ref)); }
   for (const r of rows) {
     const ref = r.ref as MovementRef | null;
     if (!ref?.family || !FAMILY_BY_ID[ref.family]) continue;

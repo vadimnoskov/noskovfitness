@@ -76,6 +76,7 @@ const ROWS: Row[] = [
   ['hollow', 'Hollow / Superman Hold', 'G', 'core', 'midline', '', 'warm-up + skill', 'low', 'low', 'none', 'tuck hold', 'hollow rock; longer hold'],
   ['l-sit', 'L-sit', 'G', 'core', 'midline', 'push', 'skill', 'high', 'low', 'own (parallettes)', 'tuck sit; one-leg L-sit', 'longer hold'],
   ['mountain-climber', 'Mountain Climber', 'G', 'core', 'midline, cardio', '', 'metcon', 'low', 'medium', 'none', 'slow mountain climber', ''],
+  ['plank-pull-through', 'Plank Pull-through', 'G', 'core', 'midline, anti-rotation', 'pull', 'metcon', 'low', 'low', 'dumbbell', 'from knees', 'heavier dumbbell; feet together'],
   ['plank', 'Plank', 'G', 'core', 'midline', 'push', 'warm-up + skill', 'low', 'low', 'none', 'knee plank', 'weighted plank; ring plank'],
   ['russian-twist', 'Russian Twist', 'G', 'core', 'midline', '', 'warm-up', 'low', 'low', 'none', 'bodyweight', 'with ball or DB', 'Accessory; rarely a metcon'],
   ['sit-up', 'Sit-up', 'G', 'core', 'midline', '', 'metcon', 'low', 'low', 'none (GHD: own)', 'AbMat sit-up; crunch', 'GHD sit-up; weighted sit-up'],
