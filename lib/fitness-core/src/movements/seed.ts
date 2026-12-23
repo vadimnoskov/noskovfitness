@@ -3,6 +3,7 @@
  * and the browser use; on the server the database is the source of truth (decision 0050).
  */
 import type { Family, Implement } from './catalog';
+import { BUILT_IN_FACTS } from './facts';
 
 const BB_DB_KB: Implement[] = ['barbell', 'dumbbell', 'kettlebell'];
 
@@ -253,5 +254,6 @@ export const BUILT_IN_FAMILIES: Family[] = ROWS.map((f) => {
     ...(names.length ? { variantNames: Object.fromEntries(names) } : {}),
     ...(BASE_NAMES[f.id] ? { baseName: BASE_NAMES[f.id] } : {}),
     ...(CONTAINS[f.id]?.length ? { contains: CONTAINS[f.id] } : {}),
+    ...(BUILT_IN_FACTS[f.id] ? { facts: BUILT_IN_FACTS[f.id] } : {}),
   };
 });

@@ -1,24 +1,16 @@
 /**
- * Movement facts: one row per movement family, from the coach's review sheet "Chalkboard - Movement facts"
- * (reviewed November 2026; the coach's comment on Carry applied). Points of performance and common faults for the
- * 13 movements the CrossFit Level 1 Movement Guide covers are summarized in our own words, with the page range.
+ * Movement facts as shown in the Knowledge section (the facts themselves are part of each movement in the catalog), and
+ * the points of performance and common faults for the 13 movements the CrossFit Level 1 Movement Guide covers,
+ * summarized in our own words, with the page range.
  */
+import { FAMILIES, type Modality, type PlannerFacts } from '../movements/catalog';
 
-export interface MovementFacts {
+export interface MovementFacts extends Pick<PlannerFacts, 'mainStress' | 'alsoWorks' | 'role' | 'skill' | 'impact' | 'station' | 'easier' | 'harder' | 'note'> {
   /** Catalog family id. */
   key: string;
   name: string;
-  modality: 'G' | 'W' | 'M';
+  modality: Modality;
   pattern: string;
-  mainStress: string;
-  alsoWorks: string;
-  role: string;
-  skill: 'low' | 'medium' | 'high';
-  impact: 'low' | 'medium' | 'high';
-  station: string;
-  easier: string[];
-  harder: string[];
-  note?: string;
 }
 
 export interface MovementGuide {
@@ -32,92 +24,15 @@ export interface MovementGuide {
   faults: { fault: string; fix: string }[];
 }
 
-const split = (s: string) => s.split(';').map((x) => x.trim()).filter(Boolean);
-type Row = [key: string, name: string, mod: 'G' | 'W' | 'M', pattern: string, main: string, also: string, role: string, skill: MovementFacts['skill'], impact: MovementFacts['impact'], station: string, easier: string, harder: string, note?: string];
-
-const ROWS: Row[] = [
-  ['accessory', 'Accessory', 'W', 'accessory', 'varies', '', 'strength', 'low', 'low', 'varies', '', '', 'Catch-all; rarely programmed'],
-  ['carry', 'Carry', 'W', 'carry', 'grip, midline', 'legs', 'strength + metcon', 'low', 'low', 'own (KB/DB)', 'lighter load; shorter distance', 'heavier load; overhead carry', 'Fits strength combinations, alternating with other strength movements. An overhead carry shifts the main stress to midline and overhead.'],
-  ['hold', 'Loaded Hold', 'W', 'carry', 'grip, midline', 'overhead', 'strength + metcon', 'low', 'low', 'own (KB/DB/barbell)', 'lighter load; shorter time', 'heavier load; longer time', 'Needs a stated time'],
-  ['clean', 'Clean', 'W', 'clean', 'posterior chain, legs', 'pull, grip', 'strength + metcon', 'high', 'low', 'own (barbell/DB)', 'DB clean; hang power clean; muscle clean', 'squat clean; heavier load'],
-  ['clean-and-jerk', 'Clean & Jerk', 'W', 'clean jerk', 'posterior chain, overhead', 'legs, pull, grip', 'strength + metcon', 'high', 'low', 'own (barbell/DB)', 'DB clean & jerk; power clean + push press', 'squat clean & split jerk; heavier load'],
-  ['ground-to-overhead', 'Ground to Overhead', 'W', 'clean jerk', 'posterior chain, overhead', 'legs, grip', 'metcon', 'medium', 'low', 'own (barbell/DB/plate)', 'DB ground-to-overhead; plate ground-to-overhead', 'heavier load; clean & jerk'],
-  ['devil-press', 'Devil Press', 'W', 'full body', 'posterior chain, overhead', 'push, cardio', 'metcon', 'medium', 'low', 'own (pair of DBs)', 'single DB; DB burpee + DB snatch (split)', 'heavier DBs', 'Same pattern as DB snatch: keep apart from snatch days'],
-  ['man-maker', 'Man Maker', 'W', 'full body', 'full body', 'push, pull, midline', 'metcon', 'medium', 'low', 'own (pair of DBs)', 'burpee + DB row + DB thruster (split)', 'heavier DBs'],
-  ['medball-throw', 'Med Ball Throw / Slam', 'W', 'full body', 'full body, cardio', 'posterior chain', 'metcon', 'low', 'medium', 'own (ball)', 'lighter ball', 'heavier ball'],
-  ['tgu', 'Turkish Get-up', 'W', 'full body', 'midline, overhead', 'legs', 'warm-up', 'high', 'low', 'own (KB/DB)', 'half get-up; shoe-on-fist get-up', 'heavier KB', 'Mostly warm-up or practice; in a metcon about once a month'],
-  ['deadlift', 'Deadlift', 'W', 'hinge', 'posterior chain', 'grip', 'strength + metcon', 'medium', 'low', 'own (barbell)', 'KB deadlift; DB deadlift; elevated deadlift', 'heavier load'],
-  ['good-morning', 'Good Morning', 'W', 'hinge', 'posterior chain', 'midline', 'strength', 'medium', 'low', 'own (barbell)', 'PVC good morning', 'heavier load', 'Accessory strength; rarely a metcon'],
-  ['hip-thrust', 'Hip Thrust', 'W', 'hinge', 'posterior chain', '', 'strength', 'low', 'low', 'own (barbell/DB)', 'glute bridge', 'heavier load', 'Accessory strength'],
-  ['kb-swing', 'Kettlebell Swing', 'W', 'hinge', 'posterior chain', 'grip, cardio', 'metcon', 'low', 'low', 'own (KB)', 'Russian swing; KB deadlift', 'American swing; heavier KB'],
-  ['over-shoulder', 'Over-the-Shoulder', 'W', 'hinge', 'posterior chain', 'grip, legs', 'metcon', 'medium', 'low', 'own (sandbag)', 'lighter sandbag; sandbag to shoulder', 'heavier sandbag', 'Gym only (sandbags)'],
-  ['clean-pull', 'Clean Pull', 'W', 'hinge pull', 'posterior chain', 'grip', 'strength', 'medium', 'low', 'own (barbell)', 'hang clean pull', 'heavier load'],
-  ['snatch-pull', 'Snatch Pull', 'W', 'hinge pull', 'posterior chain', 'grip', 'strength', 'medium', 'low', 'own (barbell)', 'hang snatch pull', 'heavier load'],
-  ['sdhp', 'Sumo Deadlift High Pull', 'W', 'hinge pull', 'posterior chain', 'pull, cardio', 'metcon', 'medium', 'low', 'own (barbell/KB)', 'KB SDHP light; sumo deadlift + upright row (split)', 'heavier load'],
-  ['bent-row', 'Bent-over Row', 'W', 'horizontal pull', 'pull', 'posterior chain, grip', 'strength', 'low', 'low', 'own (barbell/DB)', 'DB row; ring row', 'heavier load'],
-  ['bench-press', 'Bench Press', 'W', 'horizontal push', 'push', '', 'strength', 'low', 'low', 'own (bench + barbell)', 'DB bench press; push-up', 'heavier load', 'Needs a spotter or safeties when heavy'],
-  ['sled', 'Sled Push / Drag', 'W', 'locomotion', 'legs', 'cardio', 'metcon', 'low', 'low', 'own (sled)', 'lighter sled', 'heavier sled', 'Gym only'],
-  ['jerk', 'Jerk', 'W', 'press', 'overhead, legs', 'midline', 'strength + metcon', 'high', 'low', 'own (barbell + rack)', 'push press; DB push jerk', 'split jerk; heavier load'],
-  ['push-press', 'Push Press', 'W', 'press', 'overhead, push', 'legs', 'strength + metcon', 'medium', 'low', 'own (barbell/DBs)', 'DB push press; strict press lighter', 'push jerk; heavier load'],
-  ['shoulder-to-overhead', 'Shoulder to Overhead', 'W', 'press', 'overhead, push', 'legs', 'metcon', 'medium', 'low', 'own (barbell/DBs)', 'DB shoulder-to-overhead; lighter load', 'heavier load'],
-  ['press', 'Strict Press', 'W', 'press', 'overhead, push', 'midline', 'strength', 'low', 'low', 'own (barbell/DBs)', 'DB press; PVC press', 'heavier load'],
-  ['step-up', 'Box Step-up', 'G', 'single leg', 'legs', 'cardio', 'metcon', 'low', 'low', 'own (box)', 'lower box', 'higher box; weighted step-up', 'Gymnastics with bodyweight, weightlifting when loaded'],
-  ['lunge', 'Lunge', 'G', 'single leg', 'legs', 'midline, cardio', 'metcon', 'low', 'medium', 'none', 'reverse lunge; split squat', 'front-rack or overhead lunge; heavier load', 'Gymnastics with bodyweight, weightlifting when loaded'],
-  ['split-squat', 'Split Squat', 'W', 'single leg', 'legs', 'midline', 'strength', 'low', 'low', 'none', 'bodyweight split squat', 'Bulgarian split squat; heavier load'],
-  ['snatch', 'Snatch', 'W', 'snatch', 'posterior chain, overhead', 'legs, pull, grip', 'strength + metcon', 'high', 'low', 'own (barbell/DB)', 'DB snatch; hang power snatch; muscle snatch', 'squat snatch; heavier load', 'Same pattern as devil press: keep apart'],
-  ['back-squat', 'Back Squat', 'W', 'squat', 'legs', 'posterior chain', 'strength', 'medium', 'low', 'own (barbell + rack)', 'goblet squat; air squat', 'heavier load', 'Needs a rack when heavy'],
-  ['front-squat', 'Front Squat', 'W', 'squat', 'legs', 'midline', 'strength + metcon', 'medium', 'low', 'own (barbell + rack for heavy)', 'goblet squat; air squat', 'heavier load'],
-  ['goblet-squat', 'Goblet Squat', 'W', 'squat', 'legs', 'midline', 'metcon', 'low', 'low', 'own (KB/DB)', 'air squat', 'front squat'],
-  ['overhead-squat', 'Overhead Squat', 'W', 'squat overhead', 'overhead, legs', 'midline', 'strength + metcon', 'high', 'low', 'own (barbell)', 'PVC overhead squat; front squat', 'heavier load'],
-  ['snatch-balance', 'Snatch Balance', 'W', 'squat overhead', 'overhead, legs', 'midline', 'strength', 'high', 'low', 'own (barbell)', 'PVC / empty bar; drop snatch; overhead squat', 'heavier load', 'Skill/strength day, not a metcon'],
-  ['cluster', 'Cluster', 'W', 'squat press', 'legs, overhead', 'posterior chain, cardio', 'metcon', 'high', 'low', 'own (barbell/DBs)', 'DB cluster; clean + thruster (split)', 'heavier load'],
-  ['thruster', 'Thruster', 'W', 'squat press', 'legs, overhead', 'cardio', 'metcon', 'medium', 'low', 'own (barbell/DBs)', 'DB thruster; front squat + push press (split)', 'heavier load'],
-  ['wall-ball', 'Wall Ball', 'W', 'squat press', 'legs, overhead', 'cardio', 'metcon', 'low', 'low', 'own (ball + wall space)', 'lighter ball / lower target; med-ball thruster', 'heavier ball / higher target'],
-  ['hollow', 'Hollow / Superman Hold', 'G', 'core', 'midline', '', 'warm-up + skill', 'low', 'low', 'none', 'tuck hold', 'hollow rock; longer hold'],
-  ['l-sit', 'L-sit', 'G', 'core', 'midline', 'push', 'skill', 'high', 'low', 'own (parallettes)', 'tuck sit; one-leg L-sit', 'longer hold'],
-  ['mountain-climber', 'Mountain Climber', 'G', 'core', 'midline, cardio', '', 'metcon', 'low', 'medium', 'none', 'slow mountain climber', ''],
-  ['plank-pull-through', 'Plank Pull-through', 'W', 'core', 'midline, anti-rotation', 'pull', 'metcon', 'low', 'low', 'own (KB/DB)', 'plank shoulder taps; from knees', 'heavier dumbbell; feet together'],
-  ['plank', 'Plank', 'G', 'core', 'midline', 'push', 'warm-up + skill', 'low', 'low', 'none', 'knee plank', 'weighted plank; ring plank'],
-  ['russian-twist', 'Russian Twist', 'G', 'core', 'midline', '', 'warm-up', 'low', 'low', 'none', 'bodyweight', 'with ball or DB', 'Accessory; rarely a metcon'],
-  ['sit-up', 'Sit-up', 'G', 'core', 'midline', '', 'metcon', 'low', 'low', 'none (GHD: own)', 'AbMat sit-up; crunch', 'GHD sit-up; weighted sit-up'],
-  ['v-up', 'V-up', 'G', 'core', 'midline', '', 'metcon', 'low', 'low', 'none', 'tuck-up', 'weighted V-up'],
-  ['knee-raise', 'Hanging Knee Raise', 'G', 'core hang', 'midline', 'grip', 'metcon', 'low', 'low', 'own (bar)', 'lying knee raise', 'knees-to-elbows'],
-  ['knees-to-elbows', 'Knees-to-elbows', 'G', 'core hang', 'midline', 'grip, pull', 'metcon', 'medium', 'low', 'own (bar)', 'hanging knee raise', 'toes-to-bar'],
-  ['toes-to-bar', 'Toes-to-bar', 'G', 'core hang', 'midline', 'grip, pull', 'metcon', 'medium', 'low', 'own (bar)', 'hanging knee raise; V-up; sit-up', 'strict toes-to-bar'],
-  ['burpee', 'Burpee', 'G', 'full body', 'full body, cardio', 'push, legs', 'metcon', 'low', 'high', 'none', 'step-back burpee; burpee without push-up; incline burpee', 'bar-facing burpee; burpee box jump-over; burpee pull-up'],
-  ['hip-extension', 'Back Extension', 'G', 'hinge', 'posterior chain', 'midline', 'metcon', 'low', 'low', 'own (GHD)', 'superman hold; good morning', 'hip-back extension; weighted', 'Needs a GHD'],
-  ['ring-row', 'Ring Row', 'G', 'horizontal pull', 'pull', 'midline', 'metcon', 'low', 'low', 'own (rings)', 'more upright angle', 'feet elevated; strict pull-up', 'One set of rings: rotation formats only'],
-  ['push-up', 'Push-up', 'G', 'horizontal push', 'push', 'midline', 'metcon', 'low', 'low', 'none', 'incline push-up; knee push-up', 'hand-release push-up; deficit push-up; ring push-up'],
-  ['handstand-hold', 'Handstand Hold', 'G', 'inversion', 'overhead', 'midline', 'skill', 'medium', 'low', 'own (wall space)', 'pike hold on box; plank', 'freestanding hold', 'Needs a stated time'],
-  ['handstand-walk', 'Handstand Walk', 'G', 'inversion', 'overhead', 'midline', 'skill', 'high', 'low', 'own (floor space)', 'wall walk; handstand hold', 'longer distance; obstacles'],
-  ['wall-walk', 'Wall Walk', 'G', 'inversion', 'overhead, push', 'midline', 'metcon', 'medium', 'low', 'own (wall space)', 'partial wall walk; inchworm + push-up', ''],
-  ['box-jump', 'Box Jump', 'G', 'jump', 'legs', 'cardio', 'metcon', 'low', 'high', 'own (box)', 'step-up; lower box', 'higher box; box jump-over', 'One box: rotation formats only'],
-  ['broad-jump', 'Broad Jump', 'G', 'jump', 'legs', 'cardio', 'metcon', 'low', 'high', 'none', '', ''],
-  ['jumping-jack', 'Jumping Jack', 'G', 'jump', 'cardio', '', 'warm-up', 'low', 'medium', 'none', 'step jack', '', 'Warm-up material'],
-  ['toe-tap', 'Toe-Tap', 'G', 'locomotion', 'cardio', '', 'metcon', 'low', 'low', 'none (a step or stair)', 'march in place', 'faster feet', 'Indoor stand-in for running'],
-  ['lateral-jump', 'Lateral Jump Over', 'G', 'jump', 'legs, cardio', '', 'metcon', 'low', 'high', 'none', 'lateral step-over', ''],
-  ['bear-crawl', 'Crawl (bear / crab)', 'G', 'locomotion', 'midline, cardio', 'push', 'metcon', 'low', 'low', 'none', 'shorter distance', ''],
-  ['muscle-up', 'Muscle-up', 'G', 'pull push', 'pull, push', 'midline, grip', 'metcon + skill', 'high', 'medium', 'own (rings or bar)', 'ring row + push-up; jumping muscle-up; low-ring transition', 'strict muscle-up'],
-  ['pistol', 'Pistol', 'G', 'single leg', 'legs', 'midline', 'metcon + skill', 'high', 'low', 'none', 'pistol to box; single-leg box squat', 'weighted pistol'],
-  ['skill-drill', 'Gymnastics Skill Drill', 'G', 'skill', 'varies', '', 'skill', 'high', 'low', 'varies', '', '', 'Practice blocks, not scored'],
-  ['air-squat', 'Air Squat', 'G', 'squat', 'legs', 'cardio', 'metcon', 'low', 'low', 'none', 'box squat', 'jumping squat; pistol'],
-  ['bar-hang', 'Bar Hang / Chin-over-bar Hold', 'G', 'vertical pull', 'grip, pull', 'midline', 'skill', 'low', 'low', 'own (bar)', 'shorter hold', 'chin-over-bar hold; weighted'],
-  ['bar-pullover', 'Bar Pull-over', 'G', 'vertical pull', 'pull, midline', 'grip', 'skill', 'medium', 'low', 'own (bar)', 'hanging knee raise; kip swing', 'bar muscle-up'],
-  ['pull-up', 'Pull-up', 'G', 'vertical pull', 'pull', 'grip, midline', 'metcon + strength', 'medium', 'low', 'own (bar)', 'ring row; jumping pull-up; banded pull-up', 'chest-to-bar; bar muscle-up; weighted'],
-  ['rope-climb', 'Rope Climb', 'G', 'vertical pull', 'pull, grip', 'midline, legs', 'metcon', 'high', 'low', 'own (rope)', 'seated rope pull; lying rope pull; partial climb', 'legless rope climb', 'One rope: rotation formats only'],
-  ['dip', 'Dip', 'G', 'vertical push', 'push', 'midline', 'metcon + strength', 'medium', 'low', 'own (rings/bar)', 'box dip; banded dip; push-up', 'ring dip; weighted dip'],
-  ['hspu', 'Handstand Push-up', 'G', 'vertical push', 'overhead, push', 'midline', 'metcon + skill', 'high', 'low', 'own (wall space)', 'pike push-up; box pike HSPU; seated DB press', 'strict HSPU; deficit HSPU'],
-  ['bike', 'Bike', 'M', 'cycle', 'cardio', 'legs', 'metcon', 'low', 'low', 'own (bike)', 'fewer calories', 'more calories', 'Gym only for the family (no bike at home)'],
-  ['jump-rope', 'Jump Rope', 'M', 'jump rope', 'cardio', 'legs', 'metcon', 'medium', 'medium', 'own (rope)', 'single-unders; penguin taps', 'double-unders; triple-unders; crossovers'],
-  ['run', 'Run', 'M', 'locomotion', 'cardio', 'legs', 'metcon', 'low', 'high', 'none', 'shorter distance; row or bike', 'longer distance; weighted run'],
-  ['row', 'Row (erg)', 'M', 'row', 'cardio', 'posterior chain, pull', 'metcon', 'low', 'low', 'own (rower)', 'shorter distance', 'longer distance', 'One rower: rotation formats only'],
-  ['ski', 'Ski Erg', 'M', 'ski', 'cardio', 'pull, midline', 'metcon', 'low', 'low', 'own (ski erg)', 'fewer calories', 'more calories', 'Gym only'],
-  ['swim', 'Swim', 'M', 'swim', 'cardio', 'pull', 'metcon', 'medium', 'low', 'pool', '', '', 'Needs a pool'],
-];
-
-export const MOVEMENT_FACTS: MovementFacts[] = ROWS.map(([key, name, modality, pattern, mainStress, alsoWorks, role, skill, impact, station, easier, harder, note]) => ({
-  key, name, modality, pattern, mainStress, alsoWorks, role, skill, impact, station, easier: split(easier), harder: split(harder), ...(note ? { note } : {}),
-}));
+/** Every movement with its facts, by type, pattern and name. */
+export function movementFacts(): MovementFacts[] {
+  const order = ['W', 'G', 'M'];
+  return FAMILIES.flatMap((f) => {
+    if (!f.facts) return [];
+    const { mainStress, alsoWorks, role, skill, impact, station, easier, harder, note } = f.facts;
+    return [{ key: f.id, name: f.name, modality: f.modality, pattern: f.pattern.replace(/-/g, ' '), mainStress, alsoWorks, role, skill, impact, station, easier, harder, ...(note ? { note } : {}) }];
+  }).sort((a, b) => order.indexOf(a.modality) - order.indexOf(b.modality) || a.pattern.localeCompare(b.pattern) || a.name.localeCompare(b.name));
+}
 
 /** CrossFit L1 Movement Guide (pp. 170–255), summarized: points of performance and the main faults with their fix. */
 export const MOVEMENT_GUIDE: MovementGuide[] = [

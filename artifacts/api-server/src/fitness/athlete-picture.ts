@@ -3,7 +3,7 @@
  * curve (all time and per year), and power changes on repeated workouts.
  */
 import { sql } from '@workspace/fitness-db';
-import { conditioning, readiness, powerPoints, weaknessGrid, type TimeDomain, type Modality, parseBtwbWeights, DIM_KINDS, DIM_LABELS, WORK_MODEL, DOUBLE_UNDER_IN, powerCurve, curveArea, dimsAt, powerChange, CURVE_MINUTES, movementWeaknesses, weaknessList, detectedWhy, SKILL_MOVEMENTS, type Workout } from '@workspace/fitness-core';
+import { conditioning, readiness, powerPoints, weaknessGrid, type TimeDomain, type Modality, parseBtwbWeights, DIM_KINDS, DIM_LABELS, WORK_MODEL, DOUBLE_UNDER_IN, powerCurve, curveArea, dimsAt, powerChange, CURVE_MINUTES, movementWeaknesses, weaknessList, detectedWhy, skillMovements, type Workout } from '@workspace/fitness-core';
 import { forgetWeaknesses, learnedContext } from './rx-context';
 import { getStarter } from './starter';
 import { levelsFor } from './levels';
@@ -88,11 +88,11 @@ export async function setConditioningPrior(user: User, input: { athleteId: strin
   return { ok: true };
 }
 
-/** Coach: the person's list of skill weaknesses (movement keys from SKILL_MOVEMENTS) for warm-up weakness work. */
+/** Coach: the person's list of skill weaknesses (movement keys from skillMovements) for warm-up weakness work. */
 export async function setWeaknesses(user: User, input: { athleteId: string; keys: string[] }) {
   if (!(await coachesAthlete(user, input.athleteId))) throw new InputError('Only the coach can set this.', 403);
   const keys = [...new Set(input.keys)];
-  if (keys.some((k) => !SKILL_MOVEMENTS.some((m) => m.key === k))) throw new InputError('Choose movements from the list.');
+  if (keys.some((k) => !skillMovements().some((m) => m.key === k))) throw new InputError('Choose movements from the list.');
   await sql`UPDATE athletes SET weaknesses = ${sql.json(keys)} WHERE id = ${input.athleteId}`;
   forgetWeaknesses(input.athleteId);
   return { ok: true };
@@ -175,7 +175,7 @@ function weaknessesOf(results: readonly Record<string, unknown>[], chosen: strin
   const older = movementWeaknesses(rows, today, { windowMonths: 1200, minWorkouts: 4, minRate: 0.6, minAboveBaseline: 0.25, max: 6 })
     .filter((w) => !recent.some((r) => r.key === w.key));
   return {
-    chosen, list: weaknessList(chosen, recent), options: SKILL_MOVEMENTS,
+    chosen, list: weaknessList(chosen, recent), options: skillMovements(),
     suggestions: [...recent, ...older].filter((w) => !chosen.includes(w.key)).map((w) => ({ key: w.key, name: w.name, why: detectedWhy(w), recent: recent.includes(w) })),
   };
 }

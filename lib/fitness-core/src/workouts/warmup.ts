@@ -11,7 +11,7 @@
  * The result is plain text in a small format the coach can edit: heading lines, and "- " lines as items.
  */
 import type { Workout, MovementPrescription, WorkoutTags } from '../model/types';
-import { FAMILY_BY_ID, type Implement } from '../movements/catalog';
+import { FAMILY_BY_ID, factsOf, fits } from '../movements/catalog';
 import { distinctMovements, deriveTags } from './tags';
 
 export interface WarmUp {
@@ -32,59 +32,10 @@ export interface WarmUpOptions {
   longPractice?: boolean;
 }
 
-const implementOf = (m: MovementPrescription): Implement | undefined => m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
-
-/** One rehearsal drill per kind of movement. Returns a key (to avoid repeating a drill) and the text. */
+/** The rehearsal drill of a movement: a key (to avoid repeating a drill) and the text. */
 function drillFor(m: MovementPrescription): [string, string] | undefined {
-  const fam = m.movement.family, impl = implementOf(m), variant = m.movement.variant, style = m.movement.style;
-  const bar = impl === 'barbell', db = impl === 'dumbbell' || impl === 'kettlebell';
-  switch (fam) {
-    case 'snatch': case 'snatch-pull':
-      return bar ? ['snatch', 'Burgener drill with an empty bar: 5 each of down-and-up, elbows high, muscle snatch, snatch land, drop snatch']
-        : ['db-snatch', 'Light dumbbell, per arm: 5 each of deadlift, hang high pull, hang muscle snatch, snatch'];
-    case 'snatch-balance': case 'overhead-squat':
-      return ['ohs', '10 overhead squats with a PVC or broomstick, then 5 with the empty bar'];
-    case 'clean': case 'clean-and-jerk': case 'clean-pull': case 'ground-to-overhead': case 'cluster':
-      return bar ? ['clean', 'Empty bar: 5 each of deadlift, hang high pull, muscle clean, front squat, push press']
-        : ['db-clean', 'Light dumbbells: 5 each of deadlift, hang clean, push press'];
-    case 'thruster':
-      return ['thruster', `${bar ? 'Empty bar' : 'Light dumbbells'}: 5 front squats, 5 push presses, 5 thrusters`];
-    case 'wall-ball': return ['wall-ball', '10 easy wall balls to the target'];
-    case 'front-squat': case 'back-squat': case 'goblet-squat':
-      return ['squat-load', `${bar ? 'Empty bar' : 'Light weight'}: 10 squats, pausing 2 s at the bottom`];
-    case 'air-squat': return ['squat', '10 air squats with a 2-second pause at the bottom'];
-    case 'deadlift': case 'good-morning': case 'hip-thrust': case 'sdhp':
-      return ['hinge', `${bar ? 'Empty bar' : 'Light weight'}: 10 Romanian deadlifts${fam === 'sdhp' ? ', 5 sumo deadlift high pulls' : ''}`];
-    case 'kb-swing': return ['swing', '10 kettlebell deadlifts, 10 light swings'];
-    case 'push-press': case 'press': case 'jerk': case 'shoulder-to-overhead':
-      return ['press', `${bar ? 'Empty bar' : 'Light dumbbells'}: 5 strict presses, 5 push presses${fam === 'jerk' ? ', 5 push jerks' : ''}`];
-    case 'bench-press': return ['bench', 'Empty bar: 10 bench presses'];
-    case 'hspu': return ['hspu', '5 pike push-ups, 2 kick-ups to the wall, 3 handstand push-ups (or your scaled version)'];
-    case 'handstand-walk': case 'handstand-hold': case 'wall-walk':
-      return ['handstand', 'Wrist prep (10 wrist rocks), 2 kick-ups, 2 × 10 s wall hold'];
-    case 'muscle-up': return ['muscle-up', '5 ring rows, 5 false-grip hangs or kip swings, 3 transitions on low rings'];
-    case 'pull-up': case 'bar-pullover':
-      return style === 'strict' || m.load ? ['strict-pull', '5 scap pull-ups, 2 × 3 strict pull-ups']
-        : ['pull', '5 scap pull-ups, 5 kip swings, 3 pull-ups'];
-    case 'rope-climb': return ['rope', '2 foot-lock practices (stand up on the rope), 1 climb to halfway'];
-    case 'ring-row': case 'bent-row': return ['row-pull', '10 ring rows'];
-    case 'dip': return ['dip', '10 s ring or bar support, 5 dips (or your scaled version)'];
-    case 'push-up': return ['push-up', '10 push-ups'];
-    case 'toes-to-bar': case 'knees-to-elbows': case 'knee-raise': return ['t2b', '10 kip swings, 5 hanging knee raises'];
-    case 'sit-up': case 'v-up': case 'hollow': case 'plank': case 'plank-pull-through': case 'russian-twist': case 'l-sit': case 'mountain-climber': case 'hip-extension':
-      return ['core', '10 hollow rocks, 10 sit-ups'];
-    case 'lunge': case 'split-squat': case 'step-up': case 'pistol':
-      return ['lunge', fam === 'pistol' ? '5 pistols per leg to a box' : '10 walking lunges'];
-    case 'box-jump': case 'broad-jump': case 'lateral-jump':
-      return ['jump', fam === 'box-jump' ? '5 box step-ups, then 5 box jumps stepping down' : '5 jumps landing softly, stick each landing'];
-    case 'burpee': case 'devil-press': case 'man-maker':
-      return ['burpee', variant === 'lateral-over' || variant === 'over-object' ? '5 burpees, then 3 over the dumbbell or object' : '5 easy burpees'];
-    case 'jump-rope': return ['rope-skill', m.movement.count === 'double' ? '30 s double-under practice' : '30 s of rope at building pace'];
-    case 'run': return ['run', 'Leg swings, 2 × 20 m A-skips, 1 × 100 m build-up to workout pace'];
-    case 'carry': case 'hold': return ['carry', '1 light carry length'];
-    case 'tgu': return ['tgu', '1 Turkish get-up per side, light'];
-    default: return undefined;
-  }
+  const d = factsOf(m.movement.family)?.warmUp?.find((x) => fits(x.when, m));
+  return d && [d.drill, d.text];
 }
 
 /** The easy cardio that starts the general part, picked from the day's own cardio when there is one. */

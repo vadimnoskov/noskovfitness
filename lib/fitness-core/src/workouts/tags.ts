@@ -6,7 +6,7 @@ import { estimateMinutes } from './estimate';
  * Thresholds are policy defaults (from the NF-WODs sheet: short < 4 min, medium 4–12, long 12–20, endurance 20+);
  * they live here in one place so they can become editable settings.
  */
-import { FAMILY_BY_ID, type Modality } from '../movements/catalog';
+import { FAMILY_BY_ID, factsOf, type Modality } from '../movements/catalog';
 import { keyOf } from '../movements/resolver';
 import type { Workout, WorkoutTags, TimeDomain, MovementPrescription } from '../model/types';
 
@@ -45,7 +45,6 @@ export function distinctMovements(w: Workout): MovementPrescription[] {
 
 /** Implements that put an external load in the athlete's hands (a plate jump's plate or a box is not a load). */
 const CARRIED: ReadonlySet<string> = new Set(['barbell', 'dumbbell', 'kettlebell', 'medball', 'sandbag']);
-const SUPPORT_ONLY: ReadonlySet<string> = new Set(['push-up', 'plank', 'lateral-jump']);
 
 /**
  * Modality of one prescribed movement. The Template's rule: W is an external load, G is bodyweight. So a bodyweight
@@ -59,7 +58,7 @@ export function movementModality(m: Pick<MovementPrescription, 'movement'> & { l
   if (base === 'W' && imp === 'bodyweight' && !m.load) return 'G'; // "weighted step-ups, 4-4-4" carry a load
   // Loaded gymnastics (a pistol holding a kettlebell, a weighted sit-up) needs a weight in the prescription; dumbbells
   // under the hands for push-ups or planks are a support, not a load.
-  if (base === 'G' && m.load && imp && CARRIED.has(imp) && !SUPPORT_ONLY.has(m.movement.family)) return 'W';
+  if (base === 'G' && m.load && imp && CARRIED.has(imp) && !factsOf(m.movement.family)?.supportOnly) return 'W';
   return base;
 }
 

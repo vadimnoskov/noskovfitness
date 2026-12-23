@@ -13,22 +13,19 @@
  * than Rx are a strength matter and are already handled by each person's version.
  */
 import type { Workout } from '../model/types';
-import { FAMILY_BY_ID } from '../movements/catalog';
-import { MOVEMENT_FACTS, MOVEMENT_GUIDE } from '../knowledge/movements';
+import { FAMILIES, FAMILY_BY_ID, factsOf, type Family } from '../movements/catalog';
+import { MOVEMENT_GUIDE } from '../knowledge/movements';
 
-const FACTS = new Map(MOVEMENT_FACTS.map((f) => [f.key, f]));
 const GUIDE = new Map(MOVEMENT_GUIDE.map((g) => [g.key, g]));
 
 /** The movement keys that count as skills: medium/high-skill gymnastics, push-ups, double-unders. */
 export function skillKey(m: Workout['movements'][number]): string | undefined {
   const f = m.movement.family;
   if (f === 'jump-rope') return m.movement.variant === 'double-under' ? 'jump-rope:du' : undefined;
-  if (f === 'skill-drill') return undefined;
-  const facts = FACTS.get(f);
-  if (!facts || facts.modality !== 'G') return undefined;
-  return facts.skill !== 'low' || f === 'push-up' ? f : undefined;
+  return isSkill(FAMILY_BY_ID[f]) ? f : undefined;
 }
-const nameOf = (key: string) => (key === 'jump-rope:du' ? 'Double-under' : FACTS.get(key)?.name ?? FAMILY_BY_ID[key]?.name ?? key);
+const isSkill = (f: Family | undefined) => !!f?.facts && f.modality === 'G' && f.id !== 'skill-drill' && (f.facts.skill !== 'low' || f.id === 'push-up');
+const nameOf = (key: string) => (key === 'jump-rope:du' ? 'Double-under' : FAMILY_BY_ID[key]?.name ?? key);
 const familyOf = (key: string) => (key === 'jump-rope:du' ? 'jump-rope' : key);
 
 export interface MovementWeakness {
@@ -71,8 +68,8 @@ export function movementWeaknesses(results: { date: string; performed: Workout; 
 }
 
 /** The skill movements the coach can choose from (the same set the detection counts). */
-export const SKILL_MOVEMENTS: { key: string; name: string }[] = [
-  ...MOVEMENT_FACTS.filter((f) => f.modality === 'G' && f.key !== 'skill-drill' && (f.skill !== 'low' || f.key === 'push-up')).map((f) => ({ key: f.key, name: f.name })),
+export const skillMovements = (): { key: string; name: string }[] => [
+  ...FAMILIES.filter(isSkill).map((f) => ({ key: f.id, name: f.name })),
   { key: 'jump-rope:du', name: 'Double-under' },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -83,7 +80,7 @@ export const detectedWhy = (w: MovementWeakness) => `modified ${w.modified} of $
 
 /** The person's list: the coach's choices first, then what the last 2 years of results show (not already listed). */
 export function weaknessList(coachKeys: string[], detected: MovementWeakness[]): WeaknessItem[] {
-  const out: WeaknessItem[] = coachKeys.filter((k) => SKILL_MOVEMENTS.some((m) => m.key === k)).map((k) => ({ key: k, name: nameOf(k), why: 'chosen by the coach', from: 'coach' as const }));
+  const out: WeaknessItem[] = coachKeys.filter((k) => skillMovements().some((m) => m.key === k)).map((k) => ({ key: k, name: nameOf(k), why: 'chosen by the coach', from: 'coach' as const }));
   for (const w of detected) if (!coachKeys.includes(w.key)) out.push({ key: w.key, name: w.name, why: `your results: ${detectedWhy(w)}`, from: 'results' });
   return out;
 }
@@ -108,8 +105,7 @@ export function weaknessWork(weaknesses: WeaknessItem[], today: Workout, date: s
   });
   if (!ok.length) return undefined;
   const w = ok[hash(date) % ok.length]!;
-  const facts = FACTS.get(familyOf(w.key));
-  const steps = facts?.easier ?? [];
+  const steps = factsOf(familyOf(w.key))?.easier ?? [];
   const guide = GUIDE.get(familyOf(w.key));
   const lines = [
     w.key === 'jump-rope:du' ? `- 4–6 short tries of 10–20 s with full rest: double-unders, or ${steps.join(' or ')} until they are smooth`
