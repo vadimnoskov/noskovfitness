@@ -58,6 +58,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0050](0050-movements-in-the-database.md) | Every movement is managed in the database | 2026-12-23 |
 | [0051](0051-muscles-short-days-benchmarks.md) | Muscles on back-to-back days, short days, and benchmarks a week | 2026-12-23 |
 | [0052](0052-count-like-the-level-2-guide.md) | Count and balance workouts the way the Level 2 guide does | 2026-12-23 |
+| [0053](0053-program-control-board.md) | One Program screen: plan, balance, and what to check | 2026-12-23 |
 
 ## Template
 

@@ -243,21 +243,28 @@ function dateTerm(t: string): string | undefined {
   return undefined;
 }
 
+/** SQL conditions on `workouts w` for what the coach typed: every word somewhere, or the date it was published. */
+export function textMatch(q: string) {
+  const terms = q.trim().toLowerCase().split(/\s+/).filter((t) => t.length >= 2).slice(0, 6);
+  const dates = terms.map(dateTerm).filter((d): d is string => !!d);
+  return [
+    ...terms.filter((t) => !dateTerm(t)).map((t) => sql`(w.name ILIKE ${'%' + t + '%'} OR w.original_text ILIKE ${'%' + t + '%'}
+      OR EXISTS (SELECT 1 FROM workout_movements wm JOIN movements mv ON mv.key = wm.movement_key WHERE wm.workout_id = w.id AND mv.name ILIKE ${'%' + t + '%'}))`),
+    ...(dates.length ? [sql`EXISTS (SELECT 1 FROM workout_sources s WHERE s.workout_id = w.id AND s.source_date IN ${sql(dates)})`] : []),
+  ];
+}
+
 /**
  * Find any workout: every word must appear in the name, the written text or a movement name ("echo bike 50 seconds");
  * a date finds the workout published that day. Filters: structure, time domain, which modalities, done by anyone or not.
  */
 export async function searchWorkouts(q: string, f: SearchFilters = {}) {
-  const terms = q.trim().toLowerCase().split(/\s+/).filter((t) => t.length >= 2).slice(0, 6);
-  const dates = terms.map(dateTerm).filter((d): d is string => !!d);
-  const words = terms.filter((t) => !dateTerm(t));
+  const text = textMatch(q);
   const filtered = !!(f.kind || f.domain || f.modality || f.done || f.benchmark || f.movement);
-  if (!words.length && !dates.length && !filtered) return { workouts: [], total: 0 };
+  if (!text.length && !filtered) return { workouts: [], total: 0 };
   const mods = f.modality ? [...f.modality] : [];
   const where = [
-    ...words.map((t) => sql`(w.name ILIKE ${'%' + t + '%'} OR w.original_text ILIKE ${'%' + t + '%'}
-      OR EXISTS (SELECT 1 FROM workout_movements wm JOIN movements mv ON mv.key = wm.movement_key WHERE wm.workout_id = w.id AND mv.name ILIKE ${'%' + t + '%'}))`),
-    ...(dates.length ? [sql`EXISTS (SELECT 1 FROM workout_sources s WHERE s.workout_id = w.id AND s.source_date IN ${sql(dates)})`] : []),
+    ...text,
     ...(f.kind ? [sql`w.structure->>'kind' = ${f.kind}`] : []),
     ...(f.domain ? [sql`w.tags->>'timeDomain' = ${f.domain}`] : []),
     // Exactly these modalities (e.g. M = machine and running only).

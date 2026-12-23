@@ -1791,6 +1791,44 @@ export interface CoachLibrarySaveInput {
   review: boolean;
 }
 
+export type PlannerPolicyInputTargets = {[key: string]: {[key: string]: number}};
+
+export type PlannerPolicyInputRules = {[key: string]: number};
+
+export interface PlannerPolicyInput {
+  targets?: PlannerPolicyInputTargets;
+  rules?: PlannerPolicyInputRules;
+}
+
+export type PlannerPlanInputTargets = {[key: string]: {[key: string]: number}};
+
+export type PlannerPlanInputRules = {[key: string]: number};
+
+export interface PlannerPlanInput {
+  from: string;
+  to: string;
+  /** The coach's today: days before it keep what they have. */
+  today: string;
+  targets?: PlannerPlanInputTargets;
+  rules?: PlannerPlanInputRules;
+}
+
+export type PlannerSettleInputLoad = typeof PlannerSettleInputLoad[keyof typeof PlannerSettleInputLoad];
+
+
+export const PlannerSettleInputLoad = {
+  light: 'light',
+  medium: 'medium',
+  heavy: 'heavy',
+} as const;
+
+export interface PlannerSettleInput {
+  workoutId: string;
+  load?: PlannerSettleInputLoad;
+  weight?: string;
+  hide?: boolean;
+}
+
 export type CoachLibraryActionInputAction = typeof CoachLibraryActionInputAction[keyof typeof CoachLibraryActionInputAction];
 
 
@@ -2631,6 +2669,26 @@ export type GetMovementCatalog200 = {
 export type GetCoachMovementsParams = {
 date: string;
 };
+
+export type GetPlannerOptionsParams = {
+date: string;
+dayId?: string;
+q?: string;
+time?: string;
+scheme?: string;
+load?: string;
+modality?: string;
+like?: GetPlannerOptionsLike;
+offset?: number;
+};
+
+export type GetPlannerOptionsLike = typeof GetPlannerOptionsLike[keyof typeof GetPlannerOptionsLike];
+
+
+export const GetPlannerOptionsLike = {
+  same: 'same',
+  different: 'different',
+} as const;
 
 export type GetCoachLibraryWorkoutParams = {
 id: string;

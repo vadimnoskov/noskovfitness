@@ -2,7 +2,7 @@ import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
 import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, refreshMovementCatalog, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
-import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
+import { GetPlannerOptionsQueryParams, PreviewPlanBody, UsePreviewedPlanBody, SavePlannerBoardBody, SettleWorkoutLoadBody, FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
   AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, CoachDraftActionBody, CoachDraftActionResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, GetAppNearbyPodsResponse, SetAppLanguageBody, SetAppLanguageResponse, AppNearbyPodsActionBody, AppNearbyPodsActionResponse, DeleteAppAccountBody, DeleteAppAccountResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, SetMemberZipBody, SetMemberParkBody, SetMemberParkResponse, SetAppParkBody, SetAppParkResponse, SetMemberZipResponse, GetAppMembershipResponse, AppMembershipCheckoutResponse, AppMembershipPortalResponse, SetMemberCompBody, SetMemberCompResponse, GetCoachPriceResponse, SetCoachPriceBody, SetCoachPriceResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachMovementsQueryParams, GetCoachMovementsResponse, CoachMovementSaveBody, CoachMovementSaveResponse, CoachMovementDeleteBody, CoachMovementDeleteResponse, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse, GetCoachLibraryResponse, GetCoachLibraryWorkoutQueryParams, GetCoachLibraryWorkoutResponse, ReadCoachLibraryTextBody, ReadCoachLibraryTextResponse, SaveCoachLibraryWorkoutBody, SaveCoachLibraryWorkoutResponse, CoachLibraryActionBody, CoachLibraryActionResponse, GetAppChallengeQueryParams, GetAppChallengeResponse, GetCoachChallengesResponse, GetCoachChallengeQueryParams, GetCoachChallengeResponse, SaveCoachChallengeBody, SaveCoachChallengeResponse, CoachChallengeActionBody, CoachChallengeActionResponse, GetAppDetailsResponse, SetAppDetailsBody, SetAppDetailsResponse, GetCoachDetailsResponse, SetCoachDetailsBody, SetCoachDetailsResponse, GetCoachMemberDetailsQueryParams, GetCoachMemberDetailsResponse, SetCoachMemberDetailsBody, SetCoachMemberDetailsResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
@@ -18,6 +18,7 @@ import { deleteMyAccount } from '../fitness/delete-account';
 import { overview } from '../fitness/overview';
 import { getPlannedDays } from '../fitness/program';
 import * as program from '../fitness/program-actions';
+import * as planner from '../fitness/planner';
 import * as settings from '../fitness/settings-actions';
 import * as warmups from '../fitness/warmups';
 import * as knowledge from '../fitness/knowledge';
@@ -249,6 +250,8 @@ router.get('/fitness/pages', async (req, res) => {
 });
 
 const actions = { ...program, ...settings, setWarmUp: warmups.setWarmUp, saveWarmUpTemplate: warmups.saveWarmUpTemplate, deleteWarmUpTemplate: warmups.deleteWarmUpTemplate };
+/** Changes to the plan the coach can take back right away. */
+const UNDOABLE = new Set(['propose', 'approve', 'approveAll', 'unapprove', 'swap', 'setLocation', 'skip', 'insert', 'replan', 'fixDay', 'move', 'useDraft', 'followFamily', 'again', 'neverPropose']);
 router.post('/fitness/actions/:action', async (req, res) => {
   if (!userOf(res) || !(await data.isCoaching(userOf(res)!))) { res.status(403).json({ error: 'Only the coach can change the program and settings.' }); return; }
   const params = FitnessActionParams.safeParse(req.params), body = FitnessActionBody.safeParse(req.body);
@@ -258,11 +261,11 @@ router.post('/fitness/actions/:action', async (req, res) => {
   for (const [key, values] of Object.entries(body.data)) for (const value of Array.isArray(values) ? values : [values]) f.append(key, value);
   for (const key of ['date', 'from', 'to']) if (f.has(key) && !date(f.get(key))) { res.status(400).json({ error: 'Choose a valid date.' }); return; }
   for (const key of ['id', 'workoutId']) if (f.has(key) && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(String(f.get(key)))) { res.status(400).json({ error: 'Invalid workout or day identifier.' }); return; }
-  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move', 'useDraft', 'followFamily'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
+  if (['approve', 'unapprove', 'swap', 'setLocation', 'skip', 'neverPropose', 'move', 'useDraft', 'followFamily', 'again'].includes(action) && !f.get('id')) { res.status(400).json({ error: 'Select a program day.' }); return; }
   if (action === 'setWarmUp' && (!f.get('id') || String(f.get('text') ?? '').length > warmups.MAX_WARM_UP)) { res.status(400).json({ error: 'Select a day and keep the warm-up under 4000 characters.' }); return; }
   if (action === 'saveWarmUpTemplate' && (!String(f.get('name') ?? '').trim() || !String(f.get('text') ?? '').trim())) { res.status(400).json({ error: 'Give the warm-up a name and some text.' }); return; }
   if (action === 'deleteWarmUpTemplate' && !/^[\da-f-]{36}$/i.test(String(f.get('templateId') ?? ''))) { res.status(400).json({ error: 'Select a saved warm-up.' }); return; }
-  if (action === 'move' && !date(f.get('date'))) { res.status(400).json({ error: 'Choose the new date.' }); return; }
+  if (['move', 'again'].includes(action) && !date(f.get('date'))) { res.status(400).json({ error: 'Choose the new date.' }); return; }
   if (['setCap', 'setRepeat'].includes(action) && !f.get('workoutId')) { res.status(400).json({ error: 'Select a workout.' }); return; }
   if (action === 'setCap' && !(Number(f.get('capMin')) >= 0 && Number(f.get('capMin')) <= 120)) { res.status(400).json({ error: 'Use a time cap between 0 and 120 minutes.' }); return; }
   if (action === 'setRepeat' && (!(Number(f.get('everyDays')) >= 0 && Number(f.get('everyDays')) <= 365) || (f.get('until') && !date(f.get('until'))))) { res.status(400).json({ error: 'Use 0–365 days and a valid end date.' }); return; }
@@ -295,14 +298,19 @@ router.post('/fitness/actions/:action', async (req, res) => {
   const follower = (await getGroup(g))?.track === 'minimal' && !['followFamily', 'propose', 'replan'].includes(action);
   const snap = async () => follower ? new Map((await sql`SELECT date::text AS date, string_agg(id::text || main_workout_id::text || status || seq::text, ',' ORDER BY seq) AS s FROM program_days WHERE group_id = ${g} GROUP BY date`).map((r) => [r.date as string, r.s as string])) : new Map<string, string>();
   const before = await snap();
-  await actions[action](f);
+  // Skipping a workout or never proposing it also marks the workout itself, so undo needs to know it.
+  const marked = ['skip', 'neverPropose'].includes(action) ? (await sql`SELECT main_workout_id AS id FROM program_days WHERE id = ${String(f.get('id'))}`)[0]?.id as string | undefined : undefined;
+  const undoFrom = UNDOABLE.has(action) ? await planner.snapshot(g, marked) : undefined;
+  const done = await actions[action](f);
+  if (done?.error) { res.status(409).json({ error: done.error }); return; }
   if (follower) {
     const after = await snap();
     await holdDates(g, [...new Set([...before.keys(), ...after.keys()])].filter((d) => before.get(d) !== after.get(d)));
   }
+  const undo = undoFrom ? await planner.remember(g, undoFrom) : false;
   // A workout the coach added to a day: open that day on Today, where it is ready to log.
-  if (action === 'insert' && f.get('workoutId')) { res.json({ ok: true, redirect: `/today?d=${String(f.get('date'))}` }); return; }
-  res.json({ ok: true, ...(['savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction'].includes(action) ? { redirect: '/settings?saved=1' } : {}) });
+  if (action === 'insert' && f.get('workoutId')) { res.json({ ok: true, undo, redirect: `/today?d=${String(f.get('date'))}` }); return; }
+  res.json({ ok: true, undo, ...(['savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction'].includes(action) ? { redirect: '/settings?saved=1' } : {}) });
 });
 
 
@@ -877,6 +885,48 @@ router.post('/fitness/coach-movements/delete', wrap(async (req, res) => {
   const p = CoachMovementDeleteBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('Movement not found.');
   return CoachMovementDeleteResponse.parse(await movementAdmin.remove(p.data.id, movementCoach(res)));
+}));
+// The Program screen (decision 0053). Each request is about the program of the X-Program header.
+const plannerFor = async (req: any, res: any) => {
+  const user = await coachOnly(res);
+  return data.programFor(user, req.get('x-program')).catch(() => { throw new logging.InputError('You do not coach this program.', 403); });
+};
+router.get('/fitness/planner/board', wrap(async (req, res) => planner.board(await plannerFor(req, res))));
+router.get('/fitness/planner/options', wrap(async (req, res) => {
+  const p = GetPlannerOptionsQueryParams.safeParse(req.query);
+  if (!p.success || !date(p.data.date) || (p.data.dayId && !UUID.test(p.data.dayId))) throw new logging.InputError('Choose a day.');
+  return planner.options(await plannerFor(req, res), { ...p.data, q: p.data.q?.slice(0, 80), offset: Math.max(0, p.data.offset ?? 0) });
+}));
+/** The dates of a plan: whole days, from the coach's today on. */
+const planDates = (d: { from: string; to: string; today: string } | undefined) => {
+  if (!d || !date(d.from) || !date(d.to) || !date(d.today) || Date.parse(d.to) - Date.parse(d.from) > 70 * 86400000) throw new logging.InputError('Choose up to 10 weeks.');
+  const from = d.from < d.today ? d.today : d.from;
+  if (from > d.to) throw new logging.InputError('These weeks are in the past.');
+  return { from, to: d.to };
+};
+router.post('/fitness/planner/preview', wrap(async (req, res) => {
+  const p = PreviewPlanBody.safeParse(req.body), r = planDates(p.data);
+  return planner.preview(await plannerFor(req, res), r.from, r.to, p.data);
+}));
+router.post('/fitness/planner/use', wrap(async (req, res) => {
+  const p = UsePreviewedPlanBody.safeParse(req.body), r = planDates(p.data), g = await plannerFor(req, res), before = await planner.snapshot(g);
+  const out = await planner.usePlan(g, r.from, r.to, p.data);
+  return { ...out, undo: await planner.remember(g, before) };
+}));
+router.post('/fitness/planner/policy', wrap(async (req, res) => {
+  const p = SavePlannerBoardBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Invalid targets.');
+  await planner.saveBoard(await plannerFor(req, res), p.data);
+  return { ok: true };
+}));
+router.post('/fitness/planner/undo', wrap(async (req, res) => { await planner.undo(await plannerFor(req, res)); return { ok: true }; }));
+router.get('/fitness/planner/to-check', wrap(async (_req, res) => { await coachOnly(res); return planner.toCheck(); }));
+router.post('/fitness/planner/settle', wrap(async (req, res) => {
+  const p = SettleWorkoutLoadBody.safeParse(req.body);
+  if (!p.success || !UUID.test(p.data.workoutId)) throw new logging.InputError('Choose a workout.');
+  await coachOnly(res);
+  await planner.settle(p.data.workoutId, p.data);
+  return { ok: true };
 }));
 // Workout library review (decision 0040): anyone coaching reviews; the planner proposes only Reviewed workouts.
 router.get('/fitness/coach-library', wrap(async (_req, res) => {

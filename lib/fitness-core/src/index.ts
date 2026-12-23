@@ -39,6 +39,7 @@ export * from './workouts/skills';
 export * from './engine/profile';
 export * from './engine/balance';
 export * from './engine/worksheet';
+export * from './engine/board';
 export * from './knowledge';
 export * from './media/demos';
 export * from './pods/nearby';
