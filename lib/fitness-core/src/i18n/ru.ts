@@ -31,12 +31,12 @@ const EXACT: Record<string, string> = {
     'Тяжёлый день, сила: 3–5 разминочных подходов с нарастающим весом, затем рабочие подходы по 1–5 повторений примерно на 80–85% от максимума или больше. Отдыхай сколько нужно, 2–5 минут. Заканчивай подход, когда ломается техника.',
   'Intervals: every work piece hard and about the same pace; the rest is part of the workout, so keep it as written.':
     'Интервалы: каждый рабочий отрезок тяжело и примерно в одном темпе; отдых — часть тренировки, держи его как написано.',
-  'Sprint, under 4 minutes: close to all-out from the start, very few breaks. Expect it to hurt; that is the point.':
-    'Спринт, меньше 4 минут: почти на пределе с самого начала, очень мало пауз. Будет тяжело, в этом и смысл.',
-  'Hard and fast, 4–12 minutes: a pace you can barely hold, with short, planned breaks before you need them.':
-    'Тяжело и быстро, 4–12 минут: темп, который едва держишь, с короткими запланированными паузами до того, как они понадобятся.',
-  'Sustained, 12–20 minutes: a hard pace you can keep. Break sets early and keep the rests short and steady.':
-    'Длительно, 12–20 минут: тяжёлый, но удерживаемый темп. Разбивай серии заранее, паузы короткие и ровные.',
+  'Sprint, under 5 minutes: close to all-out from the start, very few breaks. Expect it to hurt; that is the point.':
+    'Спринт, меньше 5 минут: почти на пределе с самого начала, очень мало пауз. Будет тяжело, в этом и смысл.',
+  'Hard and fast, 5–10 minutes: a pace you can barely hold, with short, planned breaks before you need them.':
+    'Тяжело и быстро, 5–10 минут: темп, который едва держишь, с короткими запланированными паузами до того, как они понадобятся.',
+  'Sustained, 11–20 minutes: a hard pace you can keep. Break sets early and keep the rests short and steady.':
+    'Длительно, 11–20 минут: тяжёлый, но удерживаемый темп. Разбивай серии заранее, паузы короткие и ровные.',
   'Long, 20 minutes or more: steady and repeatable. Keep moving; small rests, no long stops.':
     'Долго, 20 минут и больше: ровно и повторяемо. Продолжай двигаться: короткие паузы, без долгих остановок.',
   'Move well first, then fast.': 'Сначала техника, потом скорость.',

@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### The planner counts like the Level 2 guide (decision 0052)
+
+- Total reps count every round of an AMRAP, timed stations and Tabatas, so Cindy is high volume, not low. Running and rowing are on the guide's scale (800 m counts like 50 reps).
+- Time is under 5, 5–10, 11–20 and over 20 minutes, everywhere in the app. Couplets and triplets have their own targets, and total reps is a new one.
+- Load is judged per lift: a 225 lb deadlift is medium, as in the guide.
+- A barbell workout with no weight in its text no longer counts as bodyweight. It waits for the coach and is not planned.
+- New rules in Settings: heavy days and cardio days a week, most working reps on a heavy day (30), enough short couplets and triplets, and bringing back movements that have been missing for four weeks.
+- Targets start from new defaults based on the guide. "Use the published mix" is still there.
+- GHD sit-ups now get the stricter volume warning they were meant to have.
+
 ### The planner looks at muscles, not only movements (decision 0051)
 
 - Never heavy the day after a lot of volume for the same muscles: no heavy bench press after a day of push-ups, no heavy squat after a day of lunges. Otherwise the same muscles two days in a row are avoided.

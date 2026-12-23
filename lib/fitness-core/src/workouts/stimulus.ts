@@ -48,9 +48,9 @@ function intentOf(tags: WorkoutTags | undefined, w: Workout): string {
     return `Intervals: hard efforts of ${range}, resting the rest of each ${(w.structure as { everySec?: number }).everySec ?? 60}-second period. Pace each effort by its length: the shorter it is, the harder you go${secs.length > 1 ? ', so push the pace as the efforts get shorter' : ''}. The rest is part of the workout; keep it as written. Score the total (L1: interval training; efforts of 10–30 s draw mostly on the phosphagen pathway, 30–120 s on the glycolytic).`;
   }
   switch (td) {
-    case 'short': return 'Sprint, under 4 minutes: close to all-out from the start, very few breaks. Expect it to hurt; that is the point.';
-    case 'medium': return 'Hard and fast, 4–12 minutes: a pace you can barely hold, with short, planned breaks before you need them.';
-    case 'long': return 'Sustained, 12–20 minutes: a hard pace you can keep. Break sets early and keep the rests short and steady.';
+    case 'short': return 'Sprint, under 5 minutes: close to all-out from the start, very few breaks. Expect it to hurt; that is the point.';
+    case 'medium': return 'Hard and fast, 5–10 minutes: a pace you can barely hold, with short, planned breaks before you need them.';
+    case 'long': return 'Sustained, 11–20 minutes: a hard pace you can keep. Break sets early and keep the rests short and steady.';
     case 'endurance': return 'Long, 20 minutes or more: steady and repeatable. Keep moving; small rests, no long stops.';
     default: return 'Move well first, then fast.';
   }
@@ -83,7 +83,7 @@ export function stimulusFor(w: Workout, tags: WorkoutTags | undefined, prior?: {
     if (ref) { const m = ref / 60; out.window = { min: round1(m * 0.9), max: round1(m * 1.1), from: 'your results' }; }
     else if (est) out.window = { min: round1(est * 0.8), max: round1(est * 1.25), from: 'estimate' };
     if (out.window && s.capMin) out.window.max = Math.min(out.window.max, s.capMin);
-    // The person's own times say what kind of effort this is for them: 19 minutes is not "hard and fast, 4–12 minutes"
+    // The person's own times say what kind of effort this is for them: 19 minutes is not "hard and fast, 5–10 minutes"
     // whatever the estimate said (coach, 2026-12-09).
     let td: TimeDomain | undefined = tags?.timeDomain;
     if (ref) {
@@ -91,7 +91,7 @@ export function stimulusFor(w: Workout, tags: WorkoutTags | undefined, prior?: {
       if (tags && td && td !== tags.timeDomain) out.intent = intentOf({ ...tags, timeDomain: td }, w);
     }
     if (out.window && td) {
-      const limit = { short: 5, medium: 15, long: 25, endurance: undefined, heavy: undefined }[td];
+      const limit = { short: 5, medium: 12, long: 25, endurance: undefined, heavy: undefined }[td];
       if (limit && out.window.max <= limit) out.scaleIf = `if your version would take more than about ${limit} minutes, scale reps or load so it stays a ${td} workout`;
     }
   } else if (s.kind === 'amrap' && s.minutes) {

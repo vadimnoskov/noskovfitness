@@ -9,6 +9,7 @@
  * of its results from that curve, so it compares a time domain with the rest of the same modality. How often a cell is trained also counts: CrossFit treats what you avoid as
  * a weakness (Foundations: athletes are weakest at the margins of their exposure).
  */
+import { timeDomainOf } from './tags';
 import type { Modality } from '../movements/catalog';
 import type { Result, TimeDomain } from '../model/types';
 import { resultWork, monoSpeed, dimsAt, type PowerPoint, type PaceFor } from './work';
@@ -18,10 +19,10 @@ export type GridCol = 'G' | 'W' | 'M' | 'mixed';
 export const GRID_ROWS: GridRow[] = ['short', 'medium', 'long', 'endurance'];
 export const GRID_COLS: GridCol[] = ['G', 'W', 'M', 'mixed'];
 export const GRID_COL_LABEL: Record<GridCol, string> = { G: 'Gymnastics', W: 'Weightlifting', M: 'Run, row, bike', mixed: 'Mixed' };
-export const GRID_ROW_LABEL: Record<GridRow, string> = { short: 'Short (under 4 min)', medium: 'Medium (4–12)', long: 'Long (12–20)', endurance: 'Endurance (20+)' };
+export const GRID_ROW_LABEL: Record<GridRow, string> = { short: 'Short (under 5 min)', medium: 'Medium (5–10)', long: 'Long (11–20)', endurance: 'Endurance (over 20)' };
 
 export const gridColumn = (pattern: readonly Modality[]): GridCol => { const s = new Set(pattern); return s.size === 1 ? ([...s][0] as GridCol) : 'mixed'; };
-export const gridRow = (minutes: number): GridRow => (minutes < 4 ? 'short' : minutes < 12 ? 'medium' : minutes < 20 ? 'long' : 'endurance');
+export const gridRow = (minutes: number): GridRow => timeDomainOf(minutes)!;
 export const cellKey = (row: GridRow, col: GridCol) => `${row}|${col}`;
 
 type ResultRow = Pick<Result, 'performed' | 'score' | 'completed'> & { id: string; date: string; workout_id?: string | null; name?: string; tags?: { modalityPattern?: Modality[] } | null };

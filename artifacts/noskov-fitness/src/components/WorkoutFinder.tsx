@@ -6,7 +6,7 @@ type Hit = { workout: Workout; times: number; lastDone: string | null; published
 type Params = { q: string; kind?: string; domain?: string; modality?: string; done?: string; benchmark?: string; movement?: string; sort?: string; offset?: number };
 
 const KINDS: [string, string][] = [['', 'Any type'], ['for-time', 'For time'], ['amrap', 'AMRAP'], ['emom', 'Every minute / intervals'], ['intervals', 'Rounds with rest'], ['tabata', 'Tabata'], ['sets', 'Lifting sets'], ['max', 'Max (load, reps)']];
-const DOMAINS: [string, string][] = [['', 'Any length'], ['heavy', 'Heavy'], ['short', 'Short (under 5 min)'], ['medium', 'Medium (5–12)'], ['long', 'Long (12–20)'], ['endurance', 'Endurance (20+)']];
+const DOMAINS: [string, string][] = [['', 'Any length'], ['heavy', 'Heavy'], ['short', 'Short (under 5 min)'], ['medium', 'Medium (5–10)'], ['long', 'Long (11–20)'], ['endurance', 'Endurance (over 20)']];
 const BENCH: [string, string][] = [['', 'All workouts'], ['any', 'Benchmarks'], ['girl', 'The Girls'], ['hero', 'Heroes'], ['test', 'Tests and max efforts'], ['liftTest', 'Lifts and rep maxes']];
 const SORTS: [string, string][] = [['', 'Most done here'], ['recent', 'Published latest'], ['name', 'By name']];
 const MODS: [string, string][] = [['', 'Any movements'], ['M', 'Machine / run only'], ['G', 'Gymnastics only'], ['W', 'Weights only'], ['GW', 'Gymnastics + weights'], ['MG', 'Machine + gymnastics'], ['MW', 'Machine + weights'], ['MGW', 'All three']];

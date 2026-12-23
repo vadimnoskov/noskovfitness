@@ -57,7 +57,7 @@ describe('teachable settings', () => {
   it('lists numbers and switches with their paths, and replaces one value', () => {
     const t = tunableSettings(DEFAULT_POLICY);
     expect(t.find((x) => x.path === 'rules.heavyExceptionDays')?.value).toBe(28);
-    expect(t.find((x) => x.path === 'targets.timeDomain.heavy')?.value).toBe(22);
+    expect(t.find((x) => x.path === 'targets.timeDomain.heavy')?.value).toBe(20);
     expect(t.some((x) => x.path === 'version')).toBe(false);
     const p = withSetting(DEFAULT_POLICY, 'rules.heavyExceptionDays', 21);
     expect(p.rules.heavyExceptionDays).toBe(21);

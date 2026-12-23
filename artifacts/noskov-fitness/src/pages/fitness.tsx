@@ -275,7 +275,7 @@ function Model({ p }: { p: Picture }) {
   );
 }
 
-const ROWS = [['short', 'Short', 'under 4 min'], ['medium', 'Medium', '4–12 min'], ['long', 'Long', '12–20 min'], ['endurance', 'Endurance', '20+ min']] as const;
+const ROWS = [['short', 'Short', 'under 5 min'], ['medium', 'Medium', '5–10 min'], ['long', 'Long', '11–20 min'], ['endurance', 'Endurance', 'over 20 min']] as const;
 const COLS = [['G', 'Gymnastics'], ['W', 'Weightlifting'], ['M', 'Run, row, bike'], ['mixed', 'Mixed']] as const;
 const signed = (x: number) => `${x > 0 ? '+' : ''}${x}%`;
 /** Weaknesses with evidence: each cell compares results with the person's own usual power at that duration. */

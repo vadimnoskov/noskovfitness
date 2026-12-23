@@ -25,7 +25,7 @@ describe('time estimates', () => {
     expect(estimateMinutes(w('Complete as many rounds as possible in 20 minutes of:\n5 pull-ups\n10 push-ups\n15 squats'))).toBe(20);
     expect(estimateMinutes(w('Back squat 5-5-5-5-5 reps'))).toBeUndefined();
     expect(estimateMinutes(w('For time:\n150 wall-ball shots\nTime cap: 5 minutes'))).toBeLessThanOrEqual(5);
-    expect(deriveTags(w('21-15-9 reps for time of:\nThrusters\nPull-ups\n♀ 65 lb ♂ 95 lb')).timeDomain).toBe('medium');
+    expect(deriveTags(w('21-15-9 reps for time of:\nThrusters\nPull-ups\n♀ 65 lb ♂ 95 lb')).timeDomain).toBe('short');
   });
 });
 
@@ -34,7 +34,7 @@ describe('style profile', () => {
     const t = deriveTags(w('21-15-9 reps for time of:\nThrusters\nPull-ups\n♀ 65 lb ♂ 95 lb'));
     const s = deriveTags(w('Back squat 5-5-5-5-5 reps'));
     const p = styleProfile([{ tags: t, weight: 3 }, { tags: s, weight: 1 }]);
-    expect(p.movementCount).toEqual({ '1': 25, '2-3': 75, '4+': 0 });
+    expect(p.movementCount).toEqual({ '1': 25, '2': 75, '3': 0, '4+': 0 });
     expect(Object.values(p.load).reduce((a, b) => a + b, 0)).toBe(100);
     expect(p.load.heavy).toBe(25);
   });

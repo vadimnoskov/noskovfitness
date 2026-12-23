@@ -1,10 +1,11 @@
 import { estimateMinutes } from './estimate';
+import { workAmount } from './amount';
 /**
  * Derived workout tags: the color-coded day header (modality pattern, load, time, volume, priority) is computed,
  * never typed, so the analysis map is always consistent. A coach override on Workout.tags wins.
  *
- * Thresholds are policy defaults (from the NF-WODs sheet: short < 4 min, medium 4–12, long 12–20, endurance 20+);
- * they live here in one place so they can become editable settings.
+ * The bands are the ones of the Level 2 Training Guide's Programming Analysis Worksheet (decision 0052): time under 5,
+ * 5–10, 11–20 and over 20 minutes; low under 50 reps or 800 m, high over 200 reps or 3,200 m (see amount.ts).
  */
 import { FAMILY_BY_ID, factsOf, type Modality } from '../movements/catalog';
 import { keyOf } from '../movements/resolver';
@@ -18,14 +19,16 @@ import type { Workout, WorkoutTags, TimeDomain, MovementPrescription } from '../
  * 4: unweighted sets (pull-ups, dips) are no longer a heavy day.
  * 5: logged times decide again: a workout with finished Rx times takes its time domain from their median (the refresh had
  *    been replacing those with the estimate, so a 19-minute workout read as "medium").
+ * 6: counted as the Level 2 guide does (decision 0052): AMRAP rounds, timed stations and Tabatas in the volume, 16 m = 1
+ *    rep, its volume and time bands, load bands per lift, and no "bodyweight" for a loaded movement without a weight.
  */
-export const TAGS_VERSION = 5;
+export const TAGS_VERSION = 6;
 
 export const TAG_POLICY = {
-  timeDomainMin: { short: 4, medium: 12, long: 20 }, // upper bounds; above long = endurance
-  volumeReps: { low: 50, medium: 150 }, // upper bounds of total reps; above = high
-  metersPerRep: 10, // a 400 m run counts like 40 reps for volume
-  caloriesPerRep: 1,
+  /** Upper bounds in whole minutes: under 5, 5–10, 11–20; above long = endurance. */
+  timeDomainMin: { short: 5, medium: 10, long: 20 },
+  /** Total work in reps, 16 m = 1 rep: under low = low, over medium = high. */
+  volumeReps: { low: 50, medium: 200 },
   /** Load bands for a male athlete, in lb; female bands are scaled by femaleRatio. */
   loadLb: {
     barbell: { light: 95, medium: 155 },
@@ -33,6 +36,12 @@ export const TAG_POLICY = {
     kettlebell: { light: 35, medium: 53 },
     other: { light: 20, medium: 45 }, // med ball, sandbag, plate
   },
+  /** Barbell lifts with their own scale: the guide marks a 225 lb deadlift (Diane) medium, a 95 lb thruster is light. */
+  liftLb: {
+    deadlift: { light: 135, medium: 245 }, 'back-squat': { light: 135, medium: 225 }, 'front-squat': { light: 95, medium: 185 }, 'bench-press': { light: 115, medium: 185 },
+    'overhead-squat': { light: 95, medium: 135 }, thruster: { light: 95, medium: 135 }, 'push-press': { light: 95, medium: 135 }, sdhp: { light: 95, medium: 135 },
+    snatch: { light: 75, medium: 135 }, press: { light: 75, medium: 115 },
+  } as Record<string, { light: number; medium: number }>,
   femaleRatio: 0.7,
 };
 
@@ -66,30 +75,6 @@ export function modalityPattern(w: Workout): Modality[] {
   return distinctMovements(w).map(movementModality);
 }
 
-function rounds(w: Workout): number {
-  const s = w.structure;
-  if (s.kind === 'for-time' || s.kind === 'intervals') return s.rounds ?? 1;
-  if (s.kind === 'tabata') return s.rounds ?? 1;
-  return 1;
-}
-
-/** Total work in rep-equivalents for one pass through the prescription (rounds and schemes applied). */
-export function totalReps(w: Workout, amrapRounds?: number): number {
-  const s = w.structure;
-  const scheme = 'scheme' in s && s.scheme ? s.scheme.reduce((a, b) => a + b, 0) : undefined;
-  let perPass = 0;
-  for (const m of w.movements) {
-    if (m.distanceM) perPass += m.distanceM / TAG_POLICY.metersPerRep;
-    else if (m.calories) perPass += m.calories / TAG_POLICY.caloriesPerRep;
-    else if (m.reps) perPass += m.reps;
-    else if (m.sets) perPass += m.sets.reduce((a, b) => a + b, 0);
-    else if (scheme) perPass += scheme;
-  }
-  if (s.kind === 'amrap') return perPass * (amrapRounds ?? 1);
-  if (s.kind === 'sets') return w.movements.some((m) => m.sets) ? perPass : scheme ?? perPass;
-  return perPass * rounds(w);
-}
-
 /**
  * Strength work: sets (1–5 style) or a max lift, with an external load: a barbell, dumbbell or kettlebell lift, or added
  * weight. Sets of unweighted pull-ups or dips are not a heavy day (coach, 2026-11-28).
@@ -101,31 +86,49 @@ export function isStrengthWork(w: Workout): boolean {
   return w.movements.some((m) => !!m.load || movementModality(m) === 'W');
 }
 
-export function loadBand(w: Workout, sex: 'male' | 'female' = 'male'): WorkoutTags['load'] {
-  if (isStrengthWork(w)) return 'heavy';
-  let best: WorkoutTags['load'] = 'bodyweight';
+const implementOf = (m: MovementPrescription) => m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
+
+/** The band of the heaviest weight in the prescription; undefined when it gives none. */
+function heaviestBand(w: Workout, sex: 'male' | 'female'): WorkoutTags['load'] | undefined {
+  let best: WorkoutTags['load'] | undefined;
   const k = sex === 'female' ? TAG_POLICY.femaleRatio : 1;
+  const take = (b: WorkoutTags['load']) => { if (!best || loadRank[b] > loadRank[best]) best = b; };
   for (const m of w.movements) {
+    if (m.load?.percentOf) { take(m.load.percentOf.pct >= 80 ? 'heavy' : 'medium'); continue; }
     const lb = (sex === 'female' ? m.load?.female ?? m.load?.male : m.load?.male ?? m.load?.female);
-    if (m.load?.percentOf) {
-      const b: WorkoutTags['load'] = m.load.percentOf.pct >= 80 ? 'heavy' : 'medium';
-      if (loadRank[b] > loadRank[best]) best = b;
-      continue;
-    }
     if (!lb) continue;
-    const lbs = m.load?.unit === 'kg' ? lb * 2.20462 : lb;
-    const imp = m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
-    const band = imp === 'barbell' ? TAG_POLICY.loadLb.barbell : imp === 'dumbbell' ? TAG_POLICY.loadLb.dumbbell : imp === 'kettlebell' ? TAG_POLICY.loadLb.kettlebell : TAG_POLICY.loadLb.other;
-    const b: WorkoutTags['load'] = lbs <= band.light * k ? 'light' : lbs <= band.medium * k ? 'medium' : 'heavy';
-    if (loadRank[b] > loadRank[best]) best = b;
+    const lbs = m.load?.unit === 'kg' ? lb * 2.20462 : lb, imp = implementOf(m), p = TAG_POLICY.loadLb;
+    const band = imp === 'barbell' ? TAG_POLICY.liftLb[m.movement.family] ?? p.barbell : imp === 'dumbbell' ? p.dumbbell : imp === 'kettlebell' ? p.kettlebell : p.other;
+    // Two pounds of room, so 95 lb is a woman's 135 lb and kilo plates land in the band of their pound twin.
+    take(lbs <= band.light * k + 2 ? 'light' : lbs <= band.medium * k + 2 ? 'medium' : 'heavy');
   }
   return best;
 }
 
-export function timeDomainOf(minutes: number | undefined): TimeDomain | undefined {
+/**
+ * A barbell movement without a weight, in a workout that is not a strength day: how heavy the workout is cannot be told
+ * from the text ("5 push jerks", "bodyweight bench presses"), so the coach sets it (2026-12-23: these must not count as
+ * bodyweight). A load the coach set (Workout.tags) settles it.
+ */
+export function loadUnknown(w: Workout): boolean {
+  if (w.tags?.load || isStrengthWork(w) || heaviestBand(w, 'male') === 'heavy') return false;
+  return w.movements.some((m) => implementOf(m) === 'barbell' && !m.load);
+}
+
+export function loadBand(w: Workout, sex: 'male' | 'female' = 'male'): WorkoutTags['load'] {
+  if (isStrengthWork(w)) return 'heavy';
+  const known = heaviestBand(w, sex);
+  if (known) return known;
+  if (loadUnknown(w)) return 'medium'; // held for the coach; see WorkoutTags.loadUnknown
+  // A dumbbell, kettlebell or ball without a weight in the text is still a load.
+  return w.movements.some((m) => CARRIED.has(implementOf(m) ?? '') && movementModality(m) === 'W') ? 'light' : 'bodyweight';
+}
+
+/** The guide's bands: under 5 minutes, 5–10, 11–20, over 20 (minutes rounded, so 10:20 is still 5–10). */
+export function timeDomainOf(minutes: number | undefined): Exclude<TimeDomain, 'heavy'> | undefined {
   if (minutes === undefined) return undefined;
-  const t = TAG_POLICY.timeDomainMin;
-  return minutes < t.short ? 'short' : minutes <= t.medium ? 'medium' : minutes <= t.long ? 'long' : 'endurance';
+  const t = TAG_POLICY.timeDomainMin, whole = Math.round(minutes);
+  return minutes < t.short ? 'short' : whole <= t.medium ? 'medium' : whole <= t.long ? 'long' : 'endurance';
 }
 
 /** Minutes of work: fixed by the structure for time-priority workouts, otherwise from a result or the coach's target. */
@@ -146,7 +149,7 @@ export function deriveTags(w: Workout, opts: { resultSec?: number; amrapRounds?:
   const s = w.structure;
   const pattern = modalityPattern(w);
   const minutes = workMinutes(w, opts.resultSec);
-  const reps = totalReps(w, opts.amrapRounds);
+  const reps = workAmount(w, opts.amrapRounds).total;
   const v = TAG_POLICY.volumeReps;
   const strength = isStrengthWork(w);
   const priority: WorkoutTags['priority'] = ['amrap', 'emom', 'tabata'].includes(s.kind) || (s.kind === 'intervals' && s.scored !== 'time') || (s.kind === 'max' && !!s.minutes) ? 'time' : 'task';
@@ -160,6 +163,7 @@ export function deriveTags(w: Workout, opts: { resultSec?: number; amrapRounds?:
     timeDomain: td,
     priority,
     pathway,
+    ...(loadUnknown(w) ? { loadUnknown: true } : {}),
   };
   return { ...computed, ...w.tags };
 }

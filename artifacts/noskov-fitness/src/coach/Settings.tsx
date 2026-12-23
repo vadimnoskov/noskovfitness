@@ -28,14 +28,15 @@ const KEY = 'cxsettings';
 const errText = (e: unknown) => (e as { data?: { error?: string } } | null)?.data?.error ?? 'The settings could not be saved.';
 
 const GROUPS: Record<string, { title: string; help: string }> = {
-  movementCount: { title: 'Movements per workout', help: 'Single-movement efforts, couplets and triplets, or chippers.' },
+  movementCount: { title: 'Movements per workout', help: 'Single-movement efforts, couplets, triplets, or chippers.' },
+  volume: { title: 'Total reps', help: 'Every round counted; 800 m of running or rowing counts like 50 reps.' },
   timeDomain: { title: 'Length', help: 'How long workouts run. Heavy days are sets of 1 to 5 and max lifts.' },
   priority: { title: 'Scoring', help: 'For time (task) or a fixed time like AMRAP and EMOM.' },
   load: { title: 'Load', help: 'Bodyweight only, light, medium or heavy weights.' },
   modality: { title: 'Kinds of movement', help: 'Share of movements, not of workouts.' },
 };
 const LABELS: Record<string, string> = {
-  '1': 'One movement', '2-3': 'Two or three', '4+': 'Four or more', short: 'Under 4 min', medium: '4 to 12 min', long: '12 to 20 min', endurance: '20 min or more', 'timeDomain.heavy': 'Heavy day',
+  '1': 'One movement', '2': 'Two (couplet)', '3': 'Three (triplet)', '4+': 'Four or more', low: 'Low, under 50', 'volume.medium': 'Medium, 50 to 200', high: 'High, over 200', short: 'Under 5 min', medium: '5 to 10 min', long: '11 to 20 min', endurance: 'Over 20 min', 'timeDomain.heavy': 'Heavy day',
   task: 'For time', time: 'AMRAP, EMOM', bodyweight: 'Bodyweight', light: 'Light', 'load.medium': 'Medium', 'load.heavy': 'Heavy',
   G: 'Gymnastics (bodyweight)', W: 'Weights', M: 'Cardio (run, row, rope)',
   variety: 'Fill the gaps in the mix', freshness: 'Movements not done lately', weakness: 'Each person\'s weak spots', benchmark: 'Benchmarks that are due', outline: 'The week\'s outline',
@@ -152,6 +153,12 @@ export default function SettingsScreen() {
             <p className="note">0 makes a "once every" rule strict. When the planner uses an exception it says so on the day.</p>
             <div className="st-rules">
               <div>
+                <h3>Every week</h3>
+                <Num name="rules.heavyPerWeek" label="Heavy days" value={p.rules.heavyPerWeek} max={3} />
+                <Num name="rules.cardioPerWeek" label="Interval or cardio-only days" value={p.rules.cardioPerWeek} max={3} />
+                <Num name="rules.heavyRepsMax" label="Most working reps on a heavy day" value={p.rules.heavyRepsMax} min={5} max={100} unit="reps" help="The Level 2 guide says 7 to 25 in total." />
+                <Num name="rules.shortMixShare" label="Couplets and triplets of 15 minutes or less" value={p.rules.shortMixShare} max={100} unit="%" help="The bulk of the programming. The planner leans towards them while there are fewer." />
+                <Num name="rules.movementGapDays" label="Bring back a movement not used for" value={p.rules.movementGapDays} max={120} unit="days" help="The movements on the guide's worksheet. 0 turns it off." />
                 <h3>Variety</h3>
                 <Num name="rules.noRepeatWorkoutDays" label="Don't repeat a workout within" value={p.rules.noRepeatWorkoutDays} max={730} unit="days" help="90 to 180 is sensible. Benchmarks keep their own retest times, and you can always pick any workout yourself." />
                 <Check name="rules.noSameMovementConsecutiveDays" label="Avoid the same movement two days in a row" value={p.rules.noSameMovementConsecutiveDays} />

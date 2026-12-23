@@ -33,7 +33,7 @@ export function plainTags(t: WorkoutTags): string {
   const kinds = [...new Set(t.modalityPattern)];
   const words = { M: 'cardio', G: 'bodyweight', W: 'weights' } as const;
   const what = (['M', 'G', 'W'] as const).filter((k) => kinds.includes(k)).map((k) => words[k]).join(' + ');
-  const length = { heavy: 'heavy lifting', short: 'under 5 min', medium: '5–12 min', long: '12–20 min', endurance: '20+ min' }[t.timeDomain];
+  const length = { heavy: 'heavy lifting', short: 'under 5 min', medium: '5–10 min', long: '11–20 min', endurance: 'over 20 min' }[t.timeDomain];
   const load = t.load === 'heavy' && t.timeDomain !== 'heavy' ? 'heavy loads' : t.load === 'medium' ? 'moderate loads' : null;
   const s = [what, length, load].filter(Boolean).join(' · ');
   return s.charAt(0).toUpperCase() + s.slice(1);

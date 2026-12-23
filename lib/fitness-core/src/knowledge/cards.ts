@@ -188,7 +188,7 @@ export const METHODOLOGY_CARDS: KnowledgeCard[] = [
     statement: 'CrossFit is a strength and conditioning program; short-duration power sets the ceiling of the whole curve. Heavy days at least once a week, or once every two 3-on/1-off cycles. Sets of 1–5 reps; about 7–25 working reps at or above 80–85% of the athlete\'s max; at least 3–5 warm-up sets; state the intent.',
     sources: [{ doc: 'L2', where: 'Heavy days' }, { doc: 'L1', where: 'Lesson plan: Back squat (p. 94)', quote: 'warm up to their first working set (about 80 percent of current max)' }],
     links: [{ rel: 'uses', to: 'heavy-relative' }, { rel: 'related', to: 'heavy-category' }],
-    engine: { does: 'Heavy days are targeted at about 22% of days now; the 7–25 working-rep prescription and intent line come with Planner v2 and Individual Rx.', state: 'planned', phase: 6, settings: ['targets.timeDomain.heavy'] } }),
+    engine: { does: 'Heavy days are targeted at 20% of days, and one with more working reps than the setting (30) is never planned.', state: 'built', settings: ['targets.timeDomain.heavy', 'rules.heavyRepsMax'] } }),
   C({ id: 'heavy-relative', area: 'heavy', kind: 'principle', strength: 'hard', status: 'confirmed',
     title: 'Heavy is a percentage of the athlete\'s own max',
     statement: 'A day is heavy for everyone at relative intensity, not at a fixed weight.',

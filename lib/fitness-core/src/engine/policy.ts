@@ -1,15 +1,20 @@
 /**
  * Programming policy: every number the engine uses, in one editable object (stored per group in the database).
- * Default targets are the measured mix of the published programming (2005 on, first half of 2019 weighted to a
- * quarter; see styleProfile), so a new group starts from what CrossFit actually programmed. The coach adjusts them.
- * Heavy lifting days are their own time-domain bucket (about one in five days, i.e. roughly weekly on a 5-day week).
+ * The sections are the ones of the Level 2 guide's analysis worksheet (decision 0052). The guide gives no percentages, so
+ * the default targets are our reading of its text: mostly couplets and triplets of 15 minutes or less for time, a heavy
+ * day a week, and some of everything else. The coach adjusts them, or takes the measured mix of the published
+ * programming (see styleProfile).
+ * Heavy lifting days are their own time-domain bucket (one in five days, i.e. weekly on a 5-day week).
  */
 export interface ProgrammingPolicy {
   version: number;
   /** How far back (days) the variety picture looks when choosing the next workout. */
   windowDays: number;
   targets: {
-    movementCount: Record<'1' | '2-3' | '4+', number>;
+    /** Single, couplet, triplet, four or more. */
+    movementCount: Record<'1' | '2' | '3' | '4+', number>;
+    /** Total work: low under 50 reps or 800 m, high over 200 reps or 3,200 m. */
+    volume: Record<'low' | 'medium' | 'high', number>;
     /** 'heavy' = heavy lifting days (sets of 1–5 or a max), counted apart from the metcon time domains. */
     timeDomain: Record<'heavy' | 'short' | 'medium' | 'long' | 'endurance', number>;
     priority: Record<'task' | 'time', number>;
@@ -41,6 +46,15 @@ export interface ProgrammingPolicy {
     maxBenchmarksPerWeek: number;
     /** …and how often a week may have one more (days between such weeks; 0 = never). */
     benchmarkExceptionDays: number;
+    /** Heavy days the engine looks for each week, and days of only cardio (intervals or one piece). */
+    heavyPerWeek: number;
+    cardioPerWeek: number;
+    /** Most working reps on a heavy day (L2: 7–25 in total; 30 and more near a max is too much). */
+    heavyRepsMax: number;
+    /** Share (%) of workouts that should be couplets or triplets of 15 minutes or less: the bulk of the programming (L2). */
+    shortMixShare: number;
+    /** A movement of the guide's worksheet that has not come up for this many days is favoured (0 = off). */
+    movementGapDays: number;
     /** Longest workout the engine proposes on a normal day, minutes. */
     maxMinutes: number;
     /** Workouts longer than this (minutes) are rare… */
@@ -56,14 +70,15 @@ export const DEFAULT_POLICY: ProgrammingPolicy = {
   version: 1,
   windowDays: 42,
   targets: {
-    movementCount: { '1': 31, '2-3': 58, '4+': 11 },
-    timeDomain: { heavy: 22, short: 5, medium: 27, long: 25, endurance: 21 },
-    priority: { task: 85, time: 15 },
-    load: { bodyweight: 42, light: 12, medium: 15, heavy: 31 },
-    modality: { G: 44, W: 39, M: 17 },
+    movementCount: { '1': 35, '2': 32, '3': 25, '4+': 8 },
+    volume: { low: 25, medium: 45, high: 30 },
+    timeDomain: { heavy: 20, short: 10, medium: 30, long: 28, endurance: 12 },
+    priority: { task: 70, time: 30 },
+    load: { bodyweight: 38, light: 17, medium: 20, heavy: 25 },
+    modality: { G: 42, W: 38, M: 20 },
   },
   weights: { variety: 50, freshness: 20, weakness: 15, benchmark: 15, outline: 20 },
-  rules: { noRepeatWorkoutDays: 180, noSameMovementConsecutiveDays: true, noConsecutiveHeavyDays: true, maxBenchmarksPerWeek: 1, benchmarkExceptionDays: 28, maxMinutes: 60, longMinutes: 40, longEveryDays: 90, groupSize: 4, heavyExceptionDays: 28, movementExceptionDays: 28, minDaysBetweenLiftTests: 14, volumeJumpFactor: 2, volumeJumpMinReps: 30, returnAfterDays: 30 },
+  rules: { noRepeatWorkoutDays: 180, noSameMovementConsecutiveDays: true, noConsecutiveHeavyDays: true, maxBenchmarksPerWeek: 1, benchmarkExceptionDays: 28, heavyPerWeek: 1, cardioPerWeek: 1, heavyRepsMax: 30, shortMixShare: 45, movementGapDays: 28, maxMinutes: 60, longMinutes: 40, longEveryDays: 90, groupSize: 4, heavyExceptionDays: 28, movementExceptionDays: 28, minDaysBetweenLiftTests: 14, volumeJumpFactor: 2, volumeJumpMinReps: 30, returnAfterDays: 30 },
 };
 
 /** Fill any missing fields from the defaults (older saved policies keep working when new settings are added). */
@@ -73,28 +88,19 @@ export function withDefaults(p: Partial<ProgrammingPolicy> | null | undefined): 
   return {
     version: p.version ?? d.version,
     windowDays: p.windowDays ?? d.windowDays,
-    targets: {
-      movementCount: { ...d.targets.movementCount, ...p.targets?.movementCount },
-      timeDomain: migrateTimeDomain(d.targets.timeDomain, p.targets?.timeDomain),
-      priority: { ...d.targets.priority, ...p.targets?.priority },
-      load: { ...d.targets.load, ...p.targets?.load },
-      modality: { ...d.targets.modality, ...p.targets?.modality },
-    },
+    targets: migrateTargets(d.targets, p.targets),
     weights: { ...d.weights, ...p.weights },
     rules: migrateRules(d.rules, p.rules),
   };
 }
 
 /**
- * Saved targets from before heavy days had their own bucket counted them as "short". Split them out: heavy takes
- * the default share (or all of "short" if that is smaller), so each group still adds up the same.
+ * Targets saved before decision 0052 counted differently: other time bands, couplets and triplets in one bucket, no
+ * volume. Their numbers mean something else now, so such a policy starts from the default targets; its rules stay.
  */
-function migrateTimeDomain(d: ProgrammingPolicy['targets']['timeDomain'], saved?: Partial<ProgrammingPolicy['targets']['timeDomain']>) {
-  if (!saved) return { ...d };
-  if (saved.heavy !== undefined) return { ...d, ...saved };
-  const short = saved.short ?? d.short + d.heavy;
-  const heavy = Math.min(d.heavy, short);
-  return { ...d, ...saved, heavy, short: short - heavy };
+function migrateTargets(d: ProgrammingPolicy['targets'], saved?: Partial<ProgrammingPolicy['targets']>): ProgrammingPolicy['targets'] {
+  const t = saved && 'volume' in saved ? saved : {};
+  return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { ...v, ...t[k as keyof typeof t] }])) as unknown as ProgrammingPolicy['targets'];
 }
 
 /** Saved policies from before the split had one rareExceptionDays for both rules: it becomes both new settings. */

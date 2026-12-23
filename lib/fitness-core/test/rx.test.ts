@@ -20,7 +20,7 @@ describe('Individual Rx', () => {
     const est = estimateMinutes(w)!;
     const rx = individualRx(w, tags('medium'), 1, null);
     expect(est).toBeGreaterThan(13);
-    expect(rx.changes.some((c) => c.kind === 'volume' && /window is 4–12/.test(c.text))).toBe(true);
+    expect(rx.changes.some((c) => c.kind === 'volume' && /window is 5–10/.test(c.text))).toBe(true);
     expect(rx.predicted!.after).toBeLessThan(rx.predicted!.before);
   });
   it('takes the larger of window and ramp reductions, not both', () => {

@@ -15,7 +15,7 @@ const workouts = lib.entries.map((e, i) => ({ ...e.workout, id: `w${i}` }) as Wo
 /** Still English: Latin words left once movement names and gym abbreviations are taken out, and no Cyrillic at all. */
 const english = (ru: string) => !/[а-яё]/i.test(ru) && /[a-z]{3,}/.test(ru.replace(/\b(lb|Rx|L1|L2)\b/g, ''));
 /** Lines made only of movement names, which stay English: "Pull-up → Ring Row", "Dip: box dip, push-up", "10 push-ups". */
-const namesOnly = (l: string) => /^[^:]+ → [^:]+$/.test(l) || /^[A-Z][\w &/()-]+: [\w ,/()+-]+$/.test(l) || /^\d+ [a-z -]+(, (\d+ × )?\d+ [a-z -]+)*$/.test(l);
+const namesOnly = (l: string) => /^[^:]+ → [^:]+$/.test(l) || /^[A-Z][\w &/()-]+: [\w ,&/()+-]+$/.test(l) || /^\d+ [a-z -]+(, (\d+ × )?\d+ [a-z -]+)*$/.test(l);
 const lines = (xs: (string | undefined | null)[]) => xs.flatMap((x) => (x ?? '').split('\n')).map((l) => l.replace(/^- /, '').trim()).filter(Boolean);
 
 function sentencesOf(w: Workout, i: number): string[] {
