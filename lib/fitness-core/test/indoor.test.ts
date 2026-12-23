@@ -7,7 +7,7 @@ const lines = (w: Workout) => workoutLines(w, { sex: 'female' });
 describe('indoor (no running) versions', () => {
   it('Helen: each 400 m becomes jacks, toe-taps and climbers, still 3 rounds for time', () => {
     const v = toIndoor(home('3 rounds for time of:\nRun 400 m\n21 kettlebell swings, 53/35 lb\n12 pull-ups', 'Helen'))!;
-    expect(lines(v.workout)).toEqual(['3 rounds for time of:', '30 Jumping Jack', '40 Toe-Tap', '30 Mountain Climber', '21 Dumbbell Swing, 15 lb', '12 Double Dumbbell Bent-over Row, 15 lb']);
+    expect(lines(v.workout)).toEqual(['3 rounds for time of:', '30 Jumping Jack', '40 Toe-Tap', '30 Mountain Climber', '21 Dumbbell Swing, 15 lb', '12 Dumbbell Bent-over Row, 15 lb']);
     expect(v.workout.name).toBe('Helen (indoor)');
     expect(v.workout.scoreType).toBe('time');
     expect(v.changes[1]).toBe('Run 400 m → 30 Jumping Jack, 40 Toe-Tap, 30 Mountain Climber (about 2:24)');

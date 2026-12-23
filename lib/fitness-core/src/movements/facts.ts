@@ -61,7 +61,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     secPerRep: 2.6,
     warmUp: [{ drill: 'wall-ball', text: '10 easy wall balls to the target' }],
     needs: [{ equipment: 'wall' }],
-    home: [{ to: { family: 'thruster', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'thruster', implement: 'dumbbell' } }],
   },
   'kb-swing': {
     mainStress: 'posterior chain', alsoWorks: 'grip, cardio', role: 'metcon', skill: 'low', impact: 'low', station: 'own (KB)',
@@ -81,14 +81,14 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     easier: ['hang snatch pull'], harder: ['heavier load'],
     secPerRep: 2.6,
     warmUp: [{ drill: 'snatch', text: 'Burgener drill with an empty bar: 5 each of down-and-up, elbows high, muscle snatch, snatch land, drop snatch' }],
-    home: [{ to: { family: 'sdhp', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'sdhp', implement: 'dumbbell' } }],
   },
   'clean-pull': {
     mainStress: 'posterior chain', alsoWorks: 'grip', role: 'strength', skill: 'medium', impact: 'low', station: 'own (barbell)',
     easier: ['hang clean pull'], harder: ['heavier load'],
     secPerRep: 2.6,
     warmUp: [{ drill: 'clean', text: 'Empty bar: 5 each of deadlift, hang high pull, muscle clean, front squat, push press' }],
-    home: [{ to: { family: 'sdhp', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'sdhp', implement: 'dumbbell' } }],
   },
   'clean-and-jerk': {
     mainStress: 'posterior chain, overhead', alsoWorks: 'legs, pull, grip', role: 'strength + metcon', skill: 'high', impact: 'low', station: 'own (barbell/DB)',
@@ -227,14 +227,14 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     secPerRep: 2.6,
     warmUp: [{ drill: 'bench', text: 'Empty bar: 10 bench presses' }],
     needs: [{ equipment: 'rack', when: { implement: ['barbell'] } }, { equipment: 'bench' }],
-    home: [{ to: { family: 'bench-press', implement: 'dumbbell', count: 'double', variant: 'floor' } }],
+    home: [{ to: { family: 'bench-press', implement: 'dumbbell', variant: 'floor' } }],
   },
   'good-morning': {
     mainStress: 'posterior chain', alsoWorks: 'midline', role: 'strength', skill: 'medium', impact: 'low', station: 'own (barbell)',
     easier: ['PVC good morning'], harder: ['heavier load'], note: 'Accessory strength; rarely a metcon',
     secPerRep: 2.4,
     warmUp: [{ drill: 'hinge', text: 'Empty bar: 10 Romanian deadlifts' }],
-    home: [{ to: { family: 'deadlift', implement: 'dumbbell', count: 'double', variant: 'romanian' } }],
+    home: [{ to: { family: 'deadlift', implement: 'dumbbell', variant: 'romanian' } }],
   },
   'hip-thrust': {
     mainStress: 'posterior chain', alsoWorks: '', role: 'strength', skill: 'low', impact: 'low', station: 'own (barbell/DB)',
@@ -302,7 +302,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     easier: ['pike push-up', 'box pike HSPU', 'seated DB press'], harder: ['strict HSPU', 'deficit HSPU'],
     secPerRep: 2.8,
     warmUp: [{ drill: 'hspu', text: '5 pike push-ups, 2 kick-ups to the wall, 3 handstand push-ups (or your scaled version)' }],
-    home: [{ to: { family: 'press', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'press', implement: 'dumbbell' } }],
   },
   'handstand-walk': {
     mainStress: 'overhead', alsoWorks: 'midline', role: 'skill', skill: 'high', impact: 'low', station: 'own (floor space)',
@@ -329,12 +329,12 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     easier: ['ring row + push-up', 'jumping muscle-up', 'low-ring transition'], harder: ['strict muscle-up'],
     secPerRep: 4.5,
     warmUp: [{ drill: 'muscle-up', text: '5 ring rows, 5 false-grip hangs or kip swings, 3 transitions on low rings' }],
-    home: [{ to: { family: 'bent-row', implement: 'dumbbell', count: 'double' }, times: 2 }],
+    home: [{ to: { family: 'bent-row', implement: 'dumbbell' }, times: 2 }],
   },
   'bar-hang': {
     mainStress: 'grip, pull', alsoWorks: 'midline', role: 'skill', skill: 'low', impact: 'low', station: 'own (bar)',
     easier: ['shorter hold'], harder: ['chin-over-bar hold', 'weighted'],
-    home: [{ to: { family: 'hold', implement: 'dumbbell', count: 'double', position: 'farmers' } }],
+    home: [{ to: { family: 'hold', implement: 'dumbbell', position: 'farmers' } }],
   },
   'pull-up': {
     mainStress: 'pull', alsoWorks: 'grip, midline', role: 'metcon + strength', skill: 'medium', impact: 'low', station: 'own (bar)',
@@ -345,7 +345,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
       { when: { loaded: true }, drill: 'strict-pull', text: '5 scap pull-ups, 2 × 3 strict pull-ups' },
       { drill: 'pull', text: '5 scap pull-ups, 5 kip swings, 3 pull-ups' },
     ],
-    home: [{ to: { family: 'bent-row', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'bent-row', implement: 'dumbbell' } }],
   },
   'bar-pullover': {
     mainStress: 'pull, midline', alsoWorks: 'grip', role: 'skill', skill: 'medium', impact: 'low', station: 'own (bar)',
@@ -356,21 +356,21 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
       { when: { loaded: true }, drill: 'strict-pull', text: '5 scap pull-ups, 2 × 3 strict pull-ups' },
       { drill: 'pull', text: '5 scap pull-ups, 5 kip swings, 3 pull-ups' },
     ],
-    home: [{ to: { family: 'bent-row', implement: 'dumbbell', count: 'double' }, times: 2 }],
+    home: [{ to: { family: 'bent-row', implement: 'dumbbell' }, times: 2 }],
   },
   'rope-climb': {
     mainStress: 'pull, grip', alsoWorks: 'midline, legs', role: 'metcon', skill: 'high', impact: 'low', station: 'own (rope)',
     easier: ['seated rope pull', 'lying rope pull', 'partial climb'], harder: ['legless rope climb'], note: 'One rope: rotation formats only',
     secPerRep: 20,
     warmUp: [{ drill: 'rope', text: '2 foot-lock practices (stand up on the rope), 1 climb to halfway' }],
-    home: [{ to: { family: 'bent-row', implement: 'dumbbell', count: 'double' }, times: 5 }],
+    home: [{ to: { family: 'bent-row', implement: 'dumbbell' }, times: 5 }],
   },
   'ring-row': {
     mainStress: 'pull', alsoWorks: 'midline', role: 'metcon', skill: 'low', impact: 'low', station: 'own (rings)',
     easier: ['more upright angle'], harder: ['feet elevated', 'strict pull-up'], note: 'One set of rings: rotation formats only',
     secPerRep: 1.6,
     warmUp: [{ drill: 'row-pull', text: '10 ring rows' }],
-    home: [{ to: { family: 'bent-row', implement: 'dumbbell', count: 'double' } }],
+    home: [{ to: { family: 'bent-row', implement: 'dumbbell' } }],
   },
   dip: {
     mainStress: 'push', alsoWorks: 'midline', role: 'metcon + strength', skill: 'medium', impact: 'low', station: 'own (rings/bar)',
@@ -433,6 +433,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     easier: ['plank shoulder taps', 'from knees'], harder: ['heavier dumbbell', 'feet together'],
     warmUp: [{ drill: 'core', text: '10 hollow rocks, 10 sit-ups' }],
     home: [{ to: { family: 'plank-pull-through' } }],
+    dumbbells: 'one',
   },
   plank: {
     mainStress: 'midline', alsoWorks: 'push', role: 'warm-up + skill', skill: 'low', impact: 'low', station: 'none',
@@ -458,7 +459,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     secPerRep: 1.8, easy: true,
     warmUp: [{ drill: 'core', text: '10 hollow rocks, 10 sit-ups' }],
     needs: [{ equipment: 'ghd', when: { implement: ['ghd'] } }],
-    home: [{ to: { family: 'deadlift', implement: 'dumbbell', count: 'double', variant: 'romanian' } }],
+    home: [{ to: { family: 'deadlift', implement: 'dumbbell', variant: 'romanian' } }],
   },
   'air-squat': {
     mainStress: 'legs', alsoWorks: 'cardio', role: 'metcon', skill: 'low', impact: 'low', station: 'none',
@@ -534,7 +535,7 @@ export const BUILT_IN_FACTS: Record<string, PlannerFacts> = {
     easier: ['shorter distance', 'row or bike'], harder: ['longer distance', 'weighted run'],
     secPerMeter: 0.27, easy: true,
     warmUp: [{ drill: 'run', text: 'Leg swings, 2 × 20 m A-skips, 1 × 100 m build-up to workout pace' }],
-    home: [{ when: { implement: ['none'] }, to: 'same' }, { to: { family: 'carry', implement: 'dumbbell', count: 'double', position: 'farmers' } }],
+    home: [{ when: { implement: ['none'] }, to: 'same' }, { to: { family: 'carry', implement: 'dumbbell', position: 'farmers' } }],
   },
   row: {
     mainStress: 'cardio', alsoWorks: 'posterior chain, pull', role: 'metcon', skill: 'low', impact: 'low', station: 'own (rower)',

@@ -15,7 +15,7 @@
 import type { Workout, MovementPrescription, Load, Structure } from '../model/types';
 import type { HomeVersion, Implement } from '../movements/catalog';
 import { FAMILY_BY_ID, fits } from '../movements/catalog';
-import { nameOf, type MovementRef } from '../movements/resolver';
+import { nameOf, canonical, type MovementRef } from '../movements/resolver';
 
 export const MIN_RX: Load = { male: 25, female: 15, unit: 'lb', upTo: true };
 /** How a slow set is written for people who won't read "@42X1". */
@@ -33,7 +33,7 @@ function implementOf(m: MovementPrescription): Implement | undefined {
 
 /** A copy of a movement reference with its parts in one fixed order (the database keeps its own), so equal workouts read as equal text. */
 const REF_ORDER = ['family', 'implement', 'count', 'position', 'start', 'receive', 'style', 'variant'] as const;
-const refOf = (r: MovementRef) => Object.fromEntries(REF_ORDER.filter((k) => r[k]).map((k) => [k, r[k]])) as unknown as MovementRef;
+const refOf = (ref: MovementRef) => { const r = canonical(ref); return Object.fromEntries(REF_ORDER.filter((k) => r[k]).map((k) => [k, r[k]])) as unknown as MovementRef; };
 
 /** A whole new movement for an old one, with its amount scaled (reps × k, or the same time or distance). */
 function swap(m: MovementPrescription, to: MovementRef, k = 1): MovementPrescription {
@@ -85,7 +85,7 @@ export function minimalMovement(m: MovementPrescription, heavy: boolean, opts: M
   const count = fam.facts?.dumbbells || m.movement.count === 'single' ? 'single' : m.movement.count === 'alternating' ? 'alternating' : 'double';
   const { count: _c, ...noCount } = ref;
   const carried = fam.pattern === 'carry' ? { position: m.movement.position ?? 'farmers' } : {};
-  return loaded(swap(m, fam.facts?.dumbbells === 'one-in-both-hands' ? { ...noCount, implement: 'dumbbell' } : { ...ref, implement: 'dumbbell', count, ...carried }), heavy);
+  return loaded(swap(m, fam.facts?.dumbbells === 'one-in-both-hands' ? { ...noCount, implement: 'dumbbell' } : canonical({ ...ref, implement: 'dumbbell', count, ...carried })), heavy);
 }
 
 /** Loads for a converted dumbbell movement: the light Rx, or on a heavy day the person's own load and a slow tempo. */
@@ -115,7 +115,7 @@ export function toMinimal(w: Workout, opts: MinimalOptions = {}): MinimalVersion
     // Same movement on a heavy day: still a slow set with the person's own load.
     const out = heavy && v === m && m.load ? loaded(m, true) : v;
     const from = nameOf(m.movement), to = nameOf(out.movement);
-    // A new name for the same thing ("Dumbbell Thruster" → "Double Dumbbell Thruster") is not a change.
+    // A new name for the same thing ("Single-arm Dumbbell Snatch" → "Dumbbell Snatch") is not a change.
     const same = m.movement.family === out.movement.family && implementOf(m) === implementOf(out);
     if (from !== to && !same) {
       const k = m.reps && out.reps && out.reps !== m.reps ? ` (×${+(out.reps / m.reps).toFixed(1)} reps)` : '';

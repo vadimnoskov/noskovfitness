@@ -167,9 +167,9 @@ function intervalsDraft(inp: DesignInput): Draft | undefined {
 
 /** Four dumbbell Tabatas: total body, upper body, lower body, midsection (Tabata dumbbell template). */
 const DB_TABATA: { part: string; options: MovementPrescription[] }[] = [
-  { part: 'total body', options: [{ movement: { family: 'kb-swing', implement: 'dumbbell', count: 'single' } }, { movement: { family: 'snatch', implement: 'dumbbell', count: 'single' } }] },
-  { part: 'upper body', options: [{ movement: { family: 'press', implement: 'dumbbell', count: 'double' } }, { movement: { family: 'push-press', implement: 'dumbbell', count: 'double' } }, { movement: { family: 'push-up' } }] },
-  { part: 'lower body', options: [{ movement: { family: 'front-squat', implement: 'dumbbell', count: 'double' } }, { movement: { family: 'lunge', implement: 'dumbbell', count: 'double' } }] },
+  { part: 'total body', options: [{ movement: { family: 'kb-swing', implement: 'dumbbell', count: 'single' } }, { movement: { family: 'snatch', implement: 'dumbbell' } }] },
+  { part: 'upper body', options: [{ movement: { family: 'press', implement: 'dumbbell' } }, { movement: { family: 'push-press', implement: 'dumbbell' } }, { movement: { family: 'push-up' } }] },
+  { part: 'lower body', options: [{ movement: { family: 'front-squat', implement: 'dumbbell' } }, { movement: { family: 'lunge', implement: 'dumbbell' } }] },
   { part: 'midsection', options: [{ movement: { family: 'sit-up' } }, { movement: { family: 'v-up' } }] },
 ];
 
