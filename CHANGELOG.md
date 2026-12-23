@@ -8,7 +8,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ### Plank Pull-through
 
-- New movement **Plank Pull-through** (it used to read as Plank). Workouts → Demo clips now lists every movement the app knows, so a clip can be linked to one before any workout uses it.
+- New movement **Plank Pull-through** (it used to read as Plank): weightlifting, counted in reps, one dumbbell or kettlebell. Workouts → Demo clips now lists every movement the app knows, so a clip can be linked to one before any workout uses it.
 
 ### App icon after the first workout
 

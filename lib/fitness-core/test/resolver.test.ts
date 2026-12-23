@@ -26,6 +26,7 @@ describe('movement resolver', () => {
   it('distinguishes genuinely different movements', () => {
     expect(name('Plank Pull-throughs')).toBe('Plank Pull-through');
     expect(resolve('10 plank pull-throughs').review).toBeUndefined();
+    expect(resolve('Cable Pull-throughs').ref?.family).not.toBe('plank-pull-through');
     expect(name('Plank')).toBe('Plank');
     expect(name('Squat Snatches')).toBe('Squat Snatch');
     expect(name('Hang Power Snatches')).toBe('Hang Power Snatch');

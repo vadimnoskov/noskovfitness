@@ -108,6 +108,8 @@ export function minimalMovement(m: MovementPrescription, heavy: boolean, opts: M
     case 'snatch-balance': case 'overhead-squat': case 'back-squat': return loaded(swap(m, db('goblet-squat')), heavy);
     case 'snatch-pull': case 'clean-pull': return loaded(swap(m, db('sdhp')), heavy);
     case 'sled': return swap(m, bw('bear-crawl'));
+    // One dumbbell dragged side to side: never a pair.
+    case 'plank-pull-through': return loaded(swap(m, { family: 'plank-pull-through' }), heavy);
     case 'bench-press': return loaded(swap(m, db('bench-press', false, { variant: 'floor' })), heavy);
   }
   if (fam.modality === 'M') return m;
