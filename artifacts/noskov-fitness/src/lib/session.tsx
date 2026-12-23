@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
-import { useGetMe, getGetMeQueryKey } from '@workspace/api-client-react';
+import { useGetMe, getGetMeQueryKey, useGetMovementCatalog, getGetMovementCatalogQueryKey } from '@workspace/api-client-react';
+import { setCatalog, type Family } from '@workspace/fitness-core';
 import { loginHref } from '@/lib/api';
 
 export interface Person { id: string; name: string; sex: 'male' | 'female'; units: 'lb' | 'kg' }
@@ -18,9 +19,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [path, navigate] = useLocation();
   const onLogin = path === '/login';
   const q = useGetMe({ query: { enabled: !onLogin, retry: false, queryKey: getGetMeQueryKey(), staleTime: 60000 } });
+  // This page reads and names workouts itself, so it uses the server's movement catalog (decision 0050), not the built-in one.
+  // If it can't be loaded, the built-in list still works.
+  const cat = useGetMovementCatalog({ query: { enabled: !onLogin, retry: false, queryKey: getGetMovementCatalogQueryKey(), staleTime: 300000 } });
+  useMemo(() => {
+    if (cat.data) try { setCatalog(cat.data.families as unknown as Family[]); } catch (e) { console.warn('Movement catalog not used', e); }
+  }, [cat.data]);
   const status = q.error && typeof q.error === 'object' && 'status' in q.error ? Number((q.error as { status: unknown }).status) : 0;
   useEffect(() => { if (!onLogin && status === 401) navigate(loginHref()); }, [onLogin, status, navigate]);
-  return <Ctx.Provider value={onLogin ? undefined : (q.data as Me | undefined)}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={onLogin || cat.isLoading ? undefined : (q.data as Me | undefined)}>{children}</Ctx.Provider>;
 }
 
 /** The person's local date (YYYY-MM-DD), so "today" matches their phone, not the server. */

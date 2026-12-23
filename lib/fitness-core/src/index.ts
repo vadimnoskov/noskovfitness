@@ -1,6 +1,7 @@
 export * from './movements/catalog';
 export { BUILT_IN_FAMILIES } from './movements/seed';
 export * from './movements/resolver';
+export * from './movements/edit';
 export * from './model/types';
 export * from './workouts/tags';
 export * from './import/btwb';

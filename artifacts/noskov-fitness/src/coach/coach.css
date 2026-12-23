@@ -204,3 +204,21 @@
 
 .ch-photo { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #e6e1d9); }
 .ch-photo-img { width: 100%; max-width: 420px; height: 120px; object-fit: cover; border-radius: 10px; display: block; }
+/* Movements (decision 0050) */
+.cx .mv-type{width:auto;min-width:130px}
+.cx .mv-find{flex:1 1 220px;width:auto}
+.cx .mv-t{min-width:760px}
+.cx .mv-t{position:relative}
+.cx table.mv-t td{vertical-align:middle}
+.cx .mv-form input[type=number]{text-align:left}
+.cx .mv-thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;flex:none}
+.cx .mv-thumb.has{background:var(--tealSoft);color:var(--tealInk)}
+.cx .mv-thumb.no{border:1.5px dashed var(--line);font-size:11px;color:var(--mute);text-align:center;box-sizing:border-box}
+.cx .mv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cx .mv-form{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:14px}
+.cx .mv-f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.cx .mv-f .note{font-weight:400}
+.cx .mv-spell{width:170px;min-height:34px;border-style:dashed;padding:4px 10px}
+.cx .mv-x{all:unset;cursor:pointer;padding:0 4px;font-size:15px}
+.cx .mv-x:focus-visible{outline:2px solid var(--or)}
+.cx .mv-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}

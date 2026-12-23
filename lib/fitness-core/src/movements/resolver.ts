@@ -1,4 +1,4 @@
-import { FAMILY_BY_ID, familyMatchers, matcherOf, type Family, type Implement, type Count, type Start, type Receive, type Style, type Position } from './catalog';
+import { FAMILY_BY_ID, familyMatchers, matcherOf, spelledIn, type Family, type Implement, type Count, type Start, type Receive, type Style, type Position } from './catalog';
 
 /** A canonical movement: one family plus the attributes that change what the movement is. */
 export interface MovementRef {
@@ -106,7 +106,8 @@ export function resolve(raw: string): Resolution {
 
   if (IGNORED.some((rx) => rx.test(s))) return { input: raw, params, review: 'ignored' };
   if (WORKOUT_NAMES.some((rx) => rx.test(s))) return { input: raw, params, review: 'workout' };
-  const fams = matchesFamily(s);
+  const own = spelledIn(s);
+  const fams = own ? [own.family, ...matchesFamily(own.rest).filter((f) => f !== own.family)] : matchesFamily(s);
   const fam = fams[0];
   if (!fam) return { input: raw, params, review: 'unknown' };
 

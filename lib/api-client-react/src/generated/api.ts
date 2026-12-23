@@ -75,6 +75,10 @@ import type {
   CoachLibraryWorkout,
   CoachMemberDetailsInput,
   CoachMessageInput,
+  CoachMovementDeleteInput,
+  CoachMovementInput,
+  CoachMovementResult,
+  CoachMovements,
   CoachNoteInput,
   CoachNotes,
   CoachOverview,
@@ -111,6 +115,7 @@ import type {
   GetCoachDemosParams,
   GetCoachLibraryWorkoutParams,
   GetCoachMemberDetailsParams,
+  GetCoachMovementsParams,
   GetCoachNotesParams,
   GetCoachOverviewParams,
   GetCoachPodPostsParams,
@@ -123,6 +128,7 @@ import type {
   GetKnowledgeMovementParams,
   GetLibraryParams,
   GetMeasurementsParams,
+  GetMovementCatalog200,
   GetTodayParams,
   GetWorkoutDetailParams,
   HealthStatus,
@@ -9849,6 +9855,391 @@ export const useCoachDemoAction = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCoachDemoActionMutationOptions(options), queryClient);
+    }
+
+export const getGetMovementCatalogUrl = () => {
+
+
+
+
+  return `/api/fitness/movement-catalog`
+}
+
+/**
+ * @summary Every base movement as the engine reads it, for the web app's own reading of workouts
+ */
+export const getMovementCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetMovementCatalog200> => {
+
+  return customFetch<GetMovementCatalog200>(getGetMovementCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMovementCatalogQueryKey = () => {
+    return [
+    `/api/fitness/movement-catalog`
+    ] as const;
+    }
+
+
+export const getGetMovementCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getMovementCatalog>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMovementCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMovementCatalog>>> = ({ signal }) => getMovementCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMovementCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getMovementCatalog>>>
+export type GetMovementCatalogQueryError = ErrorType<unknown>
+
+
+export function useGetMovementCatalog<TData = Awaited<ReturnType<typeof getMovementCatalog>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMovementCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMovementCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMovementCatalog<TData = Awaited<ReturnType<typeof getMovementCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMovementCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMovementCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMovementCatalog<TData = Awaited<ReturnType<typeof getMovementCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every base movement as the engine reads it, for the web app's own reading of workouts
+ */
+
+export function useGetMovementCatalog<TData = Awaited<ReturnType<typeof getMovementCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovementCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMovementCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCoachMovementsUrl = (params: GetCoachMovementsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-movements?${stringifiedParams}` : `/api/fitness/coach-movements`
+}
+
+/**
+ * @summary Console: every movement with its use, its clip and its editable record
+ */
+export const getCoachMovements = async (params: GetCoachMovementsParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachMovements> => {
+
+  return customFetch<CoachMovements>(getGetCoachMovementsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachMovementsQueryKey = (params?: GetCoachMovementsParams,) => {
+    return [
+    `/api/fitness/coach-movements`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachMovementsQueryOptions = <TData = Awaited<ReturnType<typeof getCoachMovements>>, TError = ErrorType<unknown>>(params: GetCoachMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachMovementsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachMovements>>> = ({ signal }) => getCoachMovements(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachMovements>>>
+export type GetCoachMovementsQueryError = ErrorType<unknown>
+
+
+export function useGetCoachMovements<TData = Awaited<ReturnType<typeof getCoachMovements>>, TError = ErrorType<unknown>>(
+ params: GetCoachMovementsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachMovements>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachMovements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachMovements<TData = Awaited<ReturnType<typeof getCoachMovements>>, TError = ErrorType<unknown>>(
+ params: GetCoachMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachMovements>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachMovements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachMovements<TData = Awaited<ReturnType<typeof getCoachMovements>>, TError = ErrorType<unknown>>(
+ params: GetCoachMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: every movement with its use, its clip and its editable record
+ */
+
+export function useGetCoachMovements<TData = Awaited<ReturnType<typeof getCoachMovements>>, TError = ErrorType<unknown>>(
+ params: GetCoachMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachMovements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachMovementsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCoachMovementSaveUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-movements/save`
+}
+
+/**
+ * @summary Console: add or change a movement; with check, only say what it would change
+ */
+export const coachMovementSave = async (coachMovementInput: CoachMovementInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachMovementResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachMovementResult>(getCoachMovementSaveUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachMovementInput)
+  }
+);}
+
+
+
+
+
+export const getCoachMovementSaveMutationKey = () => ['coachMovementSave'] as const;
+
+export const getCoachMovementSaveMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachMovementSave>>, TError,CoachMovementSaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachMovementSave>>, TError,CoachMovementSaveMutationVariables, TContext> => {
+
+const mutationKey = getCoachMovementSaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachMovementSave>>, CoachMovementSaveMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachMovementSave(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachMovementSaveMutationResult = NonNullable<Awaited<ReturnType<typeof coachMovementSave>>>
+    export type CoachMovementSaveMutationBody = BodyType<CoachMovementInput>
+    export type CoachMovementSaveMutationError = ErrorType<unknown>
+    export type CoachMovementSaveMutationVariables = {data: BodyType<CoachMovementInput>}
+
+    /**
+ * @summary Console: add or change a movement; with check, only say what it would change
+ */
+export const useCoachMovementSave = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachMovementSave>>, TError,CoachMovementSaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachMovementSave>>,
+        TError,
+        CoachMovementSaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachMovementSaveMutationOptions(options), queryClient);
+    }
+
+export const getCoachMovementDeleteUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-movements/delete`
+}
+
+/**
+ * @summary Console: delete a movement the coach added that nothing uses
+ */
+export const coachMovementDelete = async (coachMovementDeleteInput: CoachMovementDeleteInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachMovementResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachMovementResult>(getCoachMovementDeleteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachMovementDeleteInput)
+  }
+);}
+
+
+
+
+
+export const getCoachMovementDeleteMutationKey = () => ['coachMovementDelete'] as const;
+
+export const getCoachMovementDeleteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachMovementDelete>>, TError,CoachMovementDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachMovementDelete>>, TError,CoachMovementDeleteMutationVariables, TContext> => {
+
+const mutationKey = getCoachMovementDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachMovementDelete>>, CoachMovementDeleteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachMovementDelete(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachMovementDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof coachMovementDelete>>>
+    export type CoachMovementDeleteMutationBody = BodyType<CoachMovementDeleteInput>
+    export type CoachMovementDeleteMutationError = ErrorType<unknown>
+    export type CoachMovementDeleteMutationVariables = {data: BodyType<CoachMovementDeleteInput>}
+
+    /**
+ * @summary Console: delete a movement the coach added that nothing uses
+ */
+export const useCoachMovementDelete = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachMovementDelete>>, TError,CoachMovementDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachMovementDelete>>,
+        TError,
+        CoachMovementDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachMovementDeleteMutationOptions(options), queryClient);
     }
 
 export const getGetCoachLibraryUrl = () => {

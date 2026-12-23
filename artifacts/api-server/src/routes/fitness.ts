@@ -1,15 +1,16 @@
 import { Router, type IRouter } from 'express';
 import cookieParser from 'cookie-parser';
 import { timingSafeEqual } from 'node:crypto';
-import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
+import { getGroup, getPolicy, getEquipmentProfiles, syncFollower, refreshMovementCatalog, holdDates, heldDates, sql, importLibrary, libraryCounts, flaggedWorkouts, readLibrary } from '@workspace/fitness-db';
 import { FamilyLoginBody, FitnessActionBody, FitnessActionParams, GetFitnessPageQueryParams, GetFitnessPageResponse, ChangeMyPasswordBody, SetAthletePasswordBody, SetAthletePasswordParams, GetTodayQueryParams, GetCoachingNoteQueryParams, SetPlanNoteBody, GetHistoryQueryParams, GetWorkoutDetailQueryParams, SearchWorkoutsQueryParams, LogResultBody, DeleteResultParams, CreateWorkoutBody, SetLoadProfileBody, SetLoadProfileParams, SetAthleteVersionBody, SetKnowledgeCardBody, AskKnowledgeBody, TeachKnowledgeBody, DecideTeachingBody, SaveMeasurementsBody, ImportWeightsBody, SaveCheckInBody, SetConditioningPriorBody, SetWeaknessesBody,
-  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, CoachDraftActionBody, CoachDraftActionResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, GetAppNearbyPodsResponse, SetAppLanguageBody, SetAppLanguageResponse, AppNearbyPodsActionBody, AppNearbyPodsActionResponse, DeleteAppAccountBody, DeleteAppAccountResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, SetMemberZipBody, SetMemberParkBody, SetMemberParkResponse, SetAppParkBody, SetAppParkResponse, SetMemberZipResponse, GetAppMembershipResponse, AppMembershipCheckoutResponse, AppMembershipPortalResponse, SetMemberCompBody, SetMemberCompResponse, GetCoachPriceResponse, SetCoachPriceBody, SetCoachPriceResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse, GetCoachLibraryResponse, GetCoachLibraryWorkoutQueryParams, GetCoachLibraryWorkoutResponse, ReadCoachLibraryTextBody, ReadCoachLibraryTextResponse, SaveCoachLibraryWorkoutBody, SaveCoachLibraryWorkoutResponse, CoachLibraryActionBody, CoachLibraryActionResponse, GetAppChallengeQueryParams, GetAppChallengeResponse, GetCoachChallengesResponse, GetCoachChallengeQueryParams, GetCoachChallengeResponse, SaveCoachChallengeBody, SaveCoachChallengeResponse, CoachChallengeActionBody, CoachChallengeActionResponse, GetAppDetailsResponse, SetAppDetailsBody, SetAppDetailsResponse, GetCoachDetailsResponse, SetCoachDetailsBody, SetCoachDetailsResponse, GetCoachMemberDetailsQueryParams, GetCoachMemberDetailsResponse, SetCoachMemberDetailsBody, SetCoachMemberDetailsResponse } from '@workspace/api-zod';
+  AppLoginResponse, GetAppMeResponse, GetAppTodayQueryParams, GetAppCoachResponse, AppAskCoachBody, AppAskCoachResponse, GetCoachInboxResponse, GetCoachOverviewQueryParams, GetCoachOverviewResponse, GetCoachThreadQueryParams, GetCoachThreadResponse, CoachReplyBody, CoachReplyResponse, CoachDraftActionBody, CoachDraftActionResponse, GetAppPodQueryParams, GetAppPodResponse, AppPodPostBody, AppPodPostResponse, AppPodCheerBody, AppPodCheerResponse, AppPodCommentBody, AppPodCommentResponse, AppPodDeleteBody, AppPodDeleteResponse, GetAppPodUnreadResponse, SetAppPodNotifyBody, SetAppPodNotifyResponse, AppPodPinBody, AppPodPinResponse, AppPhotoBody, AppPhotoResponse, GetAppIntakeQueryParams, GetAppIntakeResponse, SaveAppIntakeBody, SaveAppIntakeResponse, SaveIntakeQuestionsBody, SaveIntakeQuestionsResponse, GetCoachNotesQueryParams, GetCoachNotesResponse, SaveCoachNoteBody, SaveCoachNoteResponse, GetAppPauseQueryParams, GetAppPauseResponse, SetAppPauseBody, SetAppPauseResponse, GetAppNearbyPodsResponse, SetAppLanguageBody, SetAppLanguageResponse, AppNearbyPodsActionBody, AppNearbyPodsActionResponse, DeleteAppAccountBody, DeleteAppAccountResponse, AppEmailCodeBody, AppEmailCodeResponse, AppEmailLoginBody, AppEmailLoginResponse, GetAppInviteInfoQueryParams, GetAppInviteInfoResponse, GetAppInviteResponse, GetCoachInvitesResponse, CoachInviteActionBody, CoachInviteActionResponse, SetMemberEmailBody, SetMemberEmailResponse, SetMemberZipBody, SetMemberParkBody, SetMemberParkResponse, SetAppParkBody, SetAppParkResponse, SetMemberZipResponse, GetAppMembershipResponse, AppMembershipCheckoutResponse, AppMembershipPortalResponse, SetMemberCompBody, SetMemberCompResponse, GetCoachPriceResponse, SetCoachPriceBody, SetCoachPriceResponse, GetAppProgressQueryParams, GetAppProgressResponse, GetAppTodayResponse, GetAppHistoryQueryParams, GetAppHistoryResponse, GetAppWorkoutQueryParams, GetAppWorkoutResponse, AppLogResultBody, AppLogResultResponse, GetCoachPodsQueryParams, GetCoachPodsResponse, GetCoachPodPostsQueryParams, GetCoachPodPostsResponse, CoachPodActionBody, CoachPodActionResponse, GetCoachDemosQueryParams, GetCoachMovementsQueryParams, GetCoachMovementsResponse, CoachMovementSaveBody, CoachMovementSaveResponse, CoachMovementDeleteBody, CoachMovementDeleteResponse, GetCoachDemosResponse, CoachDemoUploadLinkBody, CoachDemoUploadLinkResponse, CoachDemoActionBody, CoachDemoActionResponse, GetCoachLibraryResponse, GetCoachLibraryWorkoutQueryParams, GetCoachLibraryWorkoutResponse, ReadCoachLibraryTextBody, ReadCoachLibraryTextResponse, SaveCoachLibraryWorkoutBody, SaveCoachLibraryWorkoutResponse, CoachLibraryActionBody, CoachLibraryActionResponse, GetAppChallengeQueryParams, GetAppChallengeResponse, GetCoachChallengesResponse, GetCoachChallengeQueryParams, GetCoachChallengeResponse, SaveCoachChallengeBody, SaveCoachChallengeResponse, CoachChallengeActionBody, CoachChallengeActionResponse, GetAppDetailsResponse, SetAppDetailsBody, SetAppDetailsResponse, GetCoachDetailsResponse, SetCoachDetailsBody, SetCoachDetailsResponse, GetCoachMemberDetailsQueryParams, GetCoachMemberDetailsResponse, SetCoachMemberDetailsBody, SetCoachMemberDetailsResponse } from '@workspace/api-zod';
 import { COOKIE } from '../fitness/auth';
 import * as accounts from '../fitness/accounts';
 import { SESSION_COOKIE, SESSION_DAYS } from '../fitness/accounts';
 import * as logging from '../fitness/logging';
 import * as data from '../fitness/data';
 import * as demos from '../fitness/demos';
+import * as movementAdmin from '../fitness/movement-admin';
 import * as pods from '../fitness/pods';
 import * as nearbyPods from '../fitness/nearby-pods';
 import * as askCoach from '../fitness/ask-coach';
@@ -53,6 +54,8 @@ router.use('/fitness/app', (req, res, next) => {
 });
 router.use(cookieParser());
 router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+// A movement changed on another server shows here within a minute.
+router.use((_req, _res, next) => { refreshMovementCatalog().catch(() => {}); next(); });
 const safeNext = (value: unknown) => typeof value === 'string' && /^\/(?![\\/])/.test(value) && !/[\r\n\\]/.test(value) ? value : '/';
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -855,6 +858,25 @@ router.post('/fitness/coach-demos/action', wrap(async (req, res) => {
   if (!d || (d.title ?? '').length > 80 || (d.key ?? '').length > 200 || ((d.action === 'add' || d.action === 'replace') && !d.uploadId) || (d.action !== 'add' && !d.slug)) throw new logging.InputError('Check the clip form.');
   headCoach(res);
   return CoachDemoActionResponse.parse(await demos.coachDemoAction(d as demos.DemoAction));
+}));
+// Movements (decision 0050): the catalog for the web app's own reading; the console's list for coaches; changes by the head coach.
+router.get('/fitness/movement-catalog', wrap(async () => movementAdmin.catalog()));
+router.get('/fitness/coach-movements', wrap(async (req, res) => {
+  const p = GetCoachMovementsQueryParams.safeParse(req.query);
+  if (!p.success || !/^\d{4}-\d\d-\d\d$/.test(p.data.date)) throw new logging.InputError('Choose a date.');
+  await coachOnly(res);
+  return GetCoachMovementsResponse.parse(await movementAdmin.coachMovements(p.data.date));
+}));
+const movementCoach = (res: any) => { if (!userOf(res)!.isCoach) throw new logging.InputError('Only the head coach can change movements.', 403); return userOf(res)!.id; };
+router.post('/fitness/coach-movements/save', wrap(async (req, res) => {
+  const p = CoachMovementSaveBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the movement form.');
+  return CoachMovementSaveResponse.parse(await movementAdmin.save(p.data, movementCoach(res)));
+}));
+router.post('/fitness/coach-movements/delete', wrap(async (req, res) => {
+  const p = CoachMovementDeleteBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Movement not found.');
+  return CoachMovementDeleteResponse.parse(await movementAdmin.remove(p.data.id, movementCoach(res)));
 }));
 // Workout library review (decision 0040): anyone coaching reviews; the planner proposes only Reviewed workouts.
 router.get('/fitness/coach-library', wrap(async (_req, res) => {
