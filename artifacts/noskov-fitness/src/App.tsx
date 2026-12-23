@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { Link, Redirect, Route, Switch, useLocation, useSearch, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import CalendarPage from '@/pages/calendar';
-import ProgramPage from '@/pages/program';
 import Analysis from '@/pages/analysis';
 import Benchmarks from '@/pages/benchmarks';
 import Settings from '@/pages/settings';
@@ -19,7 +18,7 @@ import WorkoutsPage from '@/pages/workouts';
 import Account from '@/pages/account';
 import FitnessPage from '@/pages/fitness';
 import { SessionProvider, useMe, isCoaching } from '@/lib/session';
-import '@/lib/program';
+import { useProgram } from '@/lib/program';
 import AthletesPage from '@/pages/athletes';
 import MessagesPage from '@/pages/messages';
 import { CoachShell, Legacy } from '@/coach/Shell';
@@ -39,7 +38,7 @@ import CoachChallenges from '@/coach/Challenges';
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
 const TITLES: Record<string, string> = {
-  '/today': 'Today', '/history': 'History', '/workouts': 'Workouts', '/account': 'Account', '/calendar': 'Program calendar', '/program': 'Program',
+  '/today': 'Today', '/history': 'History', '/workouts': 'Workouts', '/account': 'Account', '/calendar': 'Program calendar',
   '/analysis': 'Programming analysis', '/athletes': 'Athletes', '/benchmarks': 'Benchmarks', '/settings': 'Programming settings', '/messages': 'Messages', '/login': 'Sign in',
 };
 
@@ -69,7 +68,7 @@ function Layout({ children }: { children: ReactNode }) {
             <>
               <Link href="/messages">Messages</Link>
               <Link href="/athletes">Athletes</Link>
-              <Link href="/program">Program</Link>
+              <Link href="/coach/program">Program</Link>
               <Link href="/calendar">Calendar</Link>
               <Link href="/analysis">Analysis</Link>
             </>
@@ -80,8 +79,7 @@ function Layout({ children }: { children: ReactNode }) {
           {coaching ? <Link href="/coach" className="newcx">New console</Link> : null}
         </nav>
       </header>
-      {/* The program planner uses the whole browser width so each day gets more room on big screens. */}
-      <main className={path.startsWith('/program') ? 'full' : undefined}>{children}</main>
+      <main>{children}</main>
     </>
   );
 }
@@ -92,6 +90,13 @@ function CoachOnly({ children, any }: { children: ReactNode; any?: boolean }) {
   if (!me) return <p className="empty">Loading…</p>;
   if (!(any ? isCoaching(me) : me.user.isCoach)) return <Redirect to="/today" replace />;
   return <>{children}</>;
+}
+
+/** The old planner's address (bookmarks, links on old pages) opens the same program in the console. */
+function ToConsoleProgram() {
+  const q = new URLSearchParams(useSearch()), program = useProgram();
+  if (!q.has('program') && program !== 'family') q.set('program', program);
+  return <Redirect to={`/coach/program?${q}`} replace />;
 }
 
 function Router() {
@@ -109,7 +114,7 @@ function Router() {
         <Route path="/messages"><CoachOnly any><MessagesPage /></CoachOnly></Route>
         <Route path="/athletes"><CoachOnly any><AthletesPage /></CoachOnly></Route>
         <Route path="/calendar"><CoachOnly any><CalendarPage /></CoachOnly></Route>
-        <Route path="/program"><CoachOnly any><ProgramPage /></CoachOnly></Route>
+        <Route path="/program"><CoachOnly any><ToConsoleProgram /></CoachOnly></Route>
         <Route path="/analysis"><CoachOnly any><Analysis /></CoachOnly></Route>
         <Route path="/knowledge/movements/:key"><CoachOnly><MovementPage /></CoachOnly></Route>
         <Route path="/knowledge/movements"><CoachOnly><MovementsPage /></CoachOnly></Route>
@@ -156,7 +161,7 @@ function CoachRouter() {
           <Route path="/calendar/full">{old(<CalendarPage />)}</Route>
           <Route path="/calendar"><CoachCalendar /></Route>
           <Route path="/log"><CoachOnly any><CoachLog /></CoachOnly></Route>
-          <Route path="/program/full">{old(<ProgramPage />)}</Route>
+          <Route path="/program/full"><Redirect to="/program" replace /></Route>
           <Route path="/program"><CoachProgram /></Route>
           <Route path="/analysis"><CoachFitness tab="mix" /></Route>
           <Route path="/knowledge/movements/:key"><CoachOnly>{old(<MovementPage />)}</CoachOnly></Route>

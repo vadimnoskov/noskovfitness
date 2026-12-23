@@ -39,9 +39,10 @@ export function WarmUpBox({ dayId, warmUp, coach }: { dayId: string; warmUp: Day
 }
 
 /** Coach: change a day's warm-up (this day, or every time this workout is programmed), or use a saved one. */
-export function WarmUpEditor({ dayId, warmUp, onDone, reload }: { dayId: string; warmUp: DayWarmUp; onDone?: () => void; reload?: boolean }) {
+/** `program`: the day's program, when it is not the one picked for the old pages. */
+export function WarmUpEditor({ dayId, warmUp, onDone, reload, program }: { dayId: string; warmUp: DayWarmUp; onDone?: () => void; reload?: boolean; program?: string }) {
   const qc = useQueryClient();
-  const m = useFitnessAction();
+  const m = useFitnessAction(program ? { request: { headers: { 'x-program': program } } } : undefined);
   const [text, setText] = useState(warmUp.text);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);

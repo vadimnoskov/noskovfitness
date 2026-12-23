@@ -1,5 +1,5 @@
 import { sql, checkPlannedDays } from '@workspace/fitness-db';
-import { withCap, type Workout, type WorkoutTags, type ScoreBreakdown } from '@workspace/fitness-core';
+import { withCap, workMinutes, workoutFacts, type Workout, type WorkoutFacts, type WorkoutTags, type ScoreBreakdown } from '@workspace/fitness-core';
 import { resolveWarmUp, lightDays, implementsOf, type DayWarmUp } from './warmups';
 import { volumeWarningsFor } from './volume';
 import { showWritten } from './logging';
@@ -8,8 +8,12 @@ export interface PlannedDay {
   id: string; date: string; seq: number; status: 'proposed' | 'approved' | 'done' | 'skipped';
   equipmentId: string | null; workoutId: string; name: string | null; benchmark: { category: string; label?: string } | null;
   workout: Workout; tags: WorkoutTags;
+  /** What the board shows and counts (short name, minutes, reps, muscles, worksheet rows). */
+  facts: WorkoutFacts;
+  /** The next later date this program has the same workout on. */
+  again: string | null;
   /** by 'minimal': the day follows the family's; `fromTitle` and `changes` say from what and how. */
-  origin: { by: string; score?: ScoreBreakdown; fromTitle?: string; alternative?: string; changes?: string[] };
+  origin: { by: string; mine?: boolean; score?: ScoreBreakdown; fromTitle?: string; alternative?: string; changes?: string[] };
   /** The family's workout this day follows (minimal-equipment track). */
   family?: { workout: Workout; benchmark: { category: string; label?: string } | null } | null;
   alternatives: { candidateId: string; score: ScoreBreakdown; name?: string | null; tags?: WorkoutTags; workout?: Workout }[];
@@ -27,7 +31,9 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
   const rows = await sql`
     SELECT d.id, d.date::text AS date, d.seq, d.status, d.equipment_profile_id, d.origin, d.alternatives, d.warnings,
            w.id AS wid, w.name, w.benchmark, w.structure, w.movements, w.score_type, w.tags, w.original_text, w.text_check, w.published_text, w.source, w.review_status, w.repeat_every_days, w.repeat_until::text AS repeat_until, w.repeat_times, w.repeat_from::text AS repeat_from,
-           d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up
+           d.warm_up AS day_warm_up, w.warm_up AS workout_warm_up,
+           (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (r.score->>'timeSec')::numeric) FROM results r WHERE r.workout_id = w.id AND r.score ? 'timeSec') AS med,
+           (SELECT min(n.date)::text FROM program_days n WHERE n.group_id = d.group_id AND n.main_workout_id = d.main_workout_id AND n.date > d.date AND n.status IN ('proposed','approved')) AS again
     FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
     WHERE d.group_id = ${groupId} AND d.date BETWEEN ${from} AND ${to} ORDER BY d.date, d.seq`;
   const altIds = [...new Set(rows.flatMap((r) => (r.alternatives as { candidateId: string }[]).map((a) => a.candidateId)))];
@@ -57,7 +63,7 @@ export async function getPlannedDays(groupId: string, from: string, to: string):
     const workout: Workout = showWritten(r, base) ? { ...base, originalText: r.original_text } : base;
     return {
     id: r.id, date: r.date, seq: r.seq, status: r.status, equipmentId: r.equipment_profile_id, workoutId: r.wid, name: r.name, benchmark: r.benchmark,
-    workout, tags: r.tags, origin: r.origin,
+    workout, tags: r.tags, origin: r.origin, facts: workoutFacts(base, r.tags, workMinutes(base, r.med ? Number(r.med) : undefined), r.benchmark), again: r.again ?? null,
     family: (() => {
       const f = famById.get((r.origin as { from?: string }).from ?? '');
       return f ? { workout: { id: f.id, name: f.name ?? undefined, structure: withCap(f.structure, f.original_text), movements: f.movements, scoreType: f.score_type } as Workout, benchmark: f.benchmark } : null;

@@ -614,9 +614,8 @@ function partB(test: Candidate, date: string, input: PlanInput, window: PastDay[
 /** How much a part B loses for sharing a movement with the test (scores are roughly 0–1). */
 const OVERLAP_COST = 0.05;
 
-/** Fill the given dates in order; each choice becomes part of the picture for the next. */
-export function plan(input: PlanInput): Proposal[] {
-  const out: Proposal[] = [];
+/** What planning needs besides the caller's input: the days so far in order, and the week's outline. */
+function prepare(input: PlanInput) {
   const timeline = [...input.history].sort((a, b) => a.date.localeCompare(b.date));
   const lastW = new Map(input.lastWorkoutDate);
   const lastL = new Map(input.lastLiftTest ?? []);
@@ -634,12 +633,37 @@ export function plan(input: PlanInput): Proposal[] {
   const candidates = input.candidates.map((c) => (c.repeat?.times !== undefined ? { ...c, repeat: { ...c.repeat } } : c));
   const local: PlanInput = { ...input, candidates, lastWorkoutDate: lastW, lastLiftTest: lastL, outline: input.outline ?? weekOutline(input.dates, heavyWeeks, { heavy: input.policy.rules.heavyPerWeek, cardio: input.policy.rules.cardioPerWeek, cardioWeeks }), lastLongDate: lastLong };
   if (!local.benchmarkDays && input.policy.rules.maxBenchmarksPerWeek === 1) local.benchmarkDays = benchmarkDays(input.dates, local.outline);
+  return { local, timeline, candidates, lastW, lastL, isLong };
+}
+
+/** The picture around one date: the weeks before it and its neighbours. Sets the movement dates in `local` for it. */
+function lookAround(date: string, input: PlanInput, local: PlanInput, timeline: PastDay[]) {
+  Object.assign(local, movementDates(timeline, input.lastMovementDate, date), { laterDays: timeline.filter((d) => d.date > date) });
+  const window = timeline.filter((d) => d.date < date && days(d.date, date) <= input.policy.windowDays);
+  const prevDay = timeline.filter((d) => d.date < date).at(-1);
+  const yesterday = prevDay && days(prevDay.date, date) === 1 ? prevDay : undefined;
+  const tomorrow = timeline.find((d) => days(date, d.date) === 1);
+  return { window, yesterday, tomorrow };
+}
+
+/**
+ * Every candidate for one date, for the coach to choose from: its score and, where a rule speaks against it, which one.
+ * Best first; the ones a rule speaks against come after the others.
+ */
+export function rankDay(input: PlanInput, date: string): { c: Candidate; score: ScoreBreakdown; reason?: string }[] {
+  const { local, timeline, candidates } = prepare({ ...input, dates: [date] });
+  const { window, yesterday, tomorrow } = lookAround(date, input, local, timeline);
+  return candidates
+    .map((c) => ({ c, score: score(c, date, local, window, yesterday, tomorrow), reason: blocked(c, date, local, window, yesterday, tomorrow) }))
+    .sort((a, b) => Number(!!a.reason) - Number(!!b.reason) || b.score.total - a.score.total || a.c.id.localeCompare(b.c.id));
+}
+
+/** Fill the given dates in order; each choice becomes part of the picture for the next. */
+export function plan(input: PlanInput): Proposal[] {
+  const out: Proposal[] = [];
+  const { local, timeline, candidates, lastW, lastL, isLong } = prepare(input);
   for (const date of [...input.dates].sort()) {
-    Object.assign(local, movementDates(timeline, input.lastMovementDate, date), { laterDays: timeline.filter((d) => d.date > date) });
-    const window = timeline.filter((d) => d.date < date && days(d.date, date) <= input.policy.windowDays);
-    const prevDay = timeline.filter((d) => d.date < date).at(-1);
-    const yesterday = prevDay && days(prevDay.date, date) === 1 ? prevDay : undefined;
-    const tomorrow = timeline.find((d) => days(date, d.date) === 1);
+    const { window, yesterday, tomorrow } = lookAround(date, input, local, timeline);
     const ranked = candidates
       .filter((c) => !blocked(c, date, local, window, yesterday, tomorrow))
       .map((c) => ({ c, s: score(c, date, local, window, yesterday, tomorrow) }))

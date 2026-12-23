@@ -87,7 +87,7 @@ function ProgramBlock({ p, coaches }: { p: Program; coaches: People['coaches'] }
       <h2 className="sec">{p.name}</h2>
       <p className="small">Coach: {coachName} · Training days: {p.trainingDays.map((d) => DAYS[d - 1]).join(', ')} · Default location: {p.locations.find((l) => l.id === p.defaultLocation)?.name ?? 'none yet'} · Track: {TRACK_NAME[p.track] ?? p.track}</p>
       <div className="row wrap">
-        <button type="button" className="btn sm" onClick={() => open('/program')}>Open program</button>
+        <button type="button" className="btn sm" onClick={() => open(`/program?program=${p.id}`)}>Open program</button>
         <button type="button" className="btn sm" onClick={() => open('/settings')}>Programming settings</button>
         <button type="button" className="btn ghost sm" onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit days and coach'}</button>
       </div>

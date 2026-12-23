@@ -46,7 +46,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [propose, approve, approveAll, unapprove, swap, setLocation, skip, insert, neverPropose, replan, fixDay, savePolicyAction, resetPolicyAction, usePublishedProfileAction, move, setCap, setRepeat, setWarmUp, saveWarmUpTemplate, deleteWarmUpTemplate, useDraft, followFamily]
+            enum: [propose, approve, approveAll, unapprove, swap, setLocation, skip, insert, neverPropose, replan, fixDay, savePolicyAction, resetPolicyAction, usePublishedProfileAction, move, setCap, setRepeat, setWarmUp, saveWarmUpTemplate, deleteWarmUpTemplate, useDraft, followFamily, again]
       requestBody:
         required: true
         content:
@@ -1536,6 +1536,124 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachMovementResult" }
+  /fitness/planner/board:
+    get:
+      operationId: getPlannerBoard
+      tags: [fitness]
+      summary: "Console: a program's targets and rules, the starting points for targets, repeated benchmarks and how many workouts wait for a weight (decision 0053)"
+      responses:
+        "200":
+          description: Board
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/options:
+    get:
+      operationId: getPlannerOptions
+      tags: [fitness]
+      summary: "Console: workouts to put on a day, best first for that day and the targets; with a search, the whole library"
+      parameters:
+        - { in: query, name: date, required: true, schema: { type: string } }
+        - { in: query, name: dayId, schema: { type: string } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: time, schema: { type: string } }
+        - { in: query, name: scheme, schema: { type: string } }
+        - { in: query, name: load, schema: { type: string } }
+        - { in: query, name: modality, schema: { type: string } }
+        - { in: query, name: like, schema: { type: string, enum: [same, different] } }
+        - { in: query, name: offset, schema: { type: integer } }
+      responses:
+        "200":
+          description: Workouts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/preview:
+    post:
+      operationId: previewPlan
+      tags: [fitness]
+      summary: "Console: the plan a re-plan would give, nothing saved"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlannerPlanInput" }
+      responses:
+        "200":
+          description: Plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/use:
+    post:
+      operationId: usePreviewedPlan
+      tags: [fitness]
+      summary: "Console: save the previewed targets and rules and re-plan the open days with them"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlannerPlanInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/policy:
+    post:
+      operationId: savePlannerBoard
+      tags: [fitness]
+      summary: "Console: save targets and rules of the Balance screen"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlannerPolicyInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/undo:
+    post:
+      operationId: undoPlannerChange
+      tags: [fitness]
+      summary: "Console: put the program back as it was before the last change (15 minutes)"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/to-check:
+    get:
+      operationId: getWorkoutsToCheck
+      tags: [fitness]
+      summary: "Console: barbell workouts whose text gives no weight; the planner leaves them out until the coach says how heavy"
+      responses:
+        "200":
+          description: Workouts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
+  /fitness/planner/settle:
+    post:
+      operationId: settleWorkoutLoad
+      tags: [fitness]
+      summary: "Console: how heavy such a workout is, in words or as a weight, or hide it"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlannerSettleInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FitnessPage" }
   /fitness/coach-library:
     get:
       operationId: getCoachLibrary
@@ -2942,6 +3060,28 @@ components:
         text: { type: string }
         name: { type: string, nullable: true }
         review: { type: boolean }
+    PlannerPolicyInput:
+      type: object
+      properties:
+        targets: { type: object, additionalProperties: { type: object, additionalProperties: { type: number } } }
+        rules: { type: object, additionalProperties: { type: number } }
+    PlannerPlanInput:
+      type: object
+      required: [from, to, today]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        today: { type: string, description: "The coach's today: days before it keep what they have." }
+        targets: { type: object, additionalProperties: { type: object, additionalProperties: { type: number } } }
+        rules: { type: object, additionalProperties: { type: number } }
+    PlannerSettleInput:
+      type: object
+      required: [workoutId]
+      properties:
+        workoutId: { type: string }
+        load: { type: string, enum: [light, medium, heavy] }
+        weight: { type: string }
+        hide: { type: boolean }
     CoachLibraryActionInput:
       type: object
       required: [ids, action]

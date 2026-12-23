@@ -49,7 +49,7 @@ export async function loadCandidates(): Promise<Candidate[]> {
 }
 
 /** The program's history (its members' results, one entry per date) plus its planned days, from `from` on. */
-async function loadPicture(groupId: string, from: string, exclude?: { from: string; to: string }) {
+async function loadPicture(groupId: string, from: string, exclude?: { from: string; to: string; keep?: string[] }) {
   const [res, planned] = await Promise.all([
     sql`
       SELECT r.date::text AS date, w.id, w.tags, w.benchmark, w.structure, w.movements, w.score_type, array_agg(DISTINCT wm.movement_key) AS keys
@@ -60,7 +60,7 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
       SELECT d.date::text AS date, w.id, w.tags, w.benchmark, w.structure, w.movements, w.score_type, array_agg(DISTINCT wm.movement_key) AS keys
       FROM program_days d JOIN workouts w ON w.id = d.main_workout_id JOIN workout_movements wm ON wm.workout_id = w.id
       WHERE d.group_id = ${groupId} AND d.status IN ('approved','proposed') AND d.date >= ${from}
-        ${exclude ? sql`AND NOT (d.status = 'proposed' AND d.date BETWEEN ${exclude.from} AND ${exclude.to})` : sql``}
+        ${exclude ? sql`AND NOT (d.status = 'proposed' AND d.date BETWEEN ${exclude.from} AND ${exclude.to} AND d.date <> ALL(${exclude.keep ?? []}::date[]))` : sql``}
       GROUP BY d.date, w.id`,
   ]);
   const byDate = new Map<string, PastDay>();
@@ -87,19 +87,20 @@ async function loadPicture(groupId: string, from: string, exclude?: { from: stri
 }
 
 /**
- * Propose workouts for every open training day in [from, to]. Existing proposed days in the range are replaced;
- * approved and done days are kept and taken into account.
+ * Propose workouts for every open training day in [from, to]. Existing proposed days in the range are replaced; approved
+ * and done days, and the ones the coach chose or moved, are kept and taken into account (`replaceMine` replaces those
+ * too: the coach asked for a new pick for that very day).
  */
-export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; monoOnly?: boolean } = {}) {
+export async function proposeRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; monoOnly?: boolean; replaceMine?: boolean } = {}) {
   // A program that follows another (the minimal-equipment track) gets its days from that program, not the planner,
   // except an extra day the coach adds there by hand ("+ Add" on a rest day).
   if (['minimal', 'challenge'].includes((await getGroup(groupId))?.track ?? '') && !(opts.extraDates?.length && from === to)) return { planned: 0, skippedDates: 0 };
-  const { proposals, policy, dates, profileFor } = await planRange(groupId, from, to, opts);
+  const { proposals, policy, dates, keep, profileFor } = await planRange(groupId, from, to, opts);
   await sql.begin(async (tx) => {
-    await tx`DELETE FROM program_days WHERE group_id = ${groupId} AND status = 'proposed' AND date BETWEEN ${from} AND ${to}`;
+    await tx`DELETE FROM program_days WHERE group_id = ${groupId} AND status = 'proposed' AND date BETWEEN ${from} AND ${to} AND date <> ALL(${keep}::date[])`;
     for (const p of proposals) {
-      await tx`INSERT INTO program_days (group_id, date, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
-        VALUES (${groupId}, ${p.date}, 'proposed', ${profileFor(p.date).id}, ${p.candidateId},
+      await tx`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
+        VALUES (${groupId}, ${p.date}, (SELECT coalesce(max(seq), 0) + 1 FROM program_days WHERE group_id = ${groupId} AND date = ${p.date}), 'proposed', ${profileFor(p.date).id}, ${p.candidateId},
           ${tx.json({ by: 'engine', score: p.score, policyVersion: policy.version } as never)}, ${tx.json(p.alternatives as never)}, ${tx.json(p.warnings)})`;
       // A short test's part B (a heavy lift or a second workout) is the same day's second workout.
       if (p.partB) await tx`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
@@ -110,10 +111,6 @@ export async function proposeRange(groupId: string, from: string, to: string, op
   return { planned: proposals.length, skippedDates: dates.length - proposals.length };
 }
 
-/**
- * What the planner would propose for the open days in [from, to] (nothing is saved). `policy` overrides the saved one,
- * e.g. to preview a setting change before the coach confirms it.
- */
 /**
  * Weakness-grid cells the group's training should lean into a little (see plannerWeakness in fitness-core). Built from
  * each member's own results and measurements; empty when nobody has enough data.
@@ -154,19 +151,33 @@ export async function loadPublishedNext(): Promise<Map<string, Set<string>>> {
   return map;
 }
 
+export interface PlanOptions {
+  extraDates?: string[]; monoOnly?: boolean;
+  /** Plan with these settings instead of the saved ones (a preview). */
+  policy?: ProgrammingPolicy;
+  /** Also replace proposed days the coach chose or moved. */
+  replaceMine?: boolean;
+  /** Save nothing at all, not even the dumbbell versions a plan uses (a preview). */
+  dry?: boolean;
+}
+
 /**
  * Everything the planner needs for the open days in [from, to]: the library, the history and the settings.
  * `monoOnly`: only monostructural workouts (a run, row, bike, ski or swim), e.g. an extra weekend day.
  */
-export async function planInput(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
+export async function planInput(groupId: string, from: string, to: string, opts: PlanOptions = {}) {
   const [saved, group, profiles, library] = await Promise.all([getPolicy(groupId), getGroup(groupId), getEquipmentProfiles(groupId), loadCandidates()]);
   const onTrack = await trackCandidates(library, group.track ?? 'full');
   const candidates = opts.monoOnly ? onTrack.filter((c) => c.tags.modalityPattern.length > 0 && c.tags.modalityPattern.every((m) => m === 'M')) : onTrack;
   const policy = opts.policy ?? saved;
+  const existing = await sql`SELECT date::text AS date, status, equipment_profile_id, (origin->>'by' = 'coach' OR origin ? 'mine') AS mine
+    FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
+  // Days with something the coach settled: approved, done or skipped there, or chosen or moved by the coach.
+  // A skipped day stays empty until the coach asks for a workout there.
+  const keep = [...new Set(existing.filter((d) => (d.status === 'skipped' ? !opts.extraDates?.includes(d.date) : d.status !== 'proposed' || (d.mine && !opts.replaceMine))).map((d) => d.date as string))];
   // Workout history reaches back a year so "not repeated within N days" sees older repeats.
-  const { history, lastWorkout, lastMovement } = await loadPicture(groupId, addDays(from, -Math.max(policy.windowDays, policy.rules.noRepeatWorkoutDays)), { from, to });
-  const existing = await sql`SELECT date::text AS date, status, equipment_profile_id FROM program_days WHERE group_id = ${groupId} AND date BETWEEN ${from} AND ${to}`;
-  const fixed = new Set(existing.filter((d) => d.status !== 'proposed').map((d) => d.date));
+  const { history, lastWorkout, lastMovement } = await loadPicture(groupId, addDays(from, -Math.max(policy.windowDays, policy.rules.noRepeatWorkoutDays)), { from, to, keep });
+  const fixed = new Set(keep);
   const locByDate = new Map(existing.map((d) => [d.date, d.equipment_profile_id as string | null]));
   // Re-plan every training day plus any date that already has a proposed workout (the coach moved or added one there,
   // e.g. a Wednesday that is not a usual training day): re-planning must never silently drop a day.
@@ -176,12 +187,17 @@ export async function planInput(groupId: string, from: string, to: string, opts:
   const profileFor = (date: string) => profiles.find((p) => p.id === locByDate.get(date)) ?? defaultProfile;
   const [{ weaknessCells, usualVolumes }, publishedNext, timedCandidates] = await Promise.all([groupPicture(groupId, from), loadPublishedNext(), repeatsLeft(groupId, candidates, from, to)]);
   const input: PlanInput = { dates, history, candidates: timedCandidates, policy, equipmentFor: profileFor, lastWorkoutDate: lastWorkout, lastMovementDate: lastMovement, weaknessCells, usualVolumes, publishedNext, alternatives: 4 };
-  return { input, policy, dates, profileFor, candidates };
+  return { input, policy, dates, keep, profileFor, candidates };
 }
 
-export async function planRange(groupId: string, from: string, to: string, opts: { extraDates?: string[]; policy?: ProgrammingPolicy; monoOnly?: boolean } = {}) {
-  const { input, policy, dates, profileFor, candidates } = await planInput(groupId, from, to, opts);
+/**
+ * What the planner would propose for the open days in [from, to]; the days themselves are not saved. `policy` overrides
+ * the saved one, e.g. to preview a setting change before the coach confirms it.
+ */
+export async function planRange(groupId: string, from: string, to: string, opts: PlanOptions = {}) {
+  const { input, policy, dates, keep, profileFor, candidates } = await planInput(groupId, from, to, opts);
   const proposals = plan(input);
+  if (opts.dry) return { proposals, policy, dates, keep, profileFor, candidates };
   // Dumbbell versions the plan uses are saved as workouts of their own.
   const ids = await saveConversions(proposals.flatMap((p) => [p.candidateId, ...p.alternatives.map((a) => a.candidateId),
     ...(p.partB ? [p.partB.candidateId, ...p.partB.alternatives.map((a) => a.candidateId)] : [])]), candidates);
@@ -189,7 +205,7 @@ export async function planRange(groupId: string, from: string, to: string, opts:
     p.candidateId = ids.get(p.candidateId) ?? p.candidateId;
     for (const a of p.alternatives) a.candidateId = ids.get(a.candidateId) ?? a.candidateId;
   }
-  return { proposals, policy, dates, profileFor, candidates };
+  return { proposals, policy, dates, keep, profileFor, candidates };
 }
 
 /**
@@ -249,8 +265,8 @@ export async function checkPlannedDays(groupId: string, from: string, to: string
     WHERE d.group_id = ${groupId} AND d.status IN ('proposed','approved') AND d.date BETWEEN ${from} AND ${to}`;
   if (!days.length) return out;
   const [{ history }, publishedNext] = await Promise.all([loadPicture(groupId, addDays(from, -policy.windowDays)), loadPublishedNext()]);
-  // Home programs follow another one, and their heavy days are slow sets with light dumbbells: no muscle check there.
-  if (['minimal', 'challenge'].includes(group?.track ?? '')) for (const h of history) delete h.stress;
+  // Home programs follow another one, and their heavy days are slow sets with light dumbbells: no check of muscles or heavy reps there.
+  if (['minimal', 'challenge'].includes(group?.track ?? '')) { for (const h of history) delete h.stress; policy.rules.heavyRepsMax = 0; }
   const byDate = new Map(history.map((h) => [h.date, h]));
   const defaultProfile = profiles.find((p) => p.id === group?.default_equipment_id) ?? profiles[0]!;
   for (const d of days) {
