@@ -8,13 +8,13 @@ const lines = (x: Workout, sex: 'male' | 'female' = 'female') => workoutLines(to
 describe('minimal-equipment track', () => {
   it('Fran: dumbbell thrusters at 25/15 and bent-over rows for pull-ups', () => {
     const v = toMinimal(w('Fran', '21-15-9 reps of:\nThrusters, 95 lbs\nPull-ups'))!;
-    expect(workoutLines(v.workout, { sex: 'female' })).toEqual(['21-15-9 reps, for time of:', 'Double Dumbbell Thruster, 15 lb', 'Double Dumbbell Bent-over Row, 15 lb']);
+    expect(workoutLines(v.workout, { sex: 'female' })).toEqual(['21-15-9 reps, for time of:', 'Dumbbell Thruster, 15 lb', 'Dumbbell Bent-over Row, 15 lb']);
     expect(v.workout.name).toBe('Fran (minimal equipment)');
-    expect(v.changes.join('\n')).toMatch(/Pull-up → Double Dumbbell Bent-over Row/);
+    expect(v.changes.join('\n')).toMatch(/Pull-up → Dumbbell Bent-over Row/);
   });
   it('Helen: run stays, kettlebell swings become single dumbbell swings', () => {
     expect(lines(w('Helen', '3 rounds for time of:\n400 m Run\n21 Kettlebell Swings, 24 kg\n12 Pull-ups'))).toEqual(
-      ['3 rounds for time of:', 'Run, 400 m', '21 Dumbbell Swing, 15 lb', '12 Double Dumbbell Bent-over Row, 15 lb']);
+      ['3 rounds for time of:', 'Run, 400 m', '21 Dumbbell Swing, 15 lb', '12 Dumbbell Bent-over Row, 15 lb']);
   });
   it('heavy days become slow sets of at least 5 with the person\'s own load', () => {
     const v = toMinimal(w('Back Squat : 1-1-1-1-1', 'Sets\n1 Back Squats', '300 lbs'))!;
@@ -34,7 +34,7 @@ describe('minimal-equipment track', () => {
     const x = w('MU HSPU T2B', 'AMRAP 12 mins:\n5 Muscle-ups\n10 Handstand Push-ups\n15 Toes-to-bar');
     const text = lines(x).join('\n');
     expect(text).not.toMatch(/Muscle-up|Handstand|Toes/);
-    expect(text).toMatch(/10 Double Dumbbell Bent-over Row/);
+    expect(text).toMatch(/10 Dumbbell Bent-over Row/);
   });
 });
 

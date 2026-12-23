@@ -27,14 +27,14 @@ describe('dumbbell track', () => {
   it('turns barbell movements into a pair of dumbbells at 50/35 lb', () => {
     const d = toDumbbell(fran)!;
     expect(d.name).toBe('Fran (dumbbell version)');
-    expect(d.movements[0]!.movement).toMatchObject({ family: 'thruster', implement: 'dumbbell', count: 'double' });
+    expect(d.movements[0]!.movement).toEqual({ family: 'thruster', implement: 'dumbbell' });
     expect(d.movements[0]!.load).toEqual({ male: 50, female: 35, unit: 'lb', upTo: true });
     expect(d.movements[1]).toBe(fran.movements[1]); // pull-ups as they are (the location decides)
     expect(movementLine(d.movements[0]!, 'female')).toMatch(/Dumbbell Thruster 35 lb/);
   });
 
   it('a kettlebell swing becomes one dumbbell', () => {
-    expect(toDumbbell(helen)!.movements[1]!.movement).toMatchObject({ family: 'kb-swing', implement: 'dumbbell', count: 'single' });
+    expect(toDumbbell(helen)!.movements[1]!.movement).toEqual({ family: 'kb-swing', implement: 'dumbbell' });
   });
 
   it('leaves no Rx on heavy days, and skips what has no dumbbell version', () => {

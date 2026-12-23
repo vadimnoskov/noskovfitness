@@ -3,10 +3,10 @@
  * use it and its clip; adding, changing and removing movements. Everyone coaching sees it; the head coach changes it.
  */
 import {
-  FAMILIES, FAMILY_BY_ID, BUILT_IN_FAMILIES, HAND_EQUIPMENT, EXTRA_EQUIPMENT, MOVEMENT_PATTERNS, FIXED_NAME, setCatalog, movementFrom, movementModality, spellingPattern, normalize, resolve, nameOf, keyOf, refOfKey, withCap,
+  FAMILIES, FAMILY_BY_ID, BUILT_IN_FAMILIES, HAND_EQUIPMENT, EXTRA_EQUIPMENT, MOVEMENT_PATTERNS, FIXED_NAME, setCatalog, movementFrom, movementModality, spellingPattern, normalize, resolve, nameOf, keyOf, refOfKey, canonical, withCap,
   type Family, type MovementInput, type MovementRef, type Workout,
 } from '@workspace/fitness-core';
-import { sql, saveMovement, deleteMovement, refreshDerivedTags } from '@workspace/fitness-db';
+import { sql, saveMovement, deleteMovement, oneNamePerMovement, refreshDerivedTags } from '@workspace/fitness-db';
 import { logger } from '../lib/logger';
 import { InputError } from './logging';
 import { liveDemoFor, reloadDemos } from './demos';
@@ -77,7 +77,8 @@ async function rereads(after: Family, list: Family[], before?: Family) {
   const had = new Set([...(before?.spellings ?? []), ...(before?.own ? [before.name] : [])].map((s) => s.toLowerCase()));
   const added = [...(after.spellings ?? []), ...(after.own ? [after.name] : [])].filter((s) => !had.has(s.toLowerCase())).map(spellingPattern);
   if (!added.length) return [];
-  const rows = (await sql`SELECT id, name, original_text, structure, movements FROM workouts WHERE original_text IS NOT NULL AND review_status <> 'deleted'`) as unknown as Row[];
+  const rows = ((await sql`SELECT id, name, original_text, structure, movements FROM workouts WHERE original_text IS NOT NULL AND review_status <> 'deleted'`) as unknown as Row[])
+    .map((r) => ({ ...r, movements: r.movements.map((m) => ({ ...m, movement: canonical(m.movement) })) }));
   const hits = rows.map((r) => ({ r, line: r.original_text.split('\n').find((l) => added.some((rx) => rx.test(normalize(l)))) })).filter((h) => h.line);
   const current = [...FAMILIES];
   const was = hits.map((h) => resolve(h.line!).name ?? null);
@@ -128,6 +129,7 @@ export async function save(input: MovementInput & { id?: string | null; check?: 
 
   await saveMovement(after, by);
   for (const c of changed) if (c.safe) await saveReading(c.id, c.reading!);
+  if (before && before.facts?.dumbbells !== after.facts?.dumbbells) await oneNamePerMovement();
   await reloadDemos();
   // Type, timing or equipment changed: the stored tags of workouts and results follow, in the background.
   if (before && !same([before.modality, before.facts, before.implements], [after.modality, after.facts, after.implements])) refreshTags();

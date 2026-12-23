@@ -6,8 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
-### Movements in the database (steps 1 to 4a)
+### Movements in the database
 
+- **One name for Dumbbell and Double Dumbbell** (decision 0050): "Double Dumbbell Thruster" is now "Dumbbell Thruster" everywhere, with one clip and one count of workouts. One dumbbell is "Single-arm". A Dumbbell Snatch and a Turkish Get-up already mean one dumbbell, so those lose the "Single-arm".
+- A kettlebell swing turned into its dumbbell version is "Dumbbell Swing", no longer "Single-arm Dumbbell Swing".
+- Power: dumbbell snatches, swings, goblet squats and get-ups count one dumbbell's weight. They counted two when the workout didn't say.
 - Console → Programming → **Movements**: every movement the app knows, as a List or a Grid of clips. Add a movement, or edit one: name, other spellings, type, how it's counted, equipment, what the planner needs to know, instructions, clip. "No clip yet, coming up in the plan" is on top.
 - **Demo clips moved here** from Workouts. "Not linked" is now "Clips with no movement". Old links to the clips tab open the new screen.
 - A new spelling shows which library workouts it would change before you save, and those are read again. Logged results stay as they are.
