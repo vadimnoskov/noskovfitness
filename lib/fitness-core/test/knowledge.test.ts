@@ -38,9 +38,10 @@ describe('knowledge cards', () => {
   });
 });
 
-import { MOVEMENT_FACTS, MOVEMENT_GUIDE, FAMILIES } from '../src/index';
+import { movementFacts, MOVEMENT_GUIDE, FAMILIES } from '../src/index';
 describe('movement facts', () => {
   it('cover catalog families and point only at known ones', () => {
+    const MOVEMENT_FACTS = movementFacts();
     const fam = new Set(FAMILIES.map((f) => f.id));
     const facts = new Set(MOVEMENT_FACTS.map((m) => m.key));
     expect(facts.size).toBe(MOVEMENT_FACTS.length);

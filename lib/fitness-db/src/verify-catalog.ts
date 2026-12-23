@@ -9,14 +9,15 @@
  * for those movements are expected.
  */
 import {
-  BUILT_IN_FAMILIES, setCatalog, readWrittenWorkout, deriveTags, estimateMinutes, toMinimal, toDumbbell, workoutLines, workoutTitle, nameOf, resolve, plan, addDays, FAMILIES,
-  type Workout,
+  BUILT_IN_FAMILIES, setCatalog, readWrittenWorkout, deriveTags, estimateMinutes, toMinimal, toDumbbell, workoutLines, workoutTitle, suggestWarmUp, stimulusFor, checkEquipment, nameOf, resolve, plan, addDays, FAMILIES,
+  type Workout, type EquipmentProfile,
 } from '@workspace/fitness-core';
 import { sql } from './client';
 import { planInput } from './engine';
 import { loadMovementCatalog } from './movement-catalog';
 
 const rows = await sql`SELECT id, name, original_text, structure, movements, score_type FROM workouts ORDER BY id`;
+const profiles = (await sql`SELECT id, name, items, limits FROM equipment_profiles ORDER BY id`) as unknown as EquipmentProfile[];
 const programs = await sql`SELECT id FROM groups WHERE track NOT IN ('minimal', 'challenge') ORDER BY id`;
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 
@@ -30,6 +31,7 @@ async function snapshot(): Promise<Map<string, string>> {
     out.set(`workout ${r.id} (${r.name ?? lines[0]})`, JSON.stringify([
       r.original_text ? readWrittenWorkout(r.original_text) : null, lines.map((l) => resolve(l)), w.movements.map((m) => nameOf(m.movement)),
       deriveTags(w), estimateMinutes(w), workoutLines(w), workoutTitle(w), toMinimal(w), toDumbbell(w),
+      suggestWarmUp(w), stimulusFor(w, deriveTags(w)), profiles.map((p) => checkEquipment(w, p, 4)),
     ]));
   }
   // The next four weeks as they stand, and four empty weeks later on, so every day there is the planner's own pick.

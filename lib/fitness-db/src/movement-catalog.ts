@@ -13,7 +13,7 @@ export function toRow(f: Family, sort: number) {
   return {
     id: f.id, sort, name: f.name, modality: f.modality, pattern: f.pattern, unit: f.unit, implements: f.implements,
     attributes: Object.fromEntries(ATTRIBUTES.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])),
-    match: f.match, variant_match: f.variantMatch ?? [], variant_names: f.variantNames ?? {}, base_name: f.baseName ?? null, contains: f.contains ?? [],
+    match: f.match, variant_match: f.variantMatch ?? [], variant_names: f.variantNames ?? {}, base_name: f.baseName ?? null, contains: f.contains ?? [], facts: f.facts ?? null,
   };
 }
 
@@ -26,6 +26,7 @@ export function fromRow(r: Omit<ReturnType<typeof toRow>, 'sort'>): Family {
     ...(Object.keys(r.variant_names).length ? { variantNames: r.variant_names } : {}),
     ...(r.base_name ? { baseName: r.base_name } : {}),
     ...(r.contains.length ? { contains: r.contains } : {}),
+    ...(r.facts ? { facts: r.facts } : {}),
   };
 }
 
@@ -34,9 +35,14 @@ export async function seedMovementCatalog(): Promise<number> {
   const have = new Set((await sql`SELECT id FROM movement_families`).map((r) => r.id as string));
   const rows = BUILT_IN_FAMILIES.map((f, i) => toRow(f, (i + 1) * 100)).filter((r) => !have.has(r.id));
   for (const r of rows) {
-    await sql`INSERT INTO movement_families (id, sort, name, modality, pattern, unit, implements, attributes, match, variant_match, variant_names, base_name, contains)
+    await sql`INSERT INTO movement_families (id, sort, name, modality, pattern, unit, implements, attributes, match, variant_match, variant_names, base_name, contains, facts)
       VALUES (${r.id}, ${r.sort}, ${r.name}, ${r.modality}, ${r.pattern}, ${r.unit}, ${sql.json(r.implements)}, ${sql.json(r.attributes as never)}, ${sql.json(r.match)},
-        ${sql.json(r.variant_match)}, ${sql.json(r.variant_names)}, ${r.base_name}, ${sql.json(r.contains)}) ON CONFLICT (id) DO NOTHING`;
+        ${sql.json(r.variant_match)}, ${sql.json(r.variant_names)}, ${r.base_name}, ${sql.json(r.contains)}, ${r.facts ? sql.json(r.facts as never) : null}) ON CONFLICT (id) DO NOTHING`;
+  }
+  // Rows from before the facts had a column (or added without them) get the built-in facts; facts already there stay.
+  for (const { id } of await sql`SELECT id FROM movement_families WHERE facts IS NULL`) {
+    const facts = BUILT_IN_FAMILIES.find((f) => f.id === id)?.facts;
+    if (facts) await sql`UPDATE movement_families SET facts = ${sql.json(facts as never)}, updated_at = now() WHERE id = ${id} AND facts IS NULL`;
   }
   return rows.length;
 }

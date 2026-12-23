@@ -20,6 +20,8 @@
 
 ## Good to know
 
+- A movement's facts (`PlannerFacts` in catalog.ts, column `facts`): main stress, skill, impact, easier and harder versions, seconds per rep, metre and calorie, warm-up drill, extra equipment, home version, one or two dumbbells, and marks such as "goes overhead" or "about once a month".
+- Still in code, because they are rules or formulas rather than facts of one movement: the skill blocks, the indoor mix for runs, strength standards, the work and power formulas, and the two movements the L1 names for eccentric soreness.
 - `lib/fitness-core/src/movements/seed.ts` is the list the table starts from. It is also what tests and the browser use. A movement added there later is inserted into the table; a change to one that is already there is not, because the table wins.
 - If the table can't be read at start, the server runs on the built-in list and logs an error.
 - Mockup: https://claude.ai/artifact/4rAwRAvoFFgvPUjBP7MurM

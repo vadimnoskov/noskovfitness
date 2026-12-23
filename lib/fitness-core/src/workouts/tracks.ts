@@ -19,9 +19,6 @@ export const TRACKS: { key: Track; name: string; note: string }[] = [
 ];
 export const DB_RX = { male: 50, female: 35, unit: 'lb' as const };
 
-/** One dumbbell for these (one-arm or two-hands-on-one-bell movements); a pair for the rest. */
-const SINGLE = new Set(['kb-swing', 'tgu', 'goblet-squat', 'snatch']);
-
 const isLoadedBy = (m: MovementPrescription, imps: string[]) => {
   const imp = m.movement.implement ?? FAMILY_BY_ID[m.movement.family]?.implements[0];
   return !!imp && imps.includes(imp);
@@ -32,7 +29,7 @@ export function dumbbellMovement(m: MovementPrescription, heavy: boolean): Movem
   if (!isLoadedBy(m, ['barbell', 'kettlebell'])) return m;
   const fam = FAMILY_BY_ID[m.movement.family];
   if (!fam?.implements.includes('dumbbell')) return undefined;
-  const single = SINGLE.has(m.movement.family) || m.movement.count === 'single';
+  const single = !!fam.facts?.dumbbells || m.movement.count === 'single';
   const { load: _old, ...rest } = m;
   return {
     ...rest,

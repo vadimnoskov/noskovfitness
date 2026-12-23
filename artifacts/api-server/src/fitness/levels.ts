@@ -3,7 +3,7 @@
  * kept in the database (app_meta 'percentile_tables'), never in the repository. The head coach uploads them once.
  */
 import { sql } from '@workspace/fitness-db';
-import { parsePercentiles, workoutLevels, fitnessLevel, imbalances, IMBALANCE_SKILL, SKILL_MOVEMENTS, type PercentileRow, type LevelResult } from '@workspace/fitness-core';
+import { parsePercentiles, workoutLevels, fitnessLevel, imbalances, IMBALANCE_SKILL, skillMovements, type PercentileRow, type LevelResult } from '@workspace/fitness-core';
 import { InputError } from './logging';
 import type { User } from './accounts';
 
@@ -42,7 +42,7 @@ export async function levelsFor(results: readonly Record<string, unknown>[], sex
   // A lagging gymnastics movement can go into warm-up weakness work, if the coach adds it.
   const gym = groups.find((g) => g.key === 'gymnastics');
   const suggest = gym && (gym.status === 'major' || gym.status === 'minor') && gym.lowest && IMBALANCE_SKILL[gym.lowest]
-    && !chosen.includes(IMBALANCE_SKILL[gym.lowest]!) ? [{ key: IMBALANCE_SKILL[gym.lowest]!, name: SKILL_MOVEMENTS.find((m) => m.key === IMBALANCE_SKILL[gym.lowest!])?.name ?? gym.lowest,
+    && !chosen.includes(IMBALANCE_SKILL[gym.lowest]!) ? [{ key: IMBALANCE_SKILL[gym.lowest]!, name: skillMovements().find((m) => m.key === IMBALANCE_SKILL[gym.lowest!])?.name ?? gym.lowest,
       why: `${gym.lowest} is ${gym.spread} levels below your best gymnastics max set (${gym.status} imbalance)` }] : [];
   return {
     fitness: fitnessLevel(levels, tables), imbalances: groups,

@@ -28,6 +28,8 @@ export const movementFamilies = pgTable('movement_families', {
   variantNames: jsonb('variant_names').notNull().default({}), baseName: text('base_name'),
   /** Movements whose keyword is part of this one's text; naming both is not a complex. */
   contains: jsonb('contains').notNull().default([]),
+  /** What the planner, time estimate, warm-up, home version and equipment check know about it (PlannerFacts). */
+  facts: jsonb('facts'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [check('movement_families_modality_check', sql`${t.modality} IN ('G','W','M')`)]);
 

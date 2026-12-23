@@ -15,9 +15,7 @@ import type { Workout, WorkoutTags, MovementPrescription, TimeDomain } from '../
 import { estimateMinutes } from './estimate';
 import { FAMILY_BY_ID } from '../movements/catalog';
 import { nameOf } from '../movements/resolver';
-import { MOVEMENT_FACTS } from '../knowledge/movements';
 import { BEGINNER_RULES, beginnerMax } from './starter';
-const FACTS = new Map(MOVEMENT_FACTS.map((f) => [f.key, f]));
 
 /** Upper end of each time domain's window, in minutes (endurance uses the coach's 40-minute norm). */
 export const WINDOW_MAX: Record<Exclude<TimeDomain, 'heavy'>, number> = { short: 5, medium: 12, long: 20, endurance: 40 };
@@ -189,8 +187,8 @@ export function individualRx(version: Workout, tags: WorkoutTags | undefined, pa
         }
         if (after > max * 1.25) {
           for (const m of w.movements) {
-            const f = FACTS.get(m.movement.family);
-            if (f?.easier.length) out.suggestions.push(`${f.name}: ${f.easier.slice(0, 3).join(', ')}`);
+            const f = FAMILY_BY_ID[m.movement.family], easier = f?.facts?.easier;
+            if (easier?.length) out.suggestions.push(`${f!.name}: ${easier.slice(0, 3).join(', ')}`);
           }
           if (!out.suggestions.length) out.suggestions.push('still longer than the window: consider an easier version of the hardest movement');
         }
