@@ -3,7 +3,7 @@
  * (database), the current value of every setting a card names, and how often each rule shaped the plan.
  */
 import { sql, getPolicy, getGroup } from '@workspace/fitness-db';
-import { METHODOLOGY_CARDS, SOURCES, AREAS, MOVEMENT_FACTS, MOVEMENT_GUIDE, FAMILY_BY_ID, mergeCards, settingAt, firedCounts, type CardState, type CardStatus, type KnowledgeCard } from '@workspace/fitness-core';
+import { METHODOLOGY_CARDS, SOURCES, AREAS, movementFacts, MOVEMENT_GUIDE, FAMILY_BY_ID, mergeCards, settingAt, firedCounts, type CardState, type CardStatus, type KnowledgeCard } from '@workspace/fitness-core';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
 import { recentQuestions } from './knowledge-ask';
@@ -72,12 +72,12 @@ export async function getMovements() {
     WHERE r.date >= current_date - 84 GROUP BY m.family`;
   const byFam = new Map(use.map((u) => [u.family as string, { days: u.days as number, last: u.last as string }]));
   const guide = new Set(MOVEMENT_GUIDE.map((g) => g.key));
-  return { movements: MOVEMENT_FACTS.map((f) => ({ ...f, use12w: byFam.get(f.key)?.days ?? 0, last: byFam.get(f.key)?.last ?? null, hasGuide: guide.has(f.key) })) };
+  return { movements: movementFacts().map((f) => ({ ...f, use12w: byFam.get(f.key)?.days ?? 0, last: byFam.get(f.key)?.last ?? null, hasGuide: guide.has(f.key) })) };
 }
 
 /** One movement: facts, the L1 points of performance (when covered), catalog variants, recent and library workouts. */
 export async function getMovement(key: string) {
-  const facts = MOVEMENT_FACTS.find((f) => f.key === key);
+  const facts = movementFacts().find((f) => f.key === key);
   if (!facts) throw new InputError('Unknown movement.');
   const fam = FAMILY_BY_ID[key];
   const [recent, [lib], [last]] = await Promise.all([

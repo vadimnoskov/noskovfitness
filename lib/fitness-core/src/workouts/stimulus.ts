@@ -10,7 +10,7 @@
 import type { Workout, WorkoutTags, MovementPrescription, TimeDomain } from '../model/types';
 import { estimateMinutes } from './estimate';
 import { timeDomainOf } from './tags';
-import { FAMILY_BY_ID } from '../movements/catalog';
+import { FAMILY_BY_ID, factsOf } from '../movements/catalog';
 
 export interface Stimulus {
   /** One line: the kind of effort. */
@@ -26,7 +26,6 @@ export interface Stimulus {
   sources: string[];
 }
 
-const EASY = new Set(['air-squat', 'sit-up', 'jump-rope', 'jumping-jack', 'mountain-climber', 'hollow', 'plank', 'run', 'row', 'bike', 'ski', 'swim', 'carry', 'walk', 'step-up', 'lunge', 'russian-twist', 'v-up', 'hip-extension']);
 const mmss = (min: number) => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const round1 = (x: number) => Math.round(x * 2) / 2;
 
@@ -104,7 +103,7 @@ export function stimulusFor(w: Workout, tags: WorkoutTags | undefined, prior?: {
   const seen = new Set<string>();
   for (const { m, reps } of setsOf(w)) {
     const f = m.movement.family;
-    if (EASY.has(f) || FAMILY_BY_ID[f]?.modality === 'M' || reps < 9) continue;
+    if (factsOf(f)?.easy || FAMILY_BY_ID[f]?.modality === 'M' || reps < 9) continue;
     const key = `${f}|${reps}`;
     if (seen.has(key)) continue;
     seen.add(key);

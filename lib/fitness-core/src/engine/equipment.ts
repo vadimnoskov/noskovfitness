@@ -2,8 +2,8 @@
  * Can this workout be done at this location by this many people?
  * Hard problems (missing equipment, load not achievable) exclude the workout; soft ones (shared stations) are warnings.
  */
-import { FAMILY_BY_ID, type Implement } from '../movements/catalog';
-import type { EquipmentProfile, Workout } from '../model/types';
+import { FAMILY_BY_ID, factsOf, fits, type Implement } from '../movements/catalog';
+import type { EquipmentProfile, MovementPrescription, Workout } from '../model/types';
 import { nameOf } from '../movements/resolver';
 
 /**
@@ -15,26 +15,12 @@ export interface EquipmentCheck { ok: boolean; problems: string[]; warnings: str
 const KG = 2.20462;
 const FREE: Implement[] = ['bodyweight', 'none'];
 
-/** Equipment a movement needs beyond its implement (rack for barbell squats/bench, bench for bench press, p-bars for bar dips). */
-function requirements(family: string, implement: Implement, variant?: string): Implement[] {
-  const req: Implement[] = [];
-  if (family === 'sit-up' && variant === 'ghd') req.push('ghd');
-  if (family === 'hip-extension' && implement !== 'medball') req.push('ghd');
-  if (family === 'dip' && implement === 'bar') return ['p-bars'];
-  if (family === 'dip' && implement === 'box') return ['bench'];
-  if (!FREE.includes(implement)) req.push(implement);
-  if (implement === 'barbell' && ['back-squat', 'front-squat', 'bench-press'].includes(family)) req.push('rack');
-  if (family === 'bench-press') req.push('bench');
-  if (family === 'wall-ball' || (family === 'hspu' && implement === 'wall')) req.push('wall');
-  return req;
+/** Everything a movement needs: what is in the hands, plus or replaced by what its facts say (a rack, a bench, p-bars). */
+function requirements(m: MovementPrescription, implement: Implement): { equipment: Implement; orBench?: true }[] {
+  const extra = (factsOf(m.movement.family)?.needs ?? []).filter((n) => fits(n.when, m));
+  return [...(FREE.includes(implement) || extra.some((n) => n.instead) ? [] : [{ equipment: implement }]), ...extra];
 }
 
-function boxNeeded(variant?: string) { return !!variant && /box/.test(variant); }
-
-/** Barbell movements that go overhead (blocked where the barbell can't: no-barbell-overhead). */
-const BARBELL_OVERHEAD = new Set(['snatch', 'snatch-balance', 'overhead-squat', 'clean-and-jerk', 'ground-to-overhead', 'shoulder-to-overhead', 'push-press', 'jerk', 'press', 'thruster', 'cluster']);
-/** Bar movements usually done with a kip (done strict where the bar can't take one: strict-only). */
-const KIPPING = new Set(['pull-up', 'toes-to-bar', 'knees-to-elbows']);
 export const LOCATION_LIMITS: { key: import('../model/types').LocationLimit; label: string }[] = [
   { key: 'no-barbell-overhead', label: 'No barbell overhead (fixed rack or low ceiling): no barbell snatch, jerk, press, push press, thruster, overhead squat' },
   { key: 'strict-only', label: 'Strict only on the bar (no kipping): pull-ups, toes-to-bar strict; no bar muscle-ups' },
@@ -78,25 +64,24 @@ export function checkEquipment(w: Workout, profile: EquipmentProfile, groupSize:
     const f = FAMILY_BY_ID[m.movement.family];
     if (!f) continue;
     const imp = m.movement.implement ?? f.implements[0]!;
-    const needs = requirements(f.id, imp, m.movement.variant);
     const limits = profile.limits ?? [];
-    // Step-ups can go onto a bench where there is no box (box jumps can't).
-    if (f.id === 'step-up' && !have('box') && have('bench')) {
-      needs.push('bench');
+    const needs = requirements(m, imp).map((n) => {
+      if (!n.orBench || have(n.equipment) || !have('bench')) return n.equipment;
+      // Step-ups can go onto a bench where there is no box (box jumps can't).
       const h = m.heightIn?.male ?? m.heightIn?.female;
       if (h && h !== 18) warnings.push(`${nameOf(m.movement)}: onto the bench (about 18 in) instead of ${h} in`);
-    } else if (boxNeeded(m.movement.variant) || f.id === 'box-jump' || f.id === 'step-up') needs.push('box');
+      return 'bench';
+    });
     // Running needs a route: a location lists it as "Running route" (none) unless it has none.
-    if (f.id === 'swim' && !have('pool')) problems.push(`${nameOf(m.movement)}: no pool at ${profile.name}`);
     if (f.id === 'run' && (limits.includes('no-running') || !profile.items.some((i) => i.implement === 'none'))) problems.push(`${nameOf(m.movement)}: no running route at ${profile.name}`);
-    if (imp === 'barbell' && limits.includes('no-barbell-overhead') && BARBELL_OVERHEAD.has(f.id) && !(f.id === 'press' && m.movement.variant === 'seated'))
+    if (imp === 'barbell' && limits.includes('no-barbell-overhead') && f.facts?.overhead && !(f.id === 'press' && m.movement.variant === 'seated'))
       problems.push(`${nameOf(m.movement)}: the barbell can't go overhead at ${profile.name}`);
     // A small room: travelling movements only in short pieces (machines and runs have their own rules).
     if (limits.includes('small-space') && m.distanceM && m.distanceM > 25 && FAMILY_BY_ID[f.id]?.modality !== 'M')
       problems.push(`${nameOf(m.movement)} ${m.distanceM} m: too far for the room at ${profile.name}`);
     if (limits.includes('strict-only')) {
       if (f.id === 'muscle-up' && imp === 'bar') problems.push(`${nameOf(m.movement)}: no kipping at ${profile.name}`);
-      else if (KIPPING.has(f.id) && m.movement.style !== 'strict') warnings.push(`${nameOf(m.movement)}: strict at ${profile.name} (no kipping)`);
+      else if (f.facts?.kipped && m.movement.style !== 'strict') warnings.push(`${nameOf(m.movement)}: strict at ${profile.name} (no kipping)`);
     }
     for (const n of needs) {
       const item = have(n);

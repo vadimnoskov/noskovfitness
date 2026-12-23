@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Workout } from '../src/model/types';
-import { movementWeaknesses, weaknessList, weaknessWork, skillKey, SKILL_MOVEMENTS } from '../src/workouts/personal-weakness';
+import { movementWeaknesses, weaknessList, weaknessWork, skillKey, skillMovements } from '../src/workouts/personal-weakness';
 
 const wo = (...fams: string[]): Workout => ({ id: 'x', structure: { kind: 'for-time' }, scoreType: 'time', movements: fams.map((f) => ({ movement: f === 'du' ? { family: 'jump-rope', variant: 'double-under' } : { family: f } })) } as Workout);
 const res = (date: string, w: Workout, rx: boolean) => ({ date, performed: w, asPrescribed: rx });
@@ -25,7 +25,7 @@ describe('movementWeaknesses', () => {
     expect(skillKey({ movement: { family: 'thruster' } } as never)).toBeUndefined();
     expect(skillKey({ movement: { family: 'air-squat' } } as never)).toBeUndefined();
     expect(skillKey({ movement: { family: 'jump-rope', variant: 'double-under' } } as never)).toBe('jump-rope:du');
-    expect(SKILL_MOVEMENTS.some((m) => m.key === 'muscle-up')).toBe(true);
+    expect(skillMovements().some((m) => m.key === 'muscle-up')).toBe(true);
   });
 });
 

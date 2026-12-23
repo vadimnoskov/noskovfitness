@@ -6,13 +6,11 @@
  */
 import { cellKey, gridColumn, GRID_COL_LABEL } from '../workouts/weakness';
 import { plannedReps, volumeLabel, volumeKey, type UsualVolume } from '../workouts/volume';
-import { MOVEMENT_FACTS } from '../knowledge/movements';
 import { isSingleRepMax } from '../workouts/rx';
 import { amountsMissing } from '../workouts/tags';
-const SKILL_FACTS = new Map(MOVEMENT_FACTS.map((f) => [f.key, f]));
 import type { EquipmentProfile, WorkoutTags, Workout } from '../model/types';
 import { keyOf } from '../movements/resolver';
-import { FAMILY_BY_ID } from '../movements/catalog';
+import { FAMILY_BY_ID, factsOf } from '../movements/catalog';
 import type { ProgrammingPolicy } from './policy';
 import { checkEquipment } from './equipment';
 import { weekOutline, slotFit, mondayOf, type Slot } from './outline';
@@ -78,8 +76,8 @@ export function unfamiliarSkills(c: Candidate, input: Pick<PlanInput, 'usualVolu
   if (!usual?.length) return [];
   const out: string[] = [];
   for (const m of c.workout.movements) {
-    const f = SKILL_FACTS.get(m.movement.family);
-    if (f?.skill !== 'high' || out.includes(f.name)) continue;
+    const f = FAMILY_BY_ID[m.movement.family];
+    if (f?.facts?.skill !== 'high' || out.includes(f.name)) continue;
     const key = volumeKey(m);
     if (!usual.some((u) => (u.most.get(key) ?? 0) > 0 || u.seen?.has(m.movement.family) || [...u.most.keys()].some((k) => k.split(':')[0] === m.movement.family))) out.push(f.name);
   }
@@ -361,8 +359,8 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
   }
   // Low-power, controlled movements (Turkish get-up) are "useful occasionally" in workouts (L2): fine about once a
   // month, strongly avoided more often than that.
-  if (inMetcon(c.workout) && c.workout.movements.some((m) => OCCASIONAL_IN_METCON.has(m.movement.family))) {
-    const recent = [...input.lastMovementDate].some(([k, d]) => OCCASIONAL_IN_METCON.has(familyOf(k)) && days(d, date) < OCCASIONAL_DAYS);
+  if (inMetcon(c.workout) && c.workout.movements.some((m) => factsOf(m.movement.family)?.occasional)) {
+    const recent = [...input.lastMovementDate].some(([k, d]) => factsOf(familyOf(k))?.occasional && days(d, date) < OCCASIONAL_DAYS);
     if (recent) { penalty += 0.35; notes.push('Turkish get-ups in a metcon again within 4 weeks'); }
     else { penalty += 0.08; notes.push('Turkish get-ups in a metcon: occasional use'); }
   }
@@ -390,7 +388,6 @@ export function score(c: Candidate, date: string, input: PlanInput, window: Past
 }
 
 /** Movements done slowly and controlled: mostly warm-up and practice material, in a metcon only occasionally. */
-const OCCASIONAL_IN_METCON = new Set(['tgu']);
 const OCCASIONAL_DAYS = 28;
 const inMetcon = (w: Candidate['workout']) => w.scoreType !== 'load' && w.scoreType !== 'none' && w.structure.kind !== 'sets' && w.structure.kind !== 'skill-practice';
 

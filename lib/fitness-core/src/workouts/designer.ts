@@ -9,15 +9,13 @@
  * Drafts are never saved or planned until the coach picks one.
  */
 import type { Workout, MovementPrescription, EquipmentProfile } from '../model/types';
-import { FAMILY_BY_ID, type Modality } from '../movements/catalog';
+import { FAMILY_BY_ID, factsOf, type Modality } from '../movements/catalog';
 import { keyOf, nameOf } from '../movements/resolver';
 import { movementModality } from './tags';
 import { checkEquipment } from '../engine/equipment';
 import { toDumbbell, dumbbellReady, type Track } from './tracks';
 import { movementLine, structureLabel } from './format';
-import { MOVEMENT_FACTS } from '../knowledge/movements';
 
-const FACT_SKILL = new Map(MOVEMENT_FACTS.map((f) => [f.key, f.skill]));
 
 export type TemplateKey = 'couplet' | 'triplet' | 'intervals' | 'db-tabata';
 export interface Draft { template: TemplateKey; title: string; workout: Workout; text: string; why: string[]; cards: string[] }
@@ -108,7 +106,7 @@ function pick(pool: Usual[], count: number, inp: DesignInput, seed: string, want
 function draftFrom(template: 'couplet' | 'triplet', inp: DesignInput, tries = 24): Draft | undefined {
   // Only movements this location (and track) can do; triplets are light-to-moderate elements, so no high-skill movements.
   const pool = inp.stats[template].filter((u) => {
-    if (template === 'triplet' && FACT_SKILL.get(u.family) === 'high') return false;
+    if (template === 'triplet' && factsOf(u.family)?.skill === 'high') return false;
     return !!fit({ id: '', structure: { kind: 'for-time' }, scoreType: 'time', movements: [u.m] }, inp);
   });
   const count = template === 'couplet' ? 2 : 3;
