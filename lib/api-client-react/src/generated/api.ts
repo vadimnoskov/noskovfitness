@@ -129,6 +129,7 @@ import type {
   GetLibraryParams,
   GetMeasurementsParams,
   GetMovementCatalog200,
+  GetPlannerOptionsParams,
   GetTodayParams,
   GetWorkoutDetailParams,
   HealthStatus,
@@ -158,6 +159,9 @@ import type {
   PauseStatus,
   PhotoInput,
   PlanNoteInput,
+  PlannerPlanInput,
+  PlannerPolicyInput,
+  PlannerSettleInput,
   PodCheerInput,
   PodCommentInput,
   PodDeleteInput,
@@ -307,7 +311,7 @@ export function useGetFitnessPage<TData = Awaited<ReturnType<typeof getFitnessPa
 
 
 
-export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily',) => {
+export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily' | 'again',) => {
 
 
 
@@ -318,7 +322,7 @@ export const getFitnessActionUrl = (action: 'propose' | 'approve' | 'approveAll'
 /**
  * @summary Perform an existing coach action
  */
-export const fitnessAction = async (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily',
+export const fitnessAction = async (action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily' | 'again',
     fitnessForm: FitnessForm, options?: Parameters<typeof customFetch>[1]): Promise<FitnessActionResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -380,7 +384,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FitnessActionMutationResult = NonNullable<Awaited<ReturnType<typeof fitnessAction>>>
     export type FitnessActionMutationBody = BodyType<FitnessForm>
     export type FitnessActionMutationError = ErrorType<void>
-    export type FitnessActionMutationVariables = {action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily';data: BodyType<FitnessForm>}
+    export type FitnessActionMutationVariables = {action: 'propose' | 'approve' | 'approveAll' | 'unapprove' | 'swap' | 'setLocation' | 'skip' | 'insert' | 'neverPropose' | 'replan' | 'fixDay' | 'savePolicyAction' | 'resetPolicyAction' | 'usePublishedProfileAction' | 'move' | 'setCap' | 'setRepeat' | 'setWarmUp' | 'saveWarmUpTemplate' | 'deleteWarmUpTemplate' | 'useDraft' | 'followFamily' | 'again';data: BodyType<FitnessForm>}
 
     /**
  * @summary Perform an existing coach action
@@ -10240,6 +10244,742 @@ export const useCoachMovementDelete = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCoachMovementDeleteMutationOptions(options), queryClient);
+    }
+
+export const getGetPlannerBoardUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/board`
+}
+
+/**
+ * @summary Console: a program's targets and rules, the starting points for targets, repeated benchmarks and how many workouts wait for a weight (decision 0053)
+ */
+export const getPlannerBoard = async ( options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+  return customFetch<FitnessPage>(getGetPlannerBoardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlannerBoardQueryKey = () => {
+    return [
+    `/api/fitness/planner/board`
+    ] as const;
+    }
+
+
+export const getGetPlannerBoardQueryOptions = <TData = Awaited<ReturnType<typeof getPlannerBoard>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlannerBoardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlannerBoard>>> = ({ signal }) => getPlannerBoard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlannerBoardQueryResult = NonNullable<Awaited<ReturnType<typeof getPlannerBoard>>>
+export type GetPlannerBoardQueryError = ErrorType<unknown>
+
+
+export function useGetPlannerBoard<TData = Awaited<ReturnType<typeof getPlannerBoard>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlannerBoard>>,
+          TError,
+          Awaited<ReturnType<typeof getPlannerBoard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlannerBoard<TData = Awaited<ReturnType<typeof getPlannerBoard>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlannerBoard>>,
+          TError,
+          Awaited<ReturnType<typeof getPlannerBoard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlannerBoard<TData = Awaited<ReturnType<typeof getPlannerBoard>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: a program's targets and rules, the starting points for targets, repeated benchmarks and how many workouts wait for a weight (decision 0053)
+ */
+
+export function useGetPlannerBoard<TData = Awaited<ReturnType<typeof getPlannerBoard>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerBoard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlannerBoardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPlannerOptionsUrl = (params: GetPlannerOptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/planner/options?${stringifiedParams}` : `/api/fitness/planner/options`
+}
+
+/**
+ * @summary Console: workouts to put on a day, best first for that day and the targets; with a search, the whole library
+ */
+export const getPlannerOptions = async (params: GetPlannerOptionsParams, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+  return customFetch<FitnessPage>(getGetPlannerOptionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlannerOptionsQueryKey = (params?: GetPlannerOptionsParams,) => {
+    return [
+    `/api/fitness/planner/options`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPlannerOptionsQueryOptions = <TData = Awaited<ReturnType<typeof getPlannerOptions>>, TError = ErrorType<unknown>>(params: GetPlannerOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlannerOptionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlannerOptions>>> = ({ signal }) => getPlannerOptions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlannerOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlannerOptions>>>
+export type GetPlannerOptionsQueryError = ErrorType<unknown>
+
+
+export function useGetPlannerOptions<TData = Awaited<ReturnType<typeof getPlannerOptions>>, TError = ErrorType<unknown>>(
+ params: GetPlannerOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlannerOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getPlannerOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlannerOptions<TData = Awaited<ReturnType<typeof getPlannerOptions>>, TError = ErrorType<unknown>>(
+ params: GetPlannerOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlannerOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getPlannerOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlannerOptions<TData = Awaited<ReturnType<typeof getPlannerOptions>>, TError = ErrorType<unknown>>(
+ params: GetPlannerOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: workouts to put on a day, best first for that day and the targets; with a search, the whole library
+ */
+
+export function useGetPlannerOptions<TData = Awaited<ReturnType<typeof getPlannerOptions>>, TError = ErrorType<unknown>>(
+ params: GetPlannerOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlannerOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlannerOptionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewPlanUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/preview`
+}
+
+/**
+ * @summary Console: the plan a re-plan would give, nothing saved
+ */
+export const previewPlan = async (plannerPlanInput: PlannerPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FitnessPage>(getPreviewPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(plannerPlanInput)
+  }
+);}
+
+
+
+
+
+export const getPreviewPlanMutationKey = () => ['previewPlan'] as const;
+
+export const getPreviewPlanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPlan>>, TError,PreviewPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewPlan>>, TError,PreviewPlanMutationVariables, TContext> => {
+
+const mutationKey = getPreviewPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewPlan>>, PreviewPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewPlanMutationResult = NonNullable<Awaited<ReturnType<typeof previewPlan>>>
+    export type PreviewPlanMutationBody = BodyType<PlannerPlanInput>
+    export type PreviewPlanMutationError = ErrorType<unknown>
+    export type PreviewPlanMutationVariables = {data: BodyType<PlannerPlanInput>}
+
+    /**
+ * @summary Console: the plan a re-plan would give, nothing saved
+ */
+export const usePreviewPlan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPlan>>, TError,PreviewPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewPlan>>,
+        TError,
+        PreviewPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewPlanMutationOptions(options), queryClient);
+    }
+
+export const getUsePreviewedPlanUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/use`
+}
+
+/**
+ * @summary Console: save the previewed targets and rules and re-plan the open days with them
+ */
+export const usePreviewedPlan = async (plannerPlanInput: PlannerPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FitnessPage>(getUsePreviewedPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(plannerPlanInput)
+  }
+);}
+
+
+
+
+
+export const getUsePreviewedPlanMutationKey = () => ['usePreviewedPlan'] as const;
+
+export const getUsePreviewedPlanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usePreviewedPlan>>, TError,UsePreviewedPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof usePreviewedPlan>>, TError,UsePreviewedPlanMutationVariables, TContext> => {
+
+const mutationKey = getUsePreviewedPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof usePreviewedPlan>>, UsePreviewedPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  usePreviewedPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UsePreviewedPlanMutationResult = NonNullable<Awaited<ReturnType<typeof usePreviewedPlan>>>
+    export type UsePreviewedPlanMutationBody = BodyType<PlannerPlanInput>
+    export type UsePreviewedPlanMutationError = ErrorType<unknown>
+    export type UsePreviewedPlanMutationVariables = {data: BodyType<PlannerPlanInput>}
+
+    /**
+ * @summary Console: save the previewed targets and rules and re-plan the open days with them
+ */
+export const useUsePreviewedPlan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usePreviewedPlan>>, TError,UsePreviewedPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof usePreviewedPlan>>,
+        TError,
+        UsePreviewedPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUsePreviewedPlanMutationOptions(options), queryClient);
+    }
+
+export const getSavePlannerBoardUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/policy`
+}
+
+/**
+ * @summary Console: save targets and rules of the Balance screen
+ */
+export const savePlannerBoard = async (plannerPolicyInput: PlannerPolicyInput, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FitnessPage>(getSavePlannerBoardUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(plannerPolicyInput)
+  }
+);}
+
+
+
+
+
+export const getSavePlannerBoardMutationKey = () => ['savePlannerBoard'] as const;
+
+export const getSavePlannerBoardMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerBoard>>, TError,SavePlannerBoardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePlannerBoard>>, TError,SavePlannerBoardMutationVariables, TContext> => {
+
+const mutationKey = getSavePlannerBoardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePlannerBoard>>, SavePlannerBoardMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  savePlannerBoard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePlannerBoardMutationResult = NonNullable<Awaited<ReturnType<typeof savePlannerBoard>>>
+    export type SavePlannerBoardMutationBody = BodyType<PlannerPolicyInput>
+    export type SavePlannerBoardMutationError = ErrorType<unknown>
+    export type SavePlannerBoardMutationVariables = {data: BodyType<PlannerPolicyInput>}
+
+    /**
+ * @summary Console: save targets and rules of the Balance screen
+ */
+export const useSavePlannerBoard = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerBoard>>, TError,SavePlannerBoardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePlannerBoard>>,
+        TError,
+        SavePlannerBoardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSavePlannerBoardMutationOptions(options), queryClient);
+    }
+
+export const getUndoPlannerChangeUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/undo`
+}
+
+/**
+ * @summary Console: put the program back as it was before the last change (15 minutes)
+ */
+export const undoPlannerChange = async ( options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+  return customFetch<FitnessPage>(getUndoPlannerChangeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUndoPlannerChangeMutationKey = () => ['undoPlannerChange'] as const;
+
+export const getUndoPlannerChangeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoPlannerChange>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof undoPlannerChange>>, TError,void, TContext> => {
+
+const mutationKey = getUndoPlannerChangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof undoPlannerChange>>, void> = () => {
+
+
+          return  undoPlannerChange(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UndoPlannerChangeMutationResult = NonNullable<Awaited<ReturnType<typeof undoPlannerChange>>>
+
+    export type UndoPlannerChangeMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Console: put the program back as it was before the last change (15 minutes)
+ */
+export const useUndoPlannerChange = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoPlannerChange>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof undoPlannerChange>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUndoPlannerChangeMutationOptions(options), queryClient);
+    }
+
+export const getGetWorkoutsToCheckUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/to-check`
+}
+
+/**
+ * @summary Console: barbell workouts whose text gives no weight; the planner leaves them out until the coach says how heavy
+ */
+export const getWorkoutsToCheck = async ( options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+  return customFetch<FitnessPage>(getGetWorkoutsToCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWorkoutsToCheckQueryKey = () => {
+    return [
+    `/api/fitness/planner/to-check`
+    ] as const;
+    }
+
+
+export const getGetWorkoutsToCheckQueryOptions = <TData = Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkoutsToCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkoutsToCheck>>> = ({ signal }) => getWorkoutsToCheck({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkoutsToCheckQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkoutsToCheck>>>
+export type GetWorkoutsToCheckQueryError = ErrorType<unknown>
+
+
+export function useGetWorkoutsToCheck<TData = Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutsToCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutsToCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkoutsToCheck<TData = Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutsToCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutsToCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkoutsToCheck<TData = Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: barbell workouts whose text gives no weight; the planner leaves them out until the coach says how heavy
+ */
+
+export function useGetWorkoutsToCheck<TData = Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWorkoutsToCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSettleWorkoutLoadUrl = () => {
+
+
+
+
+  return `/api/fitness/planner/settle`
+}
+
+/**
+ * @summary Console: how heavy such a workout is, in words or as a weight, or hide it
+ */
+export const settleWorkoutLoad = async (plannerSettleInput: PlannerSettleInput, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FitnessPage>(getSettleWorkoutLoadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(plannerSettleInput)
+  }
+);}
+
+
+
+
+
+export const getSettleWorkoutLoadMutationKey = () => ['settleWorkoutLoad'] as const;
+
+export const getSettleWorkoutLoadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settleWorkoutLoad>>, TError,SettleWorkoutLoadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof settleWorkoutLoad>>, TError,SettleWorkoutLoadMutationVariables, TContext> => {
+
+const mutationKey = getSettleWorkoutLoadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settleWorkoutLoad>>, SettleWorkoutLoadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  settleWorkoutLoad(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettleWorkoutLoadMutationResult = NonNullable<Awaited<ReturnType<typeof settleWorkoutLoad>>>
+    export type SettleWorkoutLoadMutationBody = BodyType<PlannerSettleInput>
+    export type SettleWorkoutLoadMutationError = ErrorType<unknown>
+    export type SettleWorkoutLoadMutationVariables = {data: BodyType<PlannerSettleInput>}
+
+    /**
+ * @summary Console: how heavy such a workout is, in words or as a weight, or hide it
+ */
+export const useSettleWorkoutLoad = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settleWorkoutLoad>>, TError,SettleWorkoutLoadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settleWorkoutLoad>>,
+        TError,
+        SettleWorkoutLoadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSettleWorkoutLoadMutationOptions(options), queryClient);
     }
 
 export const getGetCoachLibraryUrl = () => {

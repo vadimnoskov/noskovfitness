@@ -24,7 +24,7 @@ export const GetFitnessPageResponse = zod.record(zod.string(), zod.unknown())
  * @summary Perform an existing coach action
  */
 export const FitnessActionParams = zod.object({
-  "action": zod.enum(['propose', 'approve', 'approveAll', 'unapprove', 'swap', 'setLocation', 'skip', 'insert', 'neverPropose', 'replan', 'fixDay', 'savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction', 'move', 'setCap', 'setRepeat', 'setWarmUp', 'saveWarmUpTemplate', 'deleteWarmUpTemplate', 'useDraft', 'followFamily'])
+  "action": zod.enum(['propose', 'approve', 'approveAll', 'unapprove', 'swap', 'setLocation', 'skip', 'insert', 'neverPropose', 'replan', 'fixDay', 'savePolicyAction', 'resetPolicyAction', 'usePublishedProfileAction', 'move', 'setCap', 'setRepeat', 'setWarmUp', 'saveWarmUpTemplate', 'deleteWarmUpTemplate', 'useDraft', 'followFamily', 'again'])
 })
 
 export const FitnessActionBody = zod.record(zod.string(), zod.union([zod.string(),zod.array(zod.string())]))
@@ -2609,6 +2609,94 @@ export const CoachMovementDeleteResponse = zod.object({
   "safe": zod.int(),
   "unsafe": zod.int()
 })
+
+
+/**
+ * @summary Console: a program's targets and rules, the starting points for targets, repeated benchmarks and how many workouts wait for a weight (decision 0053)
+ */
+export const GetPlannerBoardResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: workouts to put on a day, best first for that day and the targets; with a search, the whole library
+ */
+export const GetPlannerOptionsQueryParams = zod.object({
+  "date": zod.coerce.string(),
+  "dayId": zod.coerce.string().optional(),
+  "q": zod.coerce.string().optional(),
+  "time": zod.coerce.string().optional(),
+  "scheme": zod.coerce.string().optional(),
+  "load": zod.coerce.string().optional(),
+  "modality": zod.coerce.string().optional(),
+  "like": zod.enum(['same', 'different']).optional(),
+  "offset": zod.coerce.number().int().optional()
+})
+
+export const GetPlannerOptionsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: the plan a re-plan would give, nothing saved
+ */
+export const PreviewPlanBody = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "today": zod.string().describe('The coach\'s today: days before it keep what they have.'),
+  "targets": zod.record(zod.string(), zod.record(zod.string(), zod.number())).optional(),
+  "rules": zod.record(zod.string(), zod.number()).optional()
+})
+
+export const PreviewPlanResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: save the previewed targets and rules and re-plan the open days with them
+ */
+export const UsePreviewedPlanBody = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "today": zod.string().describe('The coach\'s today: days before it keep what they have.'),
+  "targets": zod.record(zod.string(), zod.record(zod.string(), zod.number())).optional(),
+  "rules": zod.record(zod.string(), zod.number()).optional()
+})
+
+export const UsePreviewedPlanResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: save targets and rules of the Balance screen
+ */
+export const SavePlannerBoardBody = zod.object({
+  "targets": zod.record(zod.string(), zod.record(zod.string(), zod.number())).optional(),
+  "rules": zod.record(zod.string(), zod.number()).optional()
+})
+
+export const SavePlannerBoardResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: put the program back as it was before the last change (15 minutes)
+ */
+export const UndoPlannerChangeResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: barbell workouts whose text gives no weight; the planner leaves them out until the coach says how heavy
+ */
+export const GetWorkoutsToCheckResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Console: how heavy such a workout is, in words or as a weight, or hide it
+ */
+export const SettleWorkoutLoadBody = zod.object({
+  "workoutId": zod.string(),
+  "load": zod.enum(['light', 'medium', 'heavy']).optional(),
+  "weight": zod.string().optional(),
+  "hide": zod.boolean().optional()
+})
+
+export const SettleWorkoutLoadResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

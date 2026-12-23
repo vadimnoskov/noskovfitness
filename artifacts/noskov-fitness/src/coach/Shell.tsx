@@ -75,11 +75,11 @@ export function Legacy({ children }: { children: ReactNode }) {
 }
 
 /** A side panel over the page (person, day…); Escape or a click outside closes it. */
-export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Drawer({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   return (
     <div className="cx-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
-      <div className="x">
-        <div className="row sp"><h1 style={{ fontSize: 28 }}>{title}</h1><button className="b g sm" type="button" onClick={onClose}>Close</button></div>
+      <div className={wide ? 'x wide' : 'x'}>
+        <div className="row sp dh"><h1 style={{ fontSize: 28 }}>{title}</h1><button className="b g sm" type="button" onClick={onClose}>Close</button></div>
         {children}
       </div>
     </div>

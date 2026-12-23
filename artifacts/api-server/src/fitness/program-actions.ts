@@ -70,7 +70,7 @@ export async function setLocation(f: FormData) {
       return done();
     }
   }
-  await proposeRange(G(f), d.date, d.date);
+  await proposeRange(G(f), d.date, d.date, { replaceMine: true });
   done();
 }
 
@@ -165,7 +165,7 @@ export async function insert(f: FormData) {
 export async function neverPropose(f: FormData) {
   await sql`UPDATE workouts SET programmable = false, programmable_reason = 'excluded by coach', review_status = 'hidden' WHERE id = ${str(f, 'workoutId')}`;
   const [d] = await sql`SELECT date::text AS date, status FROM program_days WHERE id = ${str(f, 'id')}`;
-  if (d?.status === 'proposed') await proposeRange(G(f), d.date, d.date);
+  if (d?.status === 'proposed') await proposeRange(G(f), d.date, d.date, { replaceMine: true });
   done();
 }
 
@@ -174,7 +174,7 @@ export async function fixDay(f: FormData) {
   const id = str(f, 'id');
   const [d] = await sql`UPDATE program_days SET status = 'proposed', updated_at = now() WHERE id = ${id} AND group_id = ${G(f)} AND status IN ('proposed','approved')
     RETURNING date::text AS date`;
-  if (d) await proposeRange(G(f), d.date, d.date);
+  if (d) await proposeRange(G(f), d.date, d.date, { replaceMine: true });
   done();
 }
 
@@ -215,6 +215,8 @@ export async function move(f: FormData) {
       const [{ next } = { next: 1 }] = await tx`SELECT coalesce(max(seq), 0) + 1 AS next FROM program_days WHERE group_id = ${G(f)} AND date = ${to}`;
       await tx`UPDATE program_days SET date = ${to}, seq = ${next}, updated_at = now() WHERE id = ${id}`;
     }
+    // The coach settled these days: a re-plan leaves them where they are (on a following program, holdDates does that).
+    await tx`UPDATE program_days SET origin = origin || '{"mine": true}'::jsonb WHERE id = ANY(${other && !both ? [id, other.id as string] : [id]}) AND group_id NOT IN (SELECT id FROM groups WHERE track IN ('minimal', 'challenge'))`;
   });
 }
 
@@ -248,6 +250,24 @@ export async function setRepeat(f: FormData) {
     repeat_until = ${on && DAY.test(until) ? until : null},
     repeat_times = ${on && times ? times : null}, repeat_since = ${on ? str(f, 'today') || new Date().toISOString().slice(0, 10) : null}
     WHERE id = ${str(f, 'workoutId')}`;
+}
+
+/**
+ * "Do it again on this date": the day's workout is put there as the coach's choice. A proposed day there gives way; an
+ * approved one keeps its place, so the coach decides.
+ */
+export async function again(f: FormData): Promise<{ error?: string }> {
+  const [d] = await sql`SELECT date::text AS date, main_workout_id, equipment_profile_id FROM program_days WHERE id = ${str(f, 'id')} AND group_id = ${G(f)}`;
+  const to = str(f, 'date');
+  if (!d || to <= d.date) return { error: 'Choose a later date.' };
+  const there = await sql`SELECT id, status, main_workout_id FROM program_days WHERE group_id = ${G(f)} AND date = ${to} AND status <> 'skipped' ORDER BY seq`;
+  if (there.some((t) => t.main_workout_id === d.main_workout_id)) return {};
+  if (there.some((t) => t.status !== 'proposed')) return { error: `${to} already has an approved workout. Unapprove or move it first, or pick another week.` };
+  const origin = sql.json({ by: 'coach', again: d.date } as never);
+  if (there.length) await sql`UPDATE program_days SET main_workout_id = ${d.main_workout_id}, origin = ${origin}, updated_at = now() WHERE id = ${there[0]!.id}`;
+  else await sql`INSERT INTO program_days (group_id, date, seq, status, equipment_profile_id, main_workout_id, origin, alternatives, warnings)
+    VALUES (${G(f)}, ${to}, (SELECT coalesce(max(seq), 0) + 1 FROM program_days WHERE group_id = ${G(f)} AND date = ${to}), 'proposed', ${d.equipment_profile_id}, ${d.main_workout_id}, ${origin}, '[]'::jsonb, '[]'::jsonb)`;
+  return {};
 }
 
 /** Minimal Equipment: drop the coach's change on this day and take the family's day (in its home version) again. */

@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### A control board for the program (decision 0053)
+
+- Program is rebuilt in three tabs. **Plan**: short cards with the worksheet's tags, how well the weeks fit your targets, and drag to move. **Balance**: drag the targets, step the rules, and see the Level 2 guide's analysis worksheet filled in from the plan. **To check**: barbell workouts with no weight.
+- Re-plan shows the new plan next to the current one before anything is saved. Approved days and your own picks stay.
+- Click a day to swap it (readable choices, best first, with what each changes), move it, plan it again in 4 weeks to 6 months, or see why it is there.
+- An empty day takes any library workout, one you write, or the planner's pick. A skipped day can be filled again.
+- Undo after every change.
+- The old full planners are gone. Old links open the new screen.
+
 ### The planner counts like the Level 2 guide (decision 0052)
 
 - Total reps count every round of an AMRAP, timed stations and Tabatas, so Cindy is high volume, not low. Running and rowing are on the guide's scale (800 m counts like 50 reps).
