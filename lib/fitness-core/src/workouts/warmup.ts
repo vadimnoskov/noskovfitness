@@ -71,7 +71,7 @@ function drillFor(m: MovementPrescription): [string, string] | undefined {
     case 'dip': return ['dip', '10 s ring or bar support, 5 dips (or your scaled version)'];
     case 'push-up': return ['push-up', '10 push-ups'];
     case 'toes-to-bar': case 'knees-to-elbows': case 'knee-raise': return ['t2b', '10 kip swings, 5 hanging knee raises'];
-    case 'sit-up': case 'v-up': case 'hollow': case 'plank': case 'russian-twist': case 'l-sit': case 'mountain-climber': case 'hip-extension':
+    case 'sit-up': case 'v-up': case 'hollow': case 'plank': case 'plank-pull-through': case 'russian-twist': case 'l-sit': case 'mountain-climber': case 'hip-extension':
       return ['core', '10 hollow rocks, 10 sit-ups'];
     case 'lunge': case 'split-squat': case 'step-up': case 'pistol':
       return ['lunge', fam === 'pistol' ? '5 pistols per leg to a box' : '10 walking lunges'];
