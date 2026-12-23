@@ -30,6 +30,7 @@ import CoachPods from '@/coach/Pods';
 import CoachCalendar from '@/coach/Calendar';
 import CoachLog from '@/coach/LogResults';
 import CoachWorkouts from '@/coach/Workouts';
+import CoachMovements from '@/coach/Movements';
 import CoachFitness from '@/coach/Fitness';
 import CoachBenchmarks from '@/coach/Benchmarks';
 import CoachSettings from '@/coach/Settings';
@@ -145,6 +146,7 @@ function CoachRouter() {
           <Route path="/history">{old(<History />)}</Route>
           <Route path="/workout/:id">{old(<WorkoutPage />)}</Route>
           <Route path="/workouts"><CoachWorkouts /></Route>
+          <Route path="/movements"><CoachMovements /></Route>
           <Route path="/challenges"><CoachChallenges /></Route>
           <Route path="/account">{old(<Account />)}</Route>
           <Route path="/benchmarks/full">{old(<Benchmarks />)}</Route>

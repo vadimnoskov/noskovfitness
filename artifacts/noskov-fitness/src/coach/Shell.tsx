@@ -13,12 +13,12 @@ type Item = [href: string, label: string, opts?: { old?: boolean; coachOnly?: bo
 const NAV: [string | null, Item[]][] = [
   [null, [['/', 'Needs you']]],
   ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/challenges', 'Challenges'], ['/messages', 'Messages'], ['/log', 'Log results']]],
-  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
+  ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/movements', 'Movements'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness'], ['/benchmarks', 'Benchmarks']]],
   ['Business', [['/settings', 'Settings'], ['/account', 'Account', { old: true }]]],
 ];
 const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/challenges': 'Challenges', '/messages': 'Messages', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
-  '/workouts': 'Workouts', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Program mix', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
+  '/workouts': 'Workouts', '/movements': 'Movements', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Program mix', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
 
 type Night = 'auto' | 'day' | 'night';
 const NIGHT_KEY = 'cx.night';

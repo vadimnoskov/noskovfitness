@@ -48,6 +48,7 @@ type Row = { slug: string; title: string; movement_key: string | null; file: str
 const allRows = async () => (await sql`SELECT * FROM demo_clips ORDER BY lower(title)`) as unknown as Row[];
 
 export async function reloadDemos() {
+  movementCache = null; // names may have changed
   const rows = await allRows();
   index = demoIndex(rows.filter((r) => !r.hidden).map((r) => ({ slug: r.slug, title: r.title, key: r.movement_key, file: r.file })));
   loadedAt = Date.now();

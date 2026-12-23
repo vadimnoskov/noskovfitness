@@ -1429,6 +1429,150 @@ export interface CoachDemos {
   movements: CoachDemosMovementsItem[];
 }
 
+export interface CoachMovement {
+  key: string;
+  name: string;
+  familyId: string;
+  modality: string;
+  unit: string;
+  workouts: number;
+  /** @nullable */
+  next: string | null;
+  /**
+     * The clip members see (its own or the nearest one)
+     * @nullable
+     */
+  clip: string | null;
+  ownClip: boolean;
+}
+
+export type CoachMovementFamilyWarmUpItem = {
+  /** @nullable */
+  when: string | null;
+  text: string;
+};
+
+export interface CoachMovementFamily {
+  id: string;
+  name: string;
+  own: boolean;
+  fixedName: boolean;
+  modality: string;
+  pattern: string;
+  unit: string;
+  implements: string[];
+  spellings: string[];
+  /** @nullable */
+  instructions: string | null;
+  skill: string;
+  impact: string;
+  /** @nullable */
+  secPerRep: number | null;
+  /** @nullable */
+  secPerMeter: number | null;
+  /** @nullable */
+  secPerCalorie: number | null;
+  easy: boolean;
+  occasional: boolean;
+  overhead: boolean;
+  /** @nullable */
+  dumbbells: string | null;
+  extra: string[];
+  warmUp: CoachMovementFamilyWarmUpItem[];
+  easier: string[];
+  harder: string[];
+  /** @nullable */
+  homeKey: string | null;
+  /** @nullable */
+  homeTimes: number | null;
+  /** @nullable */
+  homeRules: string | null;
+}
+
+export type CoachMovementsOptionsPatternsItem = {
+  key: string;
+  name: string;
+};
+
+export type CoachMovementsOptions = {
+  equipment: string[];
+  extra: string[];
+  patterns: CoachMovementsOptionsPatternsItem[];
+};
+
+export interface CoachMovements {
+  movements: CoachMovement[];
+  families: CoachMovementFamily[];
+  options: CoachMovementsOptions;
+}
+
+export interface CoachMovementInput {
+  /**
+     * Empty for a new movement
+     * @nullable
+     */
+  id?: string | null;
+  check?: boolean;
+  name: string;
+  modality: string;
+  pattern: string;
+  unit: string;
+  implements: string[];
+  spellings: string[];
+  /** @nullable */
+  instructions?: string | null;
+  skill: string;
+  impact: string;
+  /** @nullable */
+  secPerRep?: number | null;
+  /** @nullable */
+  secPerMeter?: number | null;
+  /** @nullable */
+  secPerCalorie?: number | null;
+  easy: boolean;
+  occasional: boolean;
+  overhead: boolean;
+  /** @nullable */
+  dumbbells?: string | null;
+  extra: string[];
+  warmUp: string[];
+  easier: string[];
+  harder: string[];
+  /**
+     * Left out: keep the home version as it is. Null: none.
+     * @nullable
+     */
+  homeKey?: string | null;
+  /** @nullable */
+  homeTimes?: number | null;
+}
+
+export interface CoachMovementDeleteInput {
+  id: string;
+}
+
+export type CoachMovementResultWorkoutsItem = {
+  id: string;
+  title: string;
+  line: string;
+  /** @nullable */
+  was: string | null;
+  safe: boolean;
+};
+
+export interface CoachMovementResult {
+  ok: boolean;
+  id: string;
+  /**
+     * What a new movement's name reads as today
+     * @nullable
+     */
+  readsAs: string | null;
+  workouts: CoachMovementResultWorkoutsItem[];
+  safe: number;
+  unsafe: number;
+}
+
 export interface CoachDemoUploadInput {
   contentType: string;
 }
@@ -2475,6 +2619,16 @@ podId: string;
 };
 
 export type GetCoachDemosParams = {
+date: string;
+};
+
+export type GetMovementCatalog200FamiliesItem = { [key: string]: unknown };
+
+export type GetMovementCatalog200 = {
+  families: GetMovementCatalog200FamiliesItem[];
+};
+
+export type GetCoachMovementsParams = {
 date: string;
 };
 

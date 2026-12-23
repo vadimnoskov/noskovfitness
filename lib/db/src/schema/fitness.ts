@@ -30,8 +30,16 @@ export const movementFamilies = pgTable('movement_families', {
   contains: jsonb('contains').notNull().default([]),
   /** What the planner, time estimate, warm-up, home version and equipment check know about it (PlannerFacts). */
   facts: jsonb('facts'),
+  /** The coach's own additions: spellings in plain words, instructions, and whether the movement itself is theirs. */
+  spellings: jsonb('spellings').notNull().default([]), instructions: text('instructions'), own: boolean('own').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [check('movement_families_modality_check', sql`${t.modality} IN ('G','W','M')`)]);
+
+/** Every change made on the Movements screen, with the record before and after, so any of them can be undone. */
+export const movementChanges = pgTable('movement_changes', {
+  id: uuid('id').primaryKey().defaultRandom(), familyId: text('family_id').notNull(), changedBy: text('changed_by'),
+  changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(), before: jsonb('before'), after: jsonb('after'),
+}, t => [index('movement_changes_family_id_idx').on(t.familyId)]);
 
 export const athletes = pgTable('athletes', {
   id: text('id').primaryKey(), name: text('name').notNull(), birthYear: integer('birth_year'), sex: text('sex').notNull(),

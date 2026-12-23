@@ -116,6 +116,12 @@ export interface Family {
   /** Families whose keyword is part of this one's text (a box jump in a burpee box jump): naming both is not a complex. */
   contains?: string[];
   facts?: PlannerFacts;
+  /** Spellings the coach added, in plain words. They win over every pattern, the longest first. */
+  spellings?: string[];
+  /** How to do it, in the coach's words. */
+  instructions?: string;
+  /** Added by the coach (not in the built-in list). Its name is a spelling too. */
+  own?: true;
 }
 
 /** The catalog in use, in matching order. Filled below from the built-in list; replaced in place by setCatalog. */
@@ -124,8 +130,23 @@ export const FAMILY_BY_ID: Record<string, Family> = {};
 
 export interface FamilyMatcher { family: Family; match: RegExp[]; variants: [string, RegExp][] }
 let matchers: FamilyMatcher[] = [];
+let spelled: { family: Family; words: string; rx: RegExp }[] = [];
 let matcherById = new Map<string, FamilyMatcher>();
 export const familyMatchers = (): readonly FamilyMatcher[] => matchers;
+/**
+ * A plain-words spelling as a pattern: whole words, spaces or hyphens between them, singular or plural, and DB and KB
+ * for dumbbell and kettlebell (either way round).
+ */
+export function spellingPattern(words: string): RegExp {
+  const parts = words.toLowerCase().split(/[\s-]+/).filter(Boolean).map((w) => (
+    /^(db|dumbbells?)$/.test(w) ? '(?:dumbbells?|dumbells?|db)' : /^(kb|kettlebells?)$/.test(w) ? '(?:kettlebells?|kb)' : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  return new RegExp(`(?<![a-z0-9])${parts.join('[- ]*')}(?:e?s)?(?![a-z0-9])`);
+}
+/** The movement whose added spelling (or own name) is in the text, longest first, and the text without it. */
+export function spelledIn(s: string): { family: Family; rest: string } | undefined {
+  for (const x of spelled) if (x.rx.test(s)) return { family: x.family, rest: s.replace(x.rx, ' ') };
+  return undefined;
+}
 export const matcherOf = (id: string): FamilyMatcher | undefined => matcherById.get(id);
 
 /**
@@ -146,6 +167,8 @@ export function setCatalog(families: Family[]): void {
   for (const f of families) for (const h of f.facts?.home ?? []) {
     if (h.to !== 'same' && !seen.has(h.to.family)) throw new Error(`The home version of ${f.id} is ${h.to.family}, which is not in the catalog.`);
   }
+  spelled = families.flatMap((family) => [...(family.spellings ?? []), ...(family.own ? [family.name] : [])].map((words) => ({ family, words, rx: spellingPattern(words) })))
+    .sort((a, b) => b.words.length - a.words.length);
   matchers = next;
   matcherById = new Map(next.map((m) => [m.family.id, m]));
   FAMILIES.splice(0, FAMILIES.length, ...families);

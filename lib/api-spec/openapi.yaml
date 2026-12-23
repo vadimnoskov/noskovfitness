@@ -1476,6 +1476,66 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachDemoActionResult" }
+  /fitness/movement-catalog:
+    get:
+      operationId: getMovementCatalog
+      tags: [fitness]
+      summary: "Every base movement as the engine reads it, for the web app's own reading of workouts"
+      responses:
+        "200":
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [families]
+                properties:
+                  families: { type: array, items: { type: object, additionalProperties: true } }
+  /fitness/coach-movements:
+    get:
+      operationId: getCoachMovements
+      tags: [fitness]
+      summary: "Console: every movement with its use, its clip and its editable record"
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Movements
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachMovements" }
+  /fitness/coach-movements/save:
+    post:
+      operationId: coachMovementSave
+      tags: [fitness]
+      summary: "Console: add or change a movement; with check, only say what it would change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachMovementInput" }
+      responses:
+        "200":
+          description: Saved, or what saving would change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachMovementResult" }
+  /fitness/coach-movements/delete:
+    post:
+      operationId: coachMovementDelete
+      tags: [fitness]
+      summary: "Console: delete a movement the coach added that nothing uses"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachMovementDeleteInput" }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachMovementResult" }
   /fitness/coach-library:
     get:
       operationId: getCoachLibrary
@@ -2665,6 +2725,119 @@ components:
             properties:
               key: { type: string }
               name: { type: string }
+    CoachMovement:
+      type: object
+      required: [key, name, familyId, modality, unit, workouts, next, clip, ownClip]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        familyId: { type: string }
+        modality: { type: string }
+        unit: { type: string }
+        workouts: { type: integer }
+        next: { type: string, nullable: true }
+        clip: { type: string, nullable: true, description: The clip members see (its own or the nearest one) }
+        ownClip: { type: boolean }
+    CoachMovementFamily:
+      type: object
+      required: [id, name, own, fixedName, modality, pattern, unit, implements, spellings, instructions, skill, impact, secPerRep, secPerMeter, secPerCalorie, easy, occasional, overhead, dumbbells, extra, warmUp, easier, harder, homeKey, homeTimes, homeRules]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        own: { type: boolean }
+        fixedName: { type: boolean }
+        modality: { type: string }
+        pattern: { type: string }
+        unit: { type: string }
+        implements: { type: array, items: { type: string } }
+        spellings: { type: array, items: { type: string } }
+        instructions: { type: string, nullable: true }
+        skill: { type: string }
+        impact: { type: string }
+        secPerRep: { type: number, nullable: true }
+        secPerMeter: { type: number, nullable: true }
+        secPerCalorie: { type: number, nullable: true }
+        easy: { type: boolean }
+        occasional: { type: boolean }
+        overhead: { type: boolean }
+        dumbbells: { type: string, nullable: true }
+        extra: { type: array, items: { type: string } }
+        warmUp:
+          type: array
+          items: { type: object, required: [when, text], properties: { when: { type: string, nullable: true }, text: { type: string } } }
+        easier: { type: array, items: { type: string } }
+        harder: { type: array, items: { type: string } }
+        homeKey: { type: string, nullable: true }
+        homeTimes: { type: number, nullable: true }
+        homeRules: { type: string, nullable: true }
+    CoachMovements:
+      type: object
+      required: [movements, families, options]
+      properties:
+        movements: { type: array, items: { $ref: "#/components/schemas/CoachMovement" } }
+        families: { type: array, items: { $ref: "#/components/schemas/CoachMovementFamily" } }
+        options:
+          type: object
+          required: [equipment, extra, patterns]
+          properties:
+            equipment: { type: array, items: { type: string } }
+            extra: { type: array, items: { type: string } }
+            patterns:
+              type: array
+              items: { type: object, required: [key, name], properties: { key: { type: string }, name: { type: string } } }
+    CoachMovementInput:
+      type: object
+      required: [name, modality, pattern, unit, implements, spellings, skill, impact, easy, occasional, overhead, extra, warmUp, easier, harder]
+      properties:
+        id: { type: string, nullable: true, description: Empty for a new movement }
+        check: { type: boolean }
+        name: { type: string }
+        modality: { type: string }
+        pattern: { type: string }
+        unit: { type: string }
+        implements: { type: array, items: { type: string } }
+        spellings: { type: array, items: { type: string } }
+        instructions: { type: string, nullable: true }
+        skill: { type: string }
+        impact: { type: string }
+        secPerRep: { type: number, nullable: true }
+        secPerMeter: { type: number, nullable: true }
+        secPerCalorie: { type: number, nullable: true }
+        easy: { type: boolean }
+        occasional: { type: boolean }
+        overhead: { type: boolean }
+        dumbbells: { type: string, nullable: true }
+        extra: { type: array, items: { type: string } }
+        warmUp: { type: array, items: { type: string } }
+        easier: { type: array, items: { type: string } }
+        harder: { type: array, items: { type: string } }
+        homeKey: { type: string, nullable: true, description: "Left out: keep the home version as it is. Null: none." }
+        homeTimes: { type: number, nullable: true }
+    CoachMovementDeleteInput:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    CoachMovementResult:
+      type: object
+      required: [ok, id, readsAs, workouts, safe, unsafe]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+        readsAs: { type: string, nullable: true, description: What a new movement's name reads as today }
+        workouts:
+          type: array
+          items:
+            type: object
+            required: [id, title, line, was, safe]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              line: { type: string }
+              was: { type: string, nullable: true }
+              safe: { type: boolean }
+        safe: { type: integer }
+        unsafe: { type: integer }
     CoachDemoUploadInput:
       type: object
       required: [contentType]
