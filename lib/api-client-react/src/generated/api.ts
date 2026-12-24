@@ -31,6 +31,19 @@ import type {
   AppDetailsInput,
   AppHistory,
   AppIntake,
+  AppJournal,
+  AppJournalChoiceInput,
+  AppJournalEntry,
+  AppJournalEntryChange,
+  AppJournalEntryChanged,
+  AppJournalEntryInput,
+  AppJournalErase,
+  AppJournalId,
+  AppJournalNoteAnswer,
+  AppJournalPhoto,
+  AppJournalStart,
+  AppJournalWeightInput,
+  AppJournalWrapInput,
   AppLogResultOutput,
   AppMe,
   AppMembership,
@@ -55,6 +68,7 @@ import type {
   CoachChallengeInput,
   CoachChallengeSaved,
   CoachChallenges,
+  CoachCompanion,
   CoachDemoActionInput,
   CoachDemoActionResult,
   CoachDemoUploadInput,
@@ -66,6 +80,9 @@ import type {
   CoachInbox,
   CoachInviteInput,
   CoachInvites,
+  CoachJournal,
+  CoachJournalActionInput,
+  CoachJournalDone,
   CoachLibrary,
   CoachLibraryActionInput,
   CoachLibraryActionResult,
@@ -90,6 +107,10 @@ import type {
   CoachPriceInput,
   CoachReplyInput,
   CompInput,
+  CompanionClient,
+  CompanionModelInput,
+  CompanionModelState,
+  CompanionSettingsInput,
   ConditioningPriorInput,
   DeleteAccountInput,
   DetailView,
@@ -105,6 +126,8 @@ import type {
   GetAppIntakeParams,
   GetAppInviteInfoParams,
   GetAppInviteParams,
+  GetAppJournalParams,
+  GetAppJournalPhotoParams,
   GetAppPauseParams,
   GetAppPodParams,
   GetAppProgressParams,
@@ -112,7 +135,9 @@ import type {
   GetAppWorkoutParams,
   GetAthletePictureParams,
   GetCoachChallengeParams,
+  GetCoachCompanionParams,
   GetCoachDemosParams,
+  GetCoachJournalParams,
   GetCoachLibraryWorkoutParams,
   GetCoachMemberDetailsParams,
   GetCoachMovementsParams,
@@ -12036,4 +12061,1492 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getGetAppJournalUrl = (params: GetAppJournalParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/journal?${stringifiedParams}` : `/api/fitness/app/journal`
+}
+
+/**
+ * @summary The Food Journal for a day (decision 0055)
+ */
+export const getAppJournal = async (params: GetAppJournalParams, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+  return customFetch<AppJournal>(getGetAppJournalUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppJournalQueryKey = (params?: GetAppJournalParams,) => {
+    return [
+    `/api/fitness/app/journal`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppJournalQueryOptions = <TData = Awaited<ReturnType<typeof getAppJournal>>, TError = ErrorType<unknown>>(params: GetAppJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppJournalQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppJournal>>> = ({ signal }) => getAppJournal(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppJournalQueryResult = NonNullable<Awaited<ReturnType<typeof getAppJournal>>>
+export type GetAppJournalQueryError = ErrorType<unknown>
+
+
+export function useGetAppJournal<TData = Awaited<ReturnType<typeof getAppJournal>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppJournal>>,
+          TError,
+          Awaited<ReturnType<typeof getAppJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppJournal<TData = Awaited<ReturnType<typeof getAppJournal>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppJournal>>,
+          TError,
+          Awaited<ReturnType<typeof getAppJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppJournal<TData = Awaited<ReturnType<typeof getAppJournal>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The Food Journal for a day (decision 0055)
+ */
+
+export function useGetAppJournal<TData = Awaited<ReturnType<typeof getAppJournal>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppJournalQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartAppJournalUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/start`
+}
+
+/**
+ * @summary The OK to start, with the safety questions
+ */
+export const startAppJournal = async (appJournalStart: AppJournalStart, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getStartAppJournalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalStart)
+  }
+);}
+
+
+
+
+
+export const getStartAppJournalMutationKey = () => ['startAppJournal'] as const;
+
+export const getStartAppJournalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startAppJournal>>, TError,StartAppJournalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startAppJournal>>, TError,StartAppJournalMutationVariables, TContext> => {
+
+const mutationKey = getStartAppJournalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startAppJournal>>, StartAppJournalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  startAppJournal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartAppJournalMutationResult = NonNullable<Awaited<ReturnType<typeof startAppJournal>>>
+    export type StartAppJournalMutationBody = BodyType<AppJournalStart>
+    export type StartAppJournalMutationError = ErrorType<unknown>
+    export type StartAppJournalMutationVariables = {data: BodyType<AppJournalStart>}
+
+    /**
+ * @summary The OK to start, with the safety questions
+ */
+export const useStartAppJournal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startAppJournal>>, TError,StartAppJournalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startAppJournal>>,
+        TError,
+        StartAppJournalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartAppJournalMutationOptions(options), queryClient);
+    }
+
+export const getAddAppJournalEntryUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/entries`
+}
+
+/**
+ * @summary Save something eaten or a note (saved before Claude reads it)
+ */
+export const addAppJournalEntry = async (appJournalEntryInput: AppJournalEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<AppJournalEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournalEntry>(getAddAppJournalEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalEntryInput)
+  }
+);}
+
+
+
+
+
+export const getAddAppJournalEntryMutationKey = () => ['addAppJournalEntry'] as const;
+
+export const getAddAppJournalEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAppJournalEntry>>, TError,AddAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addAppJournalEntry>>, TError,AddAppJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getAddAppJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addAppJournalEntry>>, AddAppJournalEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  addAppJournalEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddAppJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof addAppJournalEntry>>>
+    export type AddAppJournalEntryMutationBody = BodyType<AppJournalEntryInput>
+    export type AddAppJournalEntryMutationError = ErrorType<unknown>
+    export type AddAppJournalEntryMutationVariables = {data: BodyType<AppJournalEntryInput>}
+
+    /**
+ * @summary Save something eaten or a note (saved before Claude reads it)
+ */
+export const useAddAppJournalEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAppJournalEntry>>, TError,AddAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addAppJournalEntry>>,
+        TError,
+        AddAppJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddAppJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const getThinkAppJournalEntryUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/think`
+}
+
+/**
+ * @summary Have the Companion read a saved entry
+ */
+export const thinkAppJournalEntry = async (appJournalId: AppJournalId, options?: Parameters<typeof customFetch>[1]): Promise<AppJournalEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournalEntry>(getThinkAppJournalEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalId)
+  }
+);}
+
+
+
+
+
+export const getThinkAppJournalEntryMutationKey = () => ['thinkAppJournalEntry'] as const;
+
+export const getThinkAppJournalEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof thinkAppJournalEntry>>, TError,ThinkAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof thinkAppJournalEntry>>, TError,ThinkAppJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getThinkAppJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof thinkAppJournalEntry>>, ThinkAppJournalEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  thinkAppJournalEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ThinkAppJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof thinkAppJournalEntry>>>
+    export type ThinkAppJournalEntryMutationBody = BodyType<AppJournalId>
+    export type ThinkAppJournalEntryMutationError = ErrorType<unknown>
+    export type ThinkAppJournalEntryMutationVariables = {data: BodyType<AppJournalId>}
+
+    /**
+ * @summary Have the Companion read a saved entry
+ */
+export const useThinkAppJournalEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof thinkAppJournalEntry>>, TError,ThinkAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof thinkAppJournalEntry>>,
+        TError,
+        ThinkAppJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getThinkAppJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const getChangeAppJournalEntryUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/entry`
+}
+
+/**
+ * @summary Answer the question, correct, rate or delete an entry
+ */
+export const changeAppJournalEntry = async (appJournalEntryChange: AppJournalEntryChange, options?: Parameters<typeof customFetch>[1]): Promise<AppJournalEntryChanged> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournalEntryChanged>(getChangeAppJournalEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalEntryChange)
+  }
+);}
+
+
+
+
+
+export const getChangeAppJournalEntryMutationKey = () => ['changeAppJournalEntry'] as const;
+
+export const getChangeAppJournalEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeAppJournalEntry>>, TError,ChangeAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeAppJournalEntry>>, TError,ChangeAppJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getChangeAppJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeAppJournalEntry>>, ChangeAppJournalEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changeAppJournalEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeAppJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof changeAppJournalEntry>>>
+    export type ChangeAppJournalEntryMutationBody = BodyType<AppJournalEntryChange>
+    export type ChangeAppJournalEntryMutationError = ErrorType<unknown>
+    export type ChangeAppJournalEntryMutationVariables = {data: BodyType<AppJournalEntryChange>}
+
+    /**
+ * @summary Answer the question, correct, rate or delete an entry
+ */
+export const useChangeAppJournalEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeAppJournalEntry>>, TError,ChangeAppJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeAppJournalEntry>>,
+        TError,
+        ChangeAppJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeAppJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const getWrapAppJournalDayUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/wrap`
+}
+
+/**
+ * @summary The evening wrap-up
+ */
+export const wrapAppJournalDay = async (appJournalWrapInput: AppJournalWrapInput, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getWrapAppJournalDayUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalWrapInput)
+  }
+);}
+
+
+
+
+
+export const getWrapAppJournalDayMutationKey = () => ['wrapAppJournalDay'] as const;
+
+export const getWrapAppJournalDayMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof wrapAppJournalDay>>, TError,WrapAppJournalDayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof wrapAppJournalDay>>, TError,WrapAppJournalDayMutationVariables, TContext> => {
+
+const mutationKey = getWrapAppJournalDayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof wrapAppJournalDay>>, WrapAppJournalDayMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  wrapAppJournalDay(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WrapAppJournalDayMutationResult = NonNullable<Awaited<ReturnType<typeof wrapAppJournalDay>>>
+    export type WrapAppJournalDayMutationBody = BodyType<AppJournalWrapInput>
+    export type WrapAppJournalDayMutationError = ErrorType<unknown>
+    export type WrapAppJournalDayMutationVariables = {data: BodyType<AppJournalWrapInput>}
+
+    /**
+ * @summary The evening wrap-up
+ */
+export const useWrapAppJournalDay = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof wrapAppJournalDay>>, TError,WrapAppJournalDayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof wrapAppJournalDay>>,
+        TError,
+        WrapAppJournalDayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWrapAppJournalDayMutationOptions(options), queryClient);
+    }
+
+export const getSetAppJournalWeightUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/weight`
+}
+
+/**
+ * @summary Today's weight
+ */
+export const setAppJournalWeight = async (appJournalWeightInput: AppJournalWeightInput, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getSetAppJournalWeightUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalWeightInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppJournalWeightMutationKey = () => ['setAppJournalWeight'] as const;
+
+export const getSetAppJournalWeightMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppJournalWeight>>, TError,SetAppJournalWeightMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppJournalWeight>>, TError,SetAppJournalWeightMutationVariables, TContext> => {
+
+const mutationKey = getSetAppJournalWeightMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppJournalWeight>>, SetAppJournalWeightMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppJournalWeight(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppJournalWeightMutationResult = NonNullable<Awaited<ReturnType<typeof setAppJournalWeight>>>
+    export type SetAppJournalWeightMutationBody = BodyType<AppJournalWeightInput>
+    export type SetAppJournalWeightMutationError = ErrorType<unknown>
+    export type SetAppJournalWeightMutationVariables = {data: BodyType<AppJournalWeightInput>}
+
+    /**
+ * @summary Today's weight
+ */
+export const useSetAppJournalWeight = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppJournalWeight>>, TError,SetAppJournalWeightMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppJournalWeight>>,
+        TError,
+        SetAppJournalWeightMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppJournalWeightMutationOptions(options), queryClient);
+    }
+
+export const getSetAppJournalChoiceUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/choice`
+}
+
+/**
+ * @summary My own choices: numbers, evening email
+ */
+export const setAppJournalChoice = async (appJournalChoiceInput: AppJournalChoiceInput, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getSetAppJournalChoiceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalChoiceInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppJournalChoiceMutationKey = () => ['setAppJournalChoice'] as const;
+
+export const getSetAppJournalChoiceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppJournalChoice>>, TError,SetAppJournalChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppJournalChoice>>, TError,SetAppJournalChoiceMutationVariables, TContext> => {
+
+const mutationKey = getSetAppJournalChoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppJournalChoice>>, SetAppJournalChoiceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppJournalChoice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppJournalChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof setAppJournalChoice>>>
+    export type SetAppJournalChoiceMutationBody = BodyType<AppJournalChoiceInput>
+    export type SetAppJournalChoiceMutationError = ErrorType<unknown>
+    export type SetAppJournalChoiceMutationVariables = {data: BodyType<AppJournalChoiceInput>}
+
+    /**
+ * @summary My own choices: numbers, evening email
+ */
+export const useSetAppJournalChoice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppJournalChoice>>, TError,SetAppJournalChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppJournalChoice>>,
+        TError,
+        SetAppJournalChoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppJournalChoiceMutationOptions(options), queryClient);
+    }
+
+export const getAnswerAppJournalNoteUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/note`
+}
+
+/**
+ * @summary Answer something my coach sent, or say how it went
+ */
+export const answerAppJournalNote = async (appJournalNoteAnswer: AppJournalNoteAnswer, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getAnswerAppJournalNoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalNoteAnswer)
+  }
+);}
+
+
+
+
+
+export const getAnswerAppJournalNoteMutationKey = () => ['answerAppJournalNote'] as const;
+
+export const getAnswerAppJournalNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerAppJournalNote>>, TError,AnswerAppJournalNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof answerAppJournalNote>>, TError,AnswerAppJournalNoteMutationVariables, TContext> => {
+
+const mutationKey = getAnswerAppJournalNoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof answerAppJournalNote>>, AnswerAppJournalNoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  answerAppJournalNote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnswerAppJournalNoteMutationResult = NonNullable<Awaited<ReturnType<typeof answerAppJournalNote>>>
+    export type AnswerAppJournalNoteMutationBody = BodyType<AppJournalNoteAnswer>
+    export type AnswerAppJournalNoteMutationError = ErrorType<unknown>
+    export type AnswerAppJournalNoteMutationVariables = {data: BodyType<AppJournalNoteAnswer>}
+
+    /**
+ * @summary Answer something my coach sent, or say how it went
+ */
+export const useAnswerAppJournalNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerAppJournalNote>>, TError,AnswerAppJournalNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof answerAppJournalNote>>,
+        TError,
+        AnswerAppJournalNoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnswerAppJournalNoteMutationOptions(options), queryClient);
+    }
+
+export const getGetAppJournalPhotoUrl = (params: GetAppJournalPhotoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/app/journal/photo?${stringifiedParams}` : `/api/fitness/app/journal/photo`
+}
+
+/**
+ * @summary One of my journal photos
+ */
+export const getAppJournalPhoto = async (params: GetAppJournalPhotoParams, options?: Parameters<typeof customFetch>[1]): Promise<AppJournalPhoto> => {
+
+  return customFetch<AppJournalPhoto>(getGetAppJournalPhotoUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppJournalPhotoQueryKey = (params?: GetAppJournalPhotoParams,) => {
+    return [
+    `/api/fitness/app/journal/photo`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAppJournalPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getAppJournalPhoto>>, TError = ErrorType<unknown>>(params: GetAppJournalPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppJournalPhotoQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppJournalPhoto>>> = ({ signal }) => getAppJournalPhoto(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAppJournalPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getAppJournalPhoto>>>
+export type GetAppJournalPhotoQueryError = ErrorType<unknown>
+
+
+export function useGetAppJournalPhoto<TData = Awaited<ReturnType<typeof getAppJournalPhoto>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalPhotoParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppJournalPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getAppJournalPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppJournalPhoto<TData = Awaited<ReturnType<typeof getAppJournalPhoto>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAppJournalPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getAppJournalPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAppJournalPhoto<TData = Awaited<ReturnType<typeof getAppJournalPhoto>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One of my journal photos
+ */
+
+export function useGetAppJournalPhoto<TData = Awaited<ReturnType<typeof getAppJournalPhoto>>, TError = ErrorType<unknown>>(
+ params: GetAppJournalPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppJournalPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAppJournalPhotoQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEraseAppJournalUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/erase`
+}
+
+/**
+ * @summary Delete my whole journal
+ */
+export const eraseAppJournal = async (appJournalErase: AppJournalErase, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getEraseAppJournalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appJournalErase)
+  }
+);}
+
+
+
+
+
+export const getEraseAppJournalMutationKey = () => ['eraseAppJournal'] as const;
+
+export const getEraseAppJournalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseAppJournal>>, TError,EraseAppJournalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof eraseAppJournal>>, TError,EraseAppJournalMutationVariables, TContext> => {
+
+const mutationKey = getEraseAppJournalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eraseAppJournal>>, EraseAppJournalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  eraseAppJournal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EraseAppJournalMutationResult = NonNullable<Awaited<ReturnType<typeof eraseAppJournal>>>
+    export type EraseAppJournalMutationBody = BodyType<AppJournalErase>
+    export type EraseAppJournalMutationError = ErrorType<unknown>
+    export type EraseAppJournalMutationVariables = {data: BodyType<AppJournalErase>}
+
+    /**
+ * @summary Delete my whole journal
+ */
+export const useEraseAppJournal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseAppJournal>>, TError,EraseAppJournalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eraseAppJournal>>,
+        TError,
+        EraseAppJournalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEraseAppJournalMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachCompanionUrl = (params?: GetCoachCompanionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-companion?${stringifiedParams}` : `/api/fitness/coach-companion`
+}
+
+/**
+ * @summary Console: who has the Companion, how they use it and what it costs
+ */
+export const getCoachCompanion = async (params?: GetCoachCompanionParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachCompanion> => {
+
+  return customFetch<CoachCompanion>(getGetCoachCompanionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachCompanionQueryKey = (params?: GetCoachCompanionParams,) => {
+    return [
+    `/api/fitness/coach-companion`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachCompanionQueryOptions = <TData = Awaited<ReturnType<typeof getCoachCompanion>>, TError = ErrorType<unknown>>(params?: GetCoachCompanionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachCompanionQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachCompanion>>> = ({ signal }) => getCoachCompanion(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachCompanionQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachCompanion>>>
+export type GetCoachCompanionQueryError = ErrorType<unknown>
+
+
+export function useGetCoachCompanion<TData = Awaited<ReturnType<typeof getCoachCompanion>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetCoachCompanionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachCompanion>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachCompanion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachCompanion<TData = Awaited<ReturnType<typeof getCoachCompanion>>, TError = ErrorType<unknown>>(
+ params?: GetCoachCompanionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachCompanion>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachCompanion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachCompanion<TData = Awaited<ReturnType<typeof getCoachCompanion>>, TError = ErrorType<unknown>>(
+ params?: GetCoachCompanionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: who has the Companion, how they use it and what it costs
+ */
+
+export function useGetCoachCompanion<TData = Awaited<ReturnType<typeof getCoachCompanion>>, TError = ErrorType<unknown>>(
+ params?: GetCoachCompanionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachCompanion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachCompanionQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetCoachCompanionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-companion/settings`
+}
+
+/**
+ * @summary Console: the switches and settings for one person
+ */
+export const setCoachCompanion = async (companionSettingsInput: CompanionSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<CompanionClient> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CompanionClient>(getSetCoachCompanionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(companionSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachCompanionMutationKey = () => ['setCoachCompanion'] as const;
+
+export const getSetCoachCompanionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachCompanion>>, TError,SetCoachCompanionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachCompanion>>, TError,SetCoachCompanionMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachCompanionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachCompanion>>, SetCoachCompanionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachCompanion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachCompanionMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachCompanion>>>
+    export type SetCoachCompanionMutationBody = BodyType<CompanionSettingsInput>
+    export type SetCoachCompanionMutationError = ErrorType<unknown>
+    export type SetCoachCompanionMutationVariables = {data: BodyType<CompanionSettingsInput>}
+
+    /**
+ * @summary Console: the switches and settings for one person
+ */
+export const useSetCoachCompanion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachCompanion>>, TError,SetCoachCompanionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachCompanion>>,
+        TError,
+        SetCoachCompanionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachCompanionMutationOptions(options), queryClient);
+    }
+
+export const getSetCompanionModelUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-companion/model`
+}
+
+/**
+ * @summary Console: which Claude model, and the monthly spending limit
+ */
+export const setCompanionModel = async (companionModelInput: CompanionModelInput, options?: Parameters<typeof customFetch>[1]): Promise<CompanionModelState> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CompanionModelState>(getSetCompanionModelUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(companionModelInput)
+  }
+);}
+
+
+
+
+
+export const getSetCompanionModelMutationKey = () => ['setCompanionModel'] as const;
+
+export const getSetCompanionModelMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCompanionModel>>, TError,SetCompanionModelMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCompanionModel>>, TError,SetCompanionModelMutationVariables, TContext> => {
+
+const mutationKey = getSetCompanionModelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCompanionModel>>, SetCompanionModelMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCompanionModel(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCompanionModelMutationResult = NonNullable<Awaited<ReturnType<typeof setCompanionModel>>>
+    export type SetCompanionModelMutationBody = BodyType<CompanionModelInput>
+    export type SetCompanionModelMutationError = ErrorType<unknown>
+    export type SetCompanionModelMutationVariables = {data: BodyType<CompanionModelInput>}
+
+    /**
+ * @summary Console: which Claude model, and the monthly spending limit
+ */
+export const useSetCompanionModel = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCompanionModel>>, TError,SetCompanionModelMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCompanionModel>>,
+        TError,
+        SetCompanionModelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCompanionModelMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachJournalUrl = (params: GetCoachJournalParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fitness/coach-journal?${stringifiedParams}` : `/api/fitness/coach-journal`
+}
+
+/**
+ * @summary Console: one client's journal, for their designated coach only
+ */
+export const getCoachJournal = async (params: GetCoachJournalParams, options?: Parameters<typeof customFetch>[1]): Promise<CoachJournal> => {
+
+  return customFetch<CoachJournal>(getGetCoachJournalUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachJournalQueryKey = (params?: GetCoachJournalParams,) => {
+    return [
+    `/api/fitness/coach-journal`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoachJournalQueryOptions = <TData = Awaited<ReturnType<typeof getCoachJournal>>, TError = ErrorType<unknown>>(params: GetCoachJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachJournalQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachJournal>>> = ({ signal }) => getCoachJournal(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachJournalQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachJournal>>>
+export type GetCoachJournalQueryError = ErrorType<unknown>
+
+
+export function useGetCoachJournal<TData = Awaited<ReturnType<typeof getCoachJournal>>, TError = ErrorType<unknown>>(
+ params: GetCoachJournalParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachJournal>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachJournal<TData = Awaited<ReturnType<typeof getCoachJournal>>, TError = ErrorType<unknown>>(
+ params: GetCoachJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachJournal>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachJournal<TData = Awaited<ReturnType<typeof getCoachJournal>>, TError = ErrorType<unknown>>(
+ params: GetCoachJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: one client's journal, for their designated coach only
+ */
+
+export function useGetCoachJournal<TData = Awaited<ReturnType<typeof getCoachJournal>>, TError = ErrorType<unknown>>(
+ params: GetCoachJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachJournalQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCoachJournalActionUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-journal/action`
+}
+
+/**
+ * @summary Console: comment, send, prepare the call sheet, compare models, close an alert
+ */
+export const coachJournalAction = async (coachJournalActionInput: CoachJournalActionInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachJournalDone> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachJournalDone>(getCoachJournalActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachJournalActionInput)
+  }
+);}
+
+
+
+
+
+export const getCoachJournalActionMutationKey = () => ['coachJournalAction'] as const;
+
+export const getCoachJournalActionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachJournalAction>>, TError,CoachJournalActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof coachJournalAction>>, TError,CoachJournalActionMutationVariables, TContext> => {
+
+const mutationKey = getCoachJournalActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof coachJournalAction>>, CoachJournalActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  coachJournalAction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CoachJournalActionMutationResult = NonNullable<Awaited<ReturnType<typeof coachJournalAction>>>
+    export type CoachJournalActionMutationBody = BodyType<CoachJournalActionInput>
+    export type CoachJournalActionMutationError = ErrorType<unknown>
+    export type CoachJournalActionMutationVariables = {data: BodyType<CoachJournalActionInput>}
+
+    /**
+ * @summary Console: comment, send, prepare the call sheet, compare models, close an alert
+ */
+export const useCoachJournalAction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coachJournalAction>>, TError,CoachJournalActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof coachJournalAction>>,
+        TError,
+        CoachJournalActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCoachJournalActionMutationOptions(options), queryClient);
+    }
 

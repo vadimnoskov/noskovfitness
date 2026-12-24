@@ -57,6 +57,7 @@ function Gate() {
         <Stack.Screen name="nearby" options={{ title: t('Pods near you') }} />
         <Stack.Screen name="pause" options={{ title: t('Pause membership') }} />
         <Stack.Screen name="delete-account" options={{ title: t('Delete account') }} />
+        <Stack.Screen name="journal-settings" options={{ title: t('Food journal') }} />
         <Stack.Screen name="membership" options={{ title: t('Membership') }} />
         <Stack.Screen name="history" options={{ title: t('History') }} />
         <Stack.Screen name="workout/[id]" options={{ title: t('Workout') }} />

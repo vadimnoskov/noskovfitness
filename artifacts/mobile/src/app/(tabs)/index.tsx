@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useLive, cached, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { InviteCard } from '@/components/invite-card';
@@ -37,7 +37,14 @@ const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good 
  * answers only for people whose answers predicted their results, so with none it plans as before. Set true to bring it back. */
 const ASK_CHECK_IN = false;
 
-export default function Today() {
+export default function TodayTab() {
+  const { me } = useAuth();
+  // A client whose workouts are off lands on what they do have (decision 0055).
+  if (me?.features.workouts === false) return <Redirect href={me.features.journal ? '/journal' : '/pod'} />;
+  return <Today />;
+}
+
+function Today() {
   const { me } = useAuth();
   const { t, tp, locale } = useI18n();
   const { c } = useTheme();

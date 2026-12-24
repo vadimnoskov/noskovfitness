@@ -5,12 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppMeFeatures } from './appMeFeatures';
 import type { AppMembership } from './appMembership';
 import type { AppMeProgram } from './appMeProgram';
 import type { AppPerson } from './appPerson';
 import type { AppUser } from './appUser';
 
 export interface AppMe {
+  /** What this person's coach switched on (decision 0055). Without any settings: workouts, no journal. */
+  features: AppMeFeatures;
   user: AppUser;
   /** Picture uploads are set up on the server. */
   photos: boolean;

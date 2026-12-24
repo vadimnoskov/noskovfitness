@@ -19,6 +19,7 @@ import { AnswersCard } from './FirstRun';
 import { EmailCard, InvitesDrawer } from './Invites';
 import { MemberDetailsCard } from './Details';
 import { MembershipCard } from './Billing';
+import { CompanionCard } from './CompanionCard';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -160,6 +161,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
       <ZipCard key={`zip-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} zip={m.zip ?? null} area={m.area ?? ''} />
       <ParkCard key={`park-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} on={!!m.sundayPark} />
       <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
+      <CompanionCard key={`fj-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} />
       <MemberDetailsCard key={`det-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">

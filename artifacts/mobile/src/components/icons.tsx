@@ -20,6 +20,10 @@ export const ProfileIcon = ({ color, size }: P) => (
 export const CoachIcon = ({ color, size }: P) => (
   <Svg {...base(color, size)}><Path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></Svg>
 );
+/** Food journal (an open notebook). */
+export const JournalIcon = ({ color, size }: P) => (
+  <Svg {...base(color, size)}><Path d="M12 6.5C10 4.8 7 4.5 3 4.5v14c4 0 7 .3 9 2 2-1.7 5-2 9-2v-14c-4 0-7 .3-9 2z" /><Line x1="12" y1="6.5" x2="12" y2="20.5" /></Svg>
+);
 /** Safari's Share button (a square with an arrow up). */
 export const ShareIcon = ({ color, size }: P) => (
   <Svg {...base(color, size)}><Path d="M12 3v12" /><Polyline points="8 7 12 3 16 7" /><Path d="M6 11v9h12v-9" /></Svg>

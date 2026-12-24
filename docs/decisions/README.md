@@ -60,6 +60,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0052](0052-count-like-the-level-2-guide.md) | Count and balance workouts the way the Level 2 guide does | 2026-12-23 |
 | [0053](0053-program-control-board.md) | One Program screen: plan, balance, and what to check | 2026-12-23 |
 | [0054](0054-how-far-ahead-members-see.md) | How far ahead people see their workouts, per program | 2026-12-23 |
+| [0055](0055-food-journal-companion.md) | Food Journal Companion, Beta | 2026-12-24 |
 
 ## Template
 

@@ -4,7 +4,7 @@
  */
 import { Platform } from 'react-native';
 import { currentLang } from './i18n';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView } from '@workspace/api-zod';
+import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView, AppJournal, AppJournalEntry, AppJournalEntryInput, AppJournalEntryChange, AppJournalEntryChanged, AppJournalStart, AppJournalWrapInput, AppJournalWeightInput, AppJournalChoiceInput, AppJournalNoteAnswer } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -45,6 +45,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return body as T;
 }
+
+const post = <T>(path: string, body: object) => call<T>(path, { method: 'POST', body: JSON.stringify(body) });
 
 const q = (params: Record<string, string | number | undefined>) => {
   const s = Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
@@ -87,6 +89,18 @@ export const api = {
   podDelete: (ids: { postId?: string; commentId?: string }) => call<{ ok: boolean }>('/app/pod/delete', { method: 'POST', body: JSON.stringify(ids) }),
   coach: () => call<AppCoachThread>('/app/coach'),
   askCoach: (body: string) => call<AppCoachMessage>('/app/coach', { method: 'POST', body: JSON.stringify({ body }) }),
+  // Food journal (decision 0055). An entry is saved first; `journalThink` then has the Companion read it.
+  journal: (date: string, opened = false) => call<AppJournal>(`/app/journal${q({ date, opened: opened ? 'true' : undefined })}`),
+  journalStart: (input: AppJournalStart) => post<AppJournal>('/app/journal/start', input),
+  journalAdd: (input: AppJournalEntryInput) => post<AppJournalEntry>('/app/journal/entries', input),
+  journalThink: (id: string) => post<AppJournalEntry>('/app/journal/think', { id }),
+  journalChange: (input: AppJournalEntryChange) => post<AppJournalEntryChanged>('/app/journal/entry', input),
+  journalWrap: (input: AppJournalWrapInput) => post<AppJournal>('/app/journal/wrap', input),
+  journalWeight: (input: AppJournalWeightInput) => post<AppJournal>('/app/journal/weight', input),
+  journalChoice: (input: AppJournalChoiceInput) => post<AppJournal>('/app/journal/choice', input),
+  journalNote: (input: AppJournalNoteAnswer) => post<AppJournal>('/app/journal/note', input),
+  journalPhoto: (id: string) => call<{ photo: string }>(`/app/journal/photo${q({ id })}`),
+  journalErase: (date: string, confirm: string) => post<AppJournal>('/app/journal/erase', { date, confirm }),
   progress: (date: string) => call<AppProgress>(`/app/progress${q({ date })}`),
   workout: (workoutId: string) => call<AppWorkout>(`/app/workout${q({ workoutId })}`),
   logResult: (input: LogResultInput) => call<AppLogResultOutput>('/app/results', { method: 'POST', body: JSON.stringify(input) }),
