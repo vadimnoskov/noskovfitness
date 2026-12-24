@@ -4,6 +4,9 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Your balance (decision 0056)**, after the PR is published:
+  - Open Food in the app and agree once more (the first screen now names the weight). Olga's client does the same if they already started.
+  - As Olga: Food journal → the client → Settings → Goal band on the graph.
 - **Food journal Beta (decision 0055)**, after the PR is published:
   - Get a free USDA key at fdc.nal.usda.gov/api-key-signup and add it to Replit Secrets as `USDA_API_KEY`. Without it all estimates are Claude's own guess.
   - In the Claude console, check the monthly spending limit covers it (the app stops itself at $75 a month; change that in Console → Food journal).
@@ -48,6 +51,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Later / ideas
 
+- **Your balance:** the goal band from the questionnaire, moving to "stay" at the goal weight; a way for the client to change the health answers later (until then the coach sets the graph to "Only you" for a new pregnancy).
 - **Food journal:** a self-running version without a coach (first only in the background, compared with what the coach does); lock-screen reminders with the store app; a private store for photos before many clients.
 
 - Show a movement's instructions in the phone app (kept in Console → Movements, not shown yet).

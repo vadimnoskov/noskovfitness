@@ -10,6 +10,7 @@ import type { User } from './accounts';
 import { InputError } from './logging';
 import { jpegFrom } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
+import { forClient } from './balance';
 import { mayAsk, read, safetyFirst, type Food } from './journal-ai';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -62,16 +63,17 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
   const day = journalDay(date), s = await settingsOf(user.id), state = stateOf(s);
   const empty: AppJournal = { state, date: day, coachName: await firstName(s?.coachId ?? null), days: [], entries: [], day: null, wrapped: false, usual: [], notes: [],
     weight: { on: false, unit: user.units, value: null, lastDate: null, lastValue: null, change: null, changeDays: null }, numbers: { shown: false, calories: false, canChoose: false, choice: false, firstWeek: true },
-    checkIns: { offered: false, on: false, hour: 19 }, quiet: false };
+    checkIns: { offered: false, on: false, hour: 19 }, quiet: false, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null };
   if (!s || state !== 'on') return empty;
   if (opened) await log(user.id, 'client', 'opened', { date: day });
-  const [entries, counts, usual, notes, weights, thinks] = await Promise.all([
+  const [entries, counts, usual, notes, weights, thinks, balance] = await Promise.all([
     sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.athlete_id = ${user.id} AND e.date = ${day} ORDER BY e.at`,
     sql`SELECT date::text AS date, count(*)::int AS n FROM journal_entries WHERE athlete_id = ${user.id} AND kind = 'entry' AND date BETWEEN ${plus(day, -6)} AND ${plus(day, 6)} GROUP BY date`,
     sql`SELECT id, name FROM journal_foods WHERE athlete_id = ${user.id} AND uses >= 2 ORDER BY uses DESC, last_used DESC LIMIT 8`,
     sql`SELECT * FROM journal_notes WHERE athlete_id = ${user.id} AND closed_at IS NULL AND coalesce(reply, 'yes') = 'yes' AND outcome IS NULL ORDER BY created_at DESC LIMIT 5`,
     sql`SELECT date::text AS date, value::float8 AS value FROM journal_weights WHERE athlete_id = ${user.id} AND unit = ${user.units} ORDER BY date`,
     mayAsk(user.id),
+    forClient(s),
   ]);
   const seen = seenBy(s, day), n = new Map(counts.map((c) => [c.date as string, c.n as number]));
   const parts = entries.map((e) => e.nutrition as Nutrition | null).filter((x): x is Nutrition => !!x);
@@ -82,7 +84,7 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
     entries: entries.map((e) => entryOut(e, seen)), day: numbersIn(addNutrition(parts), seen), wrapped: entries.some((e) => e.kind === 'wrap'),
     usual: usual.map((u) => ({ id: u.id as string, name: u.name as string })), notes: notes.map(noteOut),
     weight: { on: s.weight, unit: user.units, value: ws.find((w) => w.date === day)?.value ?? null, lastDate: last?.date ?? null, lastValue: last?.value ?? null, change: trend?.change ?? null, changeDays: trend?.days ?? null },
-    numbers: { ...seen, choice: s.numbersChoice }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks,
+    numbers: { ...seen, choice: s.numbersChoice }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks, balance,
   };
 }
 
@@ -221,7 +223,7 @@ export async function weigh(user: User, i: { date: string; value: number | null 
   return view(user, day);
 }
 
-export async function choose(user: User, i: { date: string; numbers?: boolean; checkIns?: boolean }): Promise<AppJournal> {
+export async function choose(user: User, i: { date: string; numbers?: boolean; checkIns?: boolean; graphColors?: 'green' | 'cream' }): Promise<AppJournal> {
   const s = await active(user), day = journalDay(i.date);
   if (i.numbers !== undefined) {
     if (!seenBy(s, day).canChoose) throw new InputError('Your coach keeps this setting for now.', 403);
@@ -231,6 +233,10 @@ export async function choose(user: User, i: { date: string; numbers?: boolean; c
   if (i.checkIns !== undefined) {
     await sql`UPDATE companion_settings SET check_ins_choice = ${i.checkIns} WHERE athlete_id = ${user.id}`;
     await log(user.id, 'client', 'evening_email', { on: i.checkIns });
+  }
+  if (i.graphColors !== undefined) {
+    await sql`UPDATE companion_settings SET graph_colors = ${i.graphColors} WHERE athlete_id = ${user.id}`;
+    await log(user.id, 'client', 'graph_colors', { colors: i.graphColors });
   }
   return view(user, day);
 }

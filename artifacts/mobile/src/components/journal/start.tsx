@@ -32,7 +32,7 @@ const HEALTH = [
 ] as const;
 type Key = (typeof HEALTH)[number]['key'];
 
-export function JournalStart({ coach, date, onDone }: { coach: string; date: string; onDone: (j: AppJournal) => void }) {
+export function JournalStart({ coach, again, date, onDone }: { coach: string; again: boolean; date: string; onDone: (j: AppJournal) => void }) {
   const { t } = useI18n();
   const [answers, setAnswers] = useState<Partial<Record<Key, boolean>>>({});
   const [allergies, setAllergies] = useState('');
@@ -48,14 +48,16 @@ export function JournalStart({ coach, date, onDone }: { coach: string; date: str
   };
   return (
     <>
+      {again ? <Card tone="teal"><H2>{t('This page has changed')}</H2><P>{t('Please read it and agree once more. New: it now says that Claude also gets your weight. Everything you wrote is still here.')}</P></Card> : null}
       <Card>
-        <H2>{t('Write what you eat, in your own words')}</H2>
-        <P>{t('A line or a photo is enough. No weighing, no counting, no calorie goal. {coach} reads it and talks with you about what to change.', { coach })}</P>
+        <H2>{t('Your personal food assistant')}</H2>
+        <P>{t('Tell it what you ate, or send a photo. It keeps the record for you and {coach}.', { coach })}</P>
+        <P>{t('No weighing food, no counting, no calorie goal.')}</P>
       </Card>
       <Card>
         <H2>{t('Good to know')}</H2>
-        <P>{t('{coach} is the only coach who can read your journal. Your pod never sees it.', { coach })}</P>
-        <P>{t('Your entries and photos are read by Claude, an AI made by Anthropic, which works out what you ate and writes the short replies. It gets your entries, your answers below, your age and sex, your goals and notes from {coach}, but not your name or email.', { coach })}</P>
+        <P>{t('{coach} is the only coach who can read what you write here. Your pod never sees it.', { coach })}</P>
+        <P>{t('Your entries and photos are read by Claude, an AI made by Anthropic, which makes its best estimate of what you ate and writes the short replies. It gets your entries, your weight, your answers below, your age and sex, your goals and notes from {coach}, but not your name or email.', { coach })}</P>
         <P>{t('AI can be wrong. This is not medical advice, and nobody watches it around the clock. In an emergency call 911.')}</P>
         <P>{t('You can stop at any time and delete everything you wrote.')}</P>
       </Card>
@@ -72,8 +74,8 @@ export function JournalStart({ coach, date, onDone }: { coach: string; date: str
         <Small>{t('{coach} sees these answers too.', { coach })}</Small>
       </Card>
       <Card>
-        <Check on={agree} onChange={setAgree} label={t('I agree that {coach} reads my journal and that Claude by Anthropic processes what I write and the photos I add.', { coach })} />
-        <Button title={t('Start my journal')} disabled={!ready} busy={busy} onPress={() => void go()} />
+        <Check on={agree} onChange={setAgree} label={t('I agree that {coach} reads what I add here and that Claude by Anthropic processes my entries, photos, weight and answers.', { coach })} />
+        <Button title={t('Start')} disabled={!ready} busy={busy} onPress={() => void go()} />
         {!ready ? <Small>{t('Answer the four questions and tick the box to start.')}</Small> : null}
         {error ? <ErrorNote message={error} /> : null}
       </Card>

@@ -2124,7 +2124,7 @@ components:
         askOutcome: { type: boolean }
     AppJournal:
       type: object
-      required: [state, date, coachName, days, entries, day, wrapped, usual, notes, weight, numbers, checkIns, quiet]
+      required: [state, date, coachName, days, entries, day, wrapped, usual, notes, weight, numbers, checkIns, quiet, agreedBefore, balance]
       properties:
         state: { type: string, enum: ["off", start, waiting, "on"], description: "start = needs their OK first; waiting = their coach looks at the answers first" }
         date: { type: string }
@@ -2163,6 +2163,37 @@ components:
             on: { type: boolean }
             hour: { type: integer }
         quiet: { type: boolean, description: "Saving works; the Companion answers again after the coach has looked" }
+        agreedBefore: { type: boolean, description: "They agreed to an earlier text of the first screen, with the same coach" }
+        balance: { oneOf: [{ $ref: "#/components/schemas/AppBalance" }, { type: "null" }] }
+    AppBalance:
+      description: "Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories"
+      type: object
+      required: [state, strength, points, latest, fullDays, weighIns, needFullDays, needWeighIns, days, goal, band, colors, zone, place, resting]
+      properties:
+        state: { type: string, enum: [gathering, ready, fading, resting] }
+        strength: { type: number, description: "0 = grey, 1 = full color" }
+        points:
+          type: array
+          items:
+            type: object
+            required: [date, full, line, day]
+            properties:
+              date: { type: string }
+              full: { type: boolean, description: "Called complete, and everything on it was read" }
+              line: { type: [number, "null"], description: "Average of the full days of the last seven" }
+              day: { type: [number, "null"], description: "That day alone" }
+        latest: { type: [number, "null"] }
+        fullDays: { type: integer }
+        weighIns: { type: integer }
+        needFullDays: { type: integer }
+        needWeighIns: { type: integer }
+        days: { type: integer, description: "How many days the graph is wide" }
+        goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
+        band: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: number }, high: { type: number } } }, { type: "null" }] }
+        colors: { type: string, enum: [green, cream] }
+        zone: { type: [string, "null"], enum: [much_less, less, even, more, much_more, null], description: "Where the line is now" }
+        place: { type: [string, "null"], enum: [below, in, above, null], description: "Against the goal band" }
+        resting: { type: [string, "null"], enum: [little_food, fast_loss, talk, null] }
     AppJournalStart:
       type: object
       required: [date, agree, timeZone, pregnant, eatingDisorder, diabetes, kidney, allergies]
@@ -2218,7 +2249,7 @@ components:
     AppJournalChoiceInput:
       type: object
       required: [date]
-      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean } }
+      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean }, graphColors: { type: string, enum: [green, cream] } }
     AppJournalNoteAnswer:
       type: object
       required: [date, id]
@@ -2237,7 +2268,7 @@ components:
       properties: { date: { type: string }, confirm: { type: string } }
     CompanionSettings:
       type: object
-      required: [companion, workouts, coachId, weight, numbers, showCalories, checkIns, checkInHour, goal, goalWeight, guidance]
+      required: [companion, workouts, coachId, weight, numbers, showCalories, checkIns, checkInHour, goal, goalWeight, guidance, graph, goalBand]
       properties:
         companion: { type: boolean }
         workouts: { type: boolean }
@@ -2250,6 +2281,8 @@ components:
         goal: { type: [string, "null"], description: "Only for the designated coach; null for others" }
         goalWeight: { type: [number, "null"] }
         guidance: { type: [string, "null"] }
+        graph: { type: string, enum: [client, coach], description: "Who sees Your balance" }
+        goalBand: { type: [string, "null"], enum: [lose, stay, gain, null] }
     CompanionSettingsInput:
       type: object
       required: [athleteId]
@@ -2266,6 +2299,8 @@ components:
         goal: { type: [string, "null"] }
         goalWeight: { type: [number, "null"] }
         guidance: { type: [string, "null"] }
+        graph: { type: string, enum: [client, coach] }
+        goalBand: { type: [string, "null"], enum: [lose, stay, gain, null] }
     CompanionCost:
       type: object
       required: [key, runs, costUsd]
@@ -2413,10 +2448,42 @@ components:
         tries: { type: array, items: { type: object, required: [text, why], properties: { text: { type: string }, why: { type: string } } } }
         questions: { type: array, items: { type: string } }
         watch: { type: array, items: { type: string } }
+    CoachBalance:
+      type: object
+      required: [state, strength, points, latest, fullDays, weighIns, needFullDays, needWeighIns, days, goal, band, colors, zone, place, maintenance, logged, loggedDays, hidden]
+      properties:
+        state: { type: string, enum: [gathering, ready, fading] }
+        strength: { type: number, description: "0 = grey, 1 = full color" }
+        points:
+          type: array
+          items:
+            type: object
+            required: [date, full, line, day]
+            properties:
+              date: { type: string }
+              full: { type: boolean, description: "Called complete, and everything on it was read" }
+              line: { type: [number, "null"], description: "Average of the full days of the last seven" }
+              day: { type: [number, "null"], description: "That day alone" }
+        latest: { type: [number, "null"] }
+        fullDays: { type: integer }
+        weighIns: { type: integer }
+        needFullDays: { type: integer }
+        needWeighIns: { type: integer }
+        days: { type: integer, description: "How many days the graph is wide" }
+        goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
+        band: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: number }, high: { type: number } } }, { type: "null" }] }
+        colors: { type: string, enum: [green, cream] }
+        zone: { type: [string, "null"], enum: [much_less, less, even, more, much_more, null], description: "Where the line is now" }
+        place: { type: [string, "null"], enum: [below, in, above, null], description: "Against the goal band" }
+        maintenance: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: integer }, high: { type: integer } } }, { type: "null" }] }
+        logged: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: integer }, high: { type: integer } } }, { type: "null" }] }
+        loggedDays: { type: integer }
+        hidden: { type: [string, "null"], enum: [pregnant, eating_disorder, no_weight, setting, alert, null], description: "Why the client does not see the graph" }
     CoachJournal:
       type: object
-      required: [client, settings, health, consentAt, hold, holdLabel, days, weights, trend, notes, sheets, preparing, sheetProblem, alerts, log, usage]
+      required: [client, settings, health, consentAt, hold, holdLabel, days, weights, trend, notes, sheets, preparing, sheetProblem, alerts, log, usage, balance]
       properties:
+        balance: { $ref: "#/components/schemas/CoachBalance" }
         preparing: { type: boolean, description: "A call sheet is being written" }
         sheetProblem: { type: [string, "null"] }
         client: { type: object, required: [id, name, units], properties: { id: { type: string }, name: { type: string }, units: { type: string } } }

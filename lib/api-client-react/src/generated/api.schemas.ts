@@ -166,6 +166,131 @@ export type AppJournalCheckIns = {
   hour: number;
 };
 
+export type AppBalanceState = typeof AppBalanceState[keyof typeof AppBalanceState];
+
+
+export const AppBalanceState = {
+  gathering: 'gathering',
+  ready: 'ready',
+  fading: 'fading',
+  resting: 'resting',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AppBalanceGoal = typeof AppBalanceGoal[keyof typeof AppBalanceGoal] | null;
+
+
+export const AppBalanceGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+export type AppBalanceColors = typeof AppBalanceColors[keyof typeof AppBalanceColors];
+
+
+export const AppBalanceColors = {
+  green: 'green',
+  cream: 'cream',
+} as const;
+
+/**
+ * Where the line is now
+ * @nullable
+ */
+export type AppBalanceZone = typeof AppBalanceZone[keyof typeof AppBalanceZone] | null;
+
+
+export const AppBalanceZone = {
+  much_less: 'much_less',
+  less: 'less',
+  even: 'even',
+  more: 'more',
+  much_more: 'much_more',
+} as const;
+
+/**
+ * Against the goal band
+ * @nullable
+ */
+export type AppBalancePlace = typeof AppBalancePlace[keyof typeof AppBalancePlace] | null;
+
+
+export const AppBalancePlace = {
+  below: 'below',
+  in: 'in',
+  above: 'above',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AppBalanceResting = typeof AppBalanceResting[keyof typeof AppBalanceResting] | null;
+
+
+export const AppBalanceResting = {
+  little_food: 'little_food',
+  fast_loss: 'fast_loss',
+  talk: 'talk',
+} as const;
+
+export type AppBalancePointsItem = {
+  date: string;
+  /** Called complete, and everything on it was read */
+  full: boolean;
+  /**
+     * Average of the full days of the last seven
+     * @nullable
+     */
+  line: number | null;
+  /**
+     * That day alone
+     * @nullable
+     */
+  day: number | null;
+};
+
+export type AppBalanceBand = {
+  low: number;
+  high: number;
+} | null;
+
+/**
+ * Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories
+ */
+export interface AppBalance {
+  state: AppBalanceState;
+  /** 0 = grey, 1 = full color */
+  strength: number;
+  points: AppBalancePointsItem[];
+  /** @nullable */
+  latest: number | null;
+  fullDays: number;
+  weighIns: number;
+  needFullDays: number;
+  needWeighIns: number;
+  /** How many days the graph is wide */
+  days: number;
+  /** @nullable */
+  goal: AppBalanceGoal;
+  band: AppBalanceBand;
+  colors: AppBalanceColors;
+  /**
+     * Where the line is now
+     * @nullable
+     */
+  zone: AppBalanceZone;
+  /**
+     * Against the goal band
+     * @nullable
+     */
+  place: AppBalancePlace;
+  /** @nullable */
+  resting: AppBalanceResting;
+}
+
 export interface AppJournal {
   /** start = needs their OK first; waiting = their coach looks at the answers first */
   state: AppJournalState;
@@ -182,6 +307,9 @@ export interface AppJournal {
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */
   quiet: boolean;
+  /** They agreed to an earlier text of the first screen, with the same coach */
+  agreedBefore: boolean;
+  balance: AppBalance | null;
 }
 
 export interface AppJournalStart {
@@ -247,10 +375,19 @@ export interface AppJournalWeightInput {
   value: number | null;
 }
 
+export type AppJournalChoiceInputGraphColors = typeof AppJournalChoiceInputGraphColors[keyof typeof AppJournalChoiceInputGraphColors];
+
+
+export const AppJournalChoiceInputGraphColors = {
+  green: 'green',
+  cream: 'cream',
+} as const;
+
 export interface AppJournalChoiceInput {
   date: string;
   numbers?: boolean;
   checkIns?: boolean;
+  graphColors?: AppJournalChoiceInputGraphColors;
 }
 
 export type AppJournalNoteAnswerReply = typeof AppJournalNoteAnswerReply[keyof typeof AppJournalNoteAnswerReply];
@@ -296,6 +433,29 @@ export const CompanionSettingsNumbers = {
   on: 'on',
 } as const;
 
+/**
+ * Who sees Your balance
+ */
+export type CompanionSettingsGraph = typeof CompanionSettingsGraph[keyof typeof CompanionSettingsGraph];
+
+
+export const CompanionSettingsGraph = {
+  client: 'client',
+  coach: 'coach',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CompanionSettingsGoalBand = typeof CompanionSettingsGoalBand[keyof typeof CompanionSettingsGoalBand] | null;
+
+
+export const CompanionSettingsGoalBand = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
 export interface CompanionSettings {
   companion: boolean;
   workouts: boolean;
@@ -315,6 +475,10 @@ export interface CompanionSettings {
   goalWeight: number | null;
   /** @nullable */
   guidance: string | null;
+  /** Who sees Your balance */
+  graph: CompanionSettingsGraph;
+  /** @nullable */
+  goalBand: CompanionSettingsGoalBand;
 }
 
 export type CompanionSettingsInputNumbers = typeof CompanionSettingsInputNumbers[keyof typeof CompanionSettingsInputNumbers];
@@ -324,6 +488,26 @@ export const CompanionSettingsInputNumbers = {
   client: 'client',
   off: 'off',
   on: 'on',
+} as const;
+
+export type CompanionSettingsInputGraph = typeof CompanionSettingsInputGraph[keyof typeof CompanionSettingsInputGraph];
+
+
+export const CompanionSettingsInputGraph = {
+  client: 'client',
+  coach: 'coach',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CompanionSettingsInputGoalBand = typeof CompanionSettingsInputGoalBand[keyof typeof CompanionSettingsInputGoalBand] | null;
+
+
+export const CompanionSettingsInputGoalBand = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
 } as const;
 
 export interface CompanionSettingsInput {
@@ -342,6 +526,9 @@ export interface CompanionSettingsInput {
   goalWeight?: number | null;
   /** @nullable */
   guidance?: string | null;
+  graph?: CompanionSettingsInputGraph;
+  /** @nullable */
+  goalBand?: CompanionSettingsInputGoalBand;
 }
 
 export interface CompanionCost {
@@ -583,6 +770,146 @@ export interface CoachJournalSheet {
   watch: string[];
 }
 
+export type CoachBalanceState = typeof CoachBalanceState[keyof typeof CoachBalanceState];
+
+
+export const CoachBalanceState = {
+  gathering: 'gathering',
+  ready: 'ready',
+  fading: 'fading',
+} as const;
+
+export type CoachBalancePointsItem = {
+  date: string;
+  /** Called complete, and everything on it was read */
+  full: boolean;
+  /**
+     * Average of the full days of the last seven
+     * @nullable
+     */
+  line: number | null;
+  /**
+     * That day alone
+     * @nullable
+     */
+  day: number | null;
+};
+
+/**
+ * @nullable
+ */
+export type CoachBalanceGoal = typeof CoachBalanceGoal[keyof typeof CoachBalanceGoal] | null;
+
+
+export const CoachBalanceGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+export type CoachBalanceBand = {
+  low: number;
+  high: number;
+} | null;
+
+export type CoachBalanceColors = typeof CoachBalanceColors[keyof typeof CoachBalanceColors];
+
+
+export const CoachBalanceColors = {
+  green: 'green',
+  cream: 'cream',
+} as const;
+
+/**
+ * Where the line is now
+ * @nullable
+ */
+export type CoachBalanceZone = typeof CoachBalanceZone[keyof typeof CoachBalanceZone] | null;
+
+
+export const CoachBalanceZone = {
+  much_less: 'much_less',
+  less: 'less',
+  even: 'even',
+  more: 'more',
+  much_more: 'much_more',
+} as const;
+
+/**
+ * Against the goal band
+ * @nullable
+ */
+export type CoachBalancePlace = typeof CoachBalancePlace[keyof typeof CoachBalancePlace] | null;
+
+
+export const CoachBalancePlace = {
+  below: 'below',
+  in: 'in',
+  above: 'above',
+} as const;
+
+export type CoachBalanceMaintenance = {
+  low: number;
+  high: number;
+} | null;
+
+export type CoachBalanceLogged = {
+  low: number;
+  high: number;
+} | null;
+
+/**
+ * Why the client does not see the graph
+ * @nullable
+ */
+export type CoachBalanceHidden = typeof CoachBalanceHidden[keyof typeof CoachBalanceHidden] | null;
+
+
+export const CoachBalanceHidden = {
+  pregnant: 'pregnant',
+  eating_disorder: 'eating_disorder',
+  no_weight: 'no_weight',
+  setting: 'setting',
+  alert: 'alert',
+} as const;
+
+export interface CoachBalance {
+  state: CoachBalanceState;
+  /** 0 = grey, 1 = full color */
+  strength: number;
+  points: CoachBalancePointsItem[];
+  /** @nullable */
+  latest: number | null;
+  fullDays: number;
+  weighIns: number;
+  needFullDays: number;
+  needWeighIns: number;
+  /** How many days the graph is wide */
+  days: number;
+  /** @nullable */
+  goal: CoachBalanceGoal;
+  band: CoachBalanceBand;
+  colors: CoachBalanceColors;
+  /**
+     * Where the line is now
+     * @nullable
+     */
+  zone: CoachBalanceZone;
+  /**
+     * Against the goal band
+     * @nullable
+     */
+  place: CoachBalancePlace;
+  maintenance: CoachBalanceMaintenance;
+  logged: CoachBalanceLogged;
+  loggedDays: number;
+  /**
+     * Why the client does not see the graph
+     * @nullable
+     */
+  hidden: CoachBalanceHidden;
+}
+
 export type CoachJournalClient = {
   id: string;
   name: string;
@@ -641,6 +968,7 @@ export type CoachJournalLogItem = {
 };
 
 export interface CoachJournal {
+  balance: CoachBalance;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */

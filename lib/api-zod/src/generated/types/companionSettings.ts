@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CompanionSettingsGoalBand } from './companionSettingsGoalBand';
+import type { CompanionSettingsGraph } from './companionSettingsGraph';
 import type { CompanionSettingsNumbers } from './companionSettingsNumbers';
 
 export interface CompanionSettings {
@@ -26,4 +28,8 @@ export interface CompanionSettings {
   goalWeight: number | null;
   /** @nullable */
   guidance: string | null;
+  /** Who sees Your balance */
+  graph: CompanionSettingsGraph;
+  /** @nullable */
+  goalBand: CompanionSettingsGoalBand;
 }

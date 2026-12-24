@@ -224,6 +224,8 @@ What it's for: the weeks ahead. It is in the console (Programming → Program) a
 
 Switched on per client in Members (Food journal and workouts): choose their coach, then turn it on. Only that coach opens the journal, after the client agreed in the app. Console, Food journal shows use and cost for everyone who has it; opening a client shows each day with every estimate, alerts, what you sent, the call sheet, the weight trend and the full log. An alert must be closed with a note before the Companion starts again.
 
+**Your balance (decision 0056).** The client's Food tab has a graph without numbers: warm at the top for eating more than they use, blue at the bottom for less. It needs 18 days with "That's everything I ate today" ticked and 12 weigh-ins over at least three weeks, all within the last six weeks, and is in full color at about six weeks. In the client's journal, Balance and weight shows the same graph with the calories behind it. In Settings, choose who sees it (the client by default, or only the coach) and set the goal band. It rests while a safety alert is open and is never shown during pregnancy or breastfeeding, or after an eating disorder.
+
 ### 4.3 Settings
 
 **How far ahead people can look** (console Settings, and on Program): how many days after today each program shows in the app, moving one day every day. A challenge starts at 7 days; the others show this week and the next two. The server leaves later workouts out; the console always shows the whole plan (decision 0054).

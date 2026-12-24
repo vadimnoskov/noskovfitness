@@ -30,7 +30,7 @@ export default function TabsLayout() {
       tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, flexShrink: 0 },
     }}>
       <Tabs.Screen name="index" options={{ ...(workouts ? {} : { href: null }), title: t('Today'), tabBarIcon: ({ color }) => <TodayIcon color={color} /> }} />
-      <Tabs.Screen name="journal" options={{ ...(journal ? {} : { href: null }), title: t('Journal'), tabBarIcon: ({ color }) => <JournalIcon color={color} /> }} />
+      <Tabs.Screen name="journal" options={{ ...(journal ? {} : { href: null }), title: t('Food'), tabBarIcon: ({ color }) => <JournalIcon color={color} /> }} />
       <Tabs.Screen name="pod" options={{ title: t('Pod'), tabBarBadge: count ? (count > 9 ? '9+' : count) : undefined,
         tabBarBadgeStyle: badge, tabBarIcon: ({ color }) => <PodIcon color={color} /> }} />
       <Tabs.Screen name="progress" options={{ ...(workouts ? {} : { href: null }), title: t('Progress'), tabBarIcon: ({ color }) => <ProgressIcon color={color} /> }} />

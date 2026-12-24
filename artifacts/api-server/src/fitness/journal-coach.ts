@@ -15,6 +15,7 @@ import { foodDataOn } from './food-data';
 import { aiSettings, alertLabel, alertLevel, allSettings, coaches, log, modelNames, monthSpent, mustRead, reads, stateOf, MODELS, type Health, type Settings } from './companion';
 import { readWith, read, sheet, type Food, type Reading, type Sheet } from './journal-ai';
 import { noteOut } from './journal';
+import { forCoach } from './balance';
 
 const DAY = 86400000;
 const nyDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -26,7 +27,7 @@ const PURPOSE: Record<string, string> = { entry: 'Reading entries', sheet: 'Call
 /** Settings as this coach may see them: the goal and the notes belong to the designated coach. */
 const settingsOut = (s: Settings, user: User) => { const own = s.coachId === user.id; return {
   companion: s.companion, workouts: s.workouts, coachId: s.coachId, weight: s.weight, numbers: s.numbers, showCalories: s.showCalories, checkIns: s.checkIns, checkInHour: s.checkInHour,
-  goal: own ? s.goal : null, goalWeight: own ? s.goalWeight : null, guidance: own ? s.guidance : null }; };
+  goal: own ? s.goal : null, goalWeight: own ? s.goalWeight : null, guidance: own ? s.guidance : null, graph: s.graph, goalBand: own ? s.goalBand : null }; };
 
 /** How one client uses it and what it costs, from the log. Counts only: this is what a head coach sees for everyone. */
 export async function usageOf(s: Settings, days: number): Promise<CompanionUsage> {
@@ -123,6 +124,7 @@ function said(type: string, d: Record<string, any>): string {
     case 'weight_removed': return 'Removed a weight';
     case 'numbers': return `Turned protein and fiber ${on(d.on)}`;
     case 'evening_email': return `Turned the evening email ${on(d.on)}`;
+    case 'graph_colors': return `Chose the ${d.colors === 'cream' ? 'cream' : 'green'} middle for the graph`;
     case 'note_answered': return `Answered what you sent: ${d.answer}`;
     case 'outcome': return `Said how it went: ${String(d.answer).replace('_', ' ')}`;
     case 'erased': return 'Deleted the whole journal';
@@ -152,7 +154,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   const s = await mustRead(user, athleteId), days = Math.min(120, Math.max(1, Math.round(asked) || 14)), from = back(nyDay(), days - 1);
   // One line in the log per half hour of reading, not one per refresh.
   if (!(await sql`SELECT 1 FROM journal_events WHERE athlete_id = ${athleteId} AND type = 'coach_read' AND at > now() - interval '30 minutes'`).length) await log(athleteId, 'coach', 'coach_read');
-  const [[a], entries, costs, weights, notes, sheets, alerts, events, usage] = await Promise.all([
+  const [[a], entries, costs, weights, notes, sheets, alerts, events, usage, balance] = await Promise.all([
     sql`SELECT id, name, units FROM athletes WHERE id = ${athleteId}`,
     sql`SELECT e.*, e.date::text AS day, EXISTS (SELECT 1 FROM journal_photos p WHERE p.entry_id = e.id) AS has_photo FROM journal_entries e WHERE e.athlete_id = ${athleteId} AND e.date >= ${from} ORDER BY e.date DESC, e.at`,
     sql`SELECT entry_id, sum(cost_usd)::float8 AS cost, max(ms) FILTER (WHERE ok) AS ms FROM ai_runs WHERE athlete_id = ${athleteId} AND purpose = 'entry' AND entry_id IS NOT NULL GROUP BY entry_id`,
@@ -162,6 +164,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     sql`SELECT * FROM journal_alerts WHERE athlete_id = ${athleteId} ORDER BY (handled_at IS NULL) DESC, created_at DESC LIMIT 30`,
     sql`SELECT at, actor, type, detail FROM journal_events WHERE athlete_id = ${athleteId} ORDER BY at DESC LIMIT 300`,
     usageOf(s, days),
+    forCoach(s),
   ]);
   const cost = new Map(costs.map((c) => [c.entry_id as string, c]));
   const byDay = new Map<string, Record<string, any>[]>();
@@ -178,7 +181,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     weights: ws, trend: t ? { perWeek: t.perWeek, change: t.change, days: t.days, latest: t.latest } : null, notes: notes.map(noteOut), sheets: sheets.map(sheetOut), preparing: preparing.has(athleteId), sheetProblem: sheetProblem.get(athleteId) ?? null,
     alerts: alerts.map((x) => ({ id: x.id as string, kind: x.kind as string, label: alertLabel(x.kind as string), level: alertLevel(x.kind as string), detail: (x.detail as string | null) ?? null, createdAt: new Date(x.created_at as string).toISOString(), emailed: !!x.emailed_at,
       handledAt: x.handled_at ? new Date(x.handled_at as string).toISOString() : null, handledNote: (x.handled_note as string | null) ?? null, entryId: (x.entry_id as string | null) ?? null })),
-    log: events.map((e) => ({ at: new Date(e.at as string).toISOString(), actor: e.actor as string, text: said(e.type as string, e.detail as Record<string, any>) })), usage,
+    log: events.map((e) => ({ at: new Date(e.at as string).toISOString(), actor: e.actor as string, text: said(e.type as string, e.detail as Record<string, any>) })), usage, balance,
   };
 }
 

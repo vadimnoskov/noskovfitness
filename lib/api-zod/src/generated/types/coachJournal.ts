@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AppJournalNote } from './appJournalNote';
+import type { CoachBalance } from './coachBalance';
 import type { CoachJournalAlertsItem } from './coachJournalAlertsItem';
 import type { CoachJournalClient } from './coachJournalClient';
 import type { CoachJournalDaysItem } from './coachJournalDaysItem';
@@ -17,6 +18,7 @@ import type { CompanionSettings } from './companionSettings';
 import type { CompanionUsage } from './companionUsage';
 
 export interface CoachJournal {
+  balance: CoachBalance;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */

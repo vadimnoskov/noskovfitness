@@ -199,6 +199,47 @@ try {
   claudeSays = entry({ safety: 'medical', reply: 'You could lower your insulin.' }); r = await write('should I change my insulin?'); ok("Claude's own words are replaced when it flags something", r.body.support && !r.body.reply.includes('lower'), r.body);
   claudeSays = entry({});
 
+  // Your balance (decision 0056).
+  const bal = async (who = 'nina') => (await call(who, 'GET', `/app/journal?date=${today}`)).body.balance;
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', weight: true });
+  let b = await bal(); ok('while an alert is open the graph rests, and says so without a number', b?.state === 'resting' && b.resting === 'talk' && !b.points.length, b);
+  for (const a of (await call('olga', 'GET', '/coach-journal?athleteId=nina')).body.alerts.filter((x: any) => !x.handledAt)) await call('olga', 'POST', '/coach-journal/action', { athleteId: 'nina', action: 'closeAlert', id: a.id, text: 'Talked' });
+  b = await bal(); ok('grey in the beginning, with what is still needed', b?.state === 'gathering' && b.strength === 0 && b.latest === null && b.needFullDays === 18 && b.colors === 'green' && b.goal === null, b);
+  await sql`UPDATE companion_settings SET started_on = ${later(50)} WHERE athlete_id = 'nina'`;
+  const food = (k: number) => { const r = (x: number) => ({ low: x, high: x }); return { kcal: { low: k * 0.9, high: k * 1.1 }, protein: r(80), carbs: r(150), fat: r(60), fiber: r(20) }; };
+  for (let d = 48; d >= 1; d--) {
+    await sql`INSERT INTO journal_entries (athlete_id, client_id, date, status, is_food, nutrition) VALUES ('nina', ${`old-${d}`}, ${later(d)}, 'done', true, ${sql.json(food(1666))})`;
+    if (d % 7) await sql`INSERT INTO journal_entries (athlete_id, client_id, date, kind, status, complete) VALUES ('nina', ${`wrap-${later(d)}`}, ${later(d)}, 'wrap', 'saved', true)`;
+    // Half a pound a week down: about 250 a day under what she uses.
+    await sql`INSERT INTO journal_weights (athlete_id, date, value, unit) VALUES ('nina', ${later(d)}, ${150 + d / 14}, 'lb') ON CONFLICT (athlete_id, date) DO UPDATE SET value = EXCLUDED.value`;
+  }
+  b = await bal(); ok('after six weeks: full color, a little less than she uses', b?.state === 'ready' && b.strength > 0.9 && b.zone === 'less' && Math.abs(b.latest + 0.3) < 0.06 && b.points.length === 42, { ...b, points: b?.points.slice(-2) });
+  ok('the client gets no calories with it', !/1666|kcal|maintenance|logged/.test(JSON.stringify(b)), b);
+  ok('a day not called complete is left out', b.points.some((x: any) => !x.full && x.day === null) && b.points.every((x: any) => x.full === (x.day !== null)));
+  const was = JSON.stringify(b.points); await write('a very large dinner'); ok('a meal today changes nothing until tomorrow', JSON.stringify((await bal()).points) === was);
+  await sql`UPDATE journal_entries SET status = 'failed' WHERE client_id = 'old-3'`; ok('a day with an entry nobody could read is left out', (await bal()).fullDays === b.fullDays - 1); await sql`UPDATE journal_entries SET status = 'done' WHERE client_id = 'old-3'`;
+  r = await call('olga', 'GET', '/coach-journal?athleteId=nina'); ok('the coach sees the calories: about 1,916 used', r.body.balance.maintenance.low < 1916 && r.body.balance.maintenance.high > 1916 && r.body.balance.logged.low === 1499 && r.body.balance.hidden === null, { ...r.body.balance, points: 0 });
+  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', goalBand: 'lose' }); ok("another coach can't set the goal band", r.status === 403);
+  r = await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', goalBand: 'lose' }); b = await bal(); ok('the own coach can, and the client sees it', r.body.settings.goalBand === 'lose' && b.goal === 'lose' && b.place === 'in' && b.band.low < b.band.high, b.band);
+  r = await call('vadim', 'GET', '/coach-companion'); ok('the other coach does not see the goal band', r.body.clients.find((c: any) => c.id === 'nina').settings.goalBand === null);
+  r = await call('nina', 'POST', '/app/journal/choice', { date: today, graphColors: 'cream' }); ok('the client chooses the colors', r.body.balance?.colors === 'cream', r.body.balance?.colors);
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', graph: 'coach' }); r = await call('olga', 'GET', '/coach-journal?athleteId=nina'); ok('only the coach, when set so', (await bal()) === null && r.body.balance.hidden === 'setting' && r.body.balance.state === 'ready', r.body.balance?.hidden);
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', graph: 'client' });
+  for (const [k, why] of [['pregnant', 'pregnant'], ['eatingDisorder', 'eating_disorder']] as const) {
+    await sql`UPDATE companion_settings SET health = health || ${sql.json({ [k]: true })} WHERE athlete_id = 'nina'`; r = await call('olga', 'GET', '/coach-journal?athleteId=nina');
+    ok(`never shown: ${why}`, (await bal()) === null && r.body.balance.hidden === why, r.body.balance?.hidden); await sql`UPDATE companion_settings SET health = health || ${sql.json({ [k]: false })} WHERE athlete_id = 'nina'`;
+  }
+  await sql`UPDATE journal_entries SET nutrition = ${sql.json(food(700))} WHERE client_id IN ('old-1', 'old-2', 'old-3')`;
+  await call('nina', 'POST', '/app/journal/wrap', { clientId: 'w-1', date: later(1), wrap: { hunger: 1, energy: 1, stress: 1 }, body: '', complete: true }); b = await bal();
+  ok('very little food: the coach is told and the graph rests', b?.state === 'resting' && b.resting === 'little_food' && !!(await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = 'nina' AND kind = 'low_intake' AND handled_at IS NULL`).length, b);
+  r = await call('olga', 'GET', '/coach-journal?athleteId=nina'); ok('the coach still sees it, never below the floor', r.body.balance.hidden === 'alert' && r.body.balance.points.every((x: any) => x.line === null || x.line >= -0.62), r.body.balance?.hidden);
+  ok("without the Companion there is no balance", (await bal('masha')) === null);
+  // Someone who agreed to the first text reads the new one before anything goes on, and nothing is lost.
+  const kept = (await sql`SELECT count(*)::int AS n FROM journal_entries WHERE athlete_id = 'nina'`)[0]!.n;
+  await sql`UPDATE companion_settings SET consent_version = 1 WHERE athlete_id = 'nina'`; r = await call('nina', 'GET', `/app/journal?date=${today}`);
+  ok('an earlier OK is asked for again', r.body.state === 'start' && r.body.agreedBefore === true && r.body.balance === null, r.body);
+  r = await call('nina', 'POST', '/app/journal/start', START); ok('and everything is still there', r.body.state === 'on' && (await sql`SELECT count(*)::int AS n FROM journal_entries WHERE athlete_id = 'nina'`)[0]!.n === kept, r.body.state);
+
   // Workouts off, a new coach, erasing, leaving.
   await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', workouts: false }); r = await call('nina', 'GET', '/app/me'); ok('workouts switched off', r.body.features.workouts === false && r.body.features.journal);
   await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', workouts: true }); r = await call('nina', 'GET', '/app/me'); ok('and on again', r.body.features.workouts);
@@ -206,7 +247,7 @@ try {
   ok('a new coach reads nothing until the client agrees', (await call('vadim', 'GET', '/coach-journal?athleteId=nina')).status === 403 && (await call('olga', 'GET', '/coach-journal?athleteId=nina')).status === 403);
   r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('the client is asked again', r.body.state === 'start' && r.body.coachName === 'Vadim', r.body);
   await call('nina', 'POST', '/app/journal/start', { ...START, eatingDisorder: true }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('an eating disorder: a person looks first', r.body.state === 'waiting', r.body);
-  r = await call('vadim', 'GET', '/coach-journal?athleteId=nina'); ok('and the new coach does not get the old notes', r.status === 200 && r.body.settings.guidance === null, r.body.settings);
+  r = await call('vadim', 'GET', '/coach-journal?athleteId=nina'); ok('and the new coach does not get the old notes', r.status === 200 && r.body.settings.guidance === null && r.body.settings.goalBand === null, r.body.settings);
   r = await call('nina', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); ok('the client can delete everything', r.body.state === 'start' && !(await sql`SELECT 1 FROM journal_entries WHERE athlete_id = 'nina'`).length && !(await sql`SELECT 1 FROM journal_photos`).length, r.body);
   r = await call('nina', 'POST', '/app/delete-account', { confirm: 'DELETE' }); ok('deleting the account works with a journal', r.status === 200 && !(await sql`SELECT 1 FROM companion_settings WHERE athlete_id = 'nina'`).length, r.body);
   r = await call('masha', 'GET', '/app/me'); ok('after all this the other member still has the app as before', r.body.features.journal === false && r.body.features.workouts === true);
