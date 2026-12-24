@@ -47,7 +47,7 @@ export function Finder({ program, date, day, days, busy, label, onUse }: { progr
       </div>
       <div className="row sp">
         <span className="note" role="status">{q.data ? `${total.toLocaleString()} ${text ? 'found' : 'to choose from'}. Best for this day and your targets first.` : ''}</span>
-        {day && !text ? <Seg<'same' | 'different'> label="Compared with this one" options={[['same', 'Similar'], ['different', 'Something different']]} value={like} onPick={setLike} /> : null}
+        {day && !text ? <Seg label="Compared with this one" options={[['same', 'Similar'], ['different', 'Something different']]} value={like} onPick={(v) => setLike(v)} /> : null}
       </div>
       {q.isError ? <div className="warnbox" role="alert">{errText(q.error)}</div> : !q.data ? <p className="sub">Looking…</p> : null}
       <div className="pb-opts" aria-busy={q.isPlaceholderData}>

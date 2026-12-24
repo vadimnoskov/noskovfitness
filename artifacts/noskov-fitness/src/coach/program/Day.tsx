@@ -45,7 +45,7 @@ export function DayPanel({ pick, main, home, today, full, min, board, act, onPic
   return (
     <Drawer title={`${day.facts.benchmark ? '★ ' : ''}${cleaned(day.facts.short)}`} onClose={onClose}>
       <p className="note">{niceDate(day.date)}{track} · {status}{isMine(day) ? ' · your choice, a re-plan leaves it alone' : ''}</p>
-      {open ? <Seg<Tab> label="About this day" options={TABS.map(([k, l]): [Tab, string] => [k, l])} value={tab} onPick={setTab} /> : null}
+      {open ? <Seg label="About this day" options={TABS.map(([k, l]): [Tab, string] => [k, l])} value={tab} onPick={(v) => setTab(v)} /> : null}
       {error}
       {!open || tab === 'w' ? <WorkoutTab day={day} open={open} isHome={isHome} homeDay={homeDay} hasHome={!!home && !isHome} profiles={data?.profiles ?? []} program={pick.program} act={act} run={run}
         onSwap={() => setTab('s')} onHome={(h) => { setTab('w'); onPick({ program: home!.id, date: h.date, id: h.id }); }} /> : null}
@@ -224,7 +224,7 @@ function MoveTab({ day, program, isHome, today, busy, run, onPick, onClose }: { 
     <>
       <section className="card">
         <div className="row sp"><h2>Move to</h2><div className="row"><button className="b g sm" type="button" disabled={start <= weekStart(today)} onClick={() => setStart(addDays(start, -28))} aria-label="Earlier">←</button><button className="b g sm" type="button" onClick={() => setStart(addDays(start, 28))} aria-label="Later">→</button></div></div>
-        <Seg<'' | 'first' | 'second'> label="If that day has a workout" options={[['', 'Trade places'], ['first', 'Both, this one first'], ['second', 'Both, this one second']]} value={both} onPick={setBoth} />
+        <Seg label="If that day has a workout" options={[['', 'Trade places'], ['first', 'Both, this one first'], ['second', 'Both, this one second']]} value={both} onPick={(v) => setBoth(v)} />
         <p className="note">{both ? 'Tap a day. Its workout stays there too, for a two-workout day.' : 'Tap a day. If it has a workout, the two trade places.'}</p>
         <div className="pb-cal">
           {DOW.map((d) => <span key={d} className="note">{d}</span>)}
