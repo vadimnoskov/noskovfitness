@@ -287,13 +287,13 @@ try {
   r = await step('masha', 'try'); ok('someone else cannot join by hand', r.status === 403);
   await step('anna', 'not_now'); ok('"Not now" hides the card and leaves a way back in Profile', (await offer('anna')) === 'profile' && (await call('anna', 'GET', '/app/me')).body.features.journal === false);
 
-  r = await step('anna', 'try'); ok('Try it opens the questions and names both readers', r.body.state === 'start' && r.body.test.readers.join() === 'Olga,Vadim' && r.body.test.loseMinBmi === 19, r.body);
+  r = await step('anna', 'try'); ok('Try it opens the questions and names both readers', r.body.state === 'start' && r.body.test.readers.join() === 'Olga,Vadim' && r.body.test.loseMinBmi === 17.5 && r.body.test.lowBmi === 19, r.body);
   ok('it is not a private client on the other page', !(await call('olga', 'GET', '/coach-companion')).body.clients.some((c: any) => c.id === 'anna'));
   r = await call('anna', 'POST', '/app/journal/start', START); ok('the private start does not work here', r.status === 403);
   const GO = { date: today, agree: true, timeZone: 'America/New_York', goal: 'lose', heightCm: 165, weight: 158, pregnant: false, eatingDisorder: false, kidney: false, diabetes: false, insulin: false, allergies: 'nuts' };
   const begin = (who: string, o: object = {}) => call(who, 'POST', '/app/journal/test-start', { ...GO, ...o });
   ok('no OK, no start', (await begin('anna', { agree: false })).status === 400);
-  ok('BMI under 19: no "Lose slowly"', (await begin('anna', { weight: 113 })).status === 400);
+  ok('BMI under 17.5: no "Lose body fat slowly"', (await begin('anna', { weight: 104 })).status === 400);
   ok('a wrong height is asked again', (await begin('anna', { heightCm: 65 })).status === 400);
   r = await begin('anna'); ok('started, with goal and first weight', r.body.state === 'on' && r.body.test.goal === 'lose' && r.body.weight.value === 158 && r.body.balance.weighIns === 1, r.body);
 
@@ -332,7 +332,13 @@ try {
   r = await call('vadim', 'POST', '/coach-food-test/person', { athleteId: 'anna', goal: 'lose' }); ok('and both coaches can', r.body.testers.find((x: any) => x.id === 'anna').goal === 'lose', r.body);
   await call('anna', 'POST', '/app/journal/weight', { date: later(1), value: 113 }); r = await call('anna', 'GET', `/app/journal?date=${today}`); ok('one low number does not change the goal', r.body.test.goal === 'lose', r.body.test);
   await call('anna', 'POST', '/app/journal/weight', { date: today, value: 112 }); r = await call('anna', 'GET', `/app/journal?date=${today}`);
-  ok('low for the height: the goal moves to staying, and says why', r.body.test.goal === 'stay' && !r.body.test.canLose && r.body.notes.some((x: any) => x.body.includes('low for your height')), [r.body.test, r.body.notes]);
+  const lowNotes = (j: any) => j.notes.filter((x: any) => x.body.includes('no need to eat less')).length;
+  ok('low for the height: the goal stays, with a word on how it works now', r.body.test.goal === 'lose' && r.body.test.canLose && r.body.test.lowWeight && lowNotes(r.body) === 1, [r.body.test, r.body.notes]);
+  ok('Olga sees it on the page', (await page()).body.testers.find((x: any) => x.id === 'anna').lowWeight === true);
+  r = await call('olga', 'GET', '/coach-journal?athleteId=anna'); ok('and on the graph the goal is eating about even', JSON.stringify(r.body).includes('"band":{"low":-0.14,"high":0.14}'), r.body.balance);
+  await call('anna', 'POST', '/app/journal/weight', { date: today, value: 111 }); r = await call('anna', 'GET', `/app/journal?date=${today}`); ok('said once', lowNotes(r.body) === 1);
+  await call('anna', 'POST', '/app/journal/weight', { date: later(1), value: 100 }); await call('anna', 'POST', '/app/journal/weight', { date: today, value: 100 }); r = await call('anna', 'GET', `/app/journal?date=${today}`);
+  ok('far too low: the goal moves to staying, and says why', r.body.test.goal === 'stay' && !r.body.test.canLose && r.body.notes.some((x: any) => x.body.includes('your goal is "Stay')), [r.body.test, r.body.notes]);
   ok('and cannot be put back', (await call('anna', 'POST', '/app/journal/choice', { date: today, goal: 'lose' })).status === 400);
 
   // Pause, own end date, the end.

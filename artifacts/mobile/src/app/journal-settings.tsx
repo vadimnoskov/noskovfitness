@@ -34,7 +34,7 @@ export default function JournalSettings() {
             <Card>
               <H2>{t('Your goal')}</H2>
               <GoalChoice value={data.test.goal} canLose={data.test.canLose} onChange={(goal) => void save(() => api.journalChoice({ date, goal }))} />
-              {data.test.canLose ? null : <Small>{t('"Lose slowly" is not offered here, because your weight is already low for your height.')}</Small>}
+              {!data.test.canLose ? <Small>{t('"Lose body fat slowly" is not offered here, because your weight is very low for your height.')}</Small> : data.test.lowWeight && data.test.goal === 'lose' ? <Small>{t('Your weight is already low for your height, so there is no need to eat less. Strength workouts and protein are what bring body fat down.')}</Small> : null}
             </Card>
           ) : null}
           <Card>

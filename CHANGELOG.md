@@ -10,7 +10,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 - For people who joined the January challenge through the WhatsApp group link. **Everyone else's app is unchanged, and nobody sees anything until a coach switches "New people can join" on.**
 - A card on Today, "Your personal food assistant" («Твой личный помощник по еде»): Try it or Not now. Not now moves it to a row in Profile.
-- To start: a goal (lose slowly, stay, gain slowly), height and weight, four health questions, and one agreement that names who reads it. "Lose slowly" isn't offered when weight is low for the height.
+- To start: a goal (lose body fat slowly, stay, gain slowly), height and weight, four health questions, and one agreement that names who reads it. When weight is already low for the height, losing body fat means strength training and protein, not eating less, and the app says so.
 - Your week, on Mondays: what went well, what stands out, one thing to try from a list the coaches approved, and "What got in your way this week?".
 - Pause Food at any time, change the goal, or stop and delete everything.
 - Console, Food test: who uses it and how it goes, who to contact, their answers, the limits (change them any time) and the list of ideas. A tester's journal has the same tabs as a private client's, plus Your week.
@@ -24,7 +24,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - "That's everything I ate today" is now one tap on the Food screen.
 - Choose a green or a cream middle in Food settings.
 - The first screen now also says that Claude gets your weight. People who already started read it and agree once more; everything they wrote stays.
-- Console, a client's journal, Balance and weight: the same graph with maintenance in logged calories and how sure it is. In Settings: who sees the graph, and the goal band (lose slowly, stay, gain slowly).
+- Console, a client's journal, Balance and weight: the same graph with maintenance in logged calories and how sure it is. In Settings: who sees the graph, and the goal band (lose body fat slowly, stay, gain slowly).
 
 ### Food journal, Beta (decision 0055)
 

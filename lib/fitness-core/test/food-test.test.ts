@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_IDEAS, bmi, mayLose, replyProblem, shownName, toKg, weekDue, weightNow } from '../src';
+import { FIRST_IDEAS, bandFor, bmi, isLow, mayLose, replyProblem, shownName, toKg, weekDue, weightNow } from '../src';
 
 describe('Food assistant for the WhatsApp group (decision 0057)', () => {
-  it('offers "Lose slowly" from BMI 19 on, in pounds and in kilos', () => {
+  it('offers "Lose body fat slowly" from BMI 17.5 on, and below 19 as eating about even', () => {
     expect(bmi(60, 165)).toBeCloseTo(22.04, 2);
-    expect(mayLose(19 * 1.65 ** 2, 165)).toBe(true);
-    expect(mayLose(18.9 * 1.65 ** 2, 165)).toBe(false);
+    expect(mayLose(17.6 * 1.65 ** 2, 165)).toBe(true);
+    expect(mayLose(17.4 * 1.65 ** 2, 165)).toBe(false);
+    expect(isLow(18.3 * 1.65 ** 2, 165)).toBe(true);
+    expect(isLow(19 * 1.65 ** 2, 165)).toBe(false);
+    expect(bandFor('lose', true)).toBe('stay');
+    expect(bandFor('lose', false)).toBe('lose');
+    expect(bandFor('gain', true)).toBe('gain');
     // 5'5": 114.2 lb is BMI 19.
-    expect(mayLose(toKg(115, 'lb'), 165.1)).toBe(true);
-    expect(mayLose(toKg(113, 'lb'), 165.1)).toBe(false);
+    expect(isLow(toKg(115, 'lb'), 165.1)).toBe(false);
+    expect(isLow(toKg(113, 'lb'), 165.1)).toBe(true);
   });
   it('goes by the middle of the last three weigh-ins, so one typing mistake changes nothing', () => {
     expect(weightNow([])).toBeNull();

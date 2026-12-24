@@ -3,13 +3,20 @@
  * coach decides for a private client is decided here by a rule.
  */
 import { mondayOf } from '../engine/outline';
+import type { GoalBand } from './balance';
 
-/** "Lose slowly" is not offered below this BMI (Vadim, 2026-12-24). */
-export const LOSE_MIN_BMI = 19;
+/**
+ * Many thin women have little muscle and still want to lose body fat. Below BMI 19 they keep that goal, but it comes from
+ * strength training and protein, so on the graph the goal is eating about even. Below 17.5 the goal isn't offered.
+ */
+export const LOW_BMI = 19, LOSE_MIN_BMI = 17.5;
 const KG_PER_LB = 0.45359237;
 export const toKg = (value: number, unit: string) => (unit === 'kg' ? value : value * KG_PER_LB);
 export const bmi = (kg: number, cm: number) => kg / (cm / 100) ** 2;
 export const mayLose = (kg: number, cm: number) => bmi(kg, cm) >= LOSE_MIN_BMI;
+export const isLow = (kg: number, cm: number) => bmi(kg, cm) < LOW_BMI;
+/** Where the goal is on the graph. */
+export const bandFor = (goal: GoalBand, low: boolean): GoalBand => (goal === 'lose' && low ? 'stay' : goal);
 /** The middle of the last three weigh-ins, so one mistyped morning doesn't change anyone's goal. Oldest first. */
 export function weightNow(kgs: number[]): number | null {
   const last = kgs.slice(-3).sort((a, b) => a - b);

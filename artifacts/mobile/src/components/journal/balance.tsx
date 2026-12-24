@@ -16,7 +16,7 @@ const PALETTE: Record<'day' | 'night', Record<'green' | 'cream' | 'grey', Hex5>>
   night: { green: ['#B9702A', '#8A7432', '#4F7F4A', '#3E7271', '#2F6494'], cream: ['#B9702A', '#89613A', '#5A5146', '#455B6D', '#2F6494'], grey: ['#45413D', '#3A3734', '#2F2C2A', '#2A2826', '#262422'] },
 };
 const mix = (a: string, b: string, k: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
-export const GOAL = { lose: 'Outlined: your goal, lose slowly', stay: 'Outlined: your goal, stay', gain: 'Outlined: your goal, gain slowly' } as const;
+export const GOAL = { lose: 'Outlined: your goal, lose body fat slowly', stay: 'Outlined: your goal, stay', gain: 'Outlined: your goal, gain slowly' } as const;
 
 export function BalanceGraph({ b, small }: { b: AppBalance; small?: boolean }) {
   const { dark } = useTheme();

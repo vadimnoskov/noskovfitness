@@ -15,7 +15,7 @@ import { Link, TextBox } from '@/components/journal/entry';
 import { Check, timeZone } from '@/components/journal/start';
 
 export type Goal = 'lose' | 'stay' | 'gain';
-const GOALS: { value: Goal; label: string }[] = [{ value: 'lose', label: 'Lose slowly' }, { value: 'stay', label: 'Stay as I am' }, { value: 'gain', label: 'Gain slowly' }];
+const GOALS: { value: Goal; label: string }[] = [{ value: 'lose', label: 'Lose body fat slowly' }, { value: 'stay', label: 'Stay as I am' }, { value: 'gain', label: 'Gain slowly' }];
 /** "Olga and Vadim": who reads it, in one place. */
 export function useReaders() {
   const { t } = useI18n();
@@ -99,8 +99,8 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
   const heightCm = inCm ? num(cm) : (num(ft) * 12 + (inches.trim() ? num(inches) : 0)) * 2.54, w = num(weight);
   const tall = heightCm >= 120 && heightCm <= 230, heavy = units === 'kg' ? w >= 30 && w <= 320 : w >= 66 && w <= 700;
   // The server decides; here it only keeps the choice from being offered.
-  const low = tall && heavy && (units === 'kg' ? w : w * 0.45359237) / (heightCm / 100) ** 2 < test.loseMinBmi;
-  useEffect(() => { if (low) setGoal((g) => (g === 'lose' ? null : g)); }, [low]);
+  const bmi = tall && heavy ? (units === 'kg' ? w : w * 0.45359237) / (heightCm / 100) ** 2 : null, tooLow = bmi !== null && bmi < test.loseMinBmi, low = bmi !== null && bmi < test.lowBmi;
+  useEffect(() => { if (tooLow) setGoal((g) => (g === 'lose' ? null : g)); }, [tooLow]);
   const asked = HEALTH.filter((h) => h.key !== 'insulin' || answers.diabetes);
   // A yes to one of these ends here in any case, so nothing else has to be filled in.
   const notYet = !!(answers.pregnant || answers.eatingDisorder || answers.kidney);
@@ -116,8 +116,8 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
     <>
       <Card>
         <H2>{t('Your goal')}</H2>
-        <GoalChoice value={goal} canLose={!low} onChange={setGoal} />
-        <Small>{low ? t('"Lose slowly" is not offered here, because your weight is already low for your height.') : t('You can change it later.')}</Small>
+        <GoalChoice value={goal} canLose={!tooLow} onChange={setGoal} />
+        <Small>{tooLow ? t('"Lose body fat slowly" is not offered here, because your weight is very low for your height.') : low && goal === 'lose' ? t('Your weight is already low for your height, so there is no need to eat less. Strength workouts and protein are what bring body fat down.') : t('You can change it later.')}</Small>
       </Card>
       <Card>
         <H2>{t('About you')}</H2>

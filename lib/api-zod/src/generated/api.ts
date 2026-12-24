@@ -3261,8 +3261,10 @@ export const GetAppJournalResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -3417,8 +3419,10 @@ export const StartAppJournalResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -3723,8 +3727,10 @@ export const WrapAppJournalDayResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -3873,8 +3879,10 @@ export const SetAppJournalWeightResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4027,8 +4035,10 @@ export const SetAppJournalChoiceResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4179,8 +4189,10 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4341,8 +4353,10 @@ export const EraseAppJournalResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4491,8 +4505,10 @@ export const StepAppFoodTestResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4651,8 +4667,10 @@ export const StartAppFoodTestResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4804,8 +4822,10 @@ export const AnswerAppWeekResponse = zod.object({
   "test": zod.union([zod.object({
   "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
-  "canLose": zod.boolean().describe('False when weight is low for the height'),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
   "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
 }).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
@@ -4862,6 +4882,7 @@ export const GetCoachFoodTestResponse = zod.object({
   "weighIns": zod.int(),
   "lastEntry": zod.string().nullable(),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
   "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
   "costUsd": zod.number(),
   "monthCostUsd": zod.number(),
@@ -4945,6 +4966,7 @@ export const SetCoachFoodTestResponse = zod.object({
   "weighIns": zod.int(),
   "lastEntry": zod.string().nullable(),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
   "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
   "costUsd": zod.number(),
   "monthCostUsd": zod.number(),
@@ -5026,6 +5048,7 @@ export const SetCoachFoodIdeaResponse = zod.object({
   "weighIns": zod.int(),
   "lastEntry": zod.string().nullable(),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
   "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
   "costUsd": zod.number(),
   "monthCostUsd": zod.number(),
@@ -5106,6 +5129,7 @@ export const SetCoachFoodTesterResponse = zod.object({
   "weighIns": zod.int(),
   "lastEntry": zod.string().nullable(),
   "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
   "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
   "costUsd": zod.number(),
   "monthCostUsd": zod.number(),

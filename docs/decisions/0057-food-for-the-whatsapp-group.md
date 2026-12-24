@@ -2,7 +2,7 @@
 
 - Date: 2026-12-24
 - Status: Accepted, a test until January 31, 2027
-- Decided by: Vadim (who it is for, that Olga and Vadim both read everything, that Olga contacts people and Vadim is the backup, the health rules, the low-weight line at BMI 19, all wording, the starting limits)
+- Decided by: Vadim (who it is for, that Olga and Vadim both read everything, that Olga contacts people and Vadim is the backup, the health rules, the low-weight line at BMI 19 and the body fat goal, all wording, the starting limits)
 
 ## Decision
 
@@ -10,7 +10,8 @@
 - **Off until a coach opens it.** Two readers must be chosen first. Publishing alone changes nothing for anyone.
 - **Two people read it, by name.** The agreement names both, and access needs both the setting and that agreement. If the readers change later, earlier testers keep the ones they agreed to.
 - **Health answers.** Pregnancy or breastfeeding, an eating disorder now or before, and kidney disease: not in this version, and we don't keep which one it was. Diabetes without insulin or pills: fine. Insulin, pills or not sure: Olga talks with them first.
-- **Low weight.** Under BMI 19 "Lose slowly" isn't offered, and starting waits for a talk. If the middle of the last three weigh-ins falls under 19 later, the goal moves to "Stay as I am" by itself and a message says why.
+- **The goal is "Lose body fat slowly"** («Постепенно снизить процент жира»), not "lose weight" (changed the same day). Many of our women are thin, with little muscle and fat around the waist, and what changed them was strength training and different food, not eating less.
+- **Low weight.** Under BMI 19 the goal is still offered, because hiding it would turn these women away. The app says there is no need to eat less, on the graph the goal is eating about even, and Console shows "Low weight, talk with them". They start at once, without waiting. Under BMI 17.5 the goal isn't offered, and if the middle of the last three weigh-ins falls there later, it moves to "Stay as I am" and a message says why. No body fat question: people can only guess it, and the goal already tells us.
 - **"Your week"** comes on Monday morning to people with at least 3 written days. Claude writes what went well and what stands out, and can only pick the thing to try from the list of ideas a coach switched on. The same checks as for replies apply: no calories, no blame. The answer to "What got in your way?" is read for safety like any entry.
 - **The safety rules stay as they are for private clients** (decision 0055): fixed messages, an alert at once, automatic answers stop until someone has talked with the person. The alert email goes to the coach, with a copy to the backup.
 - **Own money and limits.** $75 a month for the group, $8 a person, 30 places, free until January 31. All of them can be changed in the console at any time. At 80% both readers get an email. At the limit people can still write, and safety messages still work.
