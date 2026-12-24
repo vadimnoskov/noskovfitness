@@ -2179,6 +2179,7 @@ export const GetCoachOverviewResponse = zod.object({
   "programId": zod.string(),
   "programName": zod.string(),
   "track": zod.string().describe('Full equipment or Minimal Equipment'),
+  "programTrack": zod.string().describe('The program\'s own track, which people follow unless they have their own'),
   "pod": zod.string().nullable(),
   "lastTrained": zod.string().nullable(),
   "daysSince": zod.int().nullable(),

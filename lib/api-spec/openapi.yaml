@@ -3283,7 +3283,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, pod, lastTrained, daysSince, membership, billing]
+            required: [id, name, sex, units, isCoach, hasPassword, programId, programName, track, programTrack, pod, lastTrained, daysSince, membership, billing]
             properties:
               id: { type: string }
               name: { type: string }
@@ -3294,6 +3294,7 @@ components:
               programId: { type: string }
               programName: { type: string }
               track: { type: string, description: "Full equipment or Minimal Equipment" }
+              programTrack: { type: string, description: "The program's own track, which people follow unless they have their own" }
               pod: { type: [string, "null"] }
               lastTrained: { type: [string, "null"] }
               daysSince: { type: [integer, "null"] }

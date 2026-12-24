@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
+import { parkForGroupLink } from "./fitness/signin";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
 import { tick as journalTick } from "./fitness/journal-tick";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog, oneNamePerMovement } from "@workspace/fitness-db";
@@ -40,6 +41,11 @@ app.listen(port, (err) => {
   seedDemoClips()
     .then((n) => { if (n) logger.info({ added: n }, "Added built-in demo clips"); })
     .catch((e) => logger.error({ err: e }, "Demo clips could not load"));
+
+  // People from the park group's link see the Sunday park workout (once, for those who joined before that was the default).
+  parkForGroupLink()
+    .then((n) => { if (n) logger.info({ people: n }, "Sunday park workout turned on for the group link's people"); })
+    .catch((e) => logger.error({ err: e }, "Sunday park could not be turned on"));
 
   // Reminders to add a card (decision 0048): also checked on requests, because an idle server is stopped.
   offerRemindersTick();

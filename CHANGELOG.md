@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Park group: Sunday workout on, right track shown
+
+- People who join through the WhatsApp group link see the Sunday park workout from the start, including everyone who already joined. They can turn it off in Profile.
+- Members shows "Minimal Equipment" for people in a challenge built from it. It said "Full equipment"; their workouts were the home ones all along.
+
 ### How far ahead people see, per program (decision 0054)
 
 - Each program has its own number of days that show ahead in the app, moving one day every day. Challenges start at 7; other programs stay at this week and the next two.

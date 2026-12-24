@@ -36,6 +36,9 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     ids.length ? sql`SELECT id, intake, email, zip, sunday_park, phone, offer_code FROM athletes WHERE id IN ${sql(ids)}` : none,
     intake.questions(),
   ]);
+  // A challenge's program has the workouts of the program it is built from, so it shows that one's track.
+  const sources = new Map((await sql`SELECT c.group_id, g.track FROM challenges c JOIN groups g ON g.id = c.source_group_id ORDER BY c.starts`).map((r) => [r.group_id as string, r.track as string]));
+  const programTrack = (p: { id: string; track: string }) => TRACK[p.track === 'challenge' ? sources.get(p.id) ?? 'minimal' : p.track] ?? 'Full equipment';
   const paused = await pausedIds(ids, today);
   const memberships = new Map(await Promise.all(ids.map(async (id) => [id, await membershipOf(id)] as const)));
   const intakeOf = new Map(answers.map((r) => [r.id as string, intake.describe(questions, (r.intake as intake.Answers | null) ?? null)]));
@@ -51,7 +54,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     const lastTrained = lastOf.get(m.id) ?? null;
     return {
       id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
-      programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? m.program.track] ?? 'Full equipment',
+      programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? ''] ?? programTrack(m.program), programTrack: programTrack(m.program),
       pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null, pausedUntil: paused.get(m.id) ?? null, email: emailOf.get(m.id) ?? null, membership: memberships.get(m.id)?.label ?? '',
       zip: zipOf.get(m.id) ?? null, area: areaOf(zipOf.get(m.id)), sundayPark: parkOf.has(m.id), phone: phoneOf.get(m.id) ?? null, groupLink: byGroupLink.has(m.id),
       billing: (() => { const b = memberships.get(m.id); return b ? { state: b.state, detail: b.detail, monthlyCents: b.monthlyCents, trialing: b.trialing, daysLeft: b.daysLeft } : { state: 'added' as const, detail: '', monthlyCents: 0, trialing: false, daysLeft: null }; })(),
