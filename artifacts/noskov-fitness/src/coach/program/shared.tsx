@@ -153,6 +153,7 @@ export function TargetBar({ now, target }: { now: number; target: number }) {
 
 export const weekOf = (items: BoardItem[], monday: string) => weekCheck(items, mondayOf(monday));
 
+// Used without <Seg<Type>>: Replit's preview rewrites JSX and can't read a type argument on a tag.
 export function Seg<T extends string | number>({ label, options, value, onPick }: { label: string; options: [T, string][]; value: T; onPick: (v: T) => void }) {
   return <div className="pb-seg" role="group" aria-label={label}>{options.map(([k, l]) => <button key={k} type="button" aria-pressed={k === value} onClick={() => onPick(k)}>{l}</button>)}</div>;
 }
