@@ -220,6 +220,10 @@ What it's for: the weeks ahead. It is in the console (Programming → Program) a
 - **Calendar**: the history by year, 8 weeks or week, with each day's workout and tags.
 - **Analysis**: the mix of recent programming (movements per workout, time domain, priority, load, modality) against the targets, and how often each movement was used.
 
+### Food journal (Beta, decision 0055)
+
+Switched on per client in Members (Food journal and workouts): choose their coach, then turn it on. Only that coach opens the journal, after the client agreed in the app. Console, Food journal shows use and cost for everyone who has it; opening a client shows each day with every estimate, alerts, what you sent, the call sheet, the weight trend and the full log. An alert must be closed with a note before the Companion starts again.
+
 ### 4.3 Settings
 
 **How far ahead people can look** (console Settings, and on Program): how many days after today each program shows in the app, moving one day every day. A challenge starts at 7 days; the others show this week and the next two. The server leaves later workouts out; the console always shows the whole plan (decision 0054).

@@ -9,6 +9,7 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:ai": "tsx ./src/scripts/ai-note-check.ts",
+    "check:food": "tsx ./src/scripts/food-models-check.ts",
     "check:journal": "pnpm run build && tsx ./src/scripts/journal-check.ts"
   },
   "dependencies": {

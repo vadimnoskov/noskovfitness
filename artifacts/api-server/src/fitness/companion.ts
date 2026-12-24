@@ -11,7 +11,7 @@ import { CLAUDE_PRICES, SAFETY_LABEL, SAFETY_LEVEL, holdsCompanion, type Numbers
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { coachesAthlete } from './data';
-import { emailEnabled, sendEmail } from './email';
+import { sendEmail } from './email';
 import { logger } from '../lib/logger';
 
 export const CONSENT_VERSION = 1;
@@ -169,8 +169,9 @@ ${consoleUrl()}/coach/journals?a=${encodeURIComponent(a.athlete_id as string)}
 You get this because you are ${name}'s coach for the food journal. The details are not in this email on purpose.
 
 Noskov Fitness`);
-    if (!r.sent && emailEnabled()) throw new Error('not sent');
-    return true;
+    // Email isn't set up on this server: the alert is only in Needs you, and must not say it was emailed.
+    if (!r.sent) await sql`UPDATE journal_alerts SET emailed_at = NULL WHERE id = ${id}`;
+    return r.sent;
   } catch (err) {
     await sql`UPDATE journal_alerts SET emailed_at = NULL WHERE id = ${id}`;
     logger.error({ err: String(err), alert: id }, 'journal alert email not sent; will try again');

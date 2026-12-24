@@ -23,7 +23,7 @@ export async function run(now = new Date()): Promise<{ emails: number }> {
   const on = (await allSettings()).filter((s) => stateOf(s) === 'on');
   // Nobody has it: nothing more to look at.
   if (!on.length) return { emails: 0 };
-  for (const a of await sql`SELECT id FROM journal_alerts WHERE emailed_at IS NULL AND handled_at IS NULL AND created_at > now() - interval '3 days'`) await emailAlert(a.id as string);
+  if (emailEnabled()) for (const a of await sql`SELECT id FROM journal_alerts WHERE emailed_at IS NULL AND handled_at IS NULL AND created_at > now() - interval '3 days'`) await emailAlert(a.id as string);
   for (const e of await sql`SELECT id FROM journal_entries WHERE status IN ('pending', 'failed') AND tries < 3 AND at < now() - interval '2 minutes' AND at > now() - interval '2 days' ORDER BY at LIMIT 10`) await read(e.id as string);
   if (!emailEnabled() && process.env.NODE_ENV === 'production') return { emails: 0 };
   let emails = 0;
@@ -58,7 +58,7 @@ export function eveningEmail(name: string, coach: string, ru: boolean): { subjec
 
 ${url()}
 
-Не хочется сегодня? Ничего страшного, завтра новый день. Эти письма можно выключить в дневнике, внизу, в разделе «Мои настройки».
+Не хочется сегодня? Ничего страшного, завтра новый день. Эти письма можно выключить в дневнике, внизу, в «Настройках дневника».
 
 Noskov Fitness, для ${coach} и тебя` };
   return { subject: 'How was today?', text: `Hi ${name},
@@ -67,7 +67,7 @@ Your journal is still empty today. A few words are enough, like "oatmeal, soup, 
 
 ${url()}
 
-Not today? That's fine, tomorrow is a new day. You can turn these emails off in the journal, at the bottom under "My settings".
+Not today? That's fine, tomorrow is a new day. You can turn these emails off in the journal, at the bottom under "Journal settings".
 
 Noskov Fitness, for you and ${coach}` };
 }

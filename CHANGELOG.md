@@ -6,6 +6,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food journal, Beta (decision 0055)
+
+- For clients whose coach switches it on. **Everyone else's app is unchanged.**
+- A Journal tab: write or say what you had, or add a photo. It understands the foods, asks at most one short question and answers in a sentence or two. One tap for your usual foods, three taps for the evening, one field for weight. English and Russian.
+- Only your own coach reads it. No calories, no targets, no streaks.
+- Console, Food journal: each client's days with every estimate, alerts, a call sheet before you talk, things to try, the weight trend and the full log. Also how it is used and what it costs, the model and a monthly spending limit.
+- Members: switch the food journal and the workouts on or off for each person.
+
 ### Park group: Sunday workout on, right track shown
 
 - People who join through the WhatsApp group link see the Sunday park workout from the start, including everyone who already joined. They can turn it off in Profile.

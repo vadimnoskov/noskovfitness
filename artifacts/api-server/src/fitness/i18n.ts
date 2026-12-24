@@ -106,6 +106,17 @@ const ERRORS: Record<string, string> = {
   'Pod not found.': 'Команда не найдена.',
   'Write your question first.': 'Сначала напиши вопрос.',
   'Write your question first (up to 2,000 characters).': 'Сначала напиши вопрос (до 2000 знаков).',
+  "That's a lot for one day. Add the rest to one of the entries.": 'Для одного дня это много записей. Добавь остальное в одну из них.',
+  "You can't write in a day that hasn't come yet.": 'Этот день ещё не наступил.',
+  "Your journal isn't open right now. Pull down to refresh.": 'Дневник сейчас закрыт. Потяни вниз, чтобы обновить.',
+  'Check the number.': 'Проверь число.',
+  'That entry is not here any more.': 'Этой записи уже нет.',
+  'Tick the box to start.': 'Поставь галочку, чтобы начать.',
+  'Weight is off in your journal.': 'Вес в твоём дневнике выключен.',
+  'Write what you had, or add a photo.': 'Напиши, что было на столе, или добавь фото.',
+  'You can add to the last two weeks.': 'Добавлять можно за последние две недели.',
+  'Your coach keeps this setting for now.': 'Эту настройку пока ведёт тренер.',
+  'Photo not found.': 'Фото не найдено.',
 };
 const ERROR_RULES: [RegExp, (...g: string[]) => string][] = [
   [/^You have (\d+) days of pause left in the last 12 months\.$/, (n) => `За последние 12 месяцев у тебя осталось дней паузы: ${n}.`],

@@ -29,6 +29,7 @@ export default function DeleteAccount() {
       <Card>
         <H2>{t('Delete everything')}</H2>
         <P>{t("This removes your account for good: your results and history, your pod posts, comments and photos, and your messages with your coach. It can't be undone.")}</P>
+        {me?.features.journal ? <P>{t('Your food journal goes too, with its photos and weights.')}</P> : null}
         {subscribed ? <P>{t("Your subscription is cancelled right away, so you won't be charged again.")}</P> : null}
         <Field label={t('Type DELETE to confirm')} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
         <Button title={t('Delete my account')} disabled={confirm.trim().toUpperCase() !== 'DELETE'} busy={busy} onPress={() => void go()} />

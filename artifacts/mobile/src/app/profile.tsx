@@ -30,6 +30,7 @@ export default function Profile() {
     try { await api.setLanguage(l); await refresh(); } catch (e) { setLang(before); setLangError((e as Error).message); }
   };
   const router = useRouter();
+  const workouts = me?.features.workouts !== false;
   const pod = usePodUnread();
   useEffect(() => { if (!pod.notify) void refreshPodUnread(); }, [pod.notify]);
   const name = me?.user.name ?? '';
@@ -109,9 +110,9 @@ export default function Profile() {
         {langError ? <Small style={{ color: c.danger }}>{langError}</Small> : null}
       </Card>
 
-      <ParkCard />
+      {workouts ? <ParkCard /> : null}
 
-      <DetailsCard />
+      {workouts ? <DetailsCard /> : null}
 
       <Card>
         <H2>{t('Display')}</H2>
@@ -145,10 +146,11 @@ export default function Profile() {
       <Card>
         <H2>{t('Program')}</H2>
         <View>
-          {row(t('Current program'), t(me?.program.name ?? ''))}
-          {row(t('Your answers'), t('equipment, days, goals'), () => router.push('/intake'))}
+          {workouts ? row(t('Current program'), t(me?.program.name ?? '')) : null}
+          {workouts ? row(t('Your answers'), t('equipment, days, goals'), () => router.push('/intake')) : null}
           {row(t('Units'), me?.user.units ?? 'lb')}
           {row(t('History'), '', () => router.push('/history'))}
+          {me?.features.journal ? row(t('Food journal'), t('settings'), () => router.push('/journal-settings')) : null}
         </View>
       </Card>
 

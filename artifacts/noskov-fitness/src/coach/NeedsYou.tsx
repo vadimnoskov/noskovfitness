@@ -9,7 +9,7 @@ export default function NeedsYou() {
   const date = localToday();
   const q = useGetCoachOverview({ date }, { query: { queryKey: getGetCoachOverviewQueryKey({ date }), refetchInterval: 60000 } });
   const d = q.data as CoachOverview | undefined;
-  const n = d ? d.needs.waiting.length + d.needs.proposed.reduce((s, p) => s + p.days, 0) + d.needs.warnings.length + d.needs.quiet.length + d.needs.podRequests : 0;
+  const n = d ? d.needs.waiting.length + d.needs.proposed.reduce((s, p) => s + p.days, 0) + d.needs.warnings.length + d.needs.quiet.length + d.needs.podRequests + d.needs.journal.length : 0;
   return (
     <div className="x" style={{ display: 'contents' }}>
       <h1>Needs you</h1>
@@ -17,6 +17,13 @@ export default function NeedsYou() {
       {!d ? <p className="sub">{q.isError ? "Couldn't load. Try again in a moment." : 'Loading…'}</p> : (
         <>
           {n === 0 ? <div className="okbox">All clear. Nothing waits for you right now.</div> : null}
+          {d.needs.journal.map((j) => (
+            <div className="card" key={j.id} role="alert" style={{ outline: '2px solid var(--or)' }}>
+              <div className="row sp"><h2>{j.level === 'urgent' ? 'Urgent: ' : ''}{j.athlete.name}'s food journal</h2><span className="pill p-or">{since(j.createdAt)}</span></div>
+              <div>{j.label}. Only you, as their coach, see this.</div>
+              <div><Link className="b sm" href={`/journals?a=${j.athlete.id}`}>{j.level === 'urgent' ? 'Open it now' : 'Open'}</Link></div>
+            </div>
+          ))}
           <div className="card">
             <div className="row sp"><h2>Questions waiting for an answer</h2>{d.needs.waiting.length ? <span className="pill p-or">Members wait for these</span> : null}</div>
             {d.needs.waiting.length ? d.needs.waiting.map((w) => (
