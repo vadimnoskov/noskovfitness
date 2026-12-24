@@ -5,12 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CoachOverviewNeedsJournalItem } from './coachOverviewNeedsJournalItem';
 import type { CoachOverviewNeedsProposedItem } from './coachOverviewNeedsProposedItem';
 import type { CoachOverviewNeedsQuietItem } from './coachOverviewNeedsQuietItem';
 import type { CoachOverviewNeedsWaitingItem } from './coachOverviewNeedsWaitingItem';
 import type { CoachOverviewNeedsWarningsItem } from './coachOverviewNeedsWarningsItem';
 
 export type CoachOverviewNeeds = {
+  /** Open safety alerts from the food journals you are the designated coach of */
+  journal: CoachOverviewNeedsJournalItem[];
   /** Members asking to join a pod near them */
   podRequests: number;
   waiting: CoachOverviewNeedsWaitingItem[];

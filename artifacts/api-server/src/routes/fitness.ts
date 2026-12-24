@@ -40,6 +40,11 @@ import * as details from '../fitness/details';
 import * as ahead from '../fitness/ahead';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 import * as i18n from '../fitness/i18n';
+import * as companion from '../fitness/companion';
+import * as journal from '../fitness/journal';
+import * as journalCoach from '../fitness/journal-coach';
+import * as journalTick from '../fitness/journal-tick';
+import { GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
 // Phone app errors in the person's language (decision 0038): any { error } sent on /fitness/app/*.
@@ -173,7 +178,7 @@ router.post('/fitness/logout', async (req, res) => {
 });
 
 // Reminders to add a card (decision 0048) go out while people use the app: Replit stops an idle server, so a timer alone could sleep.
-router.use('/fitness', (_req, _res, next) => { offerReminders.tick(); next(); });
+router.use('/fitness', (_req, _res, next) => { offerReminders.tick(); journalTick.tick(); next(); });
 
 // Every other /fitness route needs a signed-in person. Local development without APP_PASSWORD runs as the coach.
 router.use('/fitness', async (req, res, next) => {
@@ -762,7 +767,11 @@ router.post('/fitness/app/photo', wrap(async (req, res) => {
 router.get('/fitness/app/today', wrap(async (req, res) => {
   const p = GetAppTodayQueryParams.safeParse(req.query);
   if (!p.success || !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
-  return GetAppTodayResponse.parse(i18n.todayIn(await app.today(p.data.date, await subject(res, p.data.athleteId), langOf(req, res), p.data.today), langOf(req, res)));
+  const who = await subject(res, p.data.athleteId);
+  const t = await app.today(p.data.date, who, langOf(req, res), p.data.today);
+  // Workouts switched off by their coach (decision 0055): an older copy of the app shows none either.
+  const shown = (await companion.featuresOf(who)).workouts ? t : { ...t, workouts: [], week: t.week.map((d) => ({ ...d, planned: 0 })) };
+  return GetAppTodayResponse.parse(i18n.todayIn(shown, langOf(req, res)));
 }));
 
 router.get('/fitness/app/history', wrap(async (req, res) => {
@@ -1021,6 +1030,104 @@ router.post('/fitness/coach-draft', wrap(async (req, res) => {
   const p = CoachDraftActionBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('Choose a person and what to do with the draft.');
   return CoachDraftActionResponse.parse(await askCoach.draftAction(userOf(res)!, p.data.athleteId, p.data.action));
+}));
+
+// ---------- Food Journal Companion (decision 0055) ----------
+// Everything about "me": the signed-in person only, never someone they may log for.
+const bad = 'Invalid request.';
+router.get('/fitness/app/journal', wrap(async (req, res) => {
+  const p = GetAppJournalQueryParams.safeParse({ ...req.query, opened: req.query.opened === 'true' });
+  if (!p.success) throw new logging.InputError('Choose a date.');
+  return GetAppJournalResponse.parse(await journal.view(userOf(res)!, p.data.date, p.data.opened));
+}));
+router.post('/fitness/app/journal/start', wrap(async (req, res) => {
+  const p = StartAppJournalBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return StartAppJournalResponse.parse(await journal.start(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/entries', wrap(async (req, res) => {
+  const p = AddAppJournalEntryBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return AddAppJournalEntryResponse.parse(await journal.add(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/think', wrap(async (req, res) => {
+  const p = ThinkAppJournalEntryBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return ThinkAppJournalEntryResponse.parse(await journal.think(userOf(res)!, p.data.id));
+}));
+router.post('/fitness/app/journal/entry', wrap(async (req, res) => {
+  const p = ChangeAppJournalEntryBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return ChangeAppJournalEntryResponse.parse({ entry: await journal.change(userOf(res)!, p.data) });
+}));
+router.post('/fitness/app/journal/wrap', wrap(async (req, res) => {
+  const p = WrapAppJournalDayBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return WrapAppJournalDayResponse.parse(await journal.wrap(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/weight', wrap(async (req, res) => {
+  const p = SetAppJournalWeightBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the number.');
+  return SetAppJournalWeightResponse.parse(await journal.weigh(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/choice', wrap(async (req, res) => {
+  const p = SetAppJournalChoiceBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return SetAppJournalChoiceResponse.parse(await journal.choose(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/note', wrap(async (req, res) => {
+  const p = AnswerAppJournalNoteBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return AnswerAppJournalNoteResponse.parse(await journal.answerNote(userOf(res)!, p.data));
+}));
+router.get('/fitness/app/journal/photo', wrap(async (req, res) => {
+  const p = GetAppJournalPhotoQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Photo not found.', 404);
+  return GetAppJournalPhotoResponse.parse(await journal.photo(userOf(res)!, p.data.id));
+}));
+router.post('/fitness/app/journal/erase', wrap(async (req, res) => {
+  const p = EraseAppJournalBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Type DELETE to confirm.');
+  return EraseAppJournalResponse.parse(await journal.erase(userOf(res)!, p.data.date, p.data.confirm));
+}));
+// The console. The switches, use and cost: coaches of that person. The journal itself: only the designated coach.
+const coaching = async (res: { locals: Record<string, unknown> }) => {
+  const user = userOf(res)!;
+  if (!(await data.isCoaching(user))) throw new logging.InputError('This page is for the coach.', 403);
+  return user;
+};
+router.get('/fitness/coach-companion', wrap(async (req, res) => {
+  const p = GetCoachCompanionQueryParams.safeParse(req.query);
+  return GetCoachCompanionResponse.parse(await journalCoach.dashboard(await coaching(res), p.success ? p.data.days : undefined));
+}));
+router.post('/fitness/coach-companion/settings', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachCompanionBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the settings.');
+  await companion.change(user, p.data);
+  const s = await companion.settingsOf(p.data.athleteId);
+  if (!s) throw new logging.InputError('Nothing to save.');
+  return SetCoachCompanionResponse.parse(await journalCoach.client(user, s, 30));
+}));
+router.post('/fitness/coach-companion/model', wrap(async (req, res) => {
+  const p = SetCompanionModelBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the settings.');
+  await companion.setAi(userOf(res)!, p.data);
+  return SetCompanionModelResponse.parse(await journalCoach.aiState());
+}));
+router.get('/fitness/coach-journal', wrap(async (req, res) => {
+  const p = GetCoachJournalQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Choose a client.');
+  return GetCoachJournalResponse.parse(await journalCoach.journal(userOf(res)!, p.data.athleteId, p.data.days));
+}));
+router.get('/fitness/coach-journal/photo', wrap(async (req, res) => {
+  const bytes = await journalCoach.photo(userOf(res)!, String(req.query.id ?? ''));
+  res.type('image/jpeg').send(bytes);
+  return undefined;
+}));
+router.post('/fitness/coach-journal/action', wrap(async (req, res) => {
+  const p = CoachJournalActionBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return CoachJournalActionResponse.parse(await journalCoach.action(userOf(res)!, p.data));
 }));
 
 router.get('/fitness/app/workout', wrap(async (req, res) => {

@@ -291,3 +291,11 @@
 .cx .mv-x{all:unset;cursor:pointer;padding:0 4px;font-size:15px}
 .cx .mv-x:focus-visible{outline:2px solid var(--or)}
 .cx .mv-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+/* Food journal (decision 0055) */
+.cx .fj-sw{display:flex;gap:10px;align-items:flex-start;min-height:40px;cursor:pointer;flex:1}.cx .fj-sw input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--teal);flex:none}.cx .fj-sw .note{display:block;font-weight:400}
+.cx .fj-bars{display:flex;gap:2px;height:110px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.cx .fj-bars button{all:unset;flex:1;display:flex;align-items:flex-end;justify-content:center;cursor:default;min-width:0}
+.cx .fj-bars i{display:block;width:100%;max-width:22px;background:var(--bar);border-radius:4px 4px 0 0}.cx .fj-bars button:hover i{background:var(--or)}
+.cx .fj-cmp{background:var(--panel);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cx .fj-ul{margin:4px 0 0;padding-left:20px}
+.cx details>summary{cursor:pointer}

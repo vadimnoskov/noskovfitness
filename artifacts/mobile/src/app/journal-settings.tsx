@@ -1,0 +1,55 @@
+import { useCallback, useState } from 'react';
+import { Redirect } from 'expo-router';
+import type { AppJournal } from '@workspace/api-zod';
+import { api, localDate } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
+import { forgetAll, useLive } from '@/lib/live';
+import { Button, Card, ErrorNote, Field, H2, Loading, P, Screen, Seg, Small } from '@/components/ui';
+
+/** The client's own choices for the Food journal: numbers, the evening email, and deleting all of it. */
+export default function JournalSettings() {
+  const { me } = useAuth();
+  const { t } = useI18n();
+  const [data, setData] = useState<AppJournal | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => { try { setData(await api.journal(localDate())); setError(null); } catch (e) { setError((e as Error).message); } }, []);
+  useLive(load);
+  const save = async (f: () => Promise<AppJournal>) => { setError(null); setBusy(true); try { setData(await f()); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
+  if (me && !me.features.journal) return <Redirect href="/" />;
+  if (!data) return error ? <Screen><ErrorNote message={error} onRetry={() => void load()} /></Screen> : <Loading />;
+  const n = data.numbers, date = localDate(), yesNo = [{ value: 'on', label: t('On') }, { value: 'off', label: t('Off') }];
+  const hour = new Date(2026, 0, 1, data.checkIns.hour).toLocaleTimeString(undefined, { hour: 'numeric' });
+  return (
+    <Screen>
+      {error ? <ErrorNote message={error} /> : null}
+      {data.state === 'on' ? (
+        <>
+          <Card>
+            <H2>{t('Protein and fiber')}</H2>
+            <P>{t('Show an estimate of protein and fiber under what you write. Never a target.')}</P>
+            {n.canChoose ? <Seg<string> label={t('Protein and fiber')} value={n.choice ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, numbers: v === 'on' }))} />
+              : <Small>{n.firstWeek ? t('The first week has no numbers on purpose. After that you can choose.') : t('{coach} keeps this setting for you. Ask if you want it changed.', { coach: data.coachName })}</Small>}
+          </Card>
+          {data.checkIns.offered ? (
+            <Card>
+              <H2>{t('Evening reminder')}</H2>
+              <P>{t('One short email around {hour}, only on days when you wrote nothing.', { hour })}</P>
+              <Seg<string> label={t('Evening reminder')} value={data.checkIns.on ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, checkIns: v === 'on' }))} />
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+      <Card>
+        <H2>{t('Delete my journal')}</H2>
+        <P>{t("Removes every entry, photo, weight and note for good, for {coach} too. Your account and workouts stay. It can't be undone.", { coach: data.coachName })}</P>
+        <Field label={t('Type DELETE to confirm')} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
+        <Button title={t('Delete my journal')} kind="quiet" busy={busy} disabled={confirm.trim().toUpperCase() !== 'DELETE'}
+          onPress={() => void save(async () => { const j = await api.journalErase(date, confirm); forgetAll(); setConfirm(''); return j; })} />
+        {data.state === 'start' ? <Small>{t('Nothing is saved here now.')}</Small> : null}
+      </Card>
+    </Screen>
+  );
+}

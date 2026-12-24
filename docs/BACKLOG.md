@@ -4,6 +4,14 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Food journal Beta (decision 0055)**, after the PR is published:
+  - Get a free USDA key at fdc.nal.usda.gov/api-key-signup and add it to Replit Secrets as `USDA_API_KEY`. Without it all estimates are Claude's own guess.
+  - In the Claude console, check the monthly spending limit covers it (the app stops itself at $75 a month; change that in Console → Food journal).
+  - Check that Olga has her email in Members: her safety alerts go there.
+  - Members → the client → Food journal and workouts: choose Olga, then switch it on. Do it for yourself and for Olga's client, nobody in the January challenge.
+  - Add the food journal, and that Claude by Anthropic reads it, to the website's privacy page before anyone beyond the test group gets it.
+  - After about a month: pricing, features, and Opus or Sonnet.
+
 - **WhatsApp group link (decision 0048)**, after the PR is published: Console → Challenges → WhatsApp group link → keep January 3 → Make the group link → Olga posts it in the group. Needs live Stripe, email and `PUBLIC_APP_URL` (all used by the reminders). To extend: change "Last day it works" and save.
 
 - **Owner emails:** add Replit Secret `NOTIFY_EMAIL` = vadim@noskovfitness.com and republish (sign-ups, cards on file, cancellations).
@@ -39,6 +47,8 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 - A living page that shows, with a diagram, how the engine builds a program; updated with every engine change, then questions to Vadim with real examples.
 
 ## Later / ideas
+
+- **Food journal:** a self-running version without a coach (first only in the background, compared with what the coach does); lock-screen reminders with the store app; a private store for photos before many clients.
 
 - Show a movement's instructions in the phone app (kept in Console → Movements, not shown yet).
 - The warm-up's double-under practice line never shows (it looks at the wrong field).
