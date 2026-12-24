@@ -1115,6 +1115,7 @@ paths:
       parameters:
         - { in: query, name: date, required: true, schema: { type: string } }
         - { in: query, name: athleteId, schema: { type: string } }
+        - { in: query, name: today, schema: { type: string }, description: "Today on the phone, YYYY-MM-DD (decides how far ahead is shown)" }
       responses:
         "200":
           description: The day
@@ -3430,6 +3431,7 @@ components:
         note: { description: "The coach's note for this week (Olga's weekly note).", oneOf: [{ $ref: "#/components/schemas/AppWeekNote" }, { type: "null" }] }
         week: { type: array, items: { $ref: "#/components/schemas/AppWeekDay" }, description: "Monday to Sunday of the week of this date." }
         plannedThrough: { type: [string, "null"], description: "The last date the plan is written for; later days are not planned yet (not rest)." }
+        visibleThrough: { type: [string, "null"], description: "The last date this person's program shows now (decision 0054); workouts after it are left out. Null = no limit." }
         date: { type: string }
         checkIn: { type: [integer, "null"] }
         workouts: { type: array, items: { $ref: "#/components/schemas/AppPlanned" } }
@@ -3488,10 +3490,11 @@ components:
         levels: { oneOf: [{ $ref: "#/components/schemas/DetailLevelsInput" }, { type: "null" }] }
     CoachDetailsInput:
       type: object
-      required: [programId, levels]
+      required: [programId]
       properties:
         programId: { type: string }
         levels: { $ref: "#/components/schemas/DetailLevelsInput" }
+        daysAhead: { type: [integer, "null"], description: "How many days after today people see in the app (decision 0054); null = no limit" }
     CoachDetailPrograms:
       type: object
       required: [programs]
@@ -3500,12 +3503,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, track, challenge, saved, defaults]
+            required: [id, name, track, challenge, daysAhead, saved, defaults]
             properties:
               id: { type: string }
               name: { type: string }
               track: { type: string }
               challenge: { type: boolean }
+              daysAhead: { type: [integer, "null"], description: "Days after today people see in the app; null = no limit" }
               saved: { oneOf: [{ $ref: "#/components/schemas/DetailLevelsPartial" }, { type: "null" }] }
               defaults: { $ref: "#/components/schemas/DetailLevels" }
     AppWorkout:

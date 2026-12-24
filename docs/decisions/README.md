@@ -59,6 +59,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0051](0051-muscles-short-days-benchmarks.md) | Muscles on back-to-back days, short days, and benchmarks a week | 2026-12-23 |
 | [0052](0052-count-like-the-level-2-guide.md) | Count and balance workouts the way the Level 2 guide does | 2026-12-23 |
 | [0053](0053-program-control-board.md) | One Program screen: plan, balance, and what to check | 2026-12-23 |
+| [0054](0054-how-far-ahead-members-see.md) | How far ahead people see their workouts, per program | 2026-12-23 |
 
 ## Template
 

@@ -9,4 +9,8 @@
 export type GetAppTodayParams = {
 date: string;
 athleteId?: string;
+/**
+ * Today on the phone, YYYY-MM-DD (decides how far ahead is shown)
+ */
+today?: string;
 };

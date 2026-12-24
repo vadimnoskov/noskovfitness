@@ -222,6 +222,8 @@ What it's for: the weeks ahead. It is in the console (Programming → Program) a
 
 ### 4.3 Settings
 
+**How far ahead people can look** (console Settings, and on Program): how many days after today each program shows in the app, moving one day every day. A challenge starts at 7 days; the others show this week and the next two. The server leaves later workouts out; the console always shows the whole plan (decision 0054).
+
 - **Schedule**: training days (default Mon, Tue, Thu, Fri, Sat), default location, the variety window (how many days back the planner looks).
 - **Targets**: the share of workouts wanted in each bucket. The sections are the ones of the Level 2 guide's analysis worksheet (decision 0052). Time: heavy day, short (under 5 min), medium (5–10), long (11–20), endurance (over 20). Total reps: low (under 50), medium (50–200), high (over 200). Movements per workout (one, couplet, triplet, four or more), task or time priority, load, modality. Next to each target is the share measured from the published programming (2005 on, first half of 2019 weighted to a quarter); "Use the published mix as my targets" adopts it.
 - **Weights**: how the planner ranks candidates (variety gap, movement freshness, weakness focus, benchmark due, week outline).

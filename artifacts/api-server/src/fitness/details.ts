@@ -14,6 +14,7 @@ import { parseNoteText } from '@workspace/fitness-core';
 import type { AppStimulus } from '@workspace/api-zod';
 import { InputError } from './logging';
 import { programOfAthlete } from './data';
+import { daysAheadOf } from './ahead';
 
 export type DetailLevel = 'full' | 'simple' | 'off';
 export type DetailLevels = { warmUp: DetailLevel; stimulus: DetailLevel; plan: DetailLevel };
@@ -84,8 +85,8 @@ export async function setPrefs(athleteId: string, who: 'member' | 'coach', input
 
 /** Console: every program with its defaults (saved, and what applies). */
 export async function programList() {
-  const rows = await sql`SELECT g.id, g.name, g.track, g.detail_defaults, EXISTS (SELECT 1 FROM challenges c WHERE c.group_id = g.id) AS challenge FROM groups g ORDER BY (g.track = 'full') DESC, g.name`;
-  return { programs: rows.map((g) => ({ id: g.id as string, name: g.name as string, track: g.track as string, challenge: !!g.challenge,
+  const rows = await sql`SELECT g.id, g.name, g.track, g.detail_defaults, g.days_ahead, EXISTS (SELECT 1 FROM challenges c WHERE c.group_id = g.id) AS challenge FROM groups g ORDER BY (g.track = 'full') DESC, g.name`;
+  return { programs: rows.map((g) => ({ id: g.id as string, name: g.name as string, track: g.track as string, challenge: !!g.challenge, daysAhead: daysAheadOf(g.days_ahead as number | null, g.track as string),
     saved: cleanPartial(g.detail_defaults), defaults: merge(cleanPartial(g.detail_defaults), trackDefault(g.track as string)) })) };
 }
 export async function setProgramDefaults(groupId: string, input: Record<string, DetailLevel | null | undefined>) {

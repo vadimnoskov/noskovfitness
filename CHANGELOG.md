@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### How far ahead people see, per program (decision 0054)
+
+- Each program has its own number of days that show ahead in the app, moving one day every day. Challenges start at 7; other programs stay at this week and the next two.
+- Change it in the console, in Settings or on the Program screen. It works right away.
+- In the app, a later day says "Not open yet" and when it opens.
+
 ### A control board for the program (decision 0053)
 
 - Program is rebuilt in three tabs. **Plan**: short cards with the worksheet's tags, how well the weeks fit your targets, and drag to move. **Balance**: drag the targets, step the rules, and see the Level 2 guide's analysis worksheet filled in from the plan. **To check**: barbell workouts with no weight.

@@ -13,6 +13,11 @@ export type CoachDetailProgramsProgramsItem = {
   name: string;
   track: string;
   challenge: boolean;
+  /**
+     * Days after today people see in the app; null = no limit
+     * @nullable
+     */
+  daysAhead: number | null;
   saved: DetailLevelsPartial | null;
   defaults: DetailLevels;
 };
