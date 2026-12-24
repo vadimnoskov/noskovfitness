@@ -16,3 +16,7 @@
 ## Why
 
 Members should train from the day they sign up, with a simple weekday rhythm and the weekend for catching up. A per-person switch gives park people their Sunday without two programs per person, which nothing else in the app supports yet.
+
+## Added 2026-12-24
+
+People who join through the WhatsApp group link (decision 0048) start with the Sunday park switch on, because that group is the park group; those who had already joined got it once. They can turn it off in Profile. Decided by Vadim: "We want the Minimal equipment one for these people. Plus the one Sunday workout that I or Olga add for the park people."

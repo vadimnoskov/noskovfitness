@@ -117,9 +117,20 @@ export async function verifyCode(input: { email: string; code: string; invite?: 
  * people who never pay (family, coaches, added by a coach) or who already have a subscription.
  */
 async function takeOffer(athleteId: string, code: string) {
-  await sql`UPDATE athletes a SET offer_code = ${code}, offer_at = now() WHERE a.id = ${athleteId} AND a.offer_code IS NULL AND NOT a.is_coach AND a.joined_at IS NOT NULL
+  await sql`UPDATE athletes a SET offer_code = ${code}, offer_at = now(), sunday_park = true WHERE a.id = ${athleteId} AND a.offer_code IS NULL AND NOT a.is_coach AND a.joined_at IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID})
     AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.athlete_id = a.id AND m.status IN ('trialing','active','past_due','unpaid','paused'))`;
+}
+
+/**
+ * The group link goes to the Sunday park group, so its people see the Sunday park workout (they can turn it off in
+ * Profile). Those who joined before this rule get it once, at the first start with it.
+ */
+export async function parkForGroupLink(): Promise<number> {
+  return sql.begin(async (tx) => {
+    const [first] = await tx`INSERT INTO app_meta (key, value) VALUES ('group_link_sunday_park', 'done') ON CONFLICT (key) DO NOTHING RETURNING key`;
+    return first ? (await tx`UPDATE athletes SET sunday_park = true WHERE offer_code IS NOT NULL AND NOT sunday_park RETURNING id`).length : 0;
+  });
 }
 
 /** A new member from an invite: on the invite's program (or Minimal Equipment), in the inviter's pod. */
@@ -151,8 +162,8 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
   await sql.begin(async (tx) => {
     const [u] = await tx`UPDATE invites SET uses = uses + 1 WHERE code = ${i.code} AND NOT disabled AND (max_uses IS NULL OR uses < max_uses) RETURNING code`;
     if (!u) throw new InputError('That invite link has just been used up. Ask for a new one.');
-    await tx`INSERT INTO athletes (id, name, sex, units, is_coach, can_log_for_others, email, phone, language, invited_by, joined_at, offer_code, offer_at)
-      VALUES (${id}, ${name}, ${sex}, 'lb', false, false, ${email}, ${phone}, ${input.language ?? 'en'}, ${i.code}, now(), ${i.no_card ? i.code : null}, ${i.no_card ? new Date() : null})`;
+    await tx`INSERT INTO athletes (id, name, sex, units, is_coach, can_log_for_others, email, phone, language, invited_by, joined_at, offer_code, offer_at, sunday_park)
+      VALUES (${id}, ${name}, ${sex}, 'lb', false, false, ${email}, ${phone}, ${input.language ?? 'en'}, ${i.code}, now(), ${i.no_card ? i.code : null}, ${i.no_card ? new Date() : null}, ${i.no_card})`;
     await tx`INSERT INTO group_members (group_id, athlete_id) VALUES (${programId!}, ${id})`;
     if (podId) await tx`INSERT INTO pod_members (pod_id, athlete_id) VALUES (${podId}, ${id}) ON CONFLICT DO NOTHING`;
     if (ch) await tx`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${ch.id}, ${id}) ON CONFLICT DO NOTHING`;
