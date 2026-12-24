@@ -923,6 +923,7 @@ export const GetCoachDetailsResponse = zod.object({
   "name": zod.string(),
   "track": zod.string(),
   "challenge": zod.boolean(),
+  "daysAhead": zod.int().nullable().describe('Days after today people see in the app; null = no limit'),
   "saved": zod.union([zod.object({
   "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
   "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
@@ -946,7 +947,8 @@ export const SetCoachDetailsBody = zod.object({
   "warmUp": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
   "stimulus": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional(),
   "plan": zod.union([zod.enum(['full', 'simple', 'off']).describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),zod.null()]).optional()
-}).describe('Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is')
+}).optional().describe('Fields to change; null clears that section (falls back to the next layer), a missing field is left as it is'),
+  "daysAhead": zod.int().nullish().describe('How many days after today people see in the app (decision 0054); null = no limit')
 })
 
 export const SetCoachDetailsResponse = zod.object({
@@ -955,6 +957,7 @@ export const SetCoachDetailsResponse = zod.object({
   "name": zod.string(),
   "track": zod.string(),
   "challenge": zod.boolean(),
+  "daysAhead": zod.int().nullable().describe('Days after today people see in the app; null = no limit'),
   "saved": zod.union([zod.object({
   "warmUp": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
   "stimulus": zod.enum(['full', 'simple', 'off']).optional().describe('full = everything; simple = warm-up without skill/complex/primer, one-line stimulus, only today\'s goal in the plan; off = not shown'),
@@ -1422,7 +1425,8 @@ export const SetCoachPriceResponse = zod.object({
  */
 export const GetAppTodayQueryParams = zod.object({
   "date": zod.coerce.string(),
-  "athleteId": zod.coerce.string().optional()
+  "athleteId": zod.coerce.string().optional(),
+  "today": zod.coerce.string().optional().describe('Today on the phone, YYYY-MM-DD (decides how far ahead is shown)')
 })
 
 export const GetAppTodayResponse = zod.object({
@@ -1446,6 +1450,7 @@ export const GetAppTodayResponse = zod.object({
   "done": zod.boolean().describe('The person logged a result that day.')
 })).describe('Monday to Sunday of the week of this date.'),
   "plannedThrough": zod.string().nullish().describe('The last date the plan is written for; later days are not planned yet (not rest).'),
+  "visibleThrough": zod.string().nullish().describe('The last date this person\'s program shows now (decision 0054); workouts after it are left out. Null = no limit.'),
   "date": zod.string(),
   "checkIn": zod.int().nullable(),
   "workouts": zod.array(zod.object({

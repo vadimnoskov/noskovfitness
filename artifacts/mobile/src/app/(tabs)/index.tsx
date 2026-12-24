@@ -21,7 +21,9 @@ import { useI18n } from '@/lib/i18n';
 const noon = (date: string) => new Date(`${date}T12:00:00`);
 /** The date n days later, as YYYY-MM-DD (local). */
 const addDays = (date: string, n: number) => { const d = noon(date); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** How far ahead the week strip goes: this week and the next two. */
+/** Whole days from one date to another. */
+const daysFrom = (a: string, b: string) => Math.round((noon(b).getTime() - noon(a).getTime()) / 86400000);
+/** How far ahead the week strip goes when the program has no limit of its own: this week and the next two. */
 const WEEKS_AHEAD = 2;
 const longDate = (date: string, locale: string) => noon(date).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
@@ -119,7 +121,7 @@ export default function Today() {
           <Button kind="teal" title={t("I'm back")} onPress={() => router.push('/pause')} />
         </Card>
       ) : null}
-      {data ? <Week week={data.week} date={date} today={today} through={data.plannedThrough ?? null} onPick={setDate} /> : null}
+      {data ? <Week week={data.week} date={date} today={today} through={data.plannedThrough ?? null} limit={data.visibleThrough ?? null} onPick={setDate} /> : null}
       {date !== today ? <Pressable accessibilityRole="button" onPress={() => setDate(today)}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>{t('Back to today')}</Small></Pressable> : null}
 
       {waiting ? <Card tone="accent"><P>{t("Saved on this phone: {results}. They'll be sent when you're back online.", { results: tp(waiting, 'result', 'results') })}</P></Card> : null}
@@ -143,7 +145,12 @@ export default function Today() {
         <>
           {data.workouts.length && date === today ? <KeepAwake /> : null}
           {data.workouts.length === 0 && !loading && !(live && (nextW || ch?.weekDone)) ? (
-            date > today && (!data.plannedThrough || date > data.plannedThrough) ? (
+            data.visibleThrough && date > data.visibleThrough ? (
+              <Card>
+                <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Not open yet')}</Text>
+                <P>{t('You can see this day from {date}.', { date: longDate(addDays(today, daysFrom(data.visibleThrough, date)), locale) })}</P>
+              </Card>
+            ) : date > today && (!data.plannedThrough || date > data.plannedThrough) ? (
               <Card>
                 <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Not planned yet')}</Text>
                 <P>{t("This day's workout isn't written yet. Check back later.")}</P>
@@ -195,12 +202,12 @@ export default function Today() {
 }
 
 /** Monday to Sunday: tap a day to see it. A check means you logged that day; "rest" means nothing is planned. */
-function Week({ week, date, today, through, onPick }: { week: AppToday['week']; date: string; today: string; through: string | null; onPick: (d: string) => void }) {
+function Week({ week, date, today, through, limit, onPick }: { week: AppToday['week']; date: string; today: string; through: string | null; limit: string | null; onPick: (d: string) => void }) {
   const { c } = useTheme();
   const { t, locale } = useI18n();
-  // ‹ › step a week back or ahead (the same weekday), up to WEEKS_AHEAD weeks after this one.
+  // ‹ › step a week back or ahead (the same weekday), up to the program's limit, or WEEKS_AHEAD weeks after this one.
   const first = week[0]?.date ?? date;
-  const lastAllowed = addDays(today, 7 * WEEKS_AHEAD + 6 - ((noon(today).getDay() + 6) % 7));
+  const lastAllowed = limit ?? addDays(today, 7 * WEEKS_AHEAD + 6 - ((noon(today).getDay() + 6) % 7));
   const canNext = addDays(first, 7) <= lastAllowed;
   // Days after the last planned one aren't rest, they aren't written yet: no "rest" mark.
   const unwritten = (d: string) => d > today && (!through || d > through);
@@ -221,7 +228,7 @@ function Week({ week, date, today, through, onPick }: { week: AppToday['week']; 
         const fg = on ? '#FFFFFF' : c.ink;
         return (
           <Pressable key={d.date} accessibilityRole="button" accessibilityState={{ selected: on }}
-            accessibilityLabel={`${day.toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' })}${d.done ? `, ${t('done')}` : d.planned === 0 ? `, ${t('rest day')}` : ''}`}
+            accessibilityLabel={`${day.toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' })}${d.done ? `, ${t('done')}` : d.planned === 0 && !unwritten(d.date) ? `, ${t('rest day')}` : ''}`}
             onPress={() => onPick(d.date)}
             style={{ flex: 1, minHeight: 58, borderRadius: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', gap: 1,
               backgroundColor: on ? c.tealBtn : c.card, borderWidth: isToday && !on ? 2 : 1, borderColor: isToday && !on ? c.accent : c.line }}>

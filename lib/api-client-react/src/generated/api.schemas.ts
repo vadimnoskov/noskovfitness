@@ -2314,6 +2314,11 @@ export interface AppToday {
      * @nullable
      */
   plannedThrough?: string | null;
+  /**
+     * The last date this person's program shows now (decision 0054); workouts after it are left out. Null = no limit.
+     * @nullable
+     */
+  visibleThrough?: string | null;
   date: string;
   /** @nullable */
   checkIn: number | null;
@@ -2367,7 +2372,12 @@ export interface CoachMemberDetailsInput {
 
 export interface CoachDetailsInput {
   programId: string;
-  levels: DetailLevelsInput;
+  levels?: DetailLevelsInput;
+  /**
+     * How many days after today people see in the app (decision 0054); null = no limit
+     * @nullable
+     */
+  daysAhead?: number | null;
 }
 
 export type CoachDetailProgramsProgramsItem = {
@@ -2375,6 +2385,11 @@ export type CoachDetailProgramsProgramsItem = {
   name: string;
   track: string;
   challenge: boolean;
+  /**
+     * Days after today people see in the app; null = no limit
+     * @nullable
+     */
+  daysAhead: number | null;
   saved: DetailLevelsPartial | null;
   defaults: DetailLevels;
 };
@@ -2605,6 +2620,10 @@ export const GetAppInvitePod = {
 export type GetAppTodayParams = {
 date: string;
 athleteId?: string;
+/**
+ * Today on the phone, YYYY-MM-DD (decides how far ahead is shown)
+ */
+today?: string;
 };
 
 export type GetAppChallengeParams = {

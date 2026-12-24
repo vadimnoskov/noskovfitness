@@ -24,6 +24,11 @@ export interface AppToday {
      * @nullable
      */
   plannedThrough?: string | null;
+  /**
+     * The last date this person's program shows now (decision 0054); workouts after it are left out. Null = no limit.
+     * @nullable
+     */
+  visibleThrough?: string | null;
   date: string;
   /** @nullable */
   checkIn: number | null;
