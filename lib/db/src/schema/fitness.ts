@@ -521,6 +521,17 @@ export const companionSettings = pgTable('companion_settings', {
   startedOn: date('started_on', { mode: 'string' }),
   /** Quiet until the coach has looked (a safety kind, or 'start'): no AI, no numbers, no reminders. */
   hold: text('hold'),
+  /**
+   * The version for the challenge's WhatsApp group (decision 0057): they joined by themselves from a card on Today. Two
+   * people read it, the coach and the backup, and the client agrees to both by name. Private clients have test = false.
+   */
+  test: boolean('test').notNull().default(false),
+  backupId: text('backup_id').references(() => athletes.id, { onDelete: 'set null' }), consentBackupId: text('consent_backup_id'),
+  /** Their last free day when a coach set one for this person; otherwise the date for everyone (app_meta). */
+  freeUntil: date('free_until', { mode: 'string' }),
+  /** For the goal "Lose body fat slowly", which means eating about even when weight is low for the height. */
+  heightCm: numeric('height_cm'),
+  weekOn: boolean('week_on').notNull().default(true), pausedAt: timestamp('paused_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`),
   check('companion_settings_graph_check', sql`${t.graph} IN ('client','coach')`), check('companion_settings_goal_band_check', sql`${t.goalBand} IN ('lose','stay','gain')`), check('companion_settings_graph_colors_check', sql`${t.graphColors} IN ('green','cream')`)]);
@@ -616,7 +627,37 @@ export const aiRuns = pgTable('ai_runs', {
   inputTokens: integer('input_tokens').notNull().default(0), outputTokens: integer('output_tokens').notNull().default(0),
   cacheWriteTokens: integer('cache_write_tokens').notNull().default(0), cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
   costUsd: real('cost_usd').notNull().default(0), ms: integer('ms').notNull().default(0), ok: boolean('ok').notNull(), problem: text('problem'),
+  /** Made for someone in the WhatsApp group's version, which has its own monthly limit. */
+  test: boolean('test').notNull().default(false),
 }, (t) => [index('ai_runs_at_idx').on(t.at), index('ai_runs_athlete_idx').on(t.athleteId, t.at)]);
+
+/** The card on Today for the WhatsApp group's version: who put it away, and who a coach invited by hand. No row = not answered yet. */
+export const companionOffers = pgTable('companion_offers', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  dismissedAt: timestamp('dismissed_at', { withTimezone: true }), invited: boolean('invited').notNull().default(false),
+});
+
+/** What "Your week" may suggest. A coach switches each idea on; Claude can only pick a number from this list. */
+export const companionIdeas = pgTable('companion_ideas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  en: text('en').notNull(), ru: text('ru').notNull(), active: boolean('active').notNull().default(false), position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** "Your week" (decision 0057): one a week per person, named by its Monday, with their answers. */
+export const journalWeeks = pgTable('journal_weeks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  week: date('week', { mode: 'string' }).notNull(),
+  /** making → done, or failed (tried again, three times at most). */
+  status: text('status').notNull().default('making'), tries: integer('tries').notNull().default(1), startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  well: text('well'), standsOut: text('stands_out'),
+  /** The idea as they saw it, in their language. */
+  ideaId: uuid('idea_id').references(() => companionIdeas.id, { onDelete: 'set null' }), idea: text('idea'), ideaReply: text('idea_reply'),
+  /** Their answer to "What got in your way this week?", and the fixed safety message when it needed one. */
+  blocker: text('blocker'), blockerAt: timestamp('blocker_at', { withTimezone: true }), support: text('support'),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, (t) => [uniqueIndex('journal_weeks_week_idx').on(t.athleteId, t.week)]);
 
 /** Foods looked up at USDA FoodData Central (public domain), kept so the same food is asked once. Null = nothing fit. */
 export const foodReference = pgTable('food_reference', {

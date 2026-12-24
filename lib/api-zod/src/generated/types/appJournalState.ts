@@ -7,7 +7,7 @@
  */
 
 /**
- * start = needs their OK first; waiting = their coach looks at the answers first
+ * start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group's version
  */
 export type AppJournalState = typeof AppJournalState[keyof typeof AppJournalState];
 
@@ -17,4 +17,7 @@ export const AppJournalState = {
   start: 'start',
   waiting: 'waiting',
   on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
 } as const;

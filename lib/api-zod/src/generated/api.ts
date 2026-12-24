@@ -572,7 +572,8 @@ export const AppLogoutResponse = zod.object({
 export const GetAppMeResponse = zod.object({
   "features": zod.object({
   "journal": zod.boolean(),
-  "workouts": zod.boolean()
+  "workouts": zod.boolean(),
+  "foodOffer": zod.union([zod.literal('card'),zod.literal('profile'),zod.literal(null)]).nullable().describe('The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile')
 }).describe('What this person\'s coach switched on (decision 0055). Without any settings: workouts, no journal.'),
   "user": zod.object({
   "id": zod.string(),
@@ -3137,7 +3138,7 @@ export const GetAppJournalQueryParams = zod.object({
 })
 
 export const GetAppJournalResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -3256,7 +3257,27 @@ export const GetAppJournalResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -3275,7 +3296,7 @@ export const StartAppJournalBody = zod.object({
 })
 
 export const StartAppJournalResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -3394,7 +3415,27 @@ export const StartAppJournalResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -3563,7 +3604,7 @@ export const WrapAppJournalDayBody = zod.object({
 })
 
 export const WrapAppJournalDayResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -3682,7 +3723,27 @@ export const WrapAppJournalDayResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -3695,7 +3756,7 @@ export const SetAppJournalWeightBody = zod.object({
 })
 
 export const SetAppJournalWeightResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -3814,7 +3875,27 @@ export const SetAppJournalWeightResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -3825,11 +3906,13 @@ export const SetAppJournalChoiceBody = zod.object({
   "date": zod.string(),
   "numbers": zod.boolean().optional(),
   "checkIns": zod.boolean().optional(),
-  "graphColors": zod.enum(['green', 'cream']).optional()
+  "graphColors": zod.enum(['green', 'cream']).optional(),
+  "goal": zod.enum(['lose', 'stay', 'gain']).optional(),
+  "week": zod.boolean().optional()
 })
 
 export const SetAppJournalChoiceResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -3948,7 +4031,27 @@ export const SetAppJournalChoiceResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -3963,7 +4066,7 @@ export const AnswerAppJournalNoteBody = zod.object({
 })
 
 export const AnswerAppJournalNoteResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -4082,7 +4185,27 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
 })
 
 
@@ -4107,7 +4230,7 @@ export const EraseAppJournalBody = zod.object({
 })
 
 export const EraseAppJournalResponse = zod.object({
-  "state": zod.enum(['off', 'start', 'waiting', 'on']).describe('start = needs their OK first; waiting = their coach looks at the answers first'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
   "date": zod.string(),
   "coachName": zod.string(),
   "days": zod.array(zod.object({
@@ -4226,7 +4349,817 @@ export const EraseAppJournalResponse = zod.object({
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
   "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
-}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
+})
+
+
+/**
+ * @summary The food assistant for the WhatsApp group: try it, not now, answer again, pause, resume
+ */
+export const StepAppFoodTestBody = zod.object({
+  "date": zod.string(),
+  "action": zod.enum(['try', 'not_now', 'again', 'pause', 'resume'])
+})
+
+export const StepAppFoodTestResponse = zod.object({
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
+  "date": zod.string(),
+  "coachName": zod.string(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "entries": zod.int()
+})),
+  "entries": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['entry', 'wrap']),
+  "at": zod.string(),
+  "date": zod.string(),
+  "body": zod.string(),
+  "hasPhoto": zod.boolean(),
+  "status": zod.enum(['pending', 'done', 'failed', 'saved']),
+  "title": zod.string().nullable(),
+  "foods": zod.array(zod.string()).describe('What it understood, e.g. 2 boiled eggs'),
+  "reply": zod.string().nullable(),
+  "question": zod.string().nullable(),
+  "answer": zod.string().nullable(),
+  "rating": zod.int().nullable().describe('1 helpful, -1 not'),
+  "numbers": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "support": zod.boolean().describe('The reply is a fixed safety message'),
+  "coachNote": zod.string().nullable(),
+  "wrap": zod.union([zod.object({
+  "hunger": zod.int().nullable(),
+  "energy": zod.int().nullable(),
+  "stress": zod.int().nullable()
+}).describe('1 low, 2 okay, 3 high'),zod.null()]),
+  "complete": zod.boolean()
+})),
+  "day": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "wrapped": zod.boolean(),
+  "usual": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "notes": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['try', 'agreed', 'message']),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "reply": zod.string().nullable().describe('yes or no'),
+  "outcome": zod.string().nullable().describe('helped, same or not_tried'),
+  "askOutcome": zod.boolean()
+})),
+  "weight": zod.object({
+  "on": zod.boolean(),
+  "unit": zod.string(),
+  "value": zod.number().nullable().describe('On this date'),
+  "lastDate": zod.string().nullable(),
+  "lastValue": zod.number().nullable(),
+  "change": zod.number().nullable().describe('Along the trend line'),
+  "changeDays": zod.int().nullable()
+}),
+  "numbers": zod.object({
+  "shown": zod.boolean(),
+  "calories": zod.boolean(),
+  "canChoose": zod.boolean(),
+  "choice": zod.boolean(),
+  "firstWeek": zod.boolean()
+}),
+  "checkIns": zod.object({
+  "offered": zod.boolean(),
+  "on": zod.boolean(),
+  "hour": zod.int()
+}),
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
+})
+
+
+/**
+ * @summary Their goal, health answers and OK
+ */
+export const StartAppFoodTestBody = zod.object({
+  "date": zod.string(),
+  "agree": zod.boolean(),
+  "timeZone": zod.string(),
+  "goal": zod.enum(['lose', 'stay', 'gain']),
+  "heightCm": zod.number(),
+  "weight": zod.number().describe('In their own unit'),
+  "pregnant": zod.boolean(),
+  "eatingDisorder": zod.boolean(),
+  "kidney": zod.boolean(),
+  "diabetes": zod.boolean(),
+  "insulin": zod.boolean().describe('Takes insulin or pills, or is not sure'),
+  "allergies": zod.string()
+})
+
+export const StartAppFoodTestResponse = zod.object({
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
+  "date": zod.string(),
+  "coachName": zod.string(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "entries": zod.int()
+})),
+  "entries": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['entry', 'wrap']),
+  "at": zod.string(),
+  "date": zod.string(),
+  "body": zod.string(),
+  "hasPhoto": zod.boolean(),
+  "status": zod.enum(['pending', 'done', 'failed', 'saved']),
+  "title": zod.string().nullable(),
+  "foods": zod.array(zod.string()).describe('What it understood, e.g. 2 boiled eggs'),
+  "reply": zod.string().nullable(),
+  "question": zod.string().nullable(),
+  "answer": zod.string().nullable(),
+  "rating": zod.int().nullable().describe('1 helpful, -1 not'),
+  "numbers": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "support": zod.boolean().describe('The reply is a fixed safety message'),
+  "coachNote": zod.string().nullable(),
+  "wrap": zod.union([zod.object({
+  "hunger": zod.int().nullable(),
+  "energy": zod.int().nullable(),
+  "stress": zod.int().nullable()
+}).describe('1 low, 2 okay, 3 high'),zod.null()]),
+  "complete": zod.boolean()
+})),
+  "day": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "wrapped": zod.boolean(),
+  "usual": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "notes": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['try', 'agreed', 'message']),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "reply": zod.string().nullable().describe('yes or no'),
+  "outcome": zod.string().nullable().describe('helped, same or not_tried'),
+  "askOutcome": zod.boolean()
+})),
+  "weight": zod.object({
+  "on": zod.boolean(),
+  "unit": zod.string(),
+  "value": zod.number().nullable().describe('On this date'),
+  "lastDate": zod.string().nullable(),
+  "lastValue": zod.number().nullable(),
+  "change": zod.number().nullable().describe('Along the trend line'),
+  "changeDays": zod.int().nullable()
+}),
+  "numbers": zod.object({
+  "shown": zod.boolean(),
+  "calories": zod.boolean(),
+  "canChoose": zod.boolean(),
+  "choice": zod.boolean(),
+  "firstWeek": zod.boolean()
+}),
+  "checkIns": zod.object({
+  "offered": zod.boolean(),
+  "on": zod.boolean(),
+  "hour": zod.int()
+}),
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
+})
+
+
+/**
+ * @summary Answer Your week, or put it away
+ */
+export const AnswerAppWeekBody = zod.object({
+  "date": zod.string(),
+  "id": zod.string(),
+  "idea": zod.enum(['yes', 'no']).optional(),
+  "blocker": zod.string().optional(),
+  "close": zod.boolean().optional()
+})
+
+export const AnswerAppWeekResponse = zod.object({
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']).describe('start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group\'s version'),
+  "date": zod.string(),
+  "coachName": zod.string(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "entries": zod.int()
+})),
+  "entries": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['entry', 'wrap']),
+  "at": zod.string(),
+  "date": zod.string(),
+  "body": zod.string(),
+  "hasPhoto": zod.boolean(),
+  "status": zod.enum(['pending', 'done', 'failed', 'saved']),
+  "title": zod.string().nullable(),
+  "foods": zod.array(zod.string()).describe('What it understood, e.g. 2 boiled eggs'),
+  "reply": zod.string().nullable(),
+  "question": zod.string().nullable(),
+  "answer": zod.string().nullable(),
+  "rating": zod.int().nullable().describe('1 helpful, -1 not'),
+  "numbers": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "support": zod.boolean().describe('The reply is a fixed safety message'),
+  "coachNote": zod.string().nullable(),
+  "wrap": zod.union([zod.object({
+  "hunger": zod.int().nullable(),
+  "energy": zod.int().nullable(),
+  "stress": zod.int().nullable()
+}).describe('1 low, 2 okay, 3 high'),zod.null()]),
+  "complete": zod.boolean()
+})),
+  "day": zod.union([zod.object({
+  "kcal": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fiber": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()])
+}).describe('Ranges the client may see now; null = not shown to them'),zod.null()]),
+  "wrapped": zod.boolean(),
+  "usual": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "notes": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['try', 'agreed', 'message']),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "reply": zod.string().nullable().describe('yes or no'),
+  "outcome": zod.string().nullable().describe('helped, same or not_tried'),
+  "askOutcome": zod.boolean()
+})),
+  "weight": zod.object({
+  "on": zod.boolean(),
+  "unit": zod.string(),
+  "value": zod.number().nullable().describe('On this date'),
+  "lastDate": zod.string().nullable(),
+  "lastValue": zod.number().nullable(),
+  "change": zod.number().nullable().describe('Along the trend line'),
+  "changeDays": zod.int().nullable()
+}),
+  "numbers": zod.object({
+  "shown": zod.boolean(),
+  "calories": zod.boolean(),
+  "canChoose": zod.boolean(),
+  "choice": zod.boolean(),
+  "firstWeek": zod.boolean()
+}),
+  "checkIns": zod.object({
+  "offered": zod.boolean(),
+  "on": zod.boolean(),
+  "hour": zod.int()
+}),
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()]),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.string()).describe('First names of the coaches who read it'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "canLose": zod.boolean().describe('False when weight is far too low for the height'),
+  "lowWeight": zod.boolean().describe('Low for the height: losing body fat comes from training and protein, not from eating less'),
+  "loseMinBmi": zod.number(),
+  "lowBmi": zod.number(),
+  "week": zod.boolean().describe('Their switch for Your week'),
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+  "week": zod.union([zod.object({
+  "id": zod.string(),
+  "week": zod.string().describe('Its Monday'),
+  "well": zod.string().nullable(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable().describe('yes or no'),
+  "blocker": zod.string().nullable().describe('What got in their way'),
+  "support": zod.string().nullable().describe('A fixed safety message')
+}),zod.null()])
+})
+
+
+/**
+ * @summary Console: the food test for the WhatsApp group
+ */
+export const GetCoachFoodTestResponse = zod.object({
+  "canChange": zod.boolean(),
+  "aiOn": zod.boolean(),
+  "emailOn": zod.boolean(),
+  "coaches": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "hasEmail": zod.boolean()
+})),
+  "limits": zod.object({
+  "open": zod.boolean().describe('New people get the card on Today'),
+  "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
+  "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
+  "monthLimitUsd": zod.number(),
+  "personLimitUsd": zod.number(),
+  "places": zod.int(),
+  "until": zod.string(),
+  "spentUsd": zod.number(),
+  "taken": zod.int()
+}),
+  "testers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "canRead": zod.boolean(),
+  "hold": zod.boolean(),
+  "alerts": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "level": zod.enum(['urgent', 'high', 'watch']),
+  "createdAt": zod.string()
+})),
+  "days": zod.int(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "lastEntry": zod.string().nullable(),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
+  "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
+  "costUsd": zod.number(),
+  "monthCostUsd": zod.number(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean().describe('A coach set the last day for this person')
+})),
+  "answers": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "week": zod.string(),
+  "text": zod.string(),
+  "at": zod.string()
+})),
+  "ideas": zod.array(zod.object({
+  "id": zod.string(),
+  "en": zod.string(),
+  "ru": zod.string(),
+  "active": zod.boolean(),
+  "shown": zod.int(),
+  "accepted": zod.int()
+})),
+  "invited": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "others": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: limits, places, dates and who reads it
+ */
+export const SetCoachFoodTestBody = zod.object({
+  "open": zod.boolean().optional(),
+  "coachId": zod.string().optional(),
+  "backupId": zod.string().nullish(),
+  "monthLimitUsd": zod.number().optional(),
+  "personLimitUsd": zod.number().optional(),
+  "places": zod.int().optional(),
+  "until": zod.string().optional()
+})
+
+export const SetCoachFoodTestResponse = zod.object({
+  "canChange": zod.boolean(),
+  "aiOn": zod.boolean(),
+  "emailOn": zod.boolean(),
+  "coaches": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "hasEmail": zod.boolean()
+})),
+  "limits": zod.object({
+  "open": zod.boolean().describe('New people get the card on Today'),
+  "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
+  "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
+  "monthLimitUsd": zod.number(),
+  "personLimitUsd": zod.number(),
+  "places": zod.int(),
+  "until": zod.string(),
+  "spentUsd": zod.number(),
+  "taken": zod.int()
+}),
+  "testers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "canRead": zod.boolean(),
+  "hold": zod.boolean(),
+  "alerts": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "level": zod.enum(['urgent', 'high', 'watch']),
+  "createdAt": zod.string()
+})),
+  "days": zod.int(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "lastEntry": zod.string().nullable(),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
+  "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
+  "costUsd": zod.number(),
+  "monthCostUsd": zod.number(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean().describe('A coach set the last day for this person')
+})),
+  "answers": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "week": zod.string(),
+  "text": zod.string(),
+  "at": zod.string()
+})),
+  "ideas": zod.array(zod.object({
+  "id": zod.string(),
+  "en": zod.string(),
+  "ru": zod.string(),
+  "active": zod.boolean(),
+  "shown": zod.int(),
+  "accepted": zod.int()
+})),
+  "invited": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "others": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: an idea the assistant may suggest
+ */
+export const SetCoachFoodIdeaBody = zod.object({
+  "id": zod.string().optional(),
+  "en": zod.string().optional(),
+  "ru": zod.string().optional(),
+  "active": zod.boolean().optional(),
+  "remove": zod.boolean().optional()
+})
+
+export const SetCoachFoodIdeaResponse = zod.object({
+  "canChange": zod.boolean(),
+  "aiOn": zod.boolean(),
+  "emailOn": zod.boolean(),
+  "coaches": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "hasEmail": zod.boolean()
+})),
+  "limits": zod.object({
+  "open": zod.boolean().describe('New people get the card on Today'),
+  "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
+  "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
+  "monthLimitUsd": zod.number(),
+  "personLimitUsd": zod.number(),
+  "places": zod.int(),
+  "until": zod.string(),
+  "spentUsd": zod.number(),
+  "taken": zod.int()
+}),
+  "testers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "canRead": zod.boolean(),
+  "hold": zod.boolean(),
+  "alerts": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "level": zod.enum(['urgent', 'high', 'watch']),
+  "createdAt": zod.string()
+})),
+  "days": zod.int(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "lastEntry": zod.string().nullable(),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
+  "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
+  "costUsd": zod.number(),
+  "monthCostUsd": zod.number(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean().describe('A coach set the last day for this person')
+})),
+  "answers": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "week": zod.string(),
+  "text": zod.string(),
+  "at": zod.string()
+})),
+  "ideas": zod.array(zod.object({
+  "id": zod.string(),
+  "en": zod.string(),
+  "ru": zod.string(),
+  "active": zod.boolean(),
+  "shown": zod.int(),
+  "accepted": zod.int()
+})),
+  "invited": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "others": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: one person of the test
+ */
+export const SetCoachFoodTesterBody = zod.object({
+  "athleteId": zod.string(),
+  "until": zod.string().nullish().describe('null = the date for everyone'),
+  "goal": zod.enum(['lose', 'stay', 'gain']).optional(),
+  "invite": zod.boolean().optional()
+})
+
+export const SetCoachFoodTesterResponse = zod.object({
+  "canChange": zod.boolean(),
+  "aiOn": zod.boolean(),
+  "emailOn": zod.boolean(),
+  "coaches": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "hasEmail": zod.boolean()
+})),
+  "limits": zod.object({
+  "open": zod.boolean().describe('New people get the card on Today'),
+  "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
+  "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
+  "monthLimitUsd": zod.number(),
+  "personLimitUsd": zod.number(),
+  "places": zod.int(),
+  "until": zod.string(),
+  "spentUsd": zod.number(),
+  "taken": zod.int()
+}),
+  "testers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "canRead": zod.boolean(),
+  "hold": zod.boolean(),
+  "alerts": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "level": zod.enum(['urgent', 'high', 'watch']),
+  "createdAt": zod.string()
+})),
+  "days": zod.int(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "lastEntry": zod.string().nullable(),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
+  "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
+  "costUsd": zod.number(),
+  "monthCostUsd": zod.number(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean().describe('A coach set the last day for this person')
+})),
+  "answers": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "week": zod.string(),
+  "text": zod.string(),
+  "at": zod.string()
+})),
+  "ideas": zod.array(zod.object({
+  "id": zod.string(),
+  "en": zod.string(),
+  "ru": zod.string(),
+  "active": zod.boolean(),
+  "shown": zod.int(),
+  "accepted": zod.int()
+})),
+  "invited": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "others": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
 })
 
 
@@ -4243,7 +5176,7 @@ export const GetCoachCompanionResponse = zod.object({
   "name": zod.string(),
   "coachName": zod.string().nullable(),
   "mine": zod.boolean().describe('You are their designated coach and they agreed: you can read the journal'),
-  "state": zod.enum(['off', 'start', 'waiting', 'on']),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
   "alerts": zod.int().describe('Open safety alerts (only counted for their designated coach)'),
   "startedOn": zod.string().nullable(),
   "hold": zod.boolean(),
@@ -4315,6 +5248,7 @@ export const GetCoachCompanionResponse = zod.object({
   "name": zod.string(),
   "hasEmail": zod.boolean()
 })),
+  "testers": zod.array(zod.string()).describe('People in the food test for the WhatsApp group, which has its own page'),
   "canSetUp": zod.boolean(),
   "days": zod.int(),
   "ai": zod.object({
@@ -4372,7 +5306,7 @@ export const SetCoachCompanionResponse = zod.object({
   "name": zod.string(),
   "coachName": zod.string().nullable(),
   "mine": zod.boolean().describe('You are their designated coach and they agreed: you can read the journal'),
-  "state": zod.enum(['off', 'start', 'waiting', 'on']),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
   "alerts": zod.int().describe('Open safety alerts (only counted for their designated coach)'),
   "startedOn": zod.string().nullable(),
   "hold": zod.boolean(),
@@ -4503,6 +5437,26 @@ export const GetCoachJournalResponse = zod.object({
   "loggedDays": zod.int(),
   "hidden": zod.union([zod.literal('pregnant'),zod.literal('eating_disorder'),zod.literal('no_weight'),zod.literal('setting'),zod.literal('alert'),zod.literal(null)]).nullable().describe('Why the client does not see the graph')
 }),
+  "test": zod.union([zod.object({
+  "readers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "backup": zod.boolean().describe('You are the backup'),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "heightCm": zod.number().nullable(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean(),
+  "weeks": zod.array(zod.object({
+  "id": zod.string(),
+  "week": zod.string(),
+  "well": zod.string(),
+  "standsOut": zod.string().nullable(),
+  "idea": zod.string().nullable(),
+  "ideaReply": zod.string().nullable(),
+  "blocker": zod.string().nullable()
+}))
+}),zod.null()]),
   "preparing": zod.boolean().describe('A call sheet is being written'),
   "sheetProblem": zod.string().nullable(),
   "client": zod.object({
@@ -4777,7 +5731,7 @@ export const GetCoachJournalResponse = zod.object({
  */
 export const CoachJournalActionBody = zod.object({
   "athleteId": zod.string(),
-  "action": zod.enum(['comment', 'send', 'closeNote', 'sheet', 'compare', 'closeAlert', 'resume', 'readAgain']),
+  "action": zod.enum(['comment', 'send', 'closeNote', 'sheet', 'compare', 'closeAlert', 'resume', 'talked', 'readAgain']),
   "id": zod.string().optional(),
   "text": zod.string().optional(),
   "kind": zod.enum(['try', 'agreed', 'message']).optional(),

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppMeFeaturesFoodOffer } from './appMeFeaturesFoodOffer';
 
 /**
  * What this person's coach switched on (decision 0055). Without any settings: workouts, no journal.
@@ -12,4 +13,9 @@
 export type AppMeFeatures = {
   journal: boolean;
   workouts: boolean;
+  /**
+     * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+     * @nullable
+     */
+  foodOffer: AppMeFeaturesFoodOffer;
 };

@@ -5,7 +5,7 @@ import { balanceZone } from '@workspace/fitness-core';
 import { shortDay } from './format';
 
 const COLORS = { green: ['#F5A23C', '#F0CF6A', '#A5D08F', '#8CC9BC', '#6FA8DC'], cream: ['#F5A23C', '#F6CB92', '#F6EFE1', '#B3CBDF', '#6FA8DC'], grey: ['#D2CCC3', '#E0DBD3', '#EDE9E2', '#DFDDD9', '#CFCFCD'] };
-const GOAL = { lose: 'Outlined: the goal, lose slowly', stay: 'Outlined: the goal, stay', gain: 'Outlined: the goal, gain slowly' };
+const GOAL = { lose: 'Outlined: the goal, lose body fat slowly', stay: 'Outlined: the goal, stay', gain: 'Outlined: the goal, gain slowly' };
 const mix = (a: string, b: string, k: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 const INK = '#1A1A1A';
 const near = (n: number) => (Math.round(n / 50) * 50).toLocaleString('en-US');

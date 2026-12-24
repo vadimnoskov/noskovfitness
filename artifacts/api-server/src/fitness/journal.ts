@@ -4,7 +4,7 @@
  * or is lost with, the Companion.
  */
 import { sql } from '@workspace/fitness-db';
-import { addNutrition, foodNutrition, losingTooFast, lowIntake, numbersFor, roundNutrition, scanSafety, weightTrend, type Nutrition, type SafetyKind } from '@workspace/fitness-core';
+import { addNutrition, foodNutrition, losingTooFast, lowIntake, numbersFor, roundNutrition, scanSafety, shownName, weightTrend, type GoalBand, type Nutrition, type SafetyKind } from '@workspace/fitness-core';
 import type { AppJournal, AppJournalEntry, AppJournalNote, AppJournalStart, JournalNumbers, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
@@ -12,6 +12,8 @@ import { jpegFrom } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { forClient } from './balance';
 import { mayAsk, read, safetyFirst, type Food } from './journal-ai';
+import { checkGoal, chooseGoal, testInfo } from './food-test';
+import { answerWeek, weekFor } from './food-week';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -23,7 +25,7 @@ export function journalDay(date: string): string {
   if (date < iso(Date.now() - 15 * 86400000)) throw new InputError('You can add to the last two weeks.');
   return date;
 }
-const firstName = async (id: string | null) => (id ? String((await sql`SELECT name FROM athletes WHERE id = ${id}`)[0]?.name ?? '').split(' ')[0]! : '');
+const firstName = async (id: string | null, ru: boolean) => (id ? shownName((await sql`SELECT name FROM athletes WHERE id = ${id}`)[0]?.name, ru) : '');
 
 async function active(user: User): Promise<Settings> {
   const s = await settingsOf(user.id);
@@ -61,19 +63,20 @@ export const noteOut = (n: Record<string, any>): AppJournalNote => ({
 
 export async function view(user: User, date: string, opened = false): Promise<AppJournal> {
   const day = journalDay(date), s = await settingsOf(user.id), state = stateOf(s);
-  const empty: AppJournal = { state, date: day, coachName: await firstName(s?.coachId ?? null), days: [], entries: [], day: null, wrapped: false, usual: [], notes: [],
+  const empty: AppJournal = { state, date: day, coachName: await firstName(s?.coachId ?? null, user.language === 'ru'), days: [], entries: [], day: null, wrapped: false, usual: [], notes: [],
     weight: { on: false, unit: user.units, value: null, lastDate: null, lastValue: null, change: null, changeDays: null }, numbers: { shown: false, calories: false, canChoose: false, choice: false, firstWeek: true },
-    checkIns: { offered: false, on: false, hour: 19 }, quiet: false, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null };
+    checkIns: { offered: false, on: false, hour: 19 }, quiet: false, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null, test: s?.test ? await testInfo(s, user.language === 'ru') : null, week: null };
   if (!s || state !== 'on') return empty;
   if (opened) await log(user.id, 'client', 'opened', { date: day });
-  const [entries, counts, usual, notes, weights, thinks, balance] = await Promise.all([
+  const [entries, counts, usual, notes, weights, thinks, balance, week] = await Promise.all([
     sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.athlete_id = ${user.id} AND e.date = ${day} ORDER BY e.at`,
     sql`SELECT date::text AS date, count(*)::int AS n FROM journal_entries WHERE athlete_id = ${user.id} AND kind = 'entry' AND date BETWEEN ${plus(day, -6)} AND ${plus(day, 6)} GROUP BY date`,
     sql`SELECT id, name FROM journal_foods WHERE athlete_id = ${user.id} AND uses >= 2 ORDER BY uses DESC, last_used DESC LIMIT 8`,
     sql`SELECT * FROM journal_notes WHERE athlete_id = ${user.id} AND closed_at IS NULL AND coalesce(reply, 'yes') = 'yes' AND outcome IS NULL ORDER BY created_at DESC LIMIT 5`,
     sql`SELECT date::text AS date, value::float8 AS value FROM journal_weights WHERE athlete_id = ${user.id} AND unit = ${user.units} ORDER BY date`,
-    mayAsk(user.id),
+    mayAsk(s),
     forClient(s),
+    weekFor(s),
   ]);
   const seen = seenBy(s, day), n = new Map(counts.map((c) => [c.date as string, c.n as number]));
   const parts = entries.map((e) => e.nutrition as Nutrition | null).filter((x): x is Nutrition => !!x);
@@ -84,13 +87,13 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
     entries: entries.map((e) => entryOut(e, seen)), day: numbersIn(addNutrition(parts), seen), wrapped: entries.some((e) => e.kind === 'wrap'),
     usual: usual.map((u) => ({ id: u.id as string, name: u.name as string })), notes: notes.map(noteOut),
     weight: { on: s.weight, unit: user.units, value: ws.find((w) => w.date === day)?.value ?? null, lastDate: last?.date ?? null, lastValue: last?.value ?? null, change: trend?.change ?? null, changeDays: trend?.days ?? null },
-    numbers: { ...seen, choice: s.numbersChoice }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks, balance,
+    numbers: { ...seen, choice: s.numbersChoice }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks, balance, week,
   };
 }
 
 export async function start(user: User, i: AppJournalStart): Promise<AppJournal> {
   const day = journalDay(i.date), s = await settingsOf(user.id), state = stateOf(s);
-  if (!s || state === 'off') throw new InputError("Your journal isn't open right now. Pull down to refresh.", 403);
+  if (!s || s.test || state === 'off') throw new InputError("Your journal isn't open right now. Pull down to refresh.", 403);
   if (state !== 'start') return view(user, day);
   if (!i.agree) throw new InputError('Tick the box to start.');
   const allergies = i.allergies.trim().slice(0, 300);
@@ -105,7 +108,7 @@ export async function start(user: User, i: AppJournalStart): Promise<AppJournal>
   if (first) await raise(user.id, 'start', { detail: i.eatingDisorder ? 'Eating disorder, now or before' : 'Under 19' });
   return view(user, day);
 }
-const zone = (z: string | undefined): string => { try { if (z) { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z.slice(0, 60); } } catch { /* unknown zone */ } return 'America/New_York'; };
+export const zone = (z: string | undefined): string => { try { if (z) { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z.slice(0, 60); } } catch { /* unknown zone */ } return 'America/New_York'; };
 
 /** Without the location, camera and time details phones write into a photo: drops the APP1–15 and comment parts of a JPEG. */
 export function plainJpeg(b: Buffer): Buffer {
@@ -220,10 +223,11 @@ export async function weigh(user: User, i: { date: string; value: number | null 
   await log(user.id, 'client', i.value === null ? 'weight_removed' : 'weighed', { date: day });
   const all = await sql`SELECT date::text AS date, value::float8 AS value FROM journal_weights WHERE athlete_id = ${user.id} AND unit = ${user.units}`;
   if (losingTooFast(weightTrend(all.map((w) => ({ date: w.date as string, value: w.value as number })), day))) await raise(user.id, 'fast_loss');
+  await checkGoal(s, user.language === 'ru');
   return view(user, day);
 }
 
-export async function choose(user: User, i: { date: string; numbers?: boolean; checkIns?: boolean; graphColors?: 'green' | 'cream' }): Promise<AppJournal> {
+export async function choose(user: User, i: { date: string; numbers?: boolean; checkIns?: boolean; graphColors?: 'green' | 'cream'; goal?: GoalBand; week?: boolean }): Promise<AppJournal> {
   const s = await active(user), day = journalDay(i.date);
   if (i.numbers !== undefined) {
     if (!seenBy(s, day).canChoose) throw new InputError('Your coach keeps this setting for now.', 403);
@@ -238,7 +242,17 @@ export async function choose(user: User, i: { date: string; numbers?: boolean; c
     await sql`UPDATE companion_settings SET graph_colors = ${i.graphColors} WHERE athlete_id = ${user.id}`;
     await log(user.id, 'client', 'graph_colors', { colors: i.graphColors });
   }
+  if (i.goal !== undefined) await chooseGoal(s, i.goal);
+  if (i.week !== undefined && s.test) {
+    await sql`UPDATE companion_settings SET week_on = ${i.week} WHERE athlete_id = ${user.id}`;
+    await log(user.id, 'client', 'week_switch', { on: i.week });
+  }
   return view(user, day);
+}
+
+export async function answerMyWeek(user: User, i: { date: string; id: string; idea?: 'yes' | 'no'; blocker?: string; close?: boolean }): Promise<AppJournal> {
+  await answerWeek(user, i);
+  return view(user, journalDay(i.date));
 }
 
 export async function answerNote(user: User, i: { date: string; id: string; reply?: 'yes' | 'no'; outcome?: 'helped' | 'same' | 'not_tried' }): Promise<AppJournal> {
@@ -263,8 +277,10 @@ export async function erase(user: User, date: string, confirm: string): Promise<
   const s = await settingsOf(user.id);
   if (!s) throw new InputError("Your journal isn't open right now. Pull down to refresh.", 403);
   await sql.begin(async (tx) => {
-    for (const t of ['journal_entries', 'journal_foods', 'journal_weights', 'journal_notes', 'journal_sheets', 'journal_alerts', 'journal_events']) await tx`DELETE FROM ${tx(t)} WHERE athlete_id = ${user.id}`;
+    for (const t of ['journal_entries', 'journal_foods', 'journal_weights', 'journal_notes', 'journal_sheets', 'journal_alerts', 'journal_events', 'journal_weeks']) await tx`DELETE FROM ${tx(t)} WHERE athlete_id = ${user.id}`;
     await tx`UPDATE companion_settings SET consent_at = NULL, consent_version = NULL, consent_coach_id = NULL, health = NULL, started_on = NULL, hold = NULL, numbers_choice = false WHERE athlete_id = ${user.id}`;
+    // In the WhatsApp group's version they set these themselves, so they go too.
+    await tx`UPDATE companion_settings SET consent_backup_id = NULL, goal_band = NULL, height_cm = NULL, paused_at = NULL WHERE athlete_id = ${user.id} AND test`;
   });
   await log(user.id, 'client', 'erased');
   return view(user, date);
