@@ -113,7 +113,7 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
       <section className="card">
         <h2>Workouts</h2>
         <p className="note">The challenge's program ({c.program ?? 'its own program'}) puts each week's {c.source ?? 'Minimal Equipment'} workouts on Monday to Friday, from today on, before and after the challenge dates. Saturday and Sunday are rest days, when members can make up a missed workout (it's saved on the day they do it).</p>
-        <p className="note"><b>Sunday park workout:</b> open Program → full planner, pick the program "{c.program ?? 'January challenge'}", and use "+ Add" on a Sunday. Only people marked "Comes to the park" (Members, or their Profile) see it; everyone else sees a rest day. Any logged workout counts toward the {c.perWeek} a week.</p>
+        <p className="note"><b>Sunday park workout:</b> open Program, pick the program "{c.program ?? 'January challenge'}", and click "Rest · add" on a Sunday. Only people marked "Comes to the park" (Members, or their Profile) see it; everyone else sees a rest day. Any logged workout counts toward the {c.perWeek} a week.</p>
       </section>
       {adding ? <AddPeople challenge={c} onClose={() => setAdding(false)} onAdd={async (ids) => { await act({ id, action: 'addPeople', athleteIds: ids }); setAdding(false); }} /> : null}
     </>
