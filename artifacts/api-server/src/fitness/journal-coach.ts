@@ -12,7 +12,7 @@ import { emailEnabled } from './email';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
 import { foodDataOn } from './food-data';
-import { aiSettings, alertLabel, alertLevel, allSettings, coaches, log, modelNames, monthSpent, mustRead, reads, stateOf, MODELS, type Health, type Settings } from './companion';
+import { aiSettings, alertLabel, alertLevel, allSettings, coaches, limitReached, log, modelNames, monthSpent, mustRead, owns, reads, stateOf, MODELS, type Health, type Settings } from './companion';
 import { readWith, read, sheet, type Food, type Reading, type Sheet } from './journal-ai';
 import { noteOut } from './journal';
 import { forCoach } from './balance';
@@ -22,10 +22,10 @@ const nyDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { time
 const back = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) - n * DAY).toISOString().slice(0, 10);
 const cents = (n: number) => Math.round(n * 10000) / 10000;
 const modelName = (id: string) => CLAUDE_PRICES[id]?.name ?? id;
-const PURPOSE: Record<string, string> = { entry: 'Reading entries', sheet: 'Call sheets', compare: 'Comparing models' };
+const PURPOSE: Record<string, string> = { entry: 'Reading entries', sheet: 'Call sheets', compare: 'Comparing models', week: 'Your week' };
 
 /** Settings as this coach may see them: the goal and the notes belong to the designated coach. */
-const settingsOut = (s: Settings, user: User) => { const own = s.coachId === user.id; return {
+const settingsOut = (s: Settings, user: User) => { const own = owns(user, s); return {
   companion: s.companion, workouts: s.workouts, coachId: s.coachId, weight: s.weight, numbers: s.numbers, showCalories: s.showCalories, checkIns: s.checkIns, checkInHour: s.checkInHour,
   goal: own ? s.goal : null, goalWeight: own ? s.goalWeight : null, guidance: own ? s.guidance : null, graph: s.graph, goalBand: own ? s.goalBand : null }; };
 
@@ -83,7 +83,9 @@ export async function client(user: User, s: Settings, days: number, name?: Map<s
 export async function dashboard(user: User, asked = 30): Promise<CoachCompanion> {
   const days = Math.min(120, Math.max(7, Math.round(asked) || 30));
   const [visible, all, team, ai] = await Promise.all([visibleAthleteIds(user), allSettings(), coaches(), aiState()]);
-  const rows = all.filter((s) => s.coachId === user.id || (visible.has(s.athleteId) && s.athleteId !== user.id) || (user.isCoach && s.athleteId === user.id)), ids = rows.map((s) => s.athleteId);
+  // The WhatsApp group has its own page; here only its ids, so nobody sets the same person up twice.
+  const testers = all.filter((s) => s.test).map((s) => s.athleteId);
+  const rows = all.filter((s) => !s.test).filter((s) => s.coachId === user.id || (visible.has(s.athleteId) && s.athleteId !== user.id) || (user.isCoach && s.athleteId === user.id)), ids = rows.map((s) => s.athleteId);
   const people = await sql`SELECT id, name FROM athletes ORDER BY name`;
   const n = new Map(people.map((p) => [p.id as string, p.name as string]));
   const from = back(nyDay(), days - 1), since = new Date(Date.parse(`${from}T05:00:00Z`));
@@ -91,8 +93,8 @@ export async function dashboard(user: User, asked = 30): Promise<CoachCompanion>
   const entries = ids.length ? await sql`SELECT date::text AS day, count(*)::int AS n FROM journal_entries WHERE athlete_id IN ${sql(ids)} AND kind = 'entry' AND date >= ${from} GROUP BY date` : [];
   return {
     clients: (await Promise.all(rows.map((s) => client(user, s, days, n)))).sort((a, b) => b.alerts - a.alerts || Number(b.state === 'on') - Number(a.state === 'on') || a.name.localeCompare(b.name)),
-    others: people.filter((p) => visible.has(p.id as string) && !ids.includes(p.id as string) && (user.isCoach || p.id !== user.id)).map((p) => ({ id: p.id as string, name: p.name as string })),
-    coaches: team, canSetUp: user.isCoach, days, ai,
+    others: people.filter((p) => visible.has(p.id as string) && !ids.includes(p.id as string) && !testers.includes(p.id as string) && (user.isCoach || p.id !== user.id)).map((p) => ({ id: p.id as string, name: p.name as string })),
+    testers, coaches: team, canSetUp: user.isCoach, days, ai,
     daily: Array.from({ length: days }, (_, i) => back(nyDay(), days - 1 - i)).map((date) => ({ date, entries: (entries.find((e) => e.day === date)?.n as number | undefined) ?? 0, costUsd: cents(runs.filter((r) => r.day === date).reduce((a, r) => a + (r.cost as number), 0)) })),
     costBy: costBy(runs, (r) => PURPOSE[r.purpose as string] ?? (r.purpose as string)), costByModel: costBy(runs, (r) => modelName(r.model as string)),
   };
@@ -127,6 +129,17 @@ function said(type: string, d: Record<string, any>): string {
     case 'graph_colors': return `Chose the ${d.colors === 'cream' ? 'cream' : 'green'} middle for the graph`;
     case 'note_answered': return `Answered what you sent: ${d.answer}`;
     case 'outcome': return `Said how it went: ${String(d.answer).replace('_', ' ')}`;
+    case 'not_yet': return 'Gave a health answer that is not for this version';
+    case 'paused': return 'Paused the food assistant';
+    case 'unpaused': return 'Started the food assistant again';
+    case 'goal': return `${d.by ? 'Changed their goal' : 'Chose a goal'}: ${{ lose: 'lose slowly', stay: 'stay', gain: 'gain slowly' }[String(d.goal)] ?? d.goal}`;
+    case 'goal_moved': return 'Goal moved to "stay": weight is low for the height';
+    case 'free_until': return d.until ? `Free until ${d.until}` : 'Free until the date for everyone';
+    case 'week': return 'Wrote "Your week"';
+    case 'week_failed': return `"Your week" could not be written: ${d.problem}`;
+    case 'week_idea': return d.answer === 'yes' ? 'Will try the idea of the week' : 'The idea of the week is not for them';
+    case 'week_answer': return 'Said what got in the way this week';
+    case 'week_switch': return `Turned "Your week" ${on(d.on)}`;
     case 'erased': return 'Deleted the whole journal';
     case 'read': return `Read an entry (${modelName(String(d.model))}, ${d.seconds} s)${d.asked ? ' and asked a question' : ''}`;
     case 'not_read': return `Couldn't read an entry: ${d.problem}`;
@@ -154,7 +167,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   const s = await mustRead(user, athleteId), days = Math.min(120, Math.max(1, Math.round(asked) || 14)), from = back(nyDay(), days - 1);
   // One line in the log per half hour of reading, not one per refresh.
   if (!(await sql`SELECT 1 FROM journal_events WHERE athlete_id = ${athleteId} AND type = 'coach_read' AND at > now() - interval '30 minutes'`).length) await log(athleteId, 'coach', 'coach_read');
-  const [[a], entries, costs, weights, notes, sheets, alerts, events, usage, balance] = await Promise.all([
+  const [[a], entries, costs, weights, notes, sheets, alerts, events, usage, balance, weeks, readers] = await Promise.all([
     sql`SELECT id, name, units FROM athletes WHERE id = ${athleteId}`,
     sql`SELECT e.*, e.date::text AS day, EXISTS (SELECT 1 FROM journal_photos p WHERE p.entry_id = e.id) AS has_photo FROM journal_entries e WHERE e.athlete_id = ${athleteId} AND e.date >= ${from} ORDER BY e.date DESC, e.at`,
     sql`SELECT entry_id, sum(cost_usd)::float8 AS cost, max(ms) FILTER (WHERE ok) AS ms FROM ai_runs WHERE athlete_id = ${athleteId} AND purpose = 'entry' AND entry_id IS NOT NULL GROUP BY entry_id`,
@@ -165,6 +178,8 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     sql`SELECT at, actor, type, detail FROM journal_events WHERE athlete_id = ${athleteId} ORDER BY at DESC LIMIT 300`,
     usageOf(s, days),
     forCoach(s),
+    s.test ? sql`SELECT id, week::text AS week, well, stands_out, idea, idea_reply, blocker FROM journal_weeks WHERE athlete_id = ${athleteId} AND status = 'done' ORDER BY week DESC LIMIT 12` : [],
+    s.test ? names([s.coachId, s.backupId].filter((x): x is string => !!x)) : null,
   ]);
   const cost = new Map(costs.map((c) => [c.entry_id as string, c]));
   const byDay = new Map<string, Record<string, any>[]>();
@@ -172,7 +187,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   const ws = weights.map((w) => ({ date: w.date as string, value: w.value as number })), t = weightTrend(ws, nyDay());
   return {
     client: { id: a!.id as string, name: a!.name as string, units: a!.units as string }, settings: settingsOut(s, user), consentAt: s.consentAt, hold: !!s.hold, holdLabel: s.hold ? alertLabel(s.hold) : null,
-    health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([, l]) => l), ...(s.health.allergies ? [`Allergies or foods to avoid: ${s.health.allergies}`] : [])] : [],
+    health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([k, l]) => (k === 'diabetes' && s.test ? (s.health!.insulin ? 'Diabetes, with insulin or pills (or not sure)' : 'Diabetes, no insulin or pills') : l)), ...(s.health.allergies ? [`Allergies or foods to avoid: ${s.health.allergies}`] : [])] : [],
     days: [...byDay].map(([date, es]) => { const sum = addNutrition(es.map((e) => e.nutrition as Nutrition | null).filter((n): n is Nutrition => !!n)); return { date, complete: es.some((e) => e.complete), totals: sum ? roundNutrition(sum) : null,
       entries: es.map((e) => ({ id: e.id as string, kind: e.kind, at: new Date(e.at).toISOString(), body: e.body as string, hasPhoto: !!e.has_photo, status: e.status as string, isFood: !!e.is_food,
         reading: readingOut({ model: e.model ?? null, title: e.title ?? null, foods: e.foods as Food[], nutrition: e.nutrition as Nutrition | null, reply: e.reply ?? null, question: e.question ?? null, noteForCoach: e.note_for_coach ?? null, costUsd: (cost.get(e.id)?.cost as number | undefined) ?? null, seconds: cost.get(e.id)?.ms ? Number(cost.get(e.id)!.ms) / 1000 : null }),
@@ -182,6 +197,8 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     alerts: alerts.map((x) => ({ id: x.id as string, kind: x.kind as string, label: alertLabel(x.kind as string), level: alertLevel(x.kind as string), detail: (x.detail as string | null) ?? null, createdAt: new Date(x.created_at as string).toISOString(), emailed: !!x.emailed_at,
       handledAt: x.handled_at ? new Date(x.handled_at as string).toISOString() : null, handledNote: (x.handled_note as string | null) ?? null, entryId: (x.entry_id as string | null) ?? null })),
     log: events.map((e) => ({ at: new Date(e.at as string).toISOString(), actor: e.actor as string, text: said(e.type as string, e.detail as Record<string, any>) })), usage, balance,
+    test: s.test ? { readers: [...readers!].map(([id, name]) => ({ id, name })), backup: s.backupId === user.id, state: stateOf(s), heightCm: s.heightCm, until: s.endsOn!, ownUntil: !!s.freeUntil,
+      weeks: [...weeks].map((w) => ({ id: w.id as string, week: w.week as string, well: w.well as string, standsOut: (w.stands_out as string | null) ?? null, idea: (w.idea as string | null) ?? null, ideaReply: (w.idea_reply as string | null) ?? null, blocker: (w.blocker as string | null) ?? null })) } : null,
   };
 }
 
@@ -216,6 +233,13 @@ export async function action(user: User, i: CoachJournalActionInput): Promise<{ 
       if ((await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL`).length) throw new InputError('Close the open alerts first, with a note on what you did.');
       await sql`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${i.athleteId}`;
       await log(i.athleteId, 'coach', 'resumed'); break;
+    case 'talked':
+      // One button for the call: everything open is closed with the note, and the assistant answers again.
+      await sql.begin(async (tx) => {
+        await tx`UPDATE journal_alerts SET handled_at = now(), handled_by = ${user.id}, handled_note = ${text.slice(0, 500) || 'We talked'} WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL`;
+        await tx`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${i.athleteId}`;
+      });
+      await log(i.athleteId, 'coach', 'alert_closed'); await log(i.athleteId, 'coach', 'resumed'); break;
     case 'readAgain': {
       if (s.hold) throw new InputError('The Companion is paused for this client.');
       await sql`UPDATE journal_entries SET status = 'pending' WHERE id = ${need()} AND athlete_id = ${i.athleteId} AND status = 'failed'`;
@@ -232,8 +256,7 @@ export async function action(user: User, i: CoachJournalActionInput): Promise<{ 
     }
     case 'sheet': {
       if (!getClient()) throw new InputError('Claude is not set up on the server (ANTHROPIC_API_KEY).', 503);
-      const { monthLimitUsd } = await aiSettings();
-      if (await monthSpent() >= monthLimitUsd) throw new InputError("This month's spending limit is reached. Raise it on the Food journal page.", 409);
+      if (await limitReached(s)) throw new InputError(`This month's spending limit is reached. Raise it on the ${s.test ? 'Food test' : 'Food journal'} page.`, 409);
       if (preparing.has(i.athleteId)) break;
       const to = nyDay(), from = back(to, Math.min(60, Math.max(3, i.days ?? 14)) - 1);
       preparing.add(i.athleteId); sheetProblem.delete(i.athleteId);

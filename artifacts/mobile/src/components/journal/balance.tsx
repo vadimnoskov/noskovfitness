@@ -53,10 +53,13 @@ const NOW = { much_less: 'Quite a bit less than you use', less: 'A little less t
 const PROBABLY = { much_less: 'You probably eat quite a bit less than you use.', less: 'You probably eat a little less than you use.', even: 'You are probably close to even.', more: 'You probably eat a little more than you use.', much_more: 'You probably eat quite a bit more than you use.' } as const;
 const BAND = { below: 'That is below the band you set with {coach}.', in: 'That is inside the band you set with {coach}.', above: 'That is above the band you set with {coach}.' } as const;
 
+/** For someone who chose their goal themselves (decision 0057). */
+const OWN_BAND = { below: 'That is below your goal.', in: 'That is inside your goal.', above: 'That is above your goal.' } as const;
 /** What the graph says, in words: the same for the small card, the full page and a screen reader. */
-export function useBalanceWords(coach: string) {
+export function useBalanceWords(coach: string, own = false) {
   const { t } = useI18n();
   return (b: AppBalance): { title: string; text: string } => {
+    if (own && b.state === 'resting' && b.resting === 'little_food') return { title: t('Please eat something today'), text: t('Several days had very little food, so the graph and the ideas are paused. {coach} knows and will contact you. If you feel faint or unwell, call your doctor or 911.', { coach }) };
     if (b.state === 'resting') return { title: t('Talk with {coach} first', { coach }), text: b.resting === 'little_food' ? t('The graph is resting for now. The last days had very little food, and {coach} can see that. Please eat something, even something simple.', { coach })
       : b.resting === 'fast_loss' ? t('The graph is resting for now. Your weight went down fast, and {coach} can see that. Please eat enough.', { coach }) : t('The graph is resting for now, until you and {coach} have talked.', { coach }) };
     if (b.state === 'gathering') return { title: b.fullDays + b.weighIns ? t('Your colors are growing') : t('Still getting to know you'), text: t('Every full day and every weigh-in adds color. After {days} full days and {weighIns} weigh-ins your own line starts.', { days: b.needFullDays, weighIns: b.needWeighIns }) };
@@ -64,16 +67,16 @@ export function useBalanceWords(coach: string) {
     if (b.state === 'pattern' || !b.zone) return { title: t('Your pattern so far'), text: t('It shows which days were higher or lower than your usual. Keep weighing in: around week three it starts to show if you eat more or less than you use.') };
     const zone = b.zone;
     if (b.state === 'early') return { title: t('Taking shape'), text: `${t(PROBABLY[zone])} ${t('This is an early guess, and it gets surer with every full day.')}` };
-    return { title: t(NOW[zone]), text: [b.place ? t(BAND[b.place], { coach }) : '', zone === 'much_less' ? t("Please don't eat less than this. A little more is a good idea.") : ''].filter(Boolean).join(' ') };
+    return { title: t(NOW[zone]), text: [b.place ? t((own ? OWN_BAND : BAND)[b.place], { coach }) : '', zone === 'much_less' ? t("Please don't eat less than this. A little more is a good idea.") : ''].filter(Boolean).join(' ') };
   };
 }
 
 /** The small card in Food. The whole card opens the full graph. */
-export function BalanceCard({ b, coach, onOpen }: { b: AppBalance; coach: string; onOpen: () => void }) {
+export function BalanceCard({ b, coach, own, onOpen }: { b: AppBalance; coach: string; own?: boolean; onOpen: () => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  const { title, text } = useBalanceWords(coach)(b);
-  if (b.state === 'resting') return <Card><H2>{t('Your balance')}</H2><P>{text}</P></Card>;
+  const { title, text } = useBalanceWords(coach, own)(b);
+  if (b.state === 'resting') return <Card tone={own ? 'accent' : undefined}><H2>{own ? title : t('Your balance')}</H2><P>{text}</P></Card>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${t('Your balance')}. ${title}. ${t('Open')}`} onPress={onOpen}>
       <Card>

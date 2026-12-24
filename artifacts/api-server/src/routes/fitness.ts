@@ -43,8 +43,9 @@ import * as i18n from '../fitness/i18n';
 import * as companion from '../fitness/companion';
 import * as journal from '../fitness/journal';
 import * as journalCoach from '../fitness/journal-coach';
+import * as foodTest from '../fitness/food-test';
 import * as journalTick from '../fitness/journal-tick';
-import { GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
+import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodIdeaBody, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
 // Phone app errors in the person's language (decision 0038): any { error } sent on /fitness/app/*.
@@ -1090,12 +1091,44 @@ router.post('/fitness/app/journal/erase', wrap(async (req, res) => {
   if (!p.success) throw new logging.InputError('Type DELETE to confirm.');
   return EraseAppJournalResponse.parse(await journal.erase(userOf(res)!, p.data.date, p.data.confirm));
 }));
+// The food assistant for the WhatsApp group (decision 0057).
+router.post('/fitness/app/journal/test', wrap(async (req, res) => {
+  const p = StepAppFoodTestBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return StepAppFoodTestResponse.parse(await foodTest.step(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/test-start', wrap(async (req, res) => {
+  const p = StartAppFoodTestBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return StartAppFoodTestResponse.parse(await foodTest.start(userOf(res)!, p.data));
+}));
+router.post('/fitness/app/journal/week', wrap(async (req, res) => {
+  const p = AnswerAppWeekBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return AnswerAppWeekResponse.parse(await journal.answerMyWeek(userOf(res)!, p.data));
+}));
 // The console. The switches, use and cost: coaches of that person. The journal itself: only the designated coach.
 const coaching = async (res: { locals: Record<string, unknown> }) => {
   const user = userOf(res)!;
   if (!(await data.isCoaching(user))) throw new logging.InputError('This page is for the coach.', 403);
   return user;
 };
+router.get('/fitness/coach-food-test', wrap(async (_req, res) => GetCoachFoodTestResponse.parse(await foodTest.page(await coaching(res)))));
+router.post('/fitness/coach-food-test/limits', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachFoodTestBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the numbers.');
+  return SetCoachFoodTestResponse.parse(await foodTest.changeLimits(user, p.data));
+}));
+router.post('/fitness/coach-food-test/idea', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachFoodIdeaBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return SetCoachFoodIdeaResponse.parse(await foodTest.changeIdea(user, p.data));
+}));
+router.post('/fitness/coach-food-test/person', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachFoodTesterBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return SetCoachFoodTesterResponse.parse(await foodTest.changePerson(user, p.data));
+}));
 router.get('/fitness/coach-companion', wrap(async (req, res) => {
   const p = GetCoachCompanionQueryParams.safeParse(req.query);
   return GetCoachCompanionResponse.parse(await journalCoach.dashboard(await coaching(res), p.success ? p.data.days : undefined));

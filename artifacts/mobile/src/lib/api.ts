@@ -4,7 +4,7 @@
  */
 import { Platform } from 'react-native';
 import { currentLang } from './i18n';
-import type { AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView, AppJournal, AppJournalEntry, AppJournalEntryInput, AppJournalEntryChange, AppJournalEntryChanged, AppJournalStart, AppJournalWrapInput, AppJournalWeightInput, AppJournalChoiceInput, AppJournalNoteAnswer } from '@workspace/api-zod';
+import type { AppFoodTestStart, AppFoodTestStep, AppWeekAnswer, AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView, AppJournal, AppJournalEntry, AppJournalEntryInput, AppJournalEntryChange, AppJournalEntryChanged, AppJournalStart, AppJournalWrapInput, AppJournalWeightInput, AppJournalChoiceInput, AppJournalNoteAnswer } from '@workspace/api-zod';
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
@@ -99,6 +99,9 @@ export const api = {
   journalWeight: (input: AppJournalWeightInput) => post<AppJournal>('/app/journal/weight', input),
   journalChoice: (input: AppJournalChoiceInput) => post<AppJournal>('/app/journal/choice', input),
   journalNote: (input: AppJournalNoteAnswer) => post<AppJournal>('/app/journal/note', input),
+  journalTest: (input: AppFoodTestStep) => post<AppJournal>('/app/journal/test', input),
+  journalTestStart: (input: AppFoodTestStart) => post<AppJournal>('/app/journal/test-start', input),
+  journalWeek: (input: AppWeekAnswer) => post<AppJournal>('/app/journal/week', input),
   journalPhoto: (id: string) => call<{ photo: string }>(`/app/journal/photo${q({ id })}`),
   journalErase: (date: string, confirm: string) => post<AppJournal>('/app/journal/erase', { date, confirm }),
   progress: (date: string) => call<AppProgress>(`/app/progress${q({ date })}`),

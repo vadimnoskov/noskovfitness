@@ -35,6 +35,7 @@ import CoachBenchmarks from '@/coach/Benchmarks';
 import CoachSettings from '@/coach/Settings';
 import CoachChallenges from '@/coach/Challenges';
 import CoachJournals from '@/coach/Journals';
+import CoachFoodTest from '@/coach/FoodTest';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -155,6 +156,7 @@ function CoachRouter() {
           <Route path="/movements"><CoachMovements /></Route>
           <Route path="/challenges"><CoachChallenges /></Route>
           <Route path="/journals"><CoachJournals /></Route>
+          <Route path="/food-test"><CoachFoodTest /></Route>
           <Route path="/account">{old(<Account />)}</Route>
           <Route path="/benchmarks/full">{old(<Benchmarks />)}</Route>
           <Route path="/benchmarks"><CoachBenchmarks /></Route>

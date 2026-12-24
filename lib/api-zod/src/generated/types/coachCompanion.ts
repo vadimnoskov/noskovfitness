@@ -16,6 +16,8 @@ export interface CoachCompanion {
   clients: CompanionClient[];
   others: CoachCompanionOthersItem[];
   coaches: CoachCompanionCoachesItem[];
+  /** People in the food test for the WhatsApp group, which has its own page */
+  testers: string[];
   canSetUp: boolean;
   days: number;
   ai: CompanionModelState;

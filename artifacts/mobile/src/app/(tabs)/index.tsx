@@ -6,6 +6,7 @@ import { useInvitePrompt } from '@/lib/invite-prompt';
 import { InviteCard } from '@/components/invite-card';
 import { IconOfferSheet } from '@/components/icon-offer-sheet';
 import { KeepGoingCard } from '@/components/keep-going-card';
+import { FoodOfferCard } from '@/components/journal/group';
 import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
@@ -120,6 +121,7 @@ function Today() {
       <IconOfferSheet />
 
       {date === today ? <KeepGoingCard /> : null}
+      {date === today && me?.features.foodOffer === 'card' ? <FoodOfferCard /> : null}
 
       {me?.pausedUntil && date === today ? (
         <Card tone="teal">

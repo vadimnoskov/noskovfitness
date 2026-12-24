@@ -1,11 +1,13 @@
 /**
  * What the Food Journal does by itself (decision 0055): the evening email on days with nothing written, alert emails
- * that failed, and entries Claude couldn't read. Checked on requests and every ten minutes, like the card reminders;
+ * that failed, "Your week" on Mondays, and entries Claude couldn't read. Checked on requests and every ten minutes, like the card reminders;
  * Replit stops an idle server, so an email can come late, and after two hours it isn't sent at all.
  */
 import { sql } from '@workspace/fitness-db';
-import { checkInDue, localClock } from '@workspace/fitness-core';
+import { checkInDue, localClock, shownName } from '@workspace/fitness-core';
 import { allSettings, emailAlert, stateOf } from './companion';
+import { warnOfLimit } from './food-test';
+import { makeWeeks } from './food-week';
 import { emailEnabled, sendEmail } from './email';
 import { read } from './journal-ai';
 import { currentPause } from './pause';
@@ -20,11 +22,12 @@ export function tick() {
 }
 
 export async function run(now = new Date()): Promise<{ emails: number }> {
-  const on = (await allSettings()).filter((s) => stateOf(s) === 'on');
+  const on = (await allSettings()).filter((s) => stateOf(s, now) === 'on');
   // Nobody has it: nothing more to look at.
   if (!on.length) return { emails: 0 };
   if (emailEnabled()) for (const a of await sql`SELECT id FROM journal_alerts WHERE emailed_at IS NULL AND handled_at IS NULL AND created_at > now() - interval '3 days'`) await emailAlert(a.id as string);
   for (const e of await sql`SELECT id FROM journal_entries WHERE status IN ('pending', 'failed') AND tries < 3 AND at < now() - interval '2 minutes' AND at > now() - interval '2 days' ORDER BY at LIMIT 10`) await read(e.id as string);
+  if (on.some((s) => s.test)) { await warnOfLimit(now); await makeWeeks(on, now); }
   if (!emailEnabled() && process.env.NODE_ENV === 'production') return { emails: 0 };
   let emails = 0;
   for (const s of on) {
@@ -43,7 +46,7 @@ export async function run(now = new Date()): Promise<{ emails: number }> {
         WHERE NOT EXISTS (SELECT 1 FROM journal_events WHERE athlete_id = ${s.athleteId} AND type = 'evening_email_sent' AND detail->>'date' = ${clock.date}) RETURNING id`)[0]?.id as string | undefined;
     });
     if (!mine) continue;
-    const m = eveningEmail(String(a.name).split(' ')[0]!, String(a.coach ?? 'Olga').split(' ')[0]!, a.language === 'ru');
+    const m = eveningEmail(String(a.name).split(' ')[0]!, shownName(a.coach ?? 'Olga', a.language === 'ru'), a.language === 'ru');
     try { await sendEmail(a.email as string, m.subject, m.text); emails++; }
     catch (err) { await sql`DELETE FROM journal_events WHERE id = ${mine}`; logger.warn({ err: String(err) }, 'evening email not sent; will try again'); }
   }

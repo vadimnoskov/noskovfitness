@@ -14,4 +14,7 @@ export const CompanionClientState = {
   start: 'start',
   waiting: 'waiting',
   on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
 } as const;
