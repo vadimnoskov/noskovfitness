@@ -1112,6 +1112,8 @@ export type CoachOverviewMembersItem = {
   programName: string;
   /** Full equipment or Minimal Equipment */
   track: string;
+  /** The program's own track, which people follow unless they have their own */
+  programTrack: string;
   /** @nullable */
   pod: string | null;
   /** @nullable */

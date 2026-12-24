@@ -149,7 +149,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
         <div className="card">
           <h2>Track</h2>
           <select className="in" value={own} onChange={(e) => setTrack(e.target.value)} disabled={act.isPending} aria-label="Track">
-            <option value="">The program's ({m.programName})</option>
+            <option value="">The program's: {m.programTrack}</option>
             <option value="minimal">Minimal Equipment (home versions of the family plan)</option>
             <option value="full">Full equipment</option>
           </select>
