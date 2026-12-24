@@ -11,6 +11,7 @@ import { pickPhoto, type PickedPhoto } from '@/lib/pick-photo';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
+import { BalanceCard } from '@/components/journal/balance';
 import { Check, JournalStart, timeZone } from '@/components/journal/start';
 
 /**
@@ -90,7 +91,7 @@ function Journal() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })}</Small>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.ink }}>{t('Food journal')}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.ink }}>{t('Food')}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Profile and settings')} onPress={() => router.push('/profile')} style={{ borderRadius: 22 }}>
           <Avatar name={name} photo={me?.user.photo} size={44} tone="teal" />
@@ -98,10 +99,10 @@ function Journal() {
       </View>
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
 
-      {data?.state === 'start' ? <JournalStart coach={data.coachName} date={today} onDone={keep} /> : null}
+      {data?.state === 'start' ? <JournalStart coach={data.coachName} again={data.agreedBefore} date={today} onDone={keep} /> : null}
       {data?.state === 'waiting' ? (
         <Card tone="teal"><H2>{t('{coach} will talk with you first', { coach: data.coachName })}</H2>
-          <P>{t('Thank you for answering honestly. {coach} looks at your answers and gets in touch before the journal opens.', { coach: data.coachName })}</P></Card>
+          <P>{t('Thank you for answering honestly. {coach} looks at your answers and gets in touch before you start.', { coach: data.coachName })}</P></Card>
       ) : null}
 
       {data?.state === 'on' ? (
@@ -110,6 +111,8 @@ function Journal() {
           {data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
           {data.notes.map((n) => <CoachNote key={n.id} n={n} coach={data.coachName} onAnswer={(a) => run(() => api.journalNote({ date, id: n.id, ...a }))} />)}
           <Composer key={date} date={date} usual={data.usual} onSaved={(e) => { setData((d) => (d && !d.entries.some((x) => x.id === e.id) ? { ...d, entries: [...d.entries, e] } : d)); void load(); }} />
+          {data.entries.some((e) => e.kind === 'entry') ? <Everything key={`e${date}`} data={data} today={date === today} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} /> : null}
+          {data.balance && date === today ? <BalanceCard b={data.balance} coach={data.coachName} onOpen={() => router.push('/balance')} /> : null}
           {[...data.entries].filter((e) => e.kind === 'entry').reverse().map((e) => (
             <EntryCard key={e.id} e={e} coach={data.coachName} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
           ))}
@@ -117,7 +120,7 @@ function Journal() {
           {line ? <Card><H2>{t('The day so far')}</H2><P>{line}</P><Small>{t("An estimate from what you wrote, so it's a range.")}</Small></Card> : null}
           <Wrap key={`w${date}`} data={data} thinking={thinking} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} />
           {data.weight.on ? <Weight key={`k${date}`} data={data} onSave={(value) => run(() => api.journalWeight({ date, value }))} /> : null}
-          <View style={{ alignItems: 'center' }}><Link title={t('Journal settings')} tone="mute" onPress={() => router.push('/journal-settings')} />
+          <View style={{ alignItems: 'center' }}><Link title={t('Food settings')} tone="mute" onPress={() => router.push('/journal-settings')} />
             <Small style={{ textAlign: 'center' }}>{t('Only {coach} can read this. Replies are written by AI and can be wrong. Not medical advice.', { coach: data.coachName })}</Small></View>
         </>
       ) : null}
@@ -232,23 +235,42 @@ function CoachNote({ n, coach, onAnswer }: { n: AppJournalNote; coach: string; o
   );
 }
 
+/** One tap that closes the day. The colors of the balance grow right then. */
+function Everything({ data, today, onSave }: { data: AppJournal; today: boolean; onSave: (w: WrapForm) => Promise<void> }) {
+  const { t } = useI18n();
+  const was = data.entries.find((e) => e.kind === 'wrap');
+  const [next, setNext] = useState<boolean | null>(null);
+  const tap = async (complete: boolean) => {
+    if (next !== null) return;
+    setNext(complete);
+    try { await onSave({ wrap: was?.wrap ?? { hunger: null, energy: null, stress: null }, body: was?.body ?? '', complete }); } catch { /* shown above */ } finally { setNext(null); }
+  };
+  const on = next ?? was?.complete ?? false;
+  return (
+    <Card>
+      <Check on={on} onChange={(v) => void tap(v)} label={today ? t("That's everything I ate today") : t("That's everything I ate that day")} />
+      {data.balance && data.balance.state !== 'resting' ? <Small>{on ? t('Counted. It adds color to your balance.') : t('One tap in the evening adds color to your balance.')}</Small> : null}
+    </Card>
+  );
+}
+
 type WrapForm = { wrap: { hunger: number | null; energy: number | null; stress: number | null }; body: string; complete: boolean };
 /** The evening wrap-up: three taps and, if they want, a few words. */
 function Wrap({ data, thinking, onSave }: { data: AppJournal; thinking: string[]; onSave: (w: WrapForm) => Promise<void> }) {
   const { t } = useI18n();
   const was = data.entries.find((e) => e.kind === 'wrap');
+  const said = !!was && (!!was.body || Object.values(was.wrap ?? {}).some((v) => v !== null));
   const [open, setOpen] = useState(false);
   const [w, setW] = useState<WrapForm['wrap']>(was?.wrap ?? { hunger: null, energy: null, stress: null });
   const [body, setBody] = useState(was?.body ?? '');
-  const [complete, setComplete] = useState(was?.complete ?? false);
   const [busy, setBusy] = useState(false);
-  const save = async () => { setBusy(true); try { await onSave({ wrap: w, body, complete }); setOpen(false); } catch { /* shown above */ } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); try { await onSave({ wrap: w, body, complete: was?.complete ?? false }); setOpen(false); } catch { /* shown above */ } finally { setBusy(false); } };
   const levels = [{ value: 1, label: t('Low') }, { value: 2, label: t('Medium') }, { value: 3, label: t('High') }];
   return (
     <Card>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 40, justifyContent: 'center' }}>
         <H2>{t('How was the day?')}</H2>
-        <Small style={{ fontSize: 14 }}>{was ? t('Saved. Tap to change it.') : t('In the evening: three taps')}</Small>
+        <Small style={{ fontSize: 14 }}>{said ? t('Saved. Tap to change it.') : t('In the evening: three taps')}</Small>
       </Pressable>
       {was?.reply && !thinking.includes(was.id) ? <P>{was.reply}</P> : null}
       {open ? (
@@ -257,8 +279,7 @@ function Wrap({ data, thinking, onSave }: { data: AppJournal; thinking: string[]
             <View key={k} style={{ gap: 6 }}><Small style={{ fontSize: 14 }}>{t(label)}</Small><Seg label={t(label)} value={w[k]} options={levels} onChange={(v) => setW({ ...w, [k]: v })} /></View>
           ))}
           <TextBox value={body} onChange={setBody} label={t('Anything else?')} placeholder={t('Anything else? Sleep, a hard moment, a good one')} />
-          <Check on={complete} onChange={setComplete} label={t("That's everything I ate today")} />
-          <Button title={t('Save the day')} busy={busy} disabled={!body.trim() && !complete && w.hunger === null && w.energy === null && w.stress === null} onPress={() => void save()} />
+          <Button title={t('Save the day')} busy={busy} disabled={!body.trim() && !was && w.hunger === null && w.energy === null && w.stress === null} onPress={() => void save()} />
         </>
       ) : null}
     </Card>
@@ -285,7 +306,8 @@ function Weight({ data, onSave }: { data: AppJournal; onSave: (value: number | n
         <Button title={t('Save')} kind="quiet" busy={busy} disabled={!ok || same} onPress={() => void save(value)} />
       </View>
       {w.change !== null && w.changeDays !== null ? <Small style={{ fontSize: 14 }}>{Math.abs(w.change) < 0.5 ? t('Steady over the last {days} days.', { days: w.changeDays }) : t('Trend over the last {days} days: {change} {unit}.', { days: w.changeDays, change: `${w.change > 0 ? '+' : '−'}${Math.abs(w.change)}`, unit: w.unit })}</Small>
-        : <Small>{w.lastDate && w.lastDate !== data.date ? t('Last time: {value} {unit}, {date}.', { value: w.lastValue ?? '', unit: w.unit, date: new Date(`${w.lastDate}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) }) : t('Only if you want to. One morning means little, the trend shows after about two weeks.')}</Small>}
+        : <Small>{w.lastDate && w.lastDate !== data.date ? t('Last time: {value} {unit}, {date}.', { value: w.lastValue ?? '', unit: w.unit, date: new Date(`${w.lastDate}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) }) : data.balance ? '' : t('Only if you want to. One morning means little, the trend shows after about two weeks.')}</Small>}
+      {data.balance && data.balance.state !== 'resting' ? <Small>{t('Each weigh-in adds color to your balance. Three or more mornings a week is great.')}</Small> : null}
       {w.value !== null ? <Link title={t('Remove this weight')} tone="mute" onPress={() => void save(null)} /> : null}
     </Card>
   );

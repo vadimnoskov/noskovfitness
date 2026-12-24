@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppBalance } from './appBalance';
 import type { AppJournalCheckIns } from './appJournalCheckIns';
 import type { AppJournalDaysItem } from './appJournalDaysItem';
 import type { AppJournalEntry } from './appJournalEntry';
@@ -31,4 +32,7 @@ export interface AppJournal {
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */
   quiet: boolean;
+  /** They agreed to an earlier text of the first screen, with the same coach */
+  agreedBefore: boolean;
+  balance: AppBalance | null;
 }

@@ -5,6 +5,7 @@ import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { forgetAll, useLive } from '@/lib/live';
+import { BalanceColors } from '@/components/journal/balance';
 import { Button, Card, ErrorNote, Field, H2, Loading, P, Screen, Seg, Small } from '@/components/ui';
 
 /** The client's own choices for the Food journal: numbers, the evening email, and deleting all of it. */
@@ -33,6 +34,13 @@ export default function JournalSettings() {
             {n.canChoose ? <Seg<string> label={t('Protein and fiber')} value={n.choice ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, numbers: v === 'on' }))} />
               : <Small>{n.firstWeek ? t('The first week has no numbers on purpose. After that you can choose.') : t('{coach} keeps this setting for you. Ask if you want it changed.', { coach: data.coachName })}</Small>}
           </Card>
+          {data.balance ? (
+            <Card>
+              <H2>{t('Colors of your balance')}</H2>
+              <Seg<'green' | 'cream'> label={t('Colors of your balance')} value={data.balance.colors} options={[{ value: 'green', label: t('Green middle') }, { value: 'cream', label: t('Cream middle') }]} onChange={(graphColors) => void save(() => api.journalChoice({ date, graphColors }))} />
+              <BalanceColors colors={data.balance.colors} />
+            </Card>
+          ) : null}
           {data.checkIns.offered ? (
             <Card>
               <H2>{t('Evening reminder')}</H2>

@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppJournalChoiceInputGraphColors } from './appJournalChoiceInputGraphColors';
 
 export interface AppJournalChoiceInput {
   date: string;
   numbers?: boolean;
   checkIns?: boolean;
+  graphColors?: AppJournalChoiceInputGraphColors;
 }

@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food: "Your balance", a graph without numbers (decision 0056)
+
+- Only for clients whose coach switched Food on. **Everyone else's app is unchanged.**
+- The tab is now called Food («Еда»), and the first screen says what it is: your personal food assistant.
+- Your balance: warm colors for eating more than you use, green for even, blue for less. No calories. Every full day and every weigh-in adds color right away. After 7 full days and 5 weigh-ins your own line starts, from about week three it says which side you are probably on, and around week six it is fairly sure. Missed days fade it a little, nothing starts over.
+- "That's everything I ate today" is now one tap on the Food screen.
+- Choose a green or a cream middle in Food settings.
+- The first screen now also says that Claude gets your weight. People who already started read it and agree once more; everything they wrote stays.
+- Console, a client's journal, Balance and weight: the same graph with maintenance in logged calories and how sure it is. In Settings: who sees the graph, and the goal band (lose slowly, stay, gain slowly).
+
 ### Food journal, Beta (decision 0055)
 
 - For clients whose coach switches it on. **Everyone else's app is unchanged.**

@@ -3230,7 +3230,33 @@ export const GetAppJournalResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -3342,7 +3368,33 @@ export const StartAppJournalResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -3604,7 +3656,33 @@ export const WrapAppJournalDayResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -3710,7 +3788,33 @@ export const SetAppJournalWeightResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -3720,7 +3824,8 @@ export const SetAppJournalWeightResponse = zod.object({
 export const SetAppJournalChoiceBody = zod.object({
   "date": zod.string(),
   "numbers": zod.boolean().optional(),
-  "checkIns": zod.boolean().optional()
+  "checkIns": zod.boolean().optional(),
+  "graphColors": zod.enum(['green', 'cream']).optional()
 })
 
 export const SetAppJournalChoiceResponse = zod.object({
@@ -3817,7 +3922,33 @@ export const SetAppJournalChoiceResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -3925,7 +4056,33 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -4043,7 +4200,33 @@ export const EraseAppJournalResponse = zod.object({
   "on": zod.boolean(),
   "hour": zod.int()
 }),
-  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked')
+  "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
+  "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
+  "balance": zod.union([zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "resting": zod.union([zod.literal('little_food'),zod.literal('fast_loss'),zod.literal('talk'),zod.literal(null)]).nullable()
+}).describe('Your balance (decision 0056): positions from -1 (eating less than you use) to 1 (more), never calories'),zod.null()])
 })
 
 
@@ -4075,7 +4258,9 @@ export const GetCoachCompanionResponse = zod.object({
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),
   "goalWeight": zod.number().nullable(),
-  "guidance": zod.string().nullable()
+  "guidance": zod.string().nullable(),
+  "graph": zod.enum(['client', 'coach']).describe('Who sees Your balance'),
+  "goalBand": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable()
 }),
   "usage": zod.object({
   "possibleDays": zod.int(),
@@ -4177,7 +4362,9 @@ export const SetCoachCompanionBody = zod.object({
   "checkInHour": zod.int().optional(),
   "goal": zod.string().nullish(),
   "goalWeight": zod.number().nullish(),
-  "guidance": zod.string().nullish()
+  "guidance": zod.string().nullish(),
+  "graph": zod.enum(['client', 'coach']).optional(),
+  "goalBand": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullish()
 })
 
 export const SetCoachCompanionResponse = zod.object({
@@ -4200,7 +4387,9 @@ export const SetCoachCompanionResponse = zod.object({
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),
   "goalWeight": zod.number().nullable(),
-  "guidance": zod.string().nullable()
+  "guidance": zod.string().nullable(),
+  "graph": zod.enum(['client', 'coach']).describe('Who sees Your balance'),
+  "goalBand": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable()
 }),
   "usage": zod.object({
   "possibleDays": zod.int(),
@@ -4279,6 +4468,41 @@ export const GetCoachJournalQueryParams = zod.object({
 })
 
 export const GetCoachJournalResponse = zod.object({
+  "balance": zod.object({
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading']),
+  "strength": zod.number().describe('0 = grey, 1 = full color'),
+  "points": zod.array(zod.object({
+  "date": zod.string(),
+  "full": zod.boolean().describe('Called complete, and everything on it was read'),
+  "line": zod.number().nullable().describe('Average of the full days of the last seven'),
+  "day": zod.number().nullable().describe('That day alone')
+})),
+  "latest": zod.number().nullable(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "needFullDays": zod.int(),
+  "needWeighIns": zod.int(),
+  "days": zod.int().describe('How many days the graph is wide'),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "band": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "colors": zod.enum(['green', 'cream']),
+  "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
+  "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "sided": zod.boolean().describe('The scale has said enough to name a side; before that the client gets no side and no goal'),
+  "maintenance": zod.union([zod.object({
+  "low": zod.int(),
+  "high": zod.int()
+}),zod.null()]),
+  "logged": zod.union([zod.object({
+  "low": zod.int(),
+  "high": zod.int()
+}),zod.null()]),
+  "loggedDays": zod.int(),
+  "hidden": zod.union([zod.literal('pregnant'),zod.literal('eating_disorder'),zod.literal('no_weight'),zod.literal('setting'),zod.literal('alert'),zod.literal(null)]).nullable().describe('Why the client does not see the graph')
+}),
   "preparing": zod.boolean().describe('A call sheet is being written'),
   "sheetProblem": zod.string().nullable(),
   "client": zod.object({
@@ -4297,7 +4521,9 @@ export const GetCoachJournalResponse = zod.object({
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),
   "goalWeight": zod.number().nullable(),
-  "guidance": zod.string().nullable()
+  "guidance": zod.string().nullable(),
+  "graph": zod.enum(['client', 'coach']).describe('Who sees Your balance'),
+  "goalBand": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable()
 }),
   "health": zod.array(zod.string()).describe('Safety questions answered yes, and allergies'),
   "consentAt": zod.string().nullable(),

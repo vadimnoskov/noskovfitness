@@ -71,7 +71,7 @@ export type NumbersSetting = 'client' | 'off' | 'on';
 export interface NumbersFacts { numbers: NumbersSetting; showCalories: boolean; choice: boolean; startedOn: string | null; hold: boolean }
 export const FIRST_WEEK_DAYS = 7;
 const dayMs = 86400000;
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / dayMs);
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / dayMs);
 
 /**
  * Protein and fiber: none in the first week, then the client's choice, unless the coach fixed it. Calories: never,
