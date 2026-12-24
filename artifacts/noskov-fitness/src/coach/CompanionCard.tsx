@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getGetCoachCompanionQueryKey, getGetCoachJournalQueryKey, getGetCoachOverviewQueryKey, useGetCoachCompanion, useSetCoachCompanion, type CoachCompanion, type CompanionSettings, type CompanionSettingsInput } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
 
-const NEW: CompanionSettings = { companion: false, workouts: true, coachId: null, weight: true, numbers: 'client', showCalories: false, checkIns: true, checkInHour: 19, goal: null, goalWeight: null, guidance: null };
+const NEW: CompanionSettings = { companion: false, workouts: true, coachId: null, weight: true, numbers: 'client', showCalories: false, checkIns: true, checkInHour: 19, goal: null, goalWeight: null, guidance: null, graph: 'client', goalBand: null };
 export const errText = (e: unknown, fallback: string) => (e as { data?: { error?: string } } | null)?.data?.error ?? fallback;
 export const useCompanion = (days = 30) => { const q = useGetCoachCompanion({ days }, { query: { queryKey: getGetCoachCompanionQueryKey({ days }) } }); return { ...q, d: q.data as CoachCompanion | undefined }; };
 /** Everything that shows these settings loads again. */
@@ -54,16 +54,29 @@ export function CompanionCard({ athleteId, name, inJournal }: { athleteId: strin
       </label>
       {client?.startedOn ? <div className="note">A new coach can read only after {name} agrees to it in the app. Your goal and notes below are cleared.</div> : null}
       {coach && !coach.hasEmail ? <div className="warnbox">{coach.name} has no email in the app, so safety alerts only show in Needs you. Add one in Members.</div> : null}
-      <Switch label="Food journal" note={s.companion ? `${name} has a Journal tab. Off hides it and keeps what was written.` : `Adds a Journal tab to ${name}'s app. ${name} agrees and answers a few safety questions first.`} on={s.companion} disabled={busy || (!s.companion && !s.coachId)} onChange={(companion) => set({ companion })} />
+      <Switch label="Food journal" note={s.companion ? `${name} has a Food tab. Off hides it and keeps what was written.` : `Adds a Food tab to ${name}'s app. ${name} agrees and answers a few safety questions first.`} on={s.companion} disabled={busy || (!s.companion && !s.coachId)} onChange={(companion) => set({ companion })} />
       <Switch label="Workouts" note={s.workouts ? `${name} sees Today and Progress as usual.` : `Today and Progress are hidden. Results are kept and come back when you turn this on.`} on={s.workouts} disabled={busy} onChange={(workouts) => set({ workouts })} />
       {s.companion ? (
         <>
-          <Switch label="Weight" note="One short number field in the journal." on={s.weight} disabled={busy} onChange={(weight) => set({ weight })} />
+          <Switch label="Weight" note="One short number field in the journal. The balance graph needs it." on={s.weight} disabled={busy} onChange={(weight) => set({ weight })} />
           <label className="f">Protein and fiber estimates for {name}
             <select className="in" value={s.numbers} disabled={busy} onChange={(e) => set({ numbers: e.target.value as CompanionSettings['numbers'] })}>
               <option value="client">Hidden the first week, then {name} chooses</option><option value="off">Always hidden</option><option value="on">Shown</option>
             </select>
           </label>
+          <label className="f">Who sees the balance graph
+            <select className="in" value={s.graph} disabled={busy} onChange={(e) => set({ graph: e.target.value as CompanionSettings['graph'] })}>
+              <option value="client">{name}: grey at first, colors when ready</option><option value="coach">Only {coach && !mine ? coach.name.split(' ')[0] : 'you'}</option>
+            </select>
+          </label>
+          <div className="note">No numbers on it. Never shown to {name} during pregnancy, after an eating disorder, or while a safety alert is open.</div>
+          {mine ? (
+            <label className="f">Goal band on the graph
+              <select className="in" value={s.goalBand ?? ''} disabled={busy} onChange={(e) => set({ goalBand: (e.target.value || null) as CompanionSettings['goalBand'] })}>
+                <option value="">No band yet</option><option value="lose">Lose slowly</option><option value="stay">Stay</option><option value="gain">Gain slowly</option>
+              </select>
+            </label>
+          ) : null}
           <Switch label="Show calories to the client" note="Rarely a good idea: they are estimates, and people fix on them. You always see them." on={s.showCalories} disabled={busy} onChange={(showCalories) => set({ showCalories })} />
           <div className="row">
             <Switch label="Evening email" note="Only on days with nothing written. Stops after three without an answer." on={s.checkIns} disabled={busy} onChange={(checkIns) => set({ checkIns })} />

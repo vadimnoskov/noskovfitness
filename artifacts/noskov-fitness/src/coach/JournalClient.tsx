@@ -5,12 +5,13 @@ import { getGetCoachJournalQueryKey, useCoachJournalAction, useGetCoachJournal, 
 import { niceDate, shortDay, since } from './format';
 import { CompanionCard, errText, useRefreshJournal } from './CompanionCard';
 import { Usage, usd } from './Journals';
+import { BalanceView } from './BalanceView';
 
 type Act = (i: Omit<CoachJournalActionInput, 'athleteId'>, done?: () => void) => void;
 const r = (x: { low: number; high: number }) => (x.low === x.high ? `${x.low}` : `${x.low}–${x.high}`);
 const SOURCE = { own: 'their usual', label: 'label', usda: 'USDA', guess: 'guess' } as const;
 const LEVEL = ['', 'low', 'medium', 'high'];
-const TABS = [['journal', 'Journal'], ['call', 'Call sheet'], ['weight', 'Weight'], ['use', 'Use and log'], ['settings', 'Settings']] as const;
+const TABS = [['journal', 'Journal'], ['call', 'Call sheet'], ['weight', 'Balance and weight'], ['use', 'Use and log'], ['settings', 'Settings']] as const;
 
 export function ClientJournal({ athleteId }: { athleteId: string }) {
   const [days, setDays] = useState(14);
@@ -53,7 +54,7 @@ export function ClientJournal({ athleteId }: { athleteId: string }) {
           {days < 90 ? <div><button className="b g sm" type="button" onClick={() => setDays(days < 30 ? 30 : 90)}>Show {days < 30 ? 30 : 90} days</button></div> : null}
         </>
       ) : tab === 'call' ? <Sheets d={d} name={name} act={act} busy={run.isPending} />
-        : tab === 'weight' ? <Weights d={d} />
+        : tab === 'weight' ? <><BalanceView d={d} name={name} onSettings={() => setTab('settings')} /><Weights d={d} /></>
           : tab === 'use' ? (
             <div className="grid">
               <div className="card"><h2>Use, last 30 days</h2><Usage u={[d.usage]} /><div className="note">AI cost: {usd(d.usage.costUsd)}{d.usage.monthCostUsd !== null ? `, about ${usd(d.usage.monthCostUsd)} a month at this pace` : ''}.</div></div>

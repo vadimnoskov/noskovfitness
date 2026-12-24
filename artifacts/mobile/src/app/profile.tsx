@@ -150,7 +150,7 @@ export default function Profile() {
           {workouts ? row(t('Your answers'), t('equipment, days, goals'), () => router.push('/intake')) : null}
           {row(t('Units'), me?.user.units ?? 'lb')}
           {row(t('History'), '', () => router.push('/history'))}
-          {me?.features.journal ? row(t('Food journal'), t('settings'), () => router.push('/journal-settings')) : null}
+          {me?.features.journal ? row(t('Food'), t('settings'), () => router.push('/journal-settings')) : null}
         </View>
       </Card>
 

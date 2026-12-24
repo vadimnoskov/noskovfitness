@@ -511,6 +511,8 @@ export const companionSettings = pgTable('companion_settings', {
   checkInsChoice: boolean('check_ins_choice').notNull().default(true),
   /** What they work toward, the goal weight, and what the coach tells the Companion about them. */
   goal: text('goal'), goalWeight: numeric('goal_weight'), guidance: text('guidance'),
+  /** "Your balance" (decision 0056): who sees the graph, the coach's goal band (lose, stay or gain; none until set), and the client's own choice of colors. */
+  graph: text('graph').notNull().default('client'), goalBand: text('goal_band'), graphColors: text('graph_colors').notNull().default('green'),
   timeZone: text('time_zone').notNull().default('America/New_York'),
   /** The client's OK: when, to which wording, and for which coach. A new coach needs a new OK before reading anything. */
   consentAt: timestamp('consent_at', { withTimezone: true }), consentVersion: integer('consent_version'), consentCoachId: text('consent_coach_id'),
@@ -520,7 +522,8 @@ export const companionSettings = pgTable('companion_settings', {
   /** Quiet until the coach has looked (a safety kind, or 'start'): no AI, no numbers, no reminders. */
   hold: text('hold'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`)]);
+}, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`),
+  check('companion_settings_graph_check', sql`${t.graph} IN ('client','coach')`), check('companion_settings_goal_band_check', sql`${t.goalBand} IN ('lose','stay','gain')`), check('companion_settings_graph_colors_check', sql`${t.graphColors} IN ('green','cream')`)]);
 
 /** One line in the journal: something eaten, a note, or the evening wrap-up. */
 export const journalEntries = pgTable('journal_entries', {

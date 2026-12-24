@@ -7,14 +7,15 @@
  * - All of this is checked here, on the server, not on the screens.
  */
 import { sql } from '@workspace/fitness-db';
-import { CLAUDE_PRICES, SAFETY_LABEL, SAFETY_LEVEL, holdsCompanion, type NumbersSetting, type SafetyKind, type SafetyLevel } from '@workspace/fitness-core';
+import { CLAUDE_PRICES, SAFETY_LABEL, SAFETY_LEVEL, holdsCompanion, type GoalBand, type NumbersSetting, type SafetyKind, type SafetyLevel } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { coachesAthlete } from './data';
 import { sendEmail } from './email';
 import { logger } from '../lib/logger';
 
-export const CONSENT_VERSION = 1;
+/** 2 (December 2026): the first screen also names the weight that Claude gets. Whoever agreed to an earlier text is asked again. */
+export const CONSENT_VERSION = 2;
 export const DEFAULT_MODEL = 'claude-opus-5-6';
 export const MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6'];
 export const DEFAULT_MONTH_LIMIT = 75;
@@ -22,6 +23,7 @@ export const DEFAULT_MONTH_LIMIT = 75;
 export interface Settings {
   athleteId: string; companion: boolean; workouts: boolean; coachId: string | null; weight: boolean; numbers: NumbersSetting; numbersChoice: boolean; showCalories: boolean;
   checkIns: boolean; checkInHour: number; checkInsChoice: boolean; goal: string | null; goalWeight: number | null; guidance: string | null; timeZone: string;
+  graph: 'client' | 'coach'; goalBand: GoalBand | null; graphColors: 'green' | 'cream';
   consentAt: string | null; consentVersion: number | null; consentCoachId: string | null; health: Health | null; startedOn: string | null; hold: string | null;
 }
 export interface Health { pregnant: boolean; eatingDisorder: boolean; diabetes: boolean; kidney: boolean; allergies: string }
@@ -30,10 +32,11 @@ export type State = 'off' | 'start' | 'waiting' | 'on';
 const toSettings = (r: Record<string, any>): Settings => ({
   athleteId: r.athlete_id, companion: r.companion, workouts: r.workouts, coachId: r.coach_id ?? null, weight: r.weight, numbers: r.numbers, numbersChoice: r.numbers_choice, showCalories: r.show_calories,
   checkIns: r.check_ins, checkInHour: r.check_in_hour, checkInsChoice: r.check_ins_choice, goal: r.goal ?? null, goalWeight: r.goal_weight ?? null, guidance: r.guidance ?? null, timeZone: r.time_zone,
+  graph: r.graph, goalBand: r.goal_band ?? null, graphColors: r.graph_colors,
   consentAt: r.consent_at ? new Date(r.consent_at).toISOString() : null, consentVersion: r.consent_version ?? null, consentCoachId: r.consent_coach_id ?? null, health: r.health ?? null, startedOn: r.started_on ?? null, hold: r.hold ?? null,
 });
 const COLS = sql`athlete_id, companion, workouts, coach_id, weight, numbers, numbers_choice, show_calories, check_ins, check_in_hour, check_ins_choice, goal, goal_weight::float8 AS goal_weight, guidance,
-  time_zone, consent_at, consent_version, consent_coach_id, health, started_on::text AS started_on, hold`;
+  graph, goal_band, graph_colors, time_zone, consent_at, consent_version, consent_coach_id, health, started_on::text AS started_on, hold`;
 
 export async function settingsOf(athleteId: string): Promise<Settings | null> {
   const [r] = await sql`SELECT ${COLS} FROM companion_settings WHERE athlete_id = ${athleteId}`;
@@ -73,7 +76,7 @@ export async function log(athleteId: string, actor: 'client' | 'coach' | 'compan
 
 export interface SettingsInput {
   athleteId: string; companion?: boolean; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showCalories?: boolean; checkIns?: boolean; checkInHour?: number;
-  goal?: string | null; goalWeight?: number | null; guidance?: string | null;
+  goal?: string | null; goalWeight?: number | null; guidance?: string | null; graph?: 'client' | 'coach'; goalBand?: GoalBand | null;
 }
 /** Everyone who can be someone's designated coach: the head coaches and whoever coaches a program. */
 export async function coaches(): Promise<{ id: string; name: string; hasEmail: boolean }[]> {
@@ -94,21 +97,21 @@ export async function change(user: User, i: SettingsInput): Promise<void> {
   const coachId = i.coachId ?? before?.coachId ?? null;
   if (i.companion && !coachId) throw new InputError('Choose their coach first: only that coach reads the journal.');
   // What the coach writes about someone is the designated coach's, like the journal itself.
-  if ((i.goal !== undefined || i.goalWeight !== undefined || i.guidance !== undefined) && coachId !== user.id) throw new InputError('Only their own coach writes the goal and the notes for the Companion.', 403);
+  if ((i.goal !== undefined || i.goalWeight !== undefined || i.guidance !== undefined || i.goalBand !== undefined) && coachId !== user.id) throw new InputError('Only their own coach writes the goal and the notes for the Companion.', 403);
   if (i.checkInHour !== undefined && !(Number.isInteger(i.checkInHour) && i.checkInHour >= 17 && i.checkInHour <= 21)) throw new InputError('Choose an hour from 5 PM to 9 PM.');
   if (i.goalWeight != null && !(i.goalWeight >= 50 && i.goalWeight <= 700)) throw new InputError('Check the goal weight.');
   const text = (v: string | null | undefined, max: number) => (v === undefined ? undefined : v?.trim().slice(0, max) || null);
   const set: Record<string, unknown> = {
     companion: i.companion, workouts: i.workouts, coach_id: i.coachId, weight: i.weight, numbers: i.numbers, show_calories: i.showCalories, check_ins: i.checkIns, check_in_hour: i.checkInHour,
-    goal: text(i.goal, 500), goal_weight: i.goalWeight, guidance: text(i.guidance, 1500),
+    goal: text(i.goal, 500), goal_weight: i.goalWeight, guidance: text(i.guidance, 1500), graph: i.graph, goal_band: i.goalBand,
   };
   for (const k of Object.keys(set)) if (set[k] === undefined) delete set[k];
   // A different coach starts without the last coach's private notes.
-  if (before && i.coachId !== undefined && i.coachId !== before.coachId) Object.assign(set, { goal: null, guidance: null, ...(set.goal !== undefined ? { goal: set.goal } : {}), ...(set.guidance !== undefined ? { guidance: set.guidance } : {}) });
+  if (before && i.coachId !== undefined && i.coachId !== before.coachId) Object.assign(set, { goal: null, guidance: null, goal_band: null, ...(set.goal_band !== undefined ? { goal_band: set.goal_band } : {}), ...(set.goal !== undefined ? { goal: set.goal } : {}), ...(set.guidance !== undefined ? { guidance: set.guidance } : {}) });
   if (!Object.keys(set).length) return;
   await sql`INSERT INTO companion_settings ${sql({ athlete_id: i.athleteId, ...set } as never)} ON CONFLICT (athlete_id) DO UPDATE SET ${sql(set as never)}, updated_at = now()`;
   // The log says which settings changed; the goal and the notes themselves stay out of it.
-  const shown = Object.fromEntries(Object.entries(set).map(([k, v]) => [k, ['goal', 'guidance', 'goal_weight'].includes(k) ? 'changed' : v]));
+  const shown = Object.fromEntries(Object.entries(set).map(([k, v]) => [k, ['goal', 'guidance', 'goal_weight', 'goal_band'].includes(k) ? 'changed' : v]));
   await log(i.athleteId, 'coach', 'settings', { by: user.id, ...shown });
 }
 

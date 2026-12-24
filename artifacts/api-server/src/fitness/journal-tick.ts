@@ -58,7 +58,7 @@ export function eveningEmail(name: string, coach: string, ru: boolean): { subjec
 
 ${url()}
 
-Не хочется сегодня? Ничего страшного, завтра новый день. Эти письма можно выключить в дневнике, внизу, в «Настройках дневника».
+Не хочется сегодня? Ничего страшного, завтра новый день. Эти письма можно выключить в разделе «Еда», внизу, в «Настройках еды».
 
 Noskov Fitness, для ${coach} и тебя` };
   return { subject: 'How was today?', text: `Hi ${name},
@@ -67,7 +67,7 @@ Your journal is still empty today. A few words are enough, like "oatmeal, soup, 
 
 ${url()}
 
-Not today? That's fine, tomorrow is a new day. You can turn these emails off in the journal, at the bottom under "Journal settings".
+Not today? That's fine, tomorrow is a new day. You can turn these emails off in Food, at the bottom under "Food settings".
 
 Noskov Fitness, for you and ${coach}` };
 }
