@@ -100,6 +100,8 @@ export const groups = pgTable('groups', {
   track: text('track').notNull().default('full'),
   /** The program's default for Today's warm-up, stimulus and plan (decision 0045): {warmUp?, stimulus?, plan?}; missing = by track. */
   detailDefaults: jsonb('detail_defaults'),
+  /** How many days after today people see this program's workouts in the app (decision 0054). Null = by track, -1 = no limit. */
+  daysAhead: integer('days_ahead'),
 });
 export const groupMembers = pgTable('group_members', {
   groupId: text('group_id').notNull().references(() => groups.id, { onDelete: 'cascade' }),

@@ -79,6 +79,8 @@ export const ru: Record<string, string> = {
   "Save changes": "Сохранить изменения",
   "Previous week": "Прошлая неделя",
   "Next week": "Следующая неделя",
+  "Not open yet": "Ещё закрыто",
+  "You can see this day from {date}.": "Этот день откроется: {date}.",
   "Not planned yet": "Ещё не запланировано",
   "This day's workout isn't written yet. Check back later.": "Тренировка на этот день ещё не готова. Загляни позже.",
   "Workout details": "Детали тренировки",

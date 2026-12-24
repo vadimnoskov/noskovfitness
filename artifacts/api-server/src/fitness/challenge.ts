@@ -4,6 +4,7 @@
  * add). Everyone in a challenge shares one pod and one program ("Sunday + 2", built from Minimal Equipment). Joining
  * through the challenge's link (or a challenge member's own link) is free until the challenge's trial date.
  */
+import { personToday, visibleThrough } from './ahead';
 import { sql, challengeWeekStart, challengeWeeks, sourceWeek, weekPicks, byDate, syncChallengeProgram, addDaysIso } from '@workspace/fitness-db';
 import { nyDate, workoutTitle, type Workout } from '@workspace/fitness-core';
 import { InputError } from './logging';
@@ -103,7 +104,7 @@ export async function setPark(athleteId: string, on: boolean): Promise<{ on: boo
 export const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
 
 /** The member's challenge for Today: count, weeks, this week's workouts, and the next one to do. */
-export async function appChallenge(athleteId: string, date: string, lang: 'en' | 'ru' = 'en') {
+export async function appChallenge(athleteId: string, date: string, lang: 'en' | 'ru' = 'en', now = personToday(undefined)) {
   const c = await challengeOf(athleteId, date);
   if (!c) return null;
   const weeksAll = challengeWeeks(c);
@@ -125,8 +126,8 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
     const done = new Set<string>();
     const rest = logged.filter((r) => { const d = days.find((x) => x.id === r.day_id); if (d && !done.has(d.id as string)) { done.add(d.id as string); return false; } return true; });
     for (const r of rest) { const d = days.find((x) => x.wid === r.workout_id && !done.has(x.id as string)); if (d) done.add(d.id as string); }
-    const hide = await hidesSunday(c.group_id, athleteId);
-    week = days.filter((d) => !(hide && isSunday(d.date as string))).map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: (isSunday(d.date as string) ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: done.has(d.id as string) }));
+    const [hide, through] = await Promise.all([hidesSunday(c.group_id, athleteId), visibleThrough(c.group_id, now)]);
+    week = days.filter((d) => !(hide && isSunday(d.date as string)) && !(through && (d.date as string) > through)).map((d) => ({ dayId: d.id as string, workoutId: d.wid as string, title: titleOf(d), slot: (isSunday(d.date as string) ? 'sunday' : 'home') as 'sunday' | 'home', date: d.date as string, done: done.has(d.id as string) }));
   }
   const weekDone = wi >= 0 && counts[wi]! >= c.per_week;
   const nextDay = weekDone ? undefined : week.find((d) => !d.done);

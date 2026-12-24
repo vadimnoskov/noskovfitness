@@ -37,6 +37,7 @@ import * as offerReminders from '../fitness/offer-reminders';
 import * as libraryReview from '../fitness/library-review';
 import * as challenges from '../fitness/challenge';
 import * as details from '../fitness/details';
+import * as ahead from '../fitness/ahead';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 import * as i18n from '../fitness/i18n';
 
@@ -402,7 +403,11 @@ router.post('/fitness/athletes/:athleteId/password', async (req, res) => {
 router.get('/fitness/today', wrap(async (req, res) => {
   const p = GetTodayQueryParams.safeParse(req.query);
   if (!p.success || !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
-  return logging.getToday(p.data.date, await subject(res, p.data.athleteId));
+  const who = await subject(res, p.data.athleteId), user = userOf(res)!;
+  const t = await logging.getToday(p.data.date, who);
+  // The old web page for members: no further ahead than in the app (decision 0054). Coaches see everything.
+  const limit = await data.isCoaching(user) ? null : await ahead.visibleThrough(await data.programOfAthlete(who), ahead.personToday(undefined));
+  return limit && p.data.date > limit ? { ...t, planned: [] } : t;
 }));
 
 router.get('/fitness/coaching-note', wrap(async (req, res) => {
@@ -714,9 +719,10 @@ router.get('/fitness/coach-details', wrap(async (_req, res) => {
 }));
 router.post('/fitness/coach-details', wrap(async (req, res) => {
   const p = SetCoachDetailsBody.safeParse(req.body);
-  if (!p.success) throw new logging.InputError('Choose Full, Simple or Off.');
+  if (!p.success) throw new logging.InputError('Check the program setting.');
   await coachOnly(res);
-  return SetCoachDetailsResponse.parse(await details.setProgramDefaults(p.data.programId, p.data.levels));
+  if (p.data.daysAhead !== undefined) await ahead.setDaysAhead(p.data.programId, p.data.daysAhead);
+  return SetCoachDetailsResponse.parse(p.data.levels ? await details.setProgramDefaults(p.data.programId, p.data.levels) : await details.programList());
 }));
 router.get('/fitness/coach-member-details', wrap(async (req, res) => {
   const p = GetCoachMemberDetailsQueryParams.safeParse(req.query);
@@ -756,7 +762,7 @@ router.post('/fitness/app/photo', wrap(async (req, res) => {
 router.get('/fitness/app/today', wrap(async (req, res) => {
   const p = GetAppTodayQueryParams.safeParse(req.query);
   if (!p.success || !date(p.data.date)) throw new logging.InputError('Choose a valid date.');
-  return GetAppTodayResponse.parse(i18n.todayIn(await app.today(p.data.date, await subject(res, p.data.athleteId), langOf(req, res)), langOf(req, res)));
+  return GetAppTodayResponse.parse(i18n.todayIn(await app.today(p.data.date, await subject(res, p.data.athleteId), langOf(req, res), p.data.today), langOf(req, res)));
 }));
 
 router.get('/fitness/app/history', wrap(async (req, res) => {

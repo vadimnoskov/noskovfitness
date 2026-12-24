@@ -13,6 +13,7 @@ import { Balance } from './program/Balance';
 import { ToCheck } from './program/Check';
 import { DayPanel, type Pick } from './program/Day';
 import { Plan, SHOW, type Show } from './program/Plan';
+import { DaysAheadLine } from './Ahead';
 import { Seg, errText, useBoard, usePrograms, useProgramRun, useWeeks } from './program/shared';
 
 export { usePrograms } from './program/shared';
@@ -112,6 +113,7 @@ export default function ProgramScreen() {
           </div>
         </div>
       ) : null}
+      {tab === 'plan' && main ? <DaysAheadLine ids={[main.id, ...(pair ? [pair.id] : [])]} /> : null}
       {act.error && !pick ? <div className="warnbox" role="alert">{act.error}</div> : null}
       {failed ? <div className="warnbox">Couldn't load the program. {errText(full.error ?? min.error ?? board.error)}</div>
         : tab === 'check' ? <ToCheck onDone={act.reload} />

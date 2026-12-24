@@ -16,6 +16,7 @@ import { UsualWeights } from '@/pages/account';
 import { usePrograms } from './Program';
 import { FirstRunEditor } from './FirstRun';
 import { PriceCard } from './Billing';
+import { DaysAheadCard } from './Ahead';
 import { ProgramDetailsCard } from './Details';
 
 type Profile = ProgrammingPolicy['targets'] & { workouts: number };
@@ -55,7 +56,7 @@ function Check({ name, label, value }: { name: string; label: string; value: boo
   return <label className="st-check"><input type="checkbox" name={name} defaultChecked={value} /> {label}</label>;
 }
 
-const NAV = [['schedule', 'Schedule'], ['mix', 'Mix of workouts'], ['ranking', 'How the planner picks'], ['rules', 'Rules'], ['library', 'Workout library'], ['people', 'Weights and logins'], ['price', 'Membership price'], ['first-run', 'First-run questions']] as const;
+const NAV = [['schedule', 'Schedule'], ['mix', 'Mix of workouts'], ['ranking', 'How the planner picks'], ['rules', 'Rules'], ['library', 'Workout library'], ['people', 'Weights and logins'], ['ahead', 'Days ahead in the app'], ['price', 'Membership price'], ['first-run', 'First-run questions']] as const;
 
 export default function SettingsScreen() {
   const sp = new URLSearchParams(useSearch());
@@ -204,6 +205,7 @@ export default function SettingsScreen() {
         </div>
         <div className="legacy"><UsualWeights /></div>
       </section>
+      <DaysAheadCard />
       <ProgramDetailsCard />
       <PriceCard />
       <section className="card" id="st-first-run">
@@ -242,6 +244,7 @@ function tileNote(id: string, d: SettingsData | undefined): string {
     case 'ranking': return `Variety ${p.weights.variety} · freshness ${p.weights.freshness}`;
     case 'rules': return `No repeat within ${p.rules.noRepeatWorkoutDays} days · max ${p.rules.maxMinutes} min`;
     case 'library': return 'Published workouts, import';
+    case 'ahead': return 'How far people can look, per program';
     case 'people': return 'Usual weights, passwords';
     default: return 'Comes with sign-up';
   }

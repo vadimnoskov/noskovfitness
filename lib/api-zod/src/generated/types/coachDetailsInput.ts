@@ -9,5 +9,10 @@ import type { DetailLevelsInput } from './detailLevelsInput';
 
 export interface CoachDetailsInput {
   programId: string;
-  levels: DetailLevelsInput;
+  levels?: DetailLevelsInput;
+  /**
+     * How many days after today people see in the app (decision 0054); null = no limit
+     * @nullable
+     */
+  daysAhead?: number | null;
 }

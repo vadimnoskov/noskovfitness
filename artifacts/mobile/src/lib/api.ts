@@ -74,7 +74,7 @@ export const api = {
   deleteAccount: (confirm: string) => call<{ ok: true }>('/app/delete-account', { method: 'POST', body: JSON.stringify({ confirm }) }),
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),
-  today: (date: string) => call<AppToday>(`/app/today${q({ date })}`),
+  today: (date: string) => call<AppToday>(`/app/today${q({ date, today: localDate() })}`),
   challenge: (date: string) => call<AppChallengeBoard>(`/app/challenge${q({ date })}`),
   history: (opts: { q?: string; offset?: number } = {}) => call<AppHistory>(`/app/history${q(opts)}`),
   pod: (date: string) => call<AppPod>(`/app/pod${q({ date })}`),
