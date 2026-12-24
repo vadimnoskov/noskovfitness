@@ -5,6 +5,702 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface JournalRange {
+  low: number;
+  high: number;
+}
+
+/**
+ * Ranges the client may see now; null = not shown to them
+ */
+export interface JournalNumbers {
+  kcal: JournalRange | null;
+  protein: JournalRange | null;
+  fiber: JournalRange | null;
+}
+
+/**
+ * 1 low, 2 okay, 3 high
+ */
+export interface JournalWrap {
+  /** @nullable */
+  hunger: number | null;
+  /** @nullable */
+  energy: number | null;
+  /** @nullable */
+  stress: number | null;
+}
+
+export type AppJournalEntryKind = typeof AppJournalEntryKind[keyof typeof AppJournalEntryKind];
+
+
+export const AppJournalEntryKind = {
+  entry: 'entry',
+  wrap: 'wrap',
+} as const;
+
+export type AppJournalEntryStatus = typeof AppJournalEntryStatus[keyof typeof AppJournalEntryStatus];
+
+
+export const AppJournalEntryStatus = {
+  pending: 'pending',
+  done: 'done',
+  failed: 'failed',
+  saved: 'saved',
+} as const;
+
+export interface AppJournalEntry {
+  id: string;
+  kind: AppJournalEntryKind;
+  at: string;
+  date: string;
+  body: string;
+  hasPhoto: boolean;
+  status: AppJournalEntryStatus;
+  /** @nullable */
+  title: string | null;
+  /** What it understood, e.g. 2 boiled eggs */
+  foods: string[];
+  /** @nullable */
+  reply: string | null;
+  /** @nullable */
+  question: string | null;
+  /** @nullable */
+  answer: string | null;
+  /**
+     * 1 helpful, -1 not
+     * @nullable
+     */
+  rating: number | null;
+  numbers: JournalNumbers | null;
+  /** The reply is a fixed safety message */
+  support: boolean;
+  /** @nullable */
+  coachNote: string | null;
+  wrap: JournalWrap | null;
+  complete: boolean;
+}
+
+export type AppJournalNoteKind = typeof AppJournalNoteKind[keyof typeof AppJournalNoteKind];
+
+
+export const AppJournalNoteKind = {
+  try: 'try',
+  agreed: 'agreed',
+  message: 'message',
+} as const;
+
+export interface AppJournalNote {
+  id: string;
+  kind: AppJournalNoteKind;
+  body: string;
+  createdAt: string;
+  /**
+     * yes or no
+     * @nullable
+     */
+  reply: string | null;
+  /**
+     * helped, same or not_tried
+     * @nullable
+     */
+  outcome: string | null;
+  askOutcome: boolean;
+}
+
+/**
+ * start = needs their OK first; waiting = their coach looks at the answers first
+ */
+export type AppJournalState = typeof AppJournalState[keyof typeof AppJournalState];
+
+
+export const AppJournalState = {
+  off: 'off',
+  start: 'start',
+  waiting: 'waiting',
+  on: 'on',
+} as const;
+
+export type AppJournalDaysItem = {
+  date: string;
+  entries: number;
+};
+
+export type AppJournalUsualItem = {
+  id: string;
+  name: string;
+};
+
+export type AppJournalWeight = {
+  on: boolean;
+  unit: string;
+  /**
+     * On this date
+     * @nullable
+     */
+  value: number | null;
+  /** @nullable */
+  lastDate: string | null;
+  /** @nullable */
+  lastValue: number | null;
+  /**
+     * Along the trend line
+     * @nullable
+     */
+  change: number | null;
+  /** @nullable */
+  changeDays: number | null;
+};
+
+export type AppJournalNumbers = {
+  shown: boolean;
+  calories: boolean;
+  canChoose: boolean;
+  choice: boolean;
+  firstWeek: boolean;
+};
+
+export type AppJournalCheckIns = {
+  offered: boolean;
+  on: boolean;
+  hour: number;
+};
+
+export interface AppJournal {
+  /** start = needs their OK first; waiting = their coach looks at the answers first */
+  state: AppJournalState;
+  date: string;
+  coachName: string;
+  days: AppJournalDaysItem[];
+  entries: AppJournalEntry[];
+  day: JournalNumbers | null;
+  wrapped: boolean;
+  usual: AppJournalUsualItem[];
+  notes: AppJournalNote[];
+  weight: AppJournalWeight;
+  numbers: AppJournalNumbers;
+  checkIns: AppJournalCheckIns;
+  /** Saving works; the Companion answers again after the coach has looked */
+  quiet: boolean;
+}
+
+export interface AppJournalStart {
+  date: string;
+  agree: boolean;
+  timeZone: string;
+  pregnant: boolean;
+  eatingDisorder: boolean;
+  diabetes: boolean;
+  kidney: boolean;
+  allergies: string;
+}
+
+export interface AppJournalId {
+  id: string;
+}
+
+export interface AppJournalEntryInput {
+  clientId: string;
+  date: string;
+  body: string;
+  /** JPEG, base64 */
+  photo?: string;
+  usualId?: string;
+  /** How long writing it took */
+  seconds?: number;
+  timeZone?: string;
+}
+
+export type AppJournalEntryChangeAction = typeof AppJournalEntryChangeAction[keyof typeof AppJournalEntryChangeAction];
+
+
+export const AppJournalEntryChangeAction = {
+  answer: 'answer',
+  skip: 'skip',
+  edit: 'edit',
+  rate: 'rate',
+  delete: 'delete',
+} as const;
+
+export interface AppJournalEntryChange {
+  id: string;
+  action: AppJournalEntryChangeAction;
+  text?: string;
+  rating?: number;
+}
+
+export interface AppJournalEntryChanged {
+  entry: AppJournalEntry | null;
+}
+
+export interface AppJournalWrapInput {
+  clientId: string;
+  date: string;
+  wrap: JournalWrap;
+  body: string;
+  complete: boolean;
+}
+
+export interface AppJournalWeightInput {
+  date: string;
+  /** @nullable */
+  value: number | null;
+}
+
+export interface AppJournalChoiceInput {
+  date: string;
+  numbers?: boolean;
+  checkIns?: boolean;
+}
+
+export type AppJournalNoteAnswerReply = typeof AppJournalNoteAnswerReply[keyof typeof AppJournalNoteAnswerReply];
+
+
+export const AppJournalNoteAnswerReply = {
+  yes: 'yes',
+  no: 'no',
+} as const;
+
+export type AppJournalNoteAnswerOutcome = typeof AppJournalNoteAnswerOutcome[keyof typeof AppJournalNoteAnswerOutcome];
+
+
+export const AppJournalNoteAnswerOutcome = {
+  helped: 'helped',
+  same: 'same',
+  not_tried: 'not_tried',
+} as const;
+
+export interface AppJournalNoteAnswer {
+  date: string;
+  id: string;
+  reply?: AppJournalNoteAnswerReply;
+  outcome?: AppJournalNoteAnswerOutcome;
+}
+
+export interface AppJournalPhoto {
+  /** data:image/jpeg;base64,… */
+  photo: string;
+}
+
+export interface AppJournalErase {
+  date: string;
+  confirm: string;
+}
+
+export type CompanionSettingsNumbers = typeof CompanionSettingsNumbers[keyof typeof CompanionSettingsNumbers];
+
+
+export const CompanionSettingsNumbers = {
+  client: 'client',
+  off: 'off',
+  on: 'on',
+} as const;
+
+export interface CompanionSettings {
+  companion: boolean;
+  workouts: boolean;
+  /** @nullable */
+  coachId: string | null;
+  weight: boolean;
+  numbers: CompanionSettingsNumbers;
+  showCalories: boolean;
+  checkIns: boolean;
+  checkInHour: number;
+  /**
+     * Only for the designated coach; null for others
+     * @nullable
+     */
+  goal: string | null;
+  /** @nullable */
+  goalWeight: number | null;
+  /** @nullable */
+  guidance: string | null;
+}
+
+export type CompanionSettingsInputNumbers = typeof CompanionSettingsInputNumbers[keyof typeof CompanionSettingsInputNumbers];
+
+
+export const CompanionSettingsInputNumbers = {
+  client: 'client',
+  off: 'off',
+  on: 'on',
+} as const;
+
+export interface CompanionSettingsInput {
+  athleteId: string;
+  companion?: boolean;
+  workouts?: boolean;
+  coachId?: string;
+  weight?: boolean;
+  numbers?: CompanionSettingsInputNumbers;
+  showCalories?: boolean;
+  checkIns?: boolean;
+  checkInHour?: number;
+  /** @nullable */
+  goal?: string | null;
+  /** @nullable */
+  goalWeight?: number | null;
+  /** @nullable */
+  guidance?: string | null;
+}
+
+export interface CompanionCost {
+  key: string;
+  runs: number;
+  costUsd: number;
+}
+
+export type CompanionUsageSources = {
+  own: number;
+  label: number;
+  usda: number;
+  guess: number;
+};
+
+export interface CompanionUsage {
+  possibleDays: number;
+  daysLogged: number;
+  entries: number;
+  photos: number;
+  texts: number;
+  usuals: number;
+  wraps: number;
+  completeDays: number;
+  weighIns: number;
+  opens: number;
+  /**
+     * From starting an entry to saving it
+     * @nullable
+     */
+  medianSeconds: number | null;
+  questions: number;
+  answered: number;
+  corrections: number;
+  emails: number;
+  /** Something was written the same evening */
+  emailsAnswered: number;
+  helpful: number;
+  notHelpful: number;
+  /** @nullable */
+  lastEntry: string | null;
+  runs: number;
+  failedRuns: number;
+  /** @nullable */
+  medianAiSeconds: number | null;
+  costUsd: number;
+  /**
+     * At this pace, for 30 days; null in the first 3 days
+     * @nullable
+     */
+  monthCostUsd: number | null;
+  costBy: CompanionCost[];
+  sources: CompanionUsageSources;
+  /**
+     * How wide the calorie estimates are, plus or minus
+     * @nullable
+     */
+  spreadPercent: number | null;
+  coachReads: number;
+  triesSent: number;
+  triesAccepted: number;
+  triesHelped: number;
+  photoMb: number;
+}
+
+export type CompanionClientState = typeof CompanionClientState[keyof typeof CompanionClientState];
+
+
+export const CompanionClientState = {
+  off: 'off',
+  start: 'start',
+  waiting: 'waiting',
+  on: 'on',
+} as const;
+
+export interface CompanionClient {
+  id: string;
+  name: string;
+  /** @nullable */
+  coachName: string | null;
+  /** You are their designated coach and they agreed: you can read the journal */
+  mine: boolean;
+  state: CompanionClientState;
+  /** Open safety alerts (only counted for their designated coach) */
+  alerts: number;
+  /** @nullable */
+  startedOn: string | null;
+  hold: boolean;
+  settings: CompanionSettings;
+  usage: CompanionUsage;
+}
+
+export type CompanionModelStateModelsItem = {
+  id: string;
+  name: string;
+};
+
+export interface CompanionModelState {
+  model: string;
+  models: CompanionModelStateModelsItem[];
+  monthLimitUsd: number;
+  monthSpentUsd: number;
+  aiOn: boolean;
+  foodDataOn: boolean;
+  emailOn: boolean;
+}
+
+export interface CompanionModelInput {
+  model?: string;
+  monthLimitUsd?: number;
+}
+
+export type CoachCompanionOthersItem = {
+  id: string;
+  name: string;
+};
+
+export type CoachCompanionCoachesItem = {
+  id: string;
+  name: string;
+  hasEmail: boolean;
+};
+
+export type CoachCompanionDailyItem = {
+  date: string;
+  entries: number;
+  costUsd: number;
+};
+
+export interface CoachCompanion {
+  clients: CompanionClient[];
+  others: CoachCompanionOthersItem[];
+  coaches: CoachCompanionCoachesItem[];
+  canSetUp: boolean;
+  days: number;
+  ai: CompanionModelState;
+  daily: CoachCompanionDailyItem[];
+  costBy: CompanionCost[];
+  costByModel: CompanionCost[];
+}
+
+export type CoachJournalFoodSource = typeof CoachJournalFoodSource[keyof typeof CoachJournalFoodSource];
+
+
+export const CoachJournalFoodSource = {
+  own: 'own',
+  label: 'label',
+  usda: 'usda',
+  guess: 'guess',
+} as const;
+
+export interface CoachJournalFood {
+  name: string;
+  amount: string;
+  source: CoachJournalFoodSource;
+  grams: JournalRange;
+  kcal: JournalRange;
+  protein: JournalRange;
+}
+
+export interface CoachJournalTotals {
+  kcal: JournalRange;
+  protein: JournalRange;
+  carbs: JournalRange;
+  fat: JournalRange;
+  fiber: JournalRange;
+}
+
+export interface CoachJournalReading {
+  model: string;
+  /** @nullable */
+  title: string | null;
+  foods: CoachJournalFood[];
+  totals: CoachJournalTotals | null;
+  /** @nullable */
+  reply: string | null;
+  /** @nullable */
+  question: string | null;
+  /** @nullable */
+  noteForCoach: string | null;
+  /** @nullable */
+  costUsd: number | null;
+  /** @nullable */
+  seconds: number | null;
+}
+
+export type CoachJournalEntryKind = typeof CoachJournalEntryKind[keyof typeof CoachJournalEntryKind];
+
+
+export const CoachJournalEntryKind = {
+  entry: 'entry',
+  wrap: 'wrap',
+} as const;
+
+export interface CoachJournalEntry {
+  id: string;
+  kind: CoachJournalEntryKind;
+  at: string;
+  body: string;
+  hasPhoto: boolean;
+  status: string;
+  isFood: boolean;
+  reading: CoachJournalReading;
+  /** @nullable */
+  answer: string | null;
+  /** @nullable */
+  rating: number | null;
+  /** @nullable */
+  safety: string | null;
+  /** @nullable */
+  coachNote: string | null;
+  wrap: JournalWrap | null;
+  complete: boolean;
+  compare: CoachJournalReading | null;
+}
+
+export type CoachJournalSheetPatternsItem = {
+  what: string;
+  evidence: string;
+  sure: string;
+};
+
+export type CoachJournalSheetTriesItem = {
+  text: string;
+  why: string;
+};
+
+export interface CoachJournalSheet {
+  id: string;
+  createdAt: string;
+  fromDay: string;
+  toDay: string;
+  model: string;
+  summary: string;
+  goingWell: string[];
+  patterns: CoachJournalSheetPatternsItem[];
+  tries: CoachJournalSheetTriesItem[];
+  questions: string[];
+  watch: string[];
+}
+
+export type CoachJournalClient = {
+  id: string;
+  name: string;
+  units: string;
+};
+
+export type CoachJournalDaysItem = {
+  date: string;
+  complete: boolean;
+  totals: CoachJournalTotals | null;
+  entries: CoachJournalEntry[];
+};
+
+export type CoachJournalWeightsItem = {
+  date: string;
+  value: number;
+};
+
+export type CoachJournalTrend = {
+  perWeek: number;
+  change: number;
+  days: number;
+  latest: number;
+} | null;
+
+export type CoachJournalAlertsItemLevel = typeof CoachJournalAlertsItemLevel[keyof typeof CoachJournalAlertsItemLevel];
+
+
+export const CoachJournalAlertsItemLevel = {
+  urgent: 'urgent',
+  high: 'high',
+  watch: 'watch',
+} as const;
+
+export type CoachJournalAlertsItem = {
+  id: string;
+  kind: string;
+  label: string;
+  level: CoachJournalAlertsItemLevel;
+  /** @nullable */
+  detail: string | null;
+  createdAt: string;
+  emailed: boolean;
+  /** @nullable */
+  handledAt: string | null;
+  /** @nullable */
+  handledNote: string | null;
+  /** @nullable */
+  entryId: string | null;
+};
+
+export type CoachJournalLogItem = {
+  at: string;
+  actor: string;
+  text: string;
+};
+
+export interface CoachJournal {
+  /** A call sheet is being written */
+  preparing: boolean;
+  /** @nullable */
+  sheetProblem: string | null;
+  client: CoachJournalClient;
+  settings: CompanionSettings;
+  /** Safety questions answered yes, and allergies */
+  health: string[];
+  /** @nullable */
+  consentAt: string | null;
+  hold: boolean;
+  /** @nullable */
+  holdLabel: string | null;
+  days: CoachJournalDaysItem[];
+  weights: CoachJournalWeightsItem[];
+  trend: CoachJournalTrend;
+  notes: AppJournalNote[];
+  sheets: CoachJournalSheet[];
+  alerts: CoachJournalAlertsItem[];
+  log: CoachJournalLogItem[];
+  usage: CompanionUsage;
+}
+
+export type CoachJournalActionInputAction = typeof CoachJournalActionInputAction[keyof typeof CoachJournalActionInputAction];
+
+
+export const CoachJournalActionInputAction = {
+  comment: 'comment',
+  send: 'send',
+  closeNote: 'closeNote',
+  sheet: 'sheet',
+  compare: 'compare',
+  closeAlert: 'closeAlert',
+  resume: 'resume',
+  readAgain: 'readAgain',
+} as const;
+
+export type CoachJournalActionInputKind = typeof CoachJournalActionInputKind[keyof typeof CoachJournalActionInputKind];
+
+
+export const CoachJournalActionInputKind = {
+  try: 'try',
+  agreed: 'agreed',
+  message: 'message',
+} as const;
+
+export interface CoachJournalActionInput {
+  athleteId: string;
+  action: CoachJournalActionInputAction;
+  id?: string;
+  text?: string;
+  kind?: CoachJournalActionInputKind;
+  fromAi?: boolean;
+  days?: number;
+}
+
+export interface CoachJournalDone {
+  ok: boolean;
+}
+
 export interface FitnessPage { [key: string]: unknown }
 
 export interface TeachInput {
@@ -674,12 +1370,22 @@ export interface AppPerson {
   programId: string;
 }
 
+/**
+ * What this person's coach switched on (decision 0055). Without any settings: workouts, no journal.
+ */
+export type AppMeFeatures = {
+  journal: boolean;
+  workouts: boolean;
+};
+
 export type AppMeProgram = {
   id: string;
   name: string;
 };
 
 export interface AppMe {
+  /** What this person's coach switched on (decision 0055). Without any settings: workouts, no journal. */
+  features: AppMeFeatures;
   user: AppUser;
   /** Picture uploads are set up on the server. */
   photos: boolean;
@@ -1150,6 +1856,19 @@ export type CoachOverviewMembersItem = {
   billing: CoachOverviewMembersItemBilling;
 };
 
+export type CoachOverviewNeedsJournalItemAthlete = {
+  id: string;
+  name: string;
+};
+
+export type CoachOverviewNeedsJournalItem = {
+  id: string;
+  athlete: CoachOverviewNeedsJournalItemAthlete;
+  label: string;
+  level: string;
+  createdAt: string;
+};
+
 export type CoachOverviewNeedsWaitingItem = {
   athlete: AppPerson2;
   body: string;
@@ -1182,6 +1901,8 @@ export type CoachOverviewNeedsQuietItem = {
 };
 
 export type CoachOverviewNeeds = {
+  /** Open safety alerts from the food journals you are the designated coach of */
+  journal: CoachOverviewNeedsJournalItem[];
   /** Members asking to join a pod near them */
   podRequests: number;
   waiting: CoachOverviewNeedsWaitingItem[];
@@ -2730,5 +3451,23 @@ limit?: number;
 export type GetAppWorkoutParams = {
 workoutId: string;
 athleteId?: string;
+};
+
+export type GetAppJournalParams = {
+date: string;
+opened?: boolean;
+};
+
+export type GetAppJournalPhotoParams = {
+id: string;
+};
+
+export type GetCoachCompanionParams = {
+days?: number;
+};
+
+export type GetCoachJournalParams = {
+athleteId: string;
+days?: number;
 };
 

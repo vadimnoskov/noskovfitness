@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
+import { tick as journalTick } from "./fitness/journal-tick";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog, oneNamePerMovement } from "@workspace/fitness-db";
 
 const rawPort = process.env["PORT"];
@@ -43,6 +44,9 @@ app.listen(port, (err) => {
   // Reminders to add a card (decision 0048): also checked on requests, because an idle server is stopped.
   offerRemindersTick();
   setInterval(offerRemindersTick, 30 * 60 * 1000).unref();
+  // Food journal (decision 0055): the evening email, alert emails that failed, entries to read again.
+  journalTick();
+  setInterval(journalTick, 10 * 60 * 1000).unref();
 
   // Stored tags are derived data; recompute them once when the derivation has changed (e.g. heavy days as their own category).
   rereadIntervalWorkouts()

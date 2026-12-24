@@ -12,6 +12,8 @@ import { pausedIds } from './pause';
 import { membershipOf } from './billing';
 import { requestsFor } from './nearby-pods';
 import { areaOf } from './zips';
+import { openAlerts, withoutWorkouts } from './companion';
+import { logger } from '../lib/logger';
 
 const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minimal Equipment', minimal: 'Minimal Equipment' };
 /** Days without a logged result before someone shows under "Gone quiet". */
@@ -61,14 +63,16 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     return { programId: id, programName: nameOf(id), days: mine.length, from: (mine[0]?.date as string | undefined) ?? null };
   }).filter((p) => p.days > 0);
   const warnings = days.flatMap((d) => ((d.warnings as string[] | null) ?? []).map((text) => ({ programId: d.group_id as string, programName: nameOf(d.group_id as string), date: d.date as string, text })));
-  const quiet = members.filter((m) => !m.isCoach && !m.pausedUntil && (m.daysSince === null || m.daysSince >= QUIET_DAYS))
+  // The food journal's own alerts, for the designated coach; people without workouts aren't "quiet" for not logging any.
+  const [journal, noWorkouts] = await Promise.all([openAlerts(user).catch((e) => { logger.error({ err: String(e) }, 'Journal alerts not readable'); return []; }), withoutWorkouts()]);
+  const quiet = members.filter((m) => !m.isCoach && !m.pausedUntil && !noWorkouts.has(m.id) && (m.daysSince === null || m.daysSince >= QUIET_DAYS))
     .map((m) => ({ id: m.id, name: m.name, daysSince: m.daysSince }))
     .sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999));
   return {
     members,
     needs: {
       waiting: box.threads.filter((t) => t.waiting).map((t) => ({ athlete: t.athlete, body: t.last.body, createdAt: t.last.createdAt })),
-      proposed, warnings, quiet, podRequests: (await requestsFor(new Set(ids))).length,
+      proposed, warnings, quiet, journal, podRequests: (await requestsFor(new Set(ids))).length,
     },
   };
 }

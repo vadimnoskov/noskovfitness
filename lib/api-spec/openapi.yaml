@@ -1821,8 +1821,657 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /fitness/app/journal:
+    get:
+      operationId: getAppJournal
+      tags: [app]
+      summary: "The Food Journal for a day (decision 0055)"
+      parameters:
+        - { in: query, name: date, required: true, schema: { type: string } }
+        - { in: query, name: opened, required: false, schema: { type: boolean } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/start:
+    post:
+      operationId: startAppJournal
+      tags: [app]
+      summary: "The OK to start, with the safety questions"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalStart" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/entries:
+    post:
+      operationId: addAppJournalEntry
+      tags: [app]
+      summary: "Save something eaten or a note (saved before Claude reads it)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalEntryInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournalEntry" }
+  /fitness/app/journal/think:
+    post:
+      operationId: thinkAppJournalEntry
+      tags: [app]
+      summary: "Have the Companion read a saved entry"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournalEntry" }
+  /fitness/app/journal/entry:
+    post:
+      operationId: changeAppJournalEntry
+      tags: [app]
+      summary: "Answer the question, correct, rate or delete an entry"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalEntryChange" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournalEntryChanged" }
+  /fitness/app/journal/wrap:
+    post:
+      operationId: wrapAppJournalDay
+      tags: [app]
+      summary: "The evening wrap-up"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalWrapInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/weight:
+    post:
+      operationId: setAppJournalWeight
+      tags: [app]
+      summary: "Today's weight"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalWeightInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/choice:
+    post:
+      operationId: setAppJournalChoice
+      tags: [app]
+      summary: "My own choices: numbers, evening email"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalChoiceInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/note:
+    post:
+      operationId: answerAppJournalNote
+      tags: [app]
+      summary: "Answer something my coach sent, or say how it went"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalNoteAnswer" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/app/journal/photo:
+    get:
+      operationId: getAppJournalPhoto
+      tags: [app]
+      summary: "One of my journal photos"
+      parameters:
+        - { in: query, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournalPhoto" }
+  /fitness/app/journal/erase:
+    post:
+      operationId: eraseAppJournal
+      tags: [app]
+      summary: "Delete my whole journal"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppJournalErase" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJournal" }
+  /fitness/coach-companion:
+    get:
+      operationId: getCoachCompanion
+      tags: [fitness]
+      summary: "Console: who has the Companion, how they use it and what it costs"
+      parameters:
+        - { in: query, name: days, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachCompanion" }
+  /fitness/coach-companion/settings:
+    post:
+      operationId: setCoachCompanion
+      tags: [fitness]
+      summary: "Console: the switches and settings for one person"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanionSettingsInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanionClient" }
+  /fitness/coach-companion/model:
+    post:
+      operationId: setCompanionModel
+      tags: [fitness]
+      summary: "Console: which Claude model, and the monthly spending limit"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanionModelInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanionModelState" }
+  /fitness/coach-journal:
+    get:
+      operationId: getCoachJournal
+      tags: [fitness]
+      summary: "Console: one client's journal, for their designated coach only"
+      parameters:
+        - { in: query, name: athleteId, required: true, schema: { type: string } }
+        - { in: query, name: days, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachJournal" }
+  /fitness/coach-journal/action:
+    post:
+      operationId: coachJournalAction
+      tags: [fitness]
+      summary: "Console: comment, send, prepare the call sheet, compare models, close an alert"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachJournalActionInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachJournalDone" }
 components:
   schemas:
+    JournalRange:
+      type: object
+      required: [low, high]
+      properties: { low: { type: number }, high: { type: number } }
+    JournalNumbers:
+      type: object
+      required: [kcal, protein, fiber]
+      description: "Ranges the client may see now; null = not shown to them"
+      properties:
+        kcal: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
+        protein: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
+        fiber: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
+    JournalWrap:
+      type: object
+      required: [hunger, energy, stress]
+      description: "1 low, 2 okay, 3 high"
+      properties:
+        hunger: { type: [integer, "null"] }
+        energy: { type: [integer, "null"] }
+        stress: { type: [integer, "null"] }
+    AppJournalEntry:
+      type: object
+      required: [id, kind, at, date, body, hasPhoto, status, title, foods, reply, question, answer, rating, numbers, support, coachNote, wrap, complete]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [entry, wrap] }
+        at: { type: string }
+        date: { type: string }
+        body: { type: string }
+        hasPhoto: { type: boolean }
+        status: { type: string, enum: [pending, done, failed, saved] }
+        title: { type: [string, "null"] }
+        foods: { type: array, items: { type: string }, description: "What it understood, e.g. 2 boiled eggs" }
+        reply: { type: [string, "null"] }
+        question: { type: [string, "null"] }
+        answer: { type: [string, "null"] }
+        rating: { type: [integer, "null"], description: "1 helpful, -1 not" }
+        numbers: { oneOf: [{ $ref: "#/components/schemas/JournalNumbers" }, { type: "null" }] }
+        support: { type: boolean, description: "The reply is a fixed safety message" }
+        coachNote: { type: [string, "null"] }
+        wrap: { oneOf: [{ $ref: "#/components/schemas/JournalWrap" }, { type: "null" }] }
+        complete: { type: boolean }
+    AppJournalNote:
+      type: object
+      required: [id, kind, body, createdAt, reply, outcome, askOutcome]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [try, agreed, message] }
+        body: { type: string }
+        createdAt: { type: string }
+        reply: { type: [string, "null"], description: "yes or no" }
+        outcome: { type: [string, "null"], description: "helped, same or not_tried" }
+        askOutcome: { type: boolean }
+    AppJournal:
+      type: object
+      required: [state, date, coachName, days, entries, day, wrapped, usual, notes, weight, numbers, checkIns, quiet]
+      properties:
+        state: { type: string, enum: ["off", start, waiting, "on"], description: "start = needs their OK first; waiting = their coach looks at the answers first" }
+        date: { type: string }
+        coachName: { type: string }
+        days: { type: array, items: { type: object, required: [date, entries], properties: { date: { type: string }, entries: { type: integer } } } }
+        entries: { type: array, items: { $ref: "#/components/schemas/AppJournalEntry" } }
+        day: { oneOf: [{ $ref: "#/components/schemas/JournalNumbers" }, { type: "null" }] }
+        wrapped: { type: boolean }
+        usual: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+        notes: { type: array, items: { $ref: "#/components/schemas/AppJournalNote" } }
+        weight:
+          type: object
+          required: ["on", unit, value, lastDate, lastValue, change, changeDays]
+          properties:
+            on: { type: boolean }
+            unit: { type: string }
+            value: { type: [number, "null"], description: "On this date" }
+            lastDate: { type: [string, "null"] }
+            lastValue: { type: [number, "null"] }
+            change: { type: [number, "null"], description: "Along the trend line" }
+            changeDays: { type: [integer, "null"] }
+        numbers:
+          type: object
+          required: [shown, calories, canChoose, choice, firstWeek]
+          properties:
+            shown: { type: boolean }
+            calories: { type: boolean }
+            canChoose: { type: boolean }
+            choice: { type: boolean }
+            firstWeek: { type: boolean }
+        checkIns:
+          type: object
+          required: [offered, "on", hour]
+          properties:
+            offered: { type: boolean }
+            on: { type: boolean }
+            hour: { type: integer }
+        quiet: { type: boolean, description: "Saving works; the Companion answers again after the coach has looked" }
+    AppJournalStart:
+      type: object
+      required: [date, agree, timeZone, pregnant, eatingDisorder, diabetes, kidney, allergies]
+      properties:
+        date: { type: string }
+        agree: { type: boolean }
+        timeZone: { type: string }
+        pregnant: { type: boolean }
+        eatingDisorder: { type: boolean }
+        diabetes: { type: boolean }
+        kidney: { type: boolean }
+        allergies: { type: string }
+    AppJournalId:
+      type: object
+      required: [id]
+      properties: { id: { type: string } }
+    AppJournalEntryInput:
+      type: object
+      required: [clientId, date, body]
+      properties:
+        clientId: { type: string }
+        date: { type: string }
+        body: { type: string }
+        photo: { type: string, description: "JPEG, base64" }
+        usualId: { type: string }
+        seconds: { type: number, description: "How long writing it took" }
+        timeZone: { type: string }
+    AppJournalEntryChange:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [answer, skip, edit, rate, delete] }
+        text: { type: string }
+        rating: { type: integer }
+    AppJournalEntryChanged:
+      type: object
+      required: [entry]
+      properties: { entry: { oneOf: [{ $ref: "#/components/schemas/AppJournalEntry" }, { type: "null" }] } }
+    AppJournalWrapInput:
+      type: object
+      required: [clientId, date, wrap, body, complete]
+      properties:
+        clientId: { type: string }
+        date: { type: string }
+        wrap: { $ref: "#/components/schemas/JournalWrap" }
+        body: { type: string }
+        complete: { type: boolean }
+    AppJournalWeightInput:
+      type: object
+      required: [date, value]
+      properties: { date: { type: string }, value: { type: [number, "null"] } }
+    AppJournalChoiceInput:
+      type: object
+      required: [date]
+      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean } }
+    AppJournalNoteAnswer:
+      type: object
+      required: [date, id]
+      properties:
+        date: { type: string }
+        id: { type: string }
+        reply: { type: string, enum: ["yes", "no"] }
+        outcome: { type: string, enum: [helped, same, not_tried] }
+    AppJournalPhoto:
+      type: object
+      required: [photo]
+      properties: { photo: { type: string, description: "data:image/jpeg;base64,…" } }
+    AppJournalErase:
+      type: object
+      required: [date, confirm]
+      properties: { date: { type: string }, confirm: { type: string } }
+    CompanionSettings:
+      type: object
+      required: [companion, workouts, coachId, weight, numbers, showCalories, checkIns, checkInHour, goal, goalWeight, guidance]
+      properties:
+        companion: { type: boolean }
+        workouts: { type: boolean }
+        coachId: { type: [string, "null"] }
+        weight: { type: boolean }
+        numbers: { type: string, enum: [client, "off", "on"] }
+        showCalories: { type: boolean }
+        checkIns: { type: boolean }
+        checkInHour: { type: integer }
+        goal: { type: [string, "null"], description: "Only for the designated coach; null for others" }
+        goalWeight: { type: [number, "null"] }
+        guidance: { type: [string, "null"] }
+    CompanionSettingsInput:
+      type: object
+      required: [athleteId]
+      properties:
+        athleteId: { type: string }
+        companion: { type: boolean }
+        workouts: { type: boolean }
+        coachId: { type: string }
+        weight: { type: boolean }
+        numbers: { type: string, enum: [client, "off", "on"] }
+        showCalories: { type: boolean }
+        checkIns: { type: boolean }
+        checkInHour: { type: integer }
+        goal: { type: [string, "null"] }
+        goalWeight: { type: [number, "null"] }
+        guidance: { type: [string, "null"] }
+    CompanionCost:
+      type: object
+      required: [key, runs, costUsd]
+      properties: { key: { type: string }, runs: { type: integer }, costUsd: { type: number } }
+    CompanionUsage:
+      type: object
+      required: [possibleDays, daysLogged, entries, photos, texts, usuals, wraps, completeDays, weighIns, opens, medianSeconds, questions, answered, corrections, emails, emailsAnswered, helpful, notHelpful, lastEntry, runs, failedRuns, medianAiSeconds, costUsd, monthCostUsd, costBy, sources, spreadPercent, coachReads, triesSent, triesAccepted, triesHelped, photoMb]
+      properties:
+        possibleDays: { type: integer }
+        daysLogged: { type: integer }
+        entries: { type: integer }
+        photos: { type: integer }
+        texts: { type: integer }
+        usuals: { type: integer }
+        wraps: { type: integer }
+        completeDays: { type: integer }
+        weighIns: { type: integer }
+        opens: { type: integer }
+        medianSeconds: { type: [number, "null"], description: "From starting an entry to saving it" }
+        questions: { type: integer }
+        answered: { type: integer }
+        corrections: { type: integer }
+        emails: { type: integer }
+        emailsAnswered: { type: integer, description: "Something was written the same evening" }
+        helpful: { type: integer }
+        notHelpful: { type: integer }
+        lastEntry: { type: [string, "null"] }
+        runs: { type: integer }
+        failedRuns: { type: integer }
+        medianAiSeconds: { type: [number, "null"] }
+        costUsd: { type: number }
+        monthCostUsd: { type: [number, "null"], description: "At this pace, for 30 days; null in the first 3 days" }
+        costBy: { type: array, items: { $ref: "#/components/schemas/CompanionCost" } }
+        sources: { type: object, required: [own, label, usda, guess], properties: { own: { type: integer }, label: { type: integer }, usda: { type: integer }, guess: { type: integer } } }
+        spreadPercent: { type: [number, "null"], description: "How wide the calorie estimates are, plus or minus" }
+        coachReads: { type: integer }
+        triesSent: { type: integer }
+        triesAccepted: { type: integer }
+        triesHelped: { type: integer }
+        photoMb: { type: number }
+    CompanionClient:
+      type: object
+      required: [id, name, coachName, mine, state, alerts, startedOn, settings, usage, hold]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        coachName: { type: [string, "null"] }
+        mine: { type: boolean, description: "You are their designated coach and they agreed: you can read the journal" }
+        state: { type: string, enum: ["off", start, waiting, "on"] }
+        alerts: { type: integer, description: "Open safety alerts (only counted for their designated coach)" }
+        startedOn: { type: [string, "null"] }
+        hold: { type: boolean }
+        settings: { $ref: "#/components/schemas/CompanionSettings" }
+        usage: { $ref: "#/components/schemas/CompanionUsage" }
+    CompanionModelState:
+      type: object
+      required: [model, models, monthLimitUsd, monthSpentUsd, aiOn, foodDataOn, emailOn]
+      properties:
+        model: { type: string }
+        models: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+        monthLimitUsd: { type: number }
+        monthSpentUsd: { type: number }
+        aiOn: { type: boolean }
+        foodDataOn: { type: boolean }
+        emailOn: { type: boolean }
+    CompanionModelInput:
+      type: object
+      properties: { model: { type: string }, monthLimitUsd: { type: number } }
+    CoachCompanion:
+      type: object
+      required: [clients, others, coaches, canSetUp, days, ai, daily, costBy, costByModel]
+      properties:
+        clients: { type: array, items: { $ref: "#/components/schemas/CompanionClient" } }
+        others: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+        coaches: { type: array, items: { type: object, required: [id, name, hasEmail], properties: { id: { type: string }, name: { type: string }, hasEmail: { type: boolean } } } }
+        canSetUp: { type: boolean }
+        days: { type: integer }
+        ai: { $ref: "#/components/schemas/CompanionModelState" }
+        daily: { type: array, items: { type: object, required: [date, entries, costUsd], properties: { date: { type: string }, entries: { type: integer }, costUsd: { type: number } } } }
+        costBy: { type: array, items: { $ref: "#/components/schemas/CompanionCost" } }
+        costByModel: { type: array, items: { $ref: "#/components/schemas/CompanionCost" } }
+    CoachJournalFood:
+      type: object
+      required: [name, amount, source, grams, kcal, protein]
+      properties:
+        name: { type: string }
+        amount: { type: string }
+        source: { type: string, enum: [own, label, usda, guess] }
+        grams: { $ref: "#/components/schemas/JournalRange" }
+        kcal: { $ref: "#/components/schemas/JournalRange" }
+        protein: { $ref: "#/components/schemas/JournalRange" }
+    CoachJournalTotals:
+      type: object
+      required: [kcal, protein, carbs, fat, fiber]
+      properties:
+        kcal: { $ref: "#/components/schemas/JournalRange" }
+        protein: { $ref: "#/components/schemas/JournalRange" }
+        carbs: { $ref: "#/components/schemas/JournalRange" }
+        fat: { $ref: "#/components/schemas/JournalRange" }
+        fiber: { $ref: "#/components/schemas/JournalRange" }
+    CoachJournalReading:
+      type: object
+      required: [model, title, foods, totals, reply, question, noteForCoach, costUsd, seconds]
+      properties:
+        model: { type: string }
+        title: { type: [string, "null"] }
+        foods: { type: array, items: { $ref: "#/components/schemas/CoachJournalFood" } }
+        totals: { oneOf: [{ $ref: "#/components/schemas/CoachJournalTotals" }, { type: "null" }] }
+        reply: { type: [string, "null"] }
+        question: { type: [string, "null"] }
+        noteForCoach: { type: [string, "null"] }
+        costUsd: { type: [number, "null"] }
+        seconds: { type: [number, "null"] }
+    CoachJournalEntry:
+      type: object
+      required: [id, kind, at, body, hasPhoto, status, isFood, reading, answer, rating, safety, coachNote, wrap, complete, compare]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [entry, wrap] }
+        at: { type: string }
+        body: { type: string }
+        hasPhoto: { type: boolean }
+        status: { type: string }
+        isFood: { type: boolean }
+        reading: { $ref: "#/components/schemas/CoachJournalReading" }
+        answer: { type: [string, "null"] }
+        rating: { type: [integer, "null"] }
+        safety: { type: [string, "null"] }
+        coachNote: { type: [string, "null"] }
+        wrap: { oneOf: [{ $ref: "#/components/schemas/JournalWrap" }, { type: "null" }] }
+        complete: { type: boolean }
+        compare: { oneOf: [{ $ref: "#/components/schemas/CoachJournalReading" }, { type: "null" }] }
+    CoachJournalSheet:
+      type: object
+      required: [id, createdAt, fromDay, toDay, model, summary, goingWell, patterns, tries, questions, watch]
+      properties:
+        id: { type: string }
+        createdAt: { type: string }
+        fromDay: { type: string }
+        toDay: { type: string }
+        model: { type: string }
+        summary: { type: string }
+        goingWell: { type: array, items: { type: string } }
+        patterns: { type: array, items: { type: object, required: [what, evidence, sure], properties: { what: { type: string }, evidence: { type: string }, sure: { type: string } } } }
+        tries: { type: array, items: { type: object, required: [text, why], properties: { text: { type: string }, why: { type: string } } } }
+        questions: { type: array, items: { type: string } }
+        watch: { type: array, items: { type: string } }
+    CoachJournal:
+      type: object
+      required: [client, settings, health, consentAt, hold, holdLabel, days, weights, trend, notes, sheets, preparing, sheetProblem, alerts, log, usage]
+      properties:
+        preparing: { type: boolean, description: "A call sheet is being written" }
+        sheetProblem: { type: [string, "null"] }
+        client: { type: object, required: [id, name, units], properties: { id: { type: string }, name: { type: string }, units: { type: string } } }
+        settings: { $ref: "#/components/schemas/CompanionSettings" }
+        health: { type: array, items: { type: string }, description: "Safety questions answered yes, and allergies" }
+        consentAt: { type: [string, "null"] }
+        hold: { type: boolean }
+        holdLabel: { type: [string, "null"] }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, complete, totals, entries]
+            properties:
+              date: { type: string }
+              complete: { type: boolean }
+              totals: { oneOf: [{ $ref: "#/components/schemas/CoachJournalTotals" }, { type: "null" }] }
+              entries: { type: array, items: { $ref: "#/components/schemas/CoachJournalEntry" } }
+        weights: { type: array, items: { type: object, required: [date, value], properties: { date: { type: string }, value: { type: number } } } }
+        trend: { oneOf: [{ type: object, required: [perWeek, change, days, latest], properties: { perWeek: { type: number }, change: { type: number }, days: { type: integer }, latest: { type: number } } }, { type: "null" }] }
+        notes: { type: array, items: { $ref: "#/components/schemas/AppJournalNote" } }
+        sheets: { type: array, items: { $ref: "#/components/schemas/CoachJournalSheet" } }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [id, kind, label, level, detail, createdAt, emailed, handledAt, handledNote, entryId]
+            properties:
+              id: { type: string }
+              kind: { type: string }
+              label: { type: string }
+              level: { type: string, enum: [urgent, high, watch] }
+              detail: { type: [string, "null"] }
+              createdAt: { type: string }
+              emailed: { type: boolean }
+              handledAt: { type: [string, "null"] }
+              handledNote: { type: [string, "null"] }
+              entryId: { type: [string, "null"] }
+        log: { type: array, items: { type: object, required: [at, actor, text], properties: { at: { type: string }, actor: { type: string }, text: { type: string } } } }
+        usage: { $ref: "#/components/schemas/CompanionUsage" }
+    CoachJournalActionInput:
+      type: object
+      required: [athleteId, action]
+      properties:
+        athleteId: { type: string }
+        action: { type: string, enum: [comment, send, closeNote, sheet, compare, closeAlert, resume, readAgain] }
+        id: { type: string }
+        text: { type: string }
+        kind: { type: string, enum: [try, agreed, message] }
+        fromAi: { type: boolean }
+        days: { type: integer }
+    CoachJournalDone:
+      type: object
+      required: [ok]
+      properties: { ok: { type: boolean } }
     FitnessPage:
       type: object
       additionalProperties: true
@@ -2313,8 +2962,13 @@ components:
         programId: { type: string }
     AppMe:
       type: object
-      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil, membership]
+      required: [user, program, logFor, today, photos, needsIntake, noRunning, pausedUntil, membership, features]
       properties:
+        features:
+          type: object
+          description: "What this person's coach switched on (decision 0055). Without any settings: workouts, no journal."
+          required: [journal, workouts]
+          properties: { journal: { type: boolean }, workouts: { type: boolean } }
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
@@ -2663,8 +3317,9 @@ components:
                   daysLeft: { type: [integer, "null"], description: "Free days left before subscribing." }
         needs:
           type: object
-          required: [waiting, proposed, warnings, quiet, podRequests]
+          required: [waiting, proposed, warnings, quiet, podRequests, journal]
           properties:
+            journal: { type: array, description: "Open safety alerts from the food journals you are the designated coach of", items: { type: object, required: [id, athlete, label, level, createdAt], properties: { id: { type: string }, athlete: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }, label: { type: string }, level: { type: string }, createdAt: { type: string } } } }
             podRequests: { type: integer, description: "Members asking to join a pod near them" }
             waiting:
               type: array

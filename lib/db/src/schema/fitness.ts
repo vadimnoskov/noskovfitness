@@ -491,3 +491,131 @@ export const offerReminders = pgTable('offer_reminders', {
   stage: integer('stage').notNull(),
   sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.athleteId, t.offerCode, t.stage] })]);
+
+/**
+ * Food Journal Companion (decision 0055). Everything it needs is in its own tables and nothing existing changes: a
+ * person with no row here has the app exactly as before (workouts on, no Journal).
+ */
+export const companionSettings = pgTable('companion_settings', {
+  athleteId: text('athlete_id').primaryKey().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** The two switches: the Journal (off until a coach turns it on) and the workouts (on until a coach turns them off). */
+  companion: boolean('companion').notNull().default(false), workouts: boolean('workouts').notNull().default(true),
+  /** The designated coach: the only person who reads this journal and gets its alerts. */
+  coachId: text('coach_id').references(() => athletes.id, { onDelete: 'set null' }),
+  weight: boolean('weight').notNull().default(true),
+  /** Protein and fiber: 'client' = none in the first week, then their choice; 'off'; 'on'. Calories are separate and off. */
+  numbers: text('numbers').notNull().default('client'), numbersChoice: boolean('numbers_choice').notNull().default(false),
+  showCalories: boolean('show_calories').notNull().default(false),
+  checkIns: boolean('check_ins').notNull().default(true), checkInHour: integer('check_in_hour').notNull().default(19),
+  /** The client's own switch for the evening email. */
+  checkInsChoice: boolean('check_ins_choice').notNull().default(true),
+  /** What they work toward, the goal weight, and what the coach tells the Companion about them. */
+  goal: text('goal'), goalWeight: numeric('goal_weight'), guidance: text('guidance'),
+  timeZone: text('time_zone').notNull().default('America/New_York'),
+  /** The client's OK: when, to which wording, and for which coach. A new coach needs a new OK before reading anything. */
+  consentAt: timestamp('consent_at', { withTimezone: true }), consentVersion: integer('consent_version'), consentCoachId: text('consent_coach_id'),
+  /** Answers to the safety questions: { pregnant, eatingDisorder, diabetes, kidney, allergies }. */
+  health: jsonb('health'),
+  startedOn: date('started_on', { mode: 'string' }),
+  /** Quiet until the coach has looked (a safety kind, or 'start'): no AI, no numbers, no reminders. */
+  hold: text('hold'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`)]);
+
+/** One line in the journal: something eaten, a note, or the evening wrap-up. */
+export const journalEntries = pgTable('journal_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** Made on the phone, so a retried save is saved once. */
+  clientId: text('client_id').notNull(),
+  date: date('date', { mode: 'string' }).notNull(), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  kind: text('kind').notNull().default('entry'),
+  body: text('body').notNull().default(''),
+  /** How it came in: text, photo, or a usual food tapped again; and how long writing it took. */
+  mode: text('mode').notNull().default('text'), seconds: real('seconds'),
+  /** pending → done, or failed (will be tried again), or saved (nothing for Claude to do). */
+  status: text('status').notNull().default('pending'), tries: integer('tries').notNull().default(0),
+  title: text('title'), isFood: boolean('is_food').notNull().default(false),
+  /** Foods as understood: [{ name, amount, gramsLow, gramsHigh, per100, source }], and their sum as ranges. */
+  foods: jsonb('foods').notNull().default([]), nutrition: jsonb('nutrition'),
+  reply: text('reply'), question: text('question'), answer: text('answer'),
+  noteForCoach: text('note_for_coach'), safety: text('safety'),
+  rating: integer('rating'),
+  /** The wrap-up's taps, 1 to 3: { hunger, energy, stress }, and whether everything eaten is in the journal. */
+  wrap: jsonb('wrap'), complete: boolean('complete').notNull().default(false),
+  coachNote: text('coach_note'), coachNoteAt: timestamp('coach_note_at', { withTimezone: true }),
+  model: text('model'),
+  /** The same entry read by another model, when the coach asked for it. */
+  compare: jsonb('compare'),
+}, (t) => [uniqueIndex('journal_entries_client_idx').on(t.athleteId, t.clientId), index('journal_entries_day_idx').on(t.athleteId, t.date)]);
+
+/** A journal photo (JPEG, base64, without its location data). Kept here and not with the public pictures: only signed-in requests from the client or their coach get it. */
+export const journalPhotos = pgTable('journal_photos', {
+  entryId: uuid('entry_id').primaryKey().references(() => journalEntries.id, { onDelete: 'cascade' }),
+  data: text('data').notNull(), bytes: integer('bytes').notNull(),
+});
+
+/** Their usual foods, with numbers when a label gave them: one tap to log again. */
+export const journalFoods = pgTable('journal_foods', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(), key: text('key').notNull(),
+  /** The meal as last understood: [{ name, amount, gramsLow, gramsHigh, per100, source }]. */
+  foods: jsonb('foods').notNull(), uses: integer('uses').notNull().default(1),
+  lastUsed: timestamp('last_used', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('journal_foods_key_idx').on(t.athleteId, t.key)]);
+
+/** Weigh-ins from the Journal, one a day. Apart from `measurements`, which every coach of the program can see. */
+export const journalWeights = pgTable('journal_weights', {
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  date: date('date', { mode: 'string' }).notNull(), value: numeric('value').notNull(), unit: text('unit').notNull(),
+}, (t) => [primaryKey({ columns: [t.athleteId, t.date] })]);
+
+/** Between coach and client: something to try, what they agreed, or a message; with the client's answer and how it went. */
+export const journalNotes = pgTable('journal_notes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(), body: text('body').notNull(), fromAi: boolean('from_ai').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(), createdBy: text('created_by'),
+  reply: text('reply'), repliedAt: timestamp('replied_at', { withTimezone: true }), outcome: text('outcome'),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, (t) => [index('journal_notes_athlete_idx').on(t.athleteId, t.createdAt), check('journal_notes_kind_check', sql`${t.kind} IN ('try','agreed','message')`)]);
+
+/** What to look at before a call: patterns with their evidence, things to try, questions to ask. Only the coach sees it. */
+export const journalSheets = pgTable('journal_sheets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(), fromDay: date('from_day', { mode: 'string' }).notNull(), toDay: date('to_day', { mode: 'string' }).notNull(),
+  content: jsonb('content').notNull(), model: text('model').notNull(),
+}, (t) => [index('journal_sheets_athlete_idx').on(t.athleteId, t.createdAt)]);
+
+/** Safety alerts for the designated coach: open until they say what they did. */
+export const journalAlerts = pgTable('journal_alerts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  entryId: uuid('entry_id').references(() => journalEntries.id, { onDelete: 'set null' }),
+  kind: text('kind').notNull(), detail: text('detail'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  emailedAt: timestamp('emailed_at', { withTimezone: true }), handledAt: timestamp('handled_at', { withTimezone: true }), handledBy: text('handled_by'), handledNote: text('handled_note'),
+}, (t) => [index('journal_alerts_athlete_idx').on(t.athleteId, t.createdAt)]);
+
+/** The complete log: what the client, the coach and the Companion did, and when. Never the words of an entry. */
+export const journalEvents = pgTable('journal_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(), actor: text('actor').notNull(), type: text('type').notNull(), detail: jsonb('detail').notNull().default({}),
+}, (t) => [index('journal_events_athlete_idx').on(t.athleteId, t.at)]);
+
+/** Every request to Claude the Companion makes, with its tokens and price. */
+export const aiRuns = pgTable('ai_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').references(() => athletes.id, { onDelete: 'set null' }), entryId: uuid('entry_id'),
+  purpose: text('purpose').notNull(), model: text('model').notNull(), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  inputTokens: integer('input_tokens').notNull().default(0), outputTokens: integer('output_tokens').notNull().default(0),
+  cacheWriteTokens: integer('cache_write_tokens').notNull().default(0), cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+  costUsd: real('cost_usd').notNull().default(0), ms: integer('ms').notNull().default(0), ok: boolean('ok').notNull(), problem: text('problem'),
+}, (t) => [index('ai_runs_at_idx').on(t.at), index('ai_runs_athlete_idx').on(t.athleteId, t.at)]);
+
+/** Foods looked up at USDA FoodData Central (public domain), kept so the same food is asked once. Null = nothing fit. */
+export const foodReference = pgTable('food_reference', {
+  query: text('query').primaryKey(), found: jsonb('found').notNull(), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+});
