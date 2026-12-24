@@ -24,6 +24,8 @@ export type CoachFoodTestTestersItem = {
   lastEntry: string | null;
   /** @nullable */
   goal: CoachFoodTestTestersItemGoal;
+  /** Weight is low for the height */
+  lowWeight: boolean;
   /** @nullable */
   graph: CoachFoodTestTestersItemGraph;
   costUsd: number;

@@ -15,9 +15,12 @@ export interface AppFoodTest {
   readers: string[];
   /** @nullable */
   goal: AppFoodTestGoal;
-  /** False when weight is low for the height */
+  /** False when weight is far too low for the height */
   canLose: boolean;
+  /** Low for the height: losing body fat comes from training and protein, not from eating less */
+  lowWeight: boolean;
   loseMinBmi: number;
+  lowBmi: number;
   /** Their switch for Your week */
   week: boolean;
   /** Diabetes with insulin or pills: the talk comes first */

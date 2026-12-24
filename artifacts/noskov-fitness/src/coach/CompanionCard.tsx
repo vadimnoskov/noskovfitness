@@ -75,7 +75,7 @@ export function CompanionCard({ athleteId, name, inJournal }: { athleteId: strin
           {mine ? (
             <label className="f">Goal band on the graph
               <select className="in" value={s.goalBand ?? ''} disabled={busy} onChange={(e) => set({ goalBand: (e.target.value || null) as CompanionSettings['goalBand'] })}>
-                <option value="">No band yet</option><option value="lose">Lose slowly</option><option value="stay">Stay</option><option value="gain">Gain slowly</option>
+                <option value="">No band yet</option><option value="lose">Lose body fat slowly</option><option value="stay">Stay</option><option value="gain">Gain slowly</option>
               </select>
             </label>
           ) : null}

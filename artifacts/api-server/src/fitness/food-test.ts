@@ -4,7 +4,7 @@
  * console page with everything two readers need: who needs them, answers, limits and the approved ideas.
  */
 import { sql } from '@workspace/fitness-db';
-import { FIRST_IDEAS, LOSE_MIN_BMI, localClock, mayLose, shownName, toKg, weightNow, type GoalBand } from '@workspace/fitness-core';
+import { FIRST_IDEAS, LOSE_MIN_BMI, LOW_BMI, isLow, localClock, mayLose, shownName, toKg, type GoalBand } from '@workspace/fitness-core';
 import type { AppFoodTest, AppFoodTestStart, AppJournal, CoachFoodTest } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
@@ -12,7 +12,7 @@ import { emailEnabled, sendEmail } from './email';
 import { getClient } from './ai-notes';
 import { logger } from '../lib/logger';
 import { NOT_YET, TEST_CONSENT_VERSION, alertLabel, alertLevel, allSettings, coaches, log, monthSpent, owns, raise, reads, setTestLimits, settingsOf, stateOf, testLimits, type Settings, type TestLimits } from './companion';
-import { measure } from './balance';
+import { latestKg, lowWeight, measure } from './balance';
 import { journalDay, view, zone } from './journal';
 
 const DAY = 86400000;
@@ -43,12 +43,12 @@ const readersOf = async (ids: (string | null)[], ru: boolean) => {
   const list = ids.filter((x): x is string => !!x), rows = list.length ? await sql`SELECT id, name FROM athletes WHERE id IN ${sql(list)}` : [];
   return list.map((id) => shownName(rows.find((r) => r.id === id)?.name, ru)).filter(Boolean);
 };
-const latestKg = async (id: string) => weightNow((await sql`SELECT value::float8 AS value, unit FROM (SELECT * FROM journal_weights WHERE athlete_id = ${id} ORDER BY date DESC LIMIT 3) w ORDER BY date`).map((w) => toKg(w.value as number, w.unit as string)));
 const canLose = (kg: number | null, cm: number | null) => kg === null || cm === null || mayLose(kg, cm);
 
 /** What only this version of the Food tab shows. */
 export async function testInfo(s: Settings, ru: boolean): Promise<AppFoodTest> {
-  return { readers: await readersOf([s.coachId, s.backupId], ru), goal: s.goalBand, canLose: canLose(await latestKg(s.athleteId), s.heightCm), loseMinBmi: LOSE_MIN_BMI, week: s.weekOn, insulin: !!s.health?.insulin };
+  const kg = await latestKg(s.athleteId);
+  return { readers: await readersOf([s.coachId, s.backupId], ru), goal: s.goalBand, canLose: canLose(kg, s.heightCm), lowWeight: kg !== null && s.heightCm !== null && isLow(kg, s.heightCm), loseMinBmi: LOSE_MIN_BMI, lowBmi: LOW_BMI, week: s.weekOn, insulin: !!s.health?.insulin };
 }
 
 export async function step(user: User, i: { date: string; action: 'try' | 'not_now' | 'again' | 'pause' | 'resume' }): Promise<AppJournal> {
@@ -110,6 +110,8 @@ export async function start(user: User, i: AppFoodTestStart): Promise<AppJournal
     await tx`INSERT INTO journal_weights (athlete_id, date, value, unit) VALUES (${user.id}, ${day}, ${Math.round(i.weight * 10) / 10}, ${user.units}) ON CONFLICT (athlete_id, date) DO UPDATE SET value = EXCLUDED.value, unit = EXCLUDED.unit`;
   });
   await log(user.id, 'client', 'agreed', { version: TEST_CONSENT_VERSION, coach: s.coachId, backup: s.backupId });
+  // The start screen already told them how this goal works at a low weight.
+  if (i.goal === 'lose' && isLow(toKg(i.weight, user.units), i.heightCm)) await log(user.id, 'system', 'low_weight');
   if (young || insulin) await raise(user.id, 'start', { detail: insulin ? 'Diabetes, and takes insulin or pills or is not sure. The doctor should know they are starting.' : 'Under 19' });
   return view(user, day);
 }
@@ -122,9 +124,15 @@ export async function chooseGoal(s: Settings, goal: GoalBand) {
   await log(s.athleteId, 'client', 'goal', { goal });
 }
 
-/** After a weigh-in: "Lose slowly" ends by itself when weight gets low for the height, and they are told why. */
+/** After a weigh-in, with the goal "Lose body fat slowly": at a low weight they are told once how it works now, and far below that the goal ends by itself. */
 export async function checkGoal(s: Settings, ru: boolean) {
-  if (!s.test || s.goalBand !== 'lose' || canLose(await latestKg(s.athleteId), s.heightCm)) return;
+  if (!s.test || s.goalBand !== 'lose') return;
+  if (canLose(await latestKg(s.athleteId), s.heightCm)) {
+    if (!(await lowWeight(s)) || (await sql`SELECT 1 FROM journal_events WHERE athlete_id = ${s.athleteId} AND type = 'low_weight' LIMIT 1`).length) return;
+    await log(s.athleteId, 'system', 'low_weight');
+    await sql`INSERT INTO journal_notes (athlete_id, kind, body, from_ai) VALUES (${s.athleteId}, 'message', ${ru ? 'Твой вес уже низкий для твоего роста, поэтому есть меньше не нужно. Дальше жир уходит от силовых тренировок и белка, а еды должно хватать на силы.' : 'Your weight is already low for your height, so there is no need to eat less. From here, body fat goes down with strength workouts and protein, and enough food to feel strong.'}, true)`;
+    return;
+  }
   const [moved] = await sql`UPDATE companion_settings SET goal_band = 'stay' WHERE athlete_id = ${s.athleteId} AND goal_band = 'lose' RETURNING 1`;
   if (!moved) return;
   await sql`INSERT INTO journal_notes (athlete_id, kind, body, from_ai) VALUES (${s.athleteId}, 'message', ${ru ? 'Твой вес уже низкий для твоего роста, поэтому цель теперь «Держать вес». Ешь столько, чтобы хватало сил.' : 'Your weight is now low for your height, so your goal is "Stay as I am" from today. Please eat enough to feel strong.'}, true)`;
@@ -187,7 +195,7 @@ export async function page(user: User): Promise<CoachFoodTest> {
     return {
       id, name: name.get(id) ?? '', state, canRead: read, hold: !!s.hold, alerts: open.map((a) => ({ id: a.id as string, label: alertLabel(a.kind as string), level: alertLevel(a.kind as string), createdAt: new Date(a.created_at as string).toISOString() })),
       days: s.startedOn ? Math.max(1, Math.round((Date.parse(upTo) - Date.parse(s.startedOn)) / DAY) + 1) : 0, fullDays: (d?.full_days as number | undefined) ?? 0, weighIns: (of(weighs, id)[0]?.n as number | undefined) ?? 0,
-      lastEntry: d?.last ? new Date(d.last as string).toISOString() : null, goal: s.goalBand, graph: read && (state === 'on' || state === 'paused') ? (open.length || s.hold ? 'resting' as const : (await measure(s)).state) : null,
+      lastEntry: d?.last ? new Date(d.last as string).toISOString() : null, goal: s.goalBand, lowWeight: read && (await lowWeight(s)), graph: read && (state === 'on' || state === 'paused') ? (open.length || s.hold ? 'resting' as const : (await measure(s)).state) : null,
       costUsd: (c?.total as number | undefined) ?? 0, monthCostUsd: (c?.month as number | undefined) ?? 0, until: s.endsOn ?? limits.until, ownUntil: !!s.freeUntil,
     };
   }));

@@ -529,7 +529,7 @@ export const companionSettings = pgTable('companion_settings', {
   backupId: text('backup_id').references(() => athletes.id, { onDelete: 'set null' }), consentBackupId: text('consent_backup_id'),
   /** Their last free day when a coach set one for this person; otherwise the date for everyone (app_meta). */
   freeUntil: date('free_until', { mode: 'string' }),
-  /** For "Lose slowly", which is not offered when weight is low for the height. */
+  /** For the goal "Lose body fat slowly", which means eating about even when weight is low for the height. */
   heightCm: numeric('height_cm'),
   weekOn: boolean('week_on').notNull().default(true), pausedAt: timestamp('paused_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

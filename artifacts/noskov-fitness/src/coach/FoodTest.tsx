@@ -11,7 +11,7 @@ import { STATE, Switch, errText, useRefreshJournal } from './CompanionCard';
 
 const usd = (n: number) => (n > 0 && n < 0.005 ? 'under 1¢' : `$${n.toFixed(2)}`);
 const GRAPH = { gathering: 'Growing', pattern: 'Line started', early: 'Taking shape', ready: 'Clear', fading: 'Fading', resting: 'Resting' } as const;
-const GOAL = { lose: 'Lose slowly', stay: 'Stay', gain: 'Gain slowly' } as const;
+const GOAL = { lose: 'Lose body fat', stay: 'Stay', gain: 'Gain slowly' } as const;
 type Tester = CoachFoodTest['testers'][number];
 
 /** The page comes back from every change, so it is put in place without loading again. */
@@ -74,9 +74,9 @@ function Loaded({ d, done }: { d: CoachFoodTest; done: Done }) {
             <tbody>{d.testers.map((t) => { const [label, tone] = status(t); return (
               <tr key={t.id}>
                 <td><b>{t.name}</b></td><td><span className={`pill ${tone}`}>{label}</span></td>
-                <td>{t.days ? `${t.fullDays} of ${t.days}` : '–'}</td><td>{t.days ? t.weighIns : '–'}</td><td>{t.goal ? GOAL[t.goal] : '–'}</td><td>{t.graph ? GRAPH[t.graph] : '–'}</td>
+                <td>{t.days ? `${t.fullDays} of ${t.days}` : '–'}</td><td>{t.days ? t.weighIns : '–'}</td><td>{t.goal ? GOAL[t.goal] : '–'}{t.lowWeight ? <div className="note" style={{ color: 'inherit', fontWeight: 700 }}>Low weight, talk with them</div> : null}</td><td>{t.graph ? GRAPH[t.graph] : '–'}</td>
                 <td>{t.costUsd ? usd(t.costUsd) : '–'}</td><td>{shortDay(t.until)}{t.ownUntil ? <div className="note">set for them</div> : null}</td>
-                <td>{t.canRead ? <Link className="b g sm" href={`/journals?a=${t.id}`}>{t.state === 'waiting' ? 'Open answers' : 'Open journal'}</Link> : null}</td>
+                <td>{t.canRead ? <Link className="b g sm" href={`/journals?a=${t.id}`}>{t.state === 'waiting' ? 'Answers' : 'Journal'}</Link> : null}</td>
               </tr>
             ); })}</tbody>
           </table>
@@ -169,7 +169,7 @@ export function TesterCard({ d }: { d: CoachJournal }) {
     <div className="card">
       <h2>Food test</h2>
       <div className="note">{t.readers.map((r) => r.name.split(' ')[0]).join(' and ')} read this. {name} chose the goal and can pause or stop at any time.{t.heightCm ? ` Height ${Math.floor(Math.round(t.heightCm / 2.54) / 12)}' ${Math.round(t.heightCm / 2.54) % 12}" (${Math.round(t.heightCm)} cm).` : ''}</div>
-      <label className="f">Goal<select className="in" value={d.settings.goalBand ?? ''} disabled={save.isPending} onChange={(e) => put({ goal: e.target.value as 'stay' })}><option value="" disabled>None</option><option value="lose">Lose slowly</option><option value="stay">Stay as they are</option><option value="gain">Gain slowly</option></select></label>
+      <label className="f">Goal<select className="in" value={d.settings.goalBand ?? ''} disabled={save.isPending} onChange={(e) => put({ goal: e.target.value as 'stay' })}><option value="" disabled>None</option><option value="lose">Lose body fat slowly</option><option value="stay">Stay as they are</option><option value="gain">Gain slowly</option></select></label>
       <form className="row" onSubmit={(e) => { e.preventDefault(); put({ until }); }}>
         <label className="f">Free until<input className="in" type="date" required value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         <button className="b t sm" type="submit" style={{ alignSelf: 'flex-end' }} disabled={save.isPending || until === t.until}>Save</button>

@@ -2277,12 +2277,14 @@ components:
     AppFoodTest:
       description: "Only for the version for the WhatsApp group (decision 0057)"
       type: object
-      required: [readers, goal, canLose, loseMinBmi, week, insulin]
+      required: [readers, goal, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin]
       properties:
         readers: { type: array, items: { type: string }, description: "First names of the coaches who read it" }
         goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
-        canLose: { type: boolean, description: "False when weight is low for the height" }
+        canLose: { type: boolean, description: "False when weight is far too low for the height" }
+        lowWeight: { type: boolean, description: "Low for the height: losing body fat comes from training and protein, not from eating less" }
         loseMinBmi: { type: number }
+        lowBmi: { type: number }
         week: { type: boolean, description: "Their switch for Your week" }
         insulin: { type: boolean, description: "Diabetes with insulin or pills: the talk comes first" }
     AppWeek:
@@ -2569,7 +2571,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, state, canRead, hold, alerts, days, fullDays, weighIns, lastEntry, goal, graph, costUsd, monthCostUsd, until, ownUntil]
+            required: [id, name, state, canRead, hold, alerts, days, fullDays, weighIns, lastEntry, goal, lowWeight, graph, costUsd, monthCostUsd, until, ownUntil]
             properties:
               id: { type: string }
               name: { type: string }
@@ -2582,6 +2584,7 @@ components:
               weighIns: { type: integer }
               lastEntry: { type: [string, "null"] }
               goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
+              lowWeight: { type: boolean, description: "Weight is low for the height" }
               graph: { type: [string, "null"], enum: [gathering, pattern, early, ready, fading, resting, null] }
               costUsd: { type: number }
               monthCostUsd: { type: number }

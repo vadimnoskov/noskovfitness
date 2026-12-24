@@ -132,8 +132,9 @@ function said(type: string, d: Record<string, any>): string {
     case 'not_yet': return 'Gave a health answer that is not for this version';
     case 'paused': return 'Paused the food assistant';
     case 'unpaused': return 'Started the food assistant again';
-    case 'goal': return `${d.by ? 'Changed their goal' : 'Chose a goal'}: ${{ lose: 'lose slowly', stay: 'stay', gain: 'gain slowly' }[String(d.goal)] ?? d.goal}`;
+    case 'goal': return `${d.by ? 'Changed their goal' : 'Chose a goal'}: ${{ lose: 'lose body fat slowly', stay: 'stay', gain: 'gain slowly' }[String(d.goal)] ?? d.goal}`;
     case 'goal_moved': return 'Goal moved to "stay": weight is low for the height';
+    case 'low_weight': return 'Weight is low for the height: the goal now means eating about even';
     case 'free_until': return d.until ? `Free until ${d.until}` : 'Free until the date for everyone';
     case 'week': return 'Wrote "Your week"';
     case 'week_failed': return `"Your week" could not be written: ${d.problem}`;
