@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food for the challenge's WhatsApp group (decision 0057)
+
+- For people who joined the January challenge through the WhatsApp group link. **Everyone else's app is unchanged, and nobody sees anything until a coach switches "New people can join" on.**
+- A card on Today, "Your personal food assistant" («Твой личный помощник по еде»): Try it or Not now. Not now moves it to a row in Profile.
+- To start: a goal (lose slowly, stay, gain slowly), height and weight, four health questions, and one agreement that names who reads it. "Lose slowly" isn't offered when weight is low for the height.
+- Your week, on Mondays: what went well, what stands out, one thing to try from a list the coaches approved, and "What got in your way this week?".
+- Pause Food at any time, change the goal, or stop and delete everything.
+- Console, Food test: who uses it and how it goes, who to contact, their answers, the limits (change them any time) and the list of ideas. A tester's journal has the same tabs as a private client's, plus Your week.
+- In the Russian app coaches' names are written in Russian (Ольга, Вадим).
+
 ### Food: "Your balance", a graph without numbers (decision 0056)
 
 - Only for clients whose coach switched Food on. **Everyone else's app is unchanged.**

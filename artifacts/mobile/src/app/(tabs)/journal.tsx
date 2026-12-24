@@ -12,6 +12,7 @@ import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
 import { BalanceCard } from '@/components/journal/balance';
+import { GroupStart, GroupState, WeekCard, useReaders } from '@/components/journal/group';
 import { Check, JournalStart, timeZone } from '@/components/journal/start';
 
 /**
@@ -29,6 +30,7 @@ function Journal() {
   const { c } = useTheme();
   const { t, locale } = useI18n();
   const router = useRouter();
+  const readers = useReaders();
   const today = localDate();
   const [date, setDate] = useState(today);
   const [lastToday, setLastToday] = useState(today);
@@ -99,8 +101,9 @@ function Journal() {
       </View>
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
 
-      {data?.state === 'start' ? <JournalStart coach={data.coachName} again={data.agreedBefore} date={today} onDone={keep} /> : null}
-      {data?.state === 'waiting' ? (
+      {data?.test && data.state === 'start' ? <GroupStart coach={data.coachName} test={data.test} onDone={keep} /> : data?.test && data.state !== 'on' ? <GroupState data={data} onChange={keep} /> : null}
+      {data?.state === 'start' && !data.test ? <JournalStart coach={data.coachName} again={data.agreedBefore} date={today} onDone={keep} /> : null}
+      {data?.state === 'waiting' && !data.test ? (
         <Card tone="teal"><H2>{t('{coach} will talk with you first', { coach: data.coachName })}</H2>
           <P>{t('Thank you for answering honestly. {coach} looks at your answers and gets in touch before you start.', { coach: data.coachName })}</P></Card>
       ) : null}
@@ -108,11 +111,12 @@ function Journal() {
       {data?.state === 'on' ? (
         <>
           <Days days={days} date={date} today={today} onPick={go} />
+          {data.week && date === today ? <WeekCard key={data.week.id} w={data.week} coach={data.coachName} onAnswer={(a) => run(() => api.journalWeek({ date, id: data.week!.id, ...a }))} /> : null}
           {data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
-          {data.notes.map((n) => <CoachNote key={n.id} n={n} coach={data.coachName} onAnswer={(a) => run(() => api.journalNote({ date, id: n.id, ...a }))} />)}
+          {data.notes.map((n) => <CoachNote key={n.id} n={n} group={!!data.test} coach={data.coachName} onAnswer={(a) => run(() => api.journalNote({ date, id: n.id, ...a }))} />)}
           <Composer key={date} date={date} usual={data.usual} onSaved={(e) => { setData((d) => (d && !d.entries.some((x) => x.id === e.id) ? { ...d, entries: [...d.entries, e] } : d)); void load(); }} />
           {data.entries.some((e) => e.kind === 'entry') ? <Everything key={`e${date}`} data={data} today={date === today} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} /> : null}
-          {data.balance && date === today ? <BalanceCard b={data.balance} coach={data.coachName} onOpen={() => router.push('/balance')} /> : null}
+          {data.balance && date === today ? <BalanceCard b={data.balance} coach={data.coachName} own={!!data.test} onOpen={() => router.push('/balance')} /> : null}
           {[...data.entries].filter((e) => e.kind === 'entry').reverse().map((e) => (
             <EntryCard key={e.id} e={e} coach={data.coachName} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
           ))}
@@ -121,7 +125,7 @@ function Journal() {
           <Wrap key={`w${date}`} data={data} thinking={thinking} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} />
           {data.weight.on ? <Weight key={`k${date}`} data={data} onSave={(value) => run(() => api.journalWeight({ date, value }))} /> : null}
           <View style={{ alignItems: 'center' }}><Link title={t('Food settings')} tone="mute" onPress={() => router.push('/journal-settings')} />
-            <Small style={{ textAlign: 'center' }}>{t('Only {coach} can read this. Replies are written by AI and can be wrong. Not medical advice.', { coach: data.coachName })}</Small></View>
+            <Small style={{ textAlign: 'center' }}>{data.test ? t('Read by {readers}. Replies are written by AI and can be wrong. Not medical advice.', { readers: readers(data.test.readers) }) : t('Only {coach} can read this. Replies are written by AI and can be wrong. Not medical advice.', { coach: data.coachName })}</Small></View>
         </>
       ) : null}
     </Screen>
@@ -210,12 +214,12 @@ function Composer({ date, usual, onSaved }: { date: string; usual: AppJournal['u
   );
 }
 
-function CoachNote({ n, coach, onAnswer }: { n: AppJournalNote; coach: string; onAnswer: (a: { reply?: 'yes' | 'no'; outcome?: 'helped' | 'same' | 'not_tried' }) => Promise<void> }) {
+function CoachNote({ n, coach, group, onAnswer }: { n: AppJournalNote; coach: string; group: boolean; onAnswer: (a: { reply?: 'yes' | 'no'; outcome?: 'helped' | 'same' | 'not_tried' }) => Promise<void> }) {
   const { t } = useI18n();
   const say = (a: Parameters<typeof onAnswer>[0]) => { void onAnswer(a).catch(() => undefined); };
   return (
     <Card tone="accent">
-      <Small>{n.kind === 'try' ? t('Something to try, from {coach}', { coach }) : n.kind === 'agreed' ? t('What you and {coach} agreed', { coach }) : t('From {coach}', { coach })}</Small>
+      <Small>{n.kind === 'try' ? (group && n.reply === 'yes' ? t('You are trying this') : t('Something to try, from {coach}', { coach })) : n.kind === 'agreed' ? t('What you and {coach} agreed', { coach }) : t('From {coach}', { coach })}</Small>
       <P selectable>{n.body}</P>
       {n.kind === 'try' && n.reply === null ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>

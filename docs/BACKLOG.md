@@ -4,6 +4,13 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Food for the WhatsApp group (decision 0057)**, after the PR is published, in this order:
+  - Console → Food test: choose Olga (reads everything, talks with people) and Vadim (backup), Save the limits. Both need an email in Members.
+  - With Olga: read the ideas list and switch on the ones she likes. While none are on, "Your week" comes without an idea.
+  - Try it as one person first: "Show the card to one person", then start in the app as them.
+  - Switch "New people can join" on, then post the message in the WhatsApp group.
+  - By January 31: talk with the people who want to go on and set "Free until" in their journal → Settings.
+
 - **Your balance (decision 0056)**, after the PR is published:
   - Open Food in the app and agree once more (the first screen now names the weight). Olga's client does the same if they already started.
   - As Olga: Food journal → the client → Settings → Goal band on the graph.
@@ -52,7 +59,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 ## Later / ideas
 
 - **Your balance:** the goal band from the questionnaire, moving to "stay" at the goal weight; a way for the client to change the health answers later (until then the coach sets the graph to "Only you" for a new pregnancy).
-- **Food journal:** a self-running version without a coach (first only in the background, compared with what the coach does); lock-screen reminders with the store app; a private store for photos before many clients.
+- **Food journal:** after the WhatsApp group's test (decision 0057), decide on a paid self-running version for everyone; health answers people can change later; lock-screen reminders with the store app; a private store for photos before many clients.
 
 - Show a movement's instructions in the phone app (kept in Console → Movements, not shown yet).
 - The warm-up's double-under practice line never shows (it looks at the wrong field).

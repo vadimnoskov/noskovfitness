@@ -12,6 +12,7 @@ import type { CoachJournalClient } from './coachJournalClient';
 import type { CoachJournalDaysItem } from './coachJournalDaysItem';
 import type { CoachJournalLogItem } from './coachJournalLogItem';
 import type { CoachJournalSheet } from './coachJournalSheet';
+import type { CoachJournalTest } from './coachJournalTest';
 import type { CoachJournalTrend } from './coachJournalTrend';
 import type { CoachJournalWeightsItem } from './coachJournalWeightsItem';
 import type { CompanionSettings } from './companionSettings';
@@ -19,6 +20,7 @@ import type { CompanionUsage } from './companionUsage';
 
 export interface CoachJournal {
   balance: CoachBalance;
+  test: CoachJournalTest;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */

@@ -5,6 +5,7 @@ import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { forgetAll, useLive } from '@/lib/live';
+import { GoalChoice, GroupState, PauseButton } from '@/components/journal/group';
 import { BalanceColors } from '@/components/journal/balance';
 import { Button, Card, ErrorNote, Field, H2, Loading, P, Screen, Seg, Small } from '@/components/ui';
 
@@ -26,8 +27,16 @@ export default function JournalSettings() {
   return (
     <Screen>
       {error ? <ErrorNote message={error} /> : null}
+      {data.test && ['paused', 'ended', 'waiting'].includes(data.state) ? <GroupState data={data} onChange={setData} /> : null}
       {data.state === 'on' ? (
         <>
+          {data.test ? (
+            <Card>
+              <H2>{t('Your goal')}</H2>
+              <GoalChoice value={data.test.goal} canLose={data.test.canLose} onChange={(goal) => void save(() => api.journalChoice({ date, goal }))} />
+              {data.test.canLose ? null : <Small>{t('"Lose slowly" is not offered here, because your weight is already low for your height.')}</Small>}
+            </Card>
+          ) : null}
           <Card>
             <H2>{t('Protein and fiber')}</H2>
             <P>{t('Show an estimate of protein and fiber under what you write. Never a target.')}</P>
@@ -47,6 +56,20 @@ export default function JournalSettings() {
               <P>{t('One short email around {hour}, only on days when you wrote nothing.', { hour })}</P>
               <Seg<string> label={t('Evening reminder')} value={data.checkIns.on ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, checkIns: v === 'on' }))} />
             </Card>
+          ) : null}
+          {data.test ? (
+            <>
+              <Card>
+                <H2>{t('Your week')}</H2>
+                <P>{t('Every Monday morning: what went well and one thing to try.')}</P>
+                <Seg<string> label={t('Your week')} value={data.test.week ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, week: v === 'on' }))} />
+              </Card>
+              <Card>
+                <H2>{t('Take a break')}</H2>
+                <P>{t('No emails and no replies until you come back. Everything you wrote is kept.')}</P>
+                <PauseButton onChange={setData} />
+              </Card>
+            </>
           ) : null}
         </>
       ) : null}

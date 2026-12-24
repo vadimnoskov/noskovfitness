@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AppBalance } from './appBalance';
+import type { AppFoodTest } from './appFoodTest';
 import type { AppJournalCheckIns } from './appJournalCheckIns';
 import type { AppJournalDaysItem } from './appJournalDaysItem';
 import type { AppJournalEntry } from './appJournalEntry';
@@ -14,10 +15,11 @@ import type { AppJournalNumbers } from './appJournalNumbers';
 import type { AppJournalState } from './appJournalState';
 import type { AppJournalUsualItem } from './appJournalUsualItem';
 import type { AppJournalWeight } from './appJournalWeight';
+import type { AppWeek } from './appWeek';
 import type { JournalNumbers } from './journalNumbers';
 
 export interface AppJournal {
-  /** start = needs their OK first; waiting = their coach looks at the answers first */
+  /** start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group's version */
   state: AppJournalState;
   date: string;
   coachName: string;
@@ -35,4 +37,6 @@ export interface AppJournal {
   /** They agreed to an earlier text of the first screen, with the same coach */
   agreedBefore: boolean;
   balance: AppBalance | null;
+  test: AppFoodTest | null;
+  week: AppWeek | null;
 }

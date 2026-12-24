@@ -12,10 +12,10 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@workspace/fitness-db';
-import { addNutrition, costOf, foodNutrition, numbersFor, replyProblem, scanSafety, safetyMessage, weightTrend, type FoodSource, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
+import { addNutrition, costOf, foodNutrition, numbersFor, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
-import { aiSettings, log, monthSpent, raise, settingsOf, stateOf, type Settings } from './companion';
+import { aiSettings, limitReached, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { lookUp } from './food-data';
 import * as intake from './intake';
 
@@ -106,17 +106,17 @@ export async function ask<T>(o: { purpose: string; athleteId: string | null; ent
   }
   const ms = Date.now() - start, costUsd = costOf(model, usage);
   if (problem) logger.warn({ purpose: o.purpose, problem, model }, 'companion request to Claude not usable');
-  await sql`INSERT INTO ai_runs (athlete_id, entry_id, purpose, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, cost_usd, ms, ok, problem)
-    VALUES (${o.athleteId}, ${o.entryId ?? null}, ${o.purpose}, ${model}, ${usage.input}, ${usage.output}, ${usage.cacheWrite}, ${usage.cacheRead}, ${costUsd}, ${ms}, ${!problem}, ${problem})`
+  await sql`INSERT INTO ai_runs (athlete_id, entry_id, purpose, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, cost_usd, ms, ok, problem, test)
+    VALUES (${o.athleteId}, ${o.entryId ?? null}, ${o.purpose}, ${model}, ${usage.input}, ${usage.output}, ${usage.cacheWrite}, ${usage.cacheRead}, ${costUsd}, ${ms}, ${!problem}, ${problem}, coalesce((SELECT test FROM companion_settings WHERE athlete_id = ${o.athleteId}), false))`
     .catch((e) => logger.error({ err: String(e) }, 'AI run not written down'));
   return { out, model, costUsd, seconds: ms / 1000, problem };
 }
 
 /** May Claude be asked now? Not without a key, past the month's limit, or past the day's limit for this client. */
-export async function mayAsk(athleteId: string): Promise<boolean> {
+export async function mayAsk(s: Pick<Settings, 'athleteId' | 'test'>): Promise<boolean> {
   if (!getClient()) return false;
-  const [{ monthLimitUsd }, spent, [n]] = await Promise.all([aiSettings(), monthSpent(), sql`SELECT count(*)::int AS n FROM ai_runs WHERE athlete_id = ${athleteId} AND at > now() - interval '24 hours'`]);
-  return spent < monthLimitUsd && (n!.n as number) < DAY_LIMIT;
+  const [spent, [n]] = await Promise.all([limitReached(s), sql`SELECT count(*)::int AS n FROM ai_runs WHERE athlete_id = ${s.athleteId} AND at > now() - interval '24 hours'`]);
+  return !spent && (n!.n as number) < DAY_LIMIT;
 }
 
 // ---------- reading an entry ----------
@@ -211,7 +211,7 @@ async function readAndKeep(entryId: string): Promise<void> {
   const id = e.athlete_id as string, s = await settingsOf(id);
   if (!s || stateOf(s) !== 'on') return;
   if (s.hold) { await sql`UPDATE journal_entries SET status = 'saved' WHERE id = ${entryId}`; return; }
-  if (!(await mayAsk(id))) { await sql`UPDATE journal_entries SET status = 'failed' WHERE id = ${entryId}`; return; }
+  if (!(await mayAsk(s))) { await sql`UPDATE journal_entries SET status = 'failed' WHERE id = ${entryId}`; return; }
   await sql`UPDATE journal_entries SET tries = tries + 1 WHERE id = ${entryId}`;
   const { model } = await aiSettings();
   const input = { id: entryId, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photo: e.photo as string | null, kind: e.kind as string };
@@ -224,7 +224,7 @@ async function readAndKeep(entryId: string): Promise<void> {
   const [who] = await sql`SELECT language FROM athletes WHERE id = ${id}`;
   const lang = who?.language === 'ru' ? 'ru' as const : 'en' as const;
   let reply = r.reply, question = r.question;
-  const fixed = r.safety ? safetyMessage(r.safety, lang, String(coach?.name ?? 'Olga').split(' ')[0]!) : null;
+  const fixed = r.safety ? safetyMessage(r.safety, lang, shownName(coach?.name ?? 'Olga', lang === 'ru')) : null;
   if (fixed) { reply = fixed; question = null; }
   else {
     const seen = numbersFor({ numbers: s.numbers, showCalories: s.showCalories, choice: s.numbersChoice, startedOn: s.startedOn, hold: false }, input.date);
@@ -259,7 +259,7 @@ export async function safetyFirst(s: Settings, entryId: string, text: string, la
   const kind = scanSafety(text);
   if (!kind) return null;
   const [coach] = await sql`SELECT name FROM athletes WHERE id = ${s.coachId}`;
-  const reply = safetyMessage(kind, lang, String(coach?.name ?? 'Olga').split(' ')[0]!);
+  const reply = safetyMessage(kind, lang, shownName(coach?.name ?? 'Olga', lang === 'ru'));
   await sql`UPDATE journal_entries SET status = 'saved', safety = ${kind}, reply = ${reply}, question = NULL WHERE id = ${entryId}`;
   await raise(s.athleteId, kind, { entryId });
   return reply;
@@ -291,13 +291,9 @@ const SHEET_SCHEMA = obj({ summary: { type: 'string' }, goingWell: LIST, pattern
 export interface Sheet { summary: string; goingWell: string[]; patterns: { what: string; evidence: string; sure: string }[]; tries: { text: string; why: string }[]; questions: string[]; watch: string[] }
 
 const span = (r: { low: number; high: number }) => `${Math.round(r.low)}-${Math.round(r.high)}`;
-export async function sheet(s: Settings, from: string, to: string): Promise<{ sheet: Sheet; model: string } | null> {
-  const [[a], entries, notes, weights] = await Promise.all([
-    sql`SELECT birth_year, sex, language, units FROM athletes WHERE id = ${s.athleteId}`,
-    sql`SELECT date::text AS date, at, kind, title, body, foods, nutrition, answer, question, wrap, complete, coach_note FROM journal_entries WHERE athlete_id = ${s.athleteId} AND date BETWEEN ${from} AND ${to} ORDER BY date, at`,
-    sql`SELECT kind, body, created_at, reply, outcome, closed_at FROM journal_notes WHERE athlete_id = ${s.athleteId} ORDER BY created_at DESC LIMIT 12`,
-    sql`SELECT date::text AS date, value::float8 AS value, unit FROM journal_weights WHERE athlete_id = ${s.athleteId} AND date <= ${to} ORDER BY date`,
-  ]);
+/** The journal of some days in plain lines, with estimates as ranges, for Claude to read. */
+export async function journalLines(s: Settings, from: string, to: string): Promise<string> {
+  const entries = await sql`SELECT date::text AS date, at, kind, title, body, foods, nutrition, answer, question, wrap, complete, coach_note FROM journal_entries WHERE athlete_id = ${s.athleteId} AND date BETWEEN ${from} AND ${to} ORDER BY date, at`;
   const byDay = new Map<string, string[]>();
   for (const e of entries) {
     const n = e.nutrition as Nutrition | null, w = e.wrap as { hunger: number | null; energy: number | null; stress: number | null } | null, lvl = (x: number | null) => (x === null ? 'not said' : ['low', 'okay', 'high'][x - 1]);
@@ -306,13 +302,23 @@ export async function sheet(s: Settings, from: string, to: string): Promise<{ sh
       : `- ${time(e.at as string, s.timeZone)} ${e.title ?? ''}: "${String(e.body).slice(0, 300)}"${e.answer ? ` (${e.question} ${String(e.answer).slice(0, 120)})` : ''}${n ? ` [about ${span(n.kcal)} kcal, protein ${span(n.protein)} g, fiber ${span(n.fiber)} g]` : ''}`;
     byDay.set(e.date as string, [...(byDay.get(e.date as string) ?? []), line]);
   }
+  return [...byDay].map(([d, ls]) => `${new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} ${d}\n${ls.join('\n')}`).join('\n\n') || '(no entries)';
+}
+
+export async function sheet(s: Settings, from: string, to: string): Promise<{ sheet: Sheet; model: string } | null> {
+  const [[a], journal, notes, weights] = await Promise.all([
+    sql`SELECT birth_year, sex, language, units FROM athletes WHERE id = ${s.athleteId}`,
+    journalLines(s, from, to),
+    sql`SELECT kind, body, created_at, reply, outcome, closed_at FROM journal_notes WHERE athlete_id = ${s.athleteId} ORDER BY created_at DESC LIMIT 12`,
+    sql`SELECT date::text AS date, value::float8 AS value, unit FROM journal_weights WHERE athlete_id = ${s.athleteId} AND date <= ${to} ORDER BY date`,
+  ]);
   const t = weightTrend(weights.map((w) => ({ date: w.date as string, value: w.value as number })), to);
   const text = [
     `The client: ${a?.birth_year ? `about ${new Date().getFullYear() - Number(a.birth_year)} years old, ` : ''}${a?.sex}. Goal: ${s.goal ?? 'not written down'}.${s.goalWeight ? ` Goal weight ${s.goalWeight} ${a?.units}.` : ''}${about(s.health) ? ` Health answers: ${about(s.health)}.` : ''} Language: ${a?.language === 'ru' ? 'Russian' : 'English'}.`,
     s.guidance ? `The coach's own notes: ${s.guidance}` : '',
     t ? `Weight trend over ${t.days} days: ${t.perWeek > 0 ? '+' : ''}${t.perWeek} ${a?.units} a week, now about ${t.latest} ${a?.units}.` : weights.length ? 'Too few weigh-ins for a trend yet.' : 'No weigh-ins.',
     notes.length ? `Tried or agreed before:\n${notes.map((n) => `- ${n.kind}: ${n.body} (client said ${n.reply ?? 'nothing yet'}${n.outcome ? `, outcome: ${n.outcome}` : ''}${n.closed_at ? ', closed' : ''})`).join('\n')}` : '',
-    `The journal from ${from} to ${to}. Days without an entry are missing, not empty:\n<journal>\n${[...byDay].map(([d, ls]) => `${new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} ${d}\n${ls.join('\n')}`).join('\n\n') || '(no entries)'}\n</journal>`,
+    `The journal from ${from} to ${to}. Days without an entry are missing, not empty:\n<journal>\n${journal}\n</journal>`,
   ].filter(Boolean).join('\n\n');
   const { model } = await aiSettings();
   const r = await ask<Sheet>({ purpose: 'sheet', athleteId: s.athleteId, model, system: SHEET_SYSTEM, schema: SHEET_SCHEMA, content: [{ type: 'text', text }], effort: 'high', maxTokens: 12000, timeoutMs: 150_000 });

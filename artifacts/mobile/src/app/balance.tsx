@@ -20,7 +20,7 @@ export default function Balance() {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => { try { const j = await api.journal(localDate()); remember(key, j); setData(j); setError(null); } catch (e) { setError((e as Error).message); } }, [key]);
   useLive(load);
-  const say = useBalanceWords(data?.coachName ?? '');
+  const say = useBalanceWords(data?.coachName ?? '', !!data?.test);
   if (me && !me.features.journal) return <Redirect href="/" />;
   if (!data) return error ? <Screen><ErrorNote message={error} onRetry={() => void load()} /></Screen> : <Loading />;
   const b = data.balance;
@@ -50,7 +50,7 @@ export default function Balance() {
         <Card>
           <H2>{t('How to read it')}</H2>
           <P>{t('The dotted line is your average over seven days. Small dots are single days, so one big dinner moves the line only a little.')}</P>
-          <P>{t("A day you didn't mark as full is left out, not counted as eating less.")}{b.goal ? ` ${t('The outlined band is the goal you set with {coach}.', { coach: data.coachName })}` : ''}</P>
+          <P>{t("A day you didn't mark as full is left out, not counted as eating less.")}{b.goal ? ` ${data.test ? t('The outlined band is your goal.') : t('The outlined band is the goal you set with {coach}.', { coach: data.coachName })}` : ''}</P>
           <Small>{t('It is an estimate from what you write and what you weigh. It changes once a day, in the morning.')}</Small>
         </Card>
       ) : null}

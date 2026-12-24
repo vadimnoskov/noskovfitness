@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppJournalChoiceInputGoal } from './appJournalChoiceInputGoal';
 import type { AppJournalChoiceInputGraphColors } from './appJournalChoiceInputGraphColors';
 
 export interface AppJournalChoiceInput {
@@ -12,4 +13,6 @@ export interface AppJournalChoiceInput {
   numbers?: boolean;
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
+  goal?: AppJournalChoiceInputGoal;
+  week?: boolean;
 }

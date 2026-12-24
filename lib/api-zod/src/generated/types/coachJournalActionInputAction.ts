@@ -17,5 +17,6 @@ export const CoachJournalActionInputAction = {
   compare: 'compare',
   closeAlert: 'closeAlert',
   resume: 'resume',
+  talked: 'talked',
   readAgain: 'readAgain',
 } as const;

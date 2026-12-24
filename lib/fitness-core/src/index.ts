@@ -47,3 +47,4 @@ export * from './members/offer';
 export { tr as toRussian, trTitle as toRussianTitle, trLine as toRussianLine, languageOf, ruPlural, SLOW_TEXT_RU } from './i18n/ru';
 export * from './nutrition/journal';
 export * from './nutrition/balance';
+export * from './nutrition/food-test';

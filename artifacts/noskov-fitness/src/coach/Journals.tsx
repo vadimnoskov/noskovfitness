@@ -96,6 +96,7 @@ function Loaded({ d }: { d: CoachCompanion }) {
         <div className="card scroll"><h2>What the money goes to</h2>{d.costBy.length ? <><Costs rows={d.costBy} /><Costs rows={d.costByModel} /></> : <div className="note">Nothing spent in this period.</div>}
           <div className="note">Counted from the tokens of each request at Anthropic's list prices. Not in it: Stripe, email, hosting, and your time.</div></div>
       </div>
+      {d.testers.length ? <div className="note">The WhatsApp group's food test is counted on its own page: <Link href="/food-test">Food test</Link>.</div> : null}
       <Ai d={d} />
     </>
   );

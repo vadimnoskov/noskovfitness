@@ -29,6 +29,8 @@ import type {
   AppCoachMessage,
   AppCoachThread,
   AppDetailsInput,
+  AppFoodTestStart,
+  AppFoodTestStep,
   AppHistory,
   AppIntake,
   AppJournal,
@@ -59,6 +61,7 @@ import type {
   AppProgress,
   AppSession,
   AppToday,
+  AppWeekAnswer,
   AppWorkout,
   AthleteVersionInput,
   CheckInInput,
@@ -77,6 +80,10 @@ import type {
   CoachDetailPrograms,
   CoachDetailsInput,
   CoachDraftInput,
+  CoachFoodIdeaInput,
+  CoachFoodTest,
+  CoachFoodTestLimitsInput,
+  CoachFoodTesterInput,
   CoachInbox,
   CoachInviteInput,
   CoachInvites,
@@ -13068,6 +13075,635 @@ export const useEraseAppJournal = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getEraseAppJournalMutationOptions(options), queryClient);
+    }
+
+export const getStepAppFoodTestUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/test`
+}
+
+/**
+ * @summary The food assistant for the WhatsApp group: try it, not now, answer again, pause, resume
+ */
+export const stepAppFoodTest = async (appFoodTestStep: AppFoodTestStep, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getStepAppFoodTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appFoodTestStep)
+  }
+);}
+
+
+
+
+
+export const getStepAppFoodTestMutationKey = () => ['stepAppFoodTest'] as const;
+
+export const getStepAppFoodTestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stepAppFoodTest>>, TError,StepAppFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stepAppFoodTest>>, TError,StepAppFoodTestMutationVariables, TContext> => {
+
+const mutationKey = getStepAppFoodTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stepAppFoodTest>>, StepAppFoodTestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  stepAppFoodTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StepAppFoodTestMutationResult = NonNullable<Awaited<ReturnType<typeof stepAppFoodTest>>>
+    export type StepAppFoodTestMutationBody = BodyType<AppFoodTestStep>
+    export type StepAppFoodTestMutationError = ErrorType<unknown>
+    export type StepAppFoodTestMutationVariables = {data: BodyType<AppFoodTestStep>}
+
+    /**
+ * @summary The food assistant for the WhatsApp group: try it, not now, answer again, pause, resume
+ */
+export const useStepAppFoodTest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stepAppFoodTest>>, TError,StepAppFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stepAppFoodTest>>,
+        TError,
+        StepAppFoodTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStepAppFoodTestMutationOptions(options), queryClient);
+    }
+
+export const getStartAppFoodTestUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/test-start`
+}
+
+/**
+ * @summary Their goal, health answers and OK
+ */
+export const startAppFoodTest = async (appFoodTestStart: AppFoodTestStart, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getStartAppFoodTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appFoodTestStart)
+  }
+);}
+
+
+
+
+
+export const getStartAppFoodTestMutationKey = () => ['startAppFoodTest'] as const;
+
+export const getStartAppFoodTestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startAppFoodTest>>, TError,StartAppFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startAppFoodTest>>, TError,StartAppFoodTestMutationVariables, TContext> => {
+
+const mutationKey = getStartAppFoodTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startAppFoodTest>>, StartAppFoodTestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  startAppFoodTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartAppFoodTestMutationResult = NonNullable<Awaited<ReturnType<typeof startAppFoodTest>>>
+    export type StartAppFoodTestMutationBody = BodyType<AppFoodTestStart>
+    export type StartAppFoodTestMutationError = ErrorType<unknown>
+    export type StartAppFoodTestMutationVariables = {data: BodyType<AppFoodTestStart>}
+
+    /**
+ * @summary Their goal, health answers and OK
+ */
+export const useStartAppFoodTest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startAppFoodTest>>, TError,StartAppFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startAppFoodTest>>,
+        TError,
+        StartAppFoodTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartAppFoodTestMutationOptions(options), queryClient);
+    }
+
+export const getAnswerAppWeekUrl = () => {
+
+
+
+
+  return `/api/fitness/app/journal/week`
+}
+
+/**
+ * @summary Answer Your week, or put it away
+ */
+export const answerAppWeek = async (appWeekAnswer: AppWeekAnswer, options?: Parameters<typeof customFetch>[1]): Promise<AppJournal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppJournal>(getAnswerAppWeekUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appWeekAnswer)
+  }
+);}
+
+
+
+
+
+export const getAnswerAppWeekMutationKey = () => ['answerAppWeek'] as const;
+
+export const getAnswerAppWeekMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerAppWeek>>, TError,AnswerAppWeekMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof answerAppWeek>>, TError,AnswerAppWeekMutationVariables, TContext> => {
+
+const mutationKey = getAnswerAppWeekMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof answerAppWeek>>, AnswerAppWeekMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  answerAppWeek(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnswerAppWeekMutationResult = NonNullable<Awaited<ReturnType<typeof answerAppWeek>>>
+    export type AnswerAppWeekMutationBody = BodyType<AppWeekAnswer>
+    export type AnswerAppWeekMutationError = ErrorType<unknown>
+    export type AnswerAppWeekMutationVariables = {data: BodyType<AppWeekAnswer>}
+
+    /**
+ * @summary Answer Your week, or put it away
+ */
+export const useAnswerAppWeek = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerAppWeek>>, TError,AnswerAppWeekMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof answerAppWeek>>,
+        TError,
+        AnswerAppWeekMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnswerAppWeekMutationOptions(options), queryClient);
+    }
+
+export const getGetCoachFoodTestUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-food-test`
+}
+
+/**
+ * @summary Console: the food test for the WhatsApp group
+ */
+export const getCoachFoodTest = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachFoodTest> => {
+
+  return customFetch<CoachFoodTest>(getGetCoachFoodTestUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachFoodTestQueryKey = () => {
+    return [
+    `/api/fitness/coach-food-test`
+    ] as const;
+    }
+
+
+export const getGetCoachFoodTestQueryOptions = <TData = Awaited<ReturnType<typeof getCoachFoodTest>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachFoodTestQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachFoodTest>>> = ({ signal }) => getCoachFoodTest({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachFoodTestQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachFoodTest>>>
+export type GetCoachFoodTestQueryError = ErrorType<unknown>
+
+
+export function useGetCoachFoodTest<TData = Awaited<ReturnType<typeof getCoachFoodTest>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachFoodTest>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachFoodTest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachFoodTest<TData = Awaited<ReturnType<typeof getCoachFoodTest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachFoodTest>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachFoodTest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachFoodTest<TData = Awaited<ReturnType<typeof getCoachFoodTest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console: the food test for the WhatsApp group
+ */
+
+export function useGetCoachFoodTest<TData = Awaited<ReturnType<typeof getCoachFoodTest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachFoodTest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachFoodTestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetCoachFoodTestUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-food-test/limits`
+}
+
+/**
+ * @summary Console: limits, places, dates and who reads it
+ */
+export const setCoachFoodTest = async (coachFoodTestLimitsInput: CoachFoodTestLimitsInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachFoodTest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachFoodTest>(getSetCoachFoodTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachFoodTestLimitsInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachFoodTestMutationKey = () => ['setCoachFoodTest'] as const;
+
+export const getSetCoachFoodTestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTest>>, TError,SetCoachFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTest>>, TError,SetCoachFoodTestMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachFoodTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachFoodTest>>, SetCoachFoodTestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachFoodTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachFoodTestMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachFoodTest>>>
+    export type SetCoachFoodTestMutationBody = BodyType<CoachFoodTestLimitsInput>
+    export type SetCoachFoodTestMutationError = ErrorType<unknown>
+    export type SetCoachFoodTestMutationVariables = {data: BodyType<CoachFoodTestLimitsInput>}
+
+    /**
+ * @summary Console: limits, places, dates and who reads it
+ */
+export const useSetCoachFoodTest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTest>>, TError,SetCoachFoodTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachFoodTest>>,
+        TError,
+        SetCoachFoodTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachFoodTestMutationOptions(options), queryClient);
+    }
+
+export const getSetCoachFoodIdeaUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-food-test/idea`
+}
+
+/**
+ * @summary Console: an idea the assistant may suggest
+ */
+export const setCoachFoodIdea = async (coachFoodIdeaInput: CoachFoodIdeaInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachFoodTest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachFoodTest>(getSetCoachFoodIdeaUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachFoodIdeaInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachFoodIdeaMutationKey = () => ['setCoachFoodIdea'] as const;
+
+export const getSetCoachFoodIdeaMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodIdea>>, TError,SetCoachFoodIdeaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodIdea>>, TError,SetCoachFoodIdeaMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachFoodIdeaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachFoodIdea>>, SetCoachFoodIdeaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachFoodIdea(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachFoodIdeaMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachFoodIdea>>>
+    export type SetCoachFoodIdeaMutationBody = BodyType<CoachFoodIdeaInput>
+    export type SetCoachFoodIdeaMutationError = ErrorType<unknown>
+    export type SetCoachFoodIdeaMutationVariables = {data: BodyType<CoachFoodIdeaInput>}
+
+    /**
+ * @summary Console: an idea the assistant may suggest
+ */
+export const useSetCoachFoodIdea = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodIdea>>, TError,SetCoachFoodIdeaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachFoodIdea>>,
+        TError,
+        SetCoachFoodIdeaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachFoodIdeaMutationOptions(options), queryClient);
+    }
+
+export const getSetCoachFoodTesterUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-food-test/person`
+}
+
+/**
+ * @summary Console: one person of the test
+ */
+export const setCoachFoodTester = async (coachFoodTesterInput: CoachFoodTesterInput, options?: Parameters<typeof customFetch>[1]): Promise<CoachFoodTest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoachFoodTest>(getSetCoachFoodTesterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coachFoodTesterInput)
+  }
+);}
+
+
+
+
+
+export const getSetCoachFoodTesterMutationKey = () => ['setCoachFoodTester'] as const;
+
+export const getSetCoachFoodTesterMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTester>>, TError,SetCoachFoodTesterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTester>>, TError,SetCoachFoodTesterMutationVariables, TContext> => {
+
+const mutationKey = getSetCoachFoodTesterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCoachFoodTester>>, SetCoachFoodTesterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCoachFoodTester(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCoachFoodTesterMutationResult = NonNullable<Awaited<ReturnType<typeof setCoachFoodTester>>>
+    export type SetCoachFoodTesterMutationBody = BodyType<CoachFoodTesterInput>
+    export type SetCoachFoodTesterMutationError = ErrorType<unknown>
+    export type SetCoachFoodTesterMutationVariables = {data: BodyType<CoachFoodTesterInput>}
+
+    /**
+ * @summary Console: one person of the test
+ */
+export const useSetCoachFoodTester = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCoachFoodTester>>, TError,SetCoachFoodTesterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCoachFoodTester>>,
+        TError,
+        SetCoachFoodTesterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCoachFoodTesterMutationOptions(options), queryClient);
     }
 
 export const getGetCoachCompanionUrl = (params?: GetCoachCompanionParams,) => {

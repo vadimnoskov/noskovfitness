@@ -5,13 +5,14 @@ import { getGetCoachJournalQueryKey, useCoachJournalAction, useGetCoachJournal, 
 import { niceDate, shortDay, since } from './format';
 import { CompanionCard, errText, useRefreshJournal } from './CompanionCard';
 import { Usage, usd } from './Journals';
+import { TesterCard, TesterWeeks } from './FoodTest';
 import { BalanceView } from './BalanceView';
 
 type Act = (i: Omit<CoachJournalActionInput, 'athleteId'>, done?: () => void) => void;
 const r = (x: { low: number; high: number }) => (x.low === x.high ? `${x.low}` : `${x.low}–${x.high}`);
 const SOURCE = { own: 'their usual', label: 'label', usda: 'USDA', guess: 'guess' } as const;
 const LEVEL = ['', 'low', 'medium', 'high'];
-const TABS = [['journal', 'Journal'], ['call', 'Call sheet'], ['weight', 'Balance and weight'], ['use', 'Use and log'], ['settings', 'Settings']] as const;
+const TABS = [['journal', 'Journal'], ['weeks', 'Your week'], ['call', 'Call sheet'], ['weight', 'Balance and weight'], ['use', 'Use and log'], ['settings', 'Settings']] as const;
 
 export function ClientJournal({ athleteId }: { athleteId: string }) {
   const [days, setDays] = useState(14);
@@ -25,16 +26,16 @@ export function ClientJournal({ athleteId }: { athleteId: string }) {
   const name = d.client.name.split(' ')[0]!, open = d.alerts.filter((a) => !a.handledAt);
   return (
     <div className="x" style={{ display: 'contents' }}>
-      <div><Link href="/journals">‹ Food journal</Link></div>
+      <div>{d.test ? <Link href="/food-test">‹ Food test</Link> : <Link href="/journals">‹ Food journal</Link>}</div>
       <div className="row sp"><h1>{d.client.name}</h1><Link className="b g sm" href={`/messages?athlete=${athleteId}`}>Messages</Link></div>
-      <div className="sub">{d.settings.goal ? `${d.settings.goal}. ` : ''}{d.health.length ? `Know this: ${d.health.join('; ')}. ` : ''}Only you can read this journal. All food values are estimates.</div>
+      <div className="sub">{d.settings.goal ? `${d.settings.goal}. ` : ''}{d.health.length ? `Know this: ${d.health.join('; ')}. ` : ''}{d.test ? `${d.test.readers.map((x) => x.name.split(' ')[0]).join(' and ')} read this journal.` : 'Only you can read this journal.'} All food values are estimates.</div>
       {run.isError ? <div className="warnbox" role="alert">{errText(run.error, 'That did not work. Try again.')}</div> : null}
-      {open.map((a) => <Alert key={a.id} a={a} name={name} act={act} busy={run.isPending} />)}
+      {open.map((a) => <Alert key={a.id} a={a} name={name} test={d.test} act={act} busy={run.isPending} />)}
       {d.hold ? (
-        <div className="warnbox row sp"><span><b>The Companion is quiet with {name}{d.holdLabel ? ` (${d.holdLabel.toLowerCase()})` : ''}.</b> {name} can write and you can answer; no automatic replies, numbers or evening emails.</span>
+        <div className="warnbox row sp"><span><b>The {d.test ? 'assistant' : 'Companion'} is quiet with {name}{d.holdLabel ? ` (${d.holdLabel.toLowerCase()})` : ''}.</b> {name} can write and you can answer; no automatic replies, numbers or evening emails.</span>
           <button className="b sm" type="button" disabled={run.isPending || open.length > 0} title={open.length ? 'Close the alerts first' : undefined} onClick={() => act({ action: 'resume' })}>Start the Companion again</button></div>
       ) : null}
-      <div className="tabs" role="group" aria-label="Show">{TABS.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs" role="group" aria-label="Show">{TABS.filter(([k]) => k !== 'weeks' || d.test).map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'journal' ? (
         <>
           <Send name={name} act={act} busy={run.isPending} />
@@ -53,28 +54,28 @@ export function ClientJournal({ athleteId }: { athleteId: string }) {
           {!d.days.length ? <div className="card"><div className="note">Nothing written in the last {days} days.</div></div> : null}
           {days < 90 ? <div><button className="b g sm" type="button" onClick={() => setDays(days < 30 ? 30 : 90)}>Show {days < 30 ? 30 : 90} days</button></div> : null}
         </>
-      ) : tab === 'call' ? <Sheets d={d} name={name} act={act} busy={run.isPending} />
+      ) : tab === 'weeks' && d.test ? <TesterWeeks d={d} /> : tab === 'call' ? <Sheets d={d} name={name} act={act} busy={run.isPending} />
         : tab === 'weight' ? <><BalanceView d={d} name={name} onSettings={() => setTab('settings')} /><Weights d={d} /></>
           : tab === 'use' ? (
             <div className="grid">
               <div className="card"><h2>Use, last 30 days</h2><Usage u={[d.usage]} /><div className="note">AI cost: {usd(d.usage.costUsd)}{d.usage.monthCostUsd !== null ? `, about ${usd(d.usage.monthCostUsd)} a month at this pace` : ''}.</div></div>
               <div className="card"><h2>Log</h2><div style={{ maxHeight: 640, overflowY: 'auto' }}><table className="t"><tbody>{d.log.map((l, i) => <tr key={i}><td style={{ whiteSpace: 'nowrap' }}>{new Date(l.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td><td>{l.actor === 'client' ? name : l.actor === 'coach' ? 'Coach' : l.actor === 'companion' ? 'Companion' : 'App'}</td><td>{l.text}</td></tr>)}</tbody></table></div></div>
             </div>
-          ) : <CompanionCard athleteId={athleteId} name={name} inJournal />}
+          ) : d.test ? <TesterCard d={d} /> : <CompanionCard athleteId={athleteId} name={name} inJournal />}
     </div>
   );
 }
 
-function Alert({ a, name, act, busy }: { a: CoachJournal['alerts'][number]; name: string; act: Act; busy: boolean }) {
+function Alert({ a, name, test, act, busy }: { a: CoachJournal['alerts'][number]; name: string; test: CoachJournal['test']; act: Act; busy: boolean }) {
   const [note, setNote] = useState('');
   return (
     <div className="card" role="alert" style={{ outline: a.level === 'watch' ? undefined : '2px solid var(--or)' }}>
-      <div className="row sp"><h2>{a.level === 'urgent' ? 'Urgent: ' : ''}{a.label}</h2><span className="note">{since(a.createdAt)}{a.emailed ? ' · emailed to you' : ''}</span></div>
+      <div className="row sp"><h2>{a.level === 'urgent' ? 'Urgent: ' : ''}{a.label}</h2><span className="note">{since(a.createdAt)}{a.emailed ? test ? ' · emailed' : ' · emailed to you' : ''}</span></div>
       {a.detail ? <div>{a.detail}</div> : null}
-      <div className="note">{a.level === 'urgent' ? `Call ${name} now. The app already showed ${name} who to call; nobody else has been told.` : `Talk with ${name}, in person or by phone if you can. You are not expected to treat this: it is fine to point to a doctor.`}</div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); act({ action: 'closeAlert', id: a.id, text: note }); }}>
-        <input className="in" style={{ flex: 1, minWidth: 220 }} required maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you did, for example: called, sees the doctor Tuesday" aria-label="What you did" />
-        <button className="b sm" type="submit" disabled={busy || !note.trim()}>I took care of it</button>
+      <div className="note">{a.level === 'urgent' ? `Call ${name} now. The app already showed ${name} who to call; ${test && test.readers.length > 1 ? `${test.readers.map((x) => x.name.split(' ')[0]).join(' and ')} both got this.` : 'nobody else has been told.'}` : `Talk with ${name}, in person or by phone if you can. You are not expected to treat this: it is fine to point to a doctor.`}</div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); act(test ? { action: 'talked', text: note } : { action: 'closeAlert', id: a.id, text: note }); }}>
+        <input className="in" style={{ flex: 1, minWidth: 220 }} required={!test} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you did, for example: called, sees the doctor Tuesday" aria-label="What you did" />
+        <button className="b sm" type="submit" disabled={busy || (!test && !note.trim())}>{test ? 'We talked' : 'I took care of it'}</button>
       </form>
     </div>
   );

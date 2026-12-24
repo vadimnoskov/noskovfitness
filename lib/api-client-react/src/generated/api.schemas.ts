@@ -109,7 +109,7 @@ export interface AppJournalNote {
 }
 
 /**
- * start = needs their OK first; waiting = their coach looks at the answers first
+ * start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group's version
  */
 export type AppJournalState = typeof AppJournalState[keyof typeof AppJournalState];
 
@@ -119,6 +119,9 @@ export const AppJournalState = {
   start: 'start',
   waiting: 'waiting',
   on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
 } as const;
 
 export type AppJournalDaysItem = {
@@ -293,8 +296,64 @@ export interface AppBalance {
   resting: AppBalanceResting;
 }
 
+/**
+ * @nullable
+ */
+export type AppFoodTestGoal = typeof AppFoodTestGoal[keyof typeof AppFoodTestGoal] | null;
+
+
+export const AppFoodTestGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+/**
+ * Only for the version for the WhatsApp group (decision 0057)
+ */
+export interface AppFoodTest {
+  /** First names of the coaches who read it */
+  readers: string[];
+  /** @nullable */
+  goal: AppFoodTestGoal;
+  /** False when weight is low for the height */
+  canLose: boolean;
+  loseMinBmi: number;
+  /** Their switch for Your week */
+  week: boolean;
+  /** Diabetes with insulin or pills: the talk comes first */
+  insulin: boolean;
+}
+
+export interface AppWeek {
+  id: string;
+  /** Its Monday */
+  week: string;
+  /** @nullable */
+  well: string | null;
+  /** @nullable */
+  standsOut: string | null;
+  /** @nullable */
+  idea: string | null;
+  /**
+     * yes or no
+     * @nullable
+     */
+  ideaReply: string | null;
+  /**
+     * What got in their way
+     * @nullable
+     */
+  blocker: string | null;
+  /**
+     * A fixed safety message
+     * @nullable
+     */
+  support: string | null;
+}
+
 export interface AppJournal {
-  /** start = needs their OK first; waiting = their coach looks at the answers first */
+  /** start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group's version */
   state: AppJournalState;
   date: string;
   coachName: string;
@@ -312,6 +371,66 @@ export interface AppJournal {
   /** They agreed to an earlier text of the first screen, with the same coach */
   agreedBefore: boolean;
   balance: AppBalance | null;
+  test: AppFoodTest | null;
+  week: AppWeek | null;
+}
+
+export type AppFoodTestStepAction = typeof AppFoodTestStepAction[keyof typeof AppFoodTestStepAction];
+
+
+export const AppFoodTestStepAction = {
+  try: 'try',
+  not_now: 'not_now',
+  again: 'again',
+  pause: 'pause',
+  resume: 'resume',
+} as const;
+
+export interface AppFoodTestStep {
+  date: string;
+  action: AppFoodTestStepAction;
+}
+
+export type AppFoodTestStartGoal = typeof AppFoodTestStartGoal[keyof typeof AppFoodTestStartGoal];
+
+
+export const AppFoodTestStartGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+export interface AppFoodTestStart {
+  date: string;
+  agree: boolean;
+  timeZone: string;
+  goal: AppFoodTestStartGoal;
+  heightCm: number;
+  /** In their own unit */
+  weight: number;
+  pregnant: boolean;
+  eatingDisorder: boolean;
+  kidney: boolean;
+  diabetes: boolean;
+  /** Takes insulin or pills, or is not sure */
+  insulin: boolean;
+  allergies: string;
+}
+
+export type AppWeekAnswerIdea = typeof AppWeekAnswerIdea[keyof typeof AppWeekAnswerIdea];
+
+
+export const AppWeekAnswerIdea = {
+  yes: 'yes',
+  no: 'no',
+} as const;
+
+export interface AppWeekAnswer {
+  date: string;
+  id: string;
+  idea?: AppWeekAnswerIdea;
+  blocker?: string;
+  close?: boolean;
 }
 
 export interface AppJournalStart {
@@ -385,11 +504,22 @@ export const AppJournalChoiceInputGraphColors = {
   cream: 'cream',
 } as const;
 
+export type AppJournalChoiceInputGoal = typeof AppJournalChoiceInputGoal[keyof typeof AppJournalChoiceInputGoal];
+
+
+export const AppJournalChoiceInputGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
 export interface AppJournalChoiceInput {
   date: string;
   numbers?: boolean;
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
+  goal?: AppJournalChoiceInputGoal;
+  week?: boolean;
 }
 
 export type AppJournalNoteAnswerReply = typeof AppJournalNoteAnswerReply[keyof typeof AppJournalNoteAnswerReply];
@@ -604,6 +734,9 @@ export const CompanionClientState = {
   start: 'start',
   waiting: 'waiting',
   on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
 } as const;
 
 export interface CompanionClient {
@@ -664,12 +797,200 @@ export interface CoachCompanion {
   clients: CompanionClient[];
   others: CoachCompanionOthersItem[];
   coaches: CoachCompanionCoachesItem[];
+  /** People in the food test for the WhatsApp group, which has its own page */
+  testers: string[];
   canSetUp: boolean;
   days: number;
   ai: CompanionModelState;
   daily: CoachCompanionDailyItem[];
   costBy: CompanionCost[];
   costByModel: CompanionCost[];
+}
+
+export type CoachFoodTestCoachesItem = {
+  id: string;
+  name: string;
+  hasEmail: boolean;
+};
+
+export type CoachFoodTestLimits = {
+  /** New people get the card on Today */
+  open: boolean;
+  /**
+     * Reads everything and talks with people
+     * @nullable
+     */
+  coachId: string | null;
+  /**
+     * Reads everything and gets a copy of alerts
+     * @nullable
+     */
+  backupId: string | null;
+  monthLimitUsd: number;
+  personLimitUsd: number;
+  places: number;
+  until: string;
+  spentUsd: number;
+  taken: number;
+};
+
+export type CoachFoodTestTestersItemState = typeof CoachFoodTestTestersItemState[keyof typeof CoachFoodTestTestersItemState];
+
+
+export const CoachFoodTestTestersItemState = {
+  off: 'off',
+  start: 'start',
+  waiting: 'waiting',
+  on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
+} as const;
+
+export type CoachFoodTestTestersItemAlertsItemLevel = typeof CoachFoodTestTestersItemAlertsItemLevel[keyof typeof CoachFoodTestTestersItemAlertsItemLevel];
+
+
+export const CoachFoodTestTestersItemAlertsItemLevel = {
+  urgent: 'urgent',
+  high: 'high',
+  watch: 'watch',
+} as const;
+
+export type CoachFoodTestTestersItemAlertsItem = {
+  id: string;
+  label: string;
+  level: CoachFoodTestTestersItemAlertsItemLevel;
+  createdAt: string;
+};
+
+/**
+ * @nullable
+ */
+export type CoachFoodTestTestersItemGoal = typeof CoachFoodTestTestersItemGoal[keyof typeof CoachFoodTestTestersItemGoal] | null;
+
+
+export const CoachFoodTestTestersItemGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CoachFoodTestTestersItemGraph = typeof CoachFoodTestTestersItemGraph[keyof typeof CoachFoodTestTestersItemGraph] | null;
+
+
+export const CoachFoodTestTestersItemGraph = {
+  gathering: 'gathering',
+  pattern: 'pattern',
+  early: 'early',
+  ready: 'ready',
+  fading: 'fading',
+  resting: 'resting',
+} as const;
+
+export type CoachFoodTestTestersItem = {
+  id: string;
+  name: string;
+  state: CoachFoodTestTestersItemState;
+  canRead: boolean;
+  hold: boolean;
+  alerts: CoachFoodTestTestersItemAlertsItem[];
+  days: number;
+  fullDays: number;
+  weighIns: number;
+  /** @nullable */
+  lastEntry: string | null;
+  /** @nullable */
+  goal: CoachFoodTestTestersItemGoal;
+  /** @nullable */
+  graph: CoachFoodTestTestersItemGraph;
+  costUsd: number;
+  monthCostUsd: number;
+  until: string;
+  /** A coach set the last day for this person */
+  ownUntil: boolean;
+};
+
+export type CoachFoodTestAnswersItem = {
+  id: string;
+  athleteId: string;
+  name: string;
+  week: string;
+  text: string;
+  at: string;
+};
+
+export type CoachFoodTestIdeasItem = {
+  id: string;
+  en: string;
+  ru: string;
+  active: boolean;
+  shown: number;
+  accepted: number;
+};
+
+export type CoachFoodTestInvitedItem = {
+  id: string;
+  name: string;
+};
+
+export type CoachFoodTestOthersItem = {
+  id: string;
+  name: string;
+};
+
+export interface CoachFoodTest {
+  canChange: boolean;
+  aiOn: boolean;
+  emailOn: boolean;
+  coaches: CoachFoodTestCoachesItem[];
+  limits: CoachFoodTestLimits;
+  testers: CoachFoodTestTestersItem[];
+  answers: CoachFoodTestAnswersItem[];
+  ideas: CoachFoodTestIdeasItem[];
+  invited: CoachFoodTestInvitedItem[];
+  others: CoachFoodTestOthersItem[];
+}
+
+export interface CoachFoodTestLimitsInput {
+  open?: boolean;
+  coachId?: string;
+  /** @nullable */
+  backupId?: string | null;
+  monthLimitUsd?: number;
+  personLimitUsd?: number;
+  places?: number;
+  until?: string;
+}
+
+export interface CoachFoodIdeaInput {
+  id?: string;
+  en?: string;
+  ru?: string;
+  active?: boolean;
+  remove?: boolean;
+}
+
+export type CoachFoodTesterInputGoal = typeof CoachFoodTesterInputGoal[keyof typeof CoachFoodTesterInputGoal];
+
+
+export const CoachFoodTesterInputGoal = {
+  lose: 'lose',
+  stay: 'stay',
+  gain: 'gain',
+} as const;
+
+export interface CoachFoodTesterInput {
+  athleteId: string;
+  /**
+     * null = the date for everyone
+     * @nullable
+     */
+  until?: string | null;
+  goal?: CoachFoodTesterInputGoal;
+  invite?: boolean;
 }
 
 export type CoachJournalFoodSource = typeof CoachJournalFoodSource[keyof typeof CoachJournalFoodSource];
@@ -916,6 +1237,50 @@ export interface CoachBalance {
   hidden: CoachBalanceHidden;
 }
 
+export type CoachJournalTestReadersItem = {
+  id: string;
+  name: string;
+};
+
+export type CoachJournalTestState = typeof CoachJournalTestState[keyof typeof CoachJournalTestState];
+
+
+export const CoachJournalTestState = {
+  off: 'off',
+  start: 'start',
+  waiting: 'waiting',
+  on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
+} as const;
+
+export type CoachJournalTestWeeksItem = {
+  id: string;
+  week: string;
+  well: string;
+  /** @nullable */
+  standsOut: string | null;
+  /** @nullable */
+  idea: string | null;
+  /** @nullable */
+  ideaReply: string | null;
+  /** @nullable */
+  blocker: string | null;
+};
+
+export type CoachJournalTest = {
+  readers: CoachJournalTestReadersItem[];
+  /** You are the backup */
+  backup: boolean;
+  state: CoachJournalTestState;
+  /** @nullable */
+  heightCm: number | null;
+  until: string;
+  ownUntil: boolean;
+  weeks: CoachJournalTestWeeksItem[];
+} | null;
+
 export type CoachJournalClient = {
   id: string;
   name: string;
@@ -975,6 +1340,7 @@ export type CoachJournalLogItem = {
 
 export interface CoachJournal {
   balance: CoachBalance;
+  test: CoachJournalTest;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */
@@ -1009,6 +1375,7 @@ export const CoachJournalActionInputAction = {
   compare: 'compare',
   closeAlert: 'closeAlert',
   resume: 'resume',
+  talked: 'talked',
   readAgain: 'readAgain',
 } as const;
 
@@ -1705,11 +2072,28 @@ export interface AppPerson {
 }
 
 /**
+ * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+ * @nullable
+ */
+export type AppMeFeaturesFoodOffer = typeof AppMeFeaturesFoodOffer[keyof typeof AppMeFeaturesFoodOffer] | null;
+
+
+export const AppMeFeaturesFoodOffer = {
+  card: 'card',
+  profile: 'profile',
+} as const;
+
+/**
  * What this person's coach switched on (decision 0055). Without any settings: workouts, no journal.
  */
 export type AppMeFeatures = {
   journal: boolean;
   workouts: boolean;
+  /**
+     * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+     * @nullable
+     */
+  foodOffer: AppMeFeaturesFoodOffer;
 };
 
 export type AppMeProgram = {
