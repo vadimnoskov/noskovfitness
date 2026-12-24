@@ -39,11 +39,11 @@ export default function Balance() {
         {text ? <P>{text}</P> : null}
         {waiting ? <><BalanceProgress label={t('Full days')} n={b.fullDays} of={b.needFullDays} /><BalanceProgress label={t('Weigh-ins')} n={b.weighIns} of={b.needWeighIns} /></> : null}
       </Card>
-      {!resting && (b.state !== 'ready' || b.strength < 1) ? (
+      {!resting && b.state !== 'ready' ? (
         <Card>
           <H2>{t('What it needs from you')}</H2>
-          <P>{t('Your weight, at least four mornings a week.')}</P>
-          <P>{t('A tick at "That\'s everything I ate today" in the evening.')}</P>
+          <P>{t('Your weight, three or more mornings a week.')}</P>
+          <P>{t('One tap on "That\'s everything I ate today", most evenings. Missed days are fine, nothing starts over.')}</P>
         </Card>
       ) : null}
       {!resting && !waiting ? (

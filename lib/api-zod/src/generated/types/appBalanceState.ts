@@ -11,6 +11,8 @@ export type AppBalanceState = typeof AppBalanceState[keyof typeof AppBalanceStat
 
 export const AppBalanceState = {
   gathering: 'gathering',
+  pattern: 'pattern',
+  early: 'early',
   ready: 'ready',
   fading: 'fading',
   resting: 'resting',

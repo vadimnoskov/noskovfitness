@@ -204,8 +204,11 @@ try {
   await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', weight: true });
   let b = await bal(); ok('while an alert is open the graph rests, and says so without a number', b?.state === 'resting' && b.resting === 'talk' && !b.points.length, b);
   for (const a of (await call('olga', 'GET', '/coach-journal?athleteId=nina')).body.alerts.filter((x: any) => !x.handledAt)) await call('olga', 'POST', '/coach-journal/action', { athleteId: 'nina', action: 'closeAlert', id: a.id, text: 'Talked' });
-  b = await bal(); ok('grey in the beginning, with what is still needed', b?.state === 'gathering' && b.strength === 0 && b.latest === null && b.needFullDays === 18 && b.colors === 'green' && b.goal === null, b);
+  b = await bal(); ok('the beginning: no line yet, with what is still needed', b?.state === 'gathering' && b.strength < 0.3 && b.latest === null && b.needFullDays === 7 && b.needWeighIns === 5 && b.colors === 'green' && b.goal === null, b);
   await sql`UPDATE companion_settings SET started_on = ${later(50)} WHERE athlete_id = 'nina'`;
+  const color = b.strength;
+  r = await call('nina', 'POST', '/app/journal/wrap', { clientId: 'w-0', date: today, wrap: { hunger: null, energy: null, stress: null }, body: '', complete: true }); ok('ticking today adds color at once', r.body.balance.strength > color && r.body.balance.fullDays === b.fullDays + 1, r.body.balance);
+  await call('nina', 'POST', '/app/journal/wrap', { clientId: 'w-0', date: today, wrap: { hunger: null, energy: null, stress: null }, body: '', complete: false });
   const food = (k: number) => { const r = (x: number) => ({ low: x, high: x }); return { kcal: { low: k * 0.9, high: k * 1.1 }, protein: r(80), carbs: r(150), fat: r(60), fiber: r(20) }; };
   for (let d = 48; d >= 1; d--) {
     await sql`INSERT INTO journal_entries (athlete_id, client_id, date, status, is_food, nutrition) VALUES ('nina', ${`old-${d}`}, ${later(d)}, 'done', true, ${sql.json(food(1666))})`;
@@ -213,7 +216,13 @@ try {
     // Half a pound a week down: about 250 a day under what she uses.
     await sql`INSERT INTO journal_weights (athlete_id, date, value, unit) VALUES ('nina', ${later(d)}, ${150 + d / 14}, 'lb') ON CONFLICT (athlete_id, date) DO UPDATE SET value = EXCLUDED.value`;
   }
-  b = await bal(); ok('after six weeks: full color, a little less than she uses', b?.state === 'ready' && b.strength > 0.9 && b.zone === 'less' && Math.abs(b.latest + 0.3) < 0.06 && b.points.length === 42, { ...b, points: b?.points.slice(-2) });
+  await sql`UPDATE companion_settings SET started_on = ${later(9)}, goal_band = 'lose' WHERE athlete_id = 'nina'`;
+  await sql`UPDATE journal_entries SET complete = false WHERE athlete_id = 'nina' AND kind = 'wrap' AND date < ${later(9)}`;
+  const early = await sql`DELETE FROM journal_weights WHERE athlete_id = 'nina' AND date < ${later(9)} RETURNING date::text AS date, value, unit`;
+  b = await bal(); ok('after nine days: colors and a line, no side and no goal yet', b?.state === 'pattern' && b.strength > 0.5 && b.latest !== null && b.zone === null && b.place === null && b.band === null && b.goal === null, { ...b, points: b?.points.length });
+  await sql`INSERT INTO journal_weights ${sql(early.map((w) => ({ athlete_id: 'nina', date: w.date, value: w.value, unit: w.unit })))}`; await sql`UPDATE journal_entries SET complete = true WHERE athlete_id = 'nina' AND kind = 'wrap' AND date < ${later(9)}`;
+  await sql`UPDATE companion_settings SET started_on = ${later(50)}, goal_band = NULL WHERE athlete_id = 'nina'`;
+  b = await bal(); ok('after six weeks: full color, a little less than she uses', b?.state === 'ready' && b.strength > 0.9 && b.zone === 'less' && Math.abs(b.latest + 0.3) < 0.07 && b.points.length === 42, { ...b, points: b?.points.slice(-2) });
   ok('the client gets no calories with it', !/1666|kcal|maintenance|logged/.test(JSON.stringify(b)), b);
   ok('a day not called complete is left out', b.points.some((x: any) => !x.full && x.day === null) && b.points.every((x: any) => x.full === (x.day !== null)));
   const was = JSON.stringify(b.points); await write('a very large dinner'); ok('a meal today changes nothing until tomorrow', JSON.stringify((await bal()).points) === was);

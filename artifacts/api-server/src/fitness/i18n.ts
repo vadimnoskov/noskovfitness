@@ -113,7 +113,7 @@ const ERRORS: Record<string, string> = {
   'That entry is not here any more.': 'Этой записи уже нет.',
   'Tick the box to start.': 'Поставь галочку, чтобы начать.',
   'Weight is off in your journal.': 'Вес в твоём дневнике выключен.',
-  'Write what you had, or add a photo.': 'Напиши, что было на столе, или добавь фото.',
+  'Write what you had, or add a photo.': 'Напиши, что кушали, или добавь фото.',
   'You can add to the last two weeks.': 'Добавлять можно за последние две недели.',
   'Your coach keeps this setting for now.': 'Эту настройку пока ведёт тренер.',
   'Photo not found.': 'Фото не найдено.',

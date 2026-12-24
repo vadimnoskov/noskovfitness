@@ -11,6 +11,8 @@ export type CoachBalanceState = typeof CoachBalanceState[keyof typeof CoachBalan
 
 export const CoachBalanceState = {
   gathering: 'gathering',
+  pattern: 'pattern',
+  early: 'early',
   ready: 'ready',
   fading: 'fading',
 } as const;

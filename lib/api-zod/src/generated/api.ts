@@ -3233,7 +3233,7 @@ export const GetAppJournalResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -3371,7 +3371,7 @@ export const StartAppJournalResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -3659,7 +3659,7 @@ export const WrapAppJournalDayResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -3791,7 +3791,7 @@ export const SetAppJournalWeightResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -3925,7 +3925,7 @@ export const SetAppJournalChoiceResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -4059,7 +4059,7 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -4203,7 +4203,7 @@ export const EraseAppJournalResponse = zod.object({
   "quiet": zod.boolean().describe('Saving works; the Companion answers again after the coach has looked'),
   "agreedBefore": zod.boolean().describe('They agreed to an earlier text of the first screen, with the same coach'),
   "balance": zod.union([zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading', 'resting']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading', 'resting']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -4469,7 +4469,7 @@ export const GetCoachJournalQueryParams = zod.object({
 
 export const GetCoachJournalResponse = zod.object({
   "balance": zod.object({
-  "state": zod.enum(['gathering', 'ready', 'fading']),
+  "state": zod.enum(['gathering', 'pattern', 'early', 'ready', 'fading']),
   "strength": zod.number().describe('0 = grey, 1 = full color'),
   "points": zod.array(zod.object({
   "date": zod.string(),
@@ -4491,6 +4491,7 @@ export const GetCoachJournalResponse = zod.object({
   "colors": zod.enum(['green', 'cream']),
   "zone": zod.union([zod.literal('much_less'),zod.literal('less'),zod.literal('even'),zod.literal('more'),zod.literal('much_more'),zod.literal(null)]).nullable().describe('Where the line is now'),
   "place": zod.union([zod.literal('below'),zod.literal('in'),zod.literal('above'),zod.literal(null)]).nullable().describe('Against the goal band'),
+  "sided": zod.boolean().describe('The scale has said enough to name a side; before that the client gets no side and no goal'),
   "maintenance": zod.union([zod.object({
   "low": zod.int(),
   "high": zod.int()

@@ -43,6 +43,8 @@ export interface CoachBalance {
      * @nullable
      */
   place: CoachBalancePlace;
+  /** The scale has said enough to name a side; before that the client gets no side and no goal */
+  sided: boolean;
   maintenance: CoachBalanceMaintenance;
   logged: CoachBalanceLogged;
   loggedDays: number;

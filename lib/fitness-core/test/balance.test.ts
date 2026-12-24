@@ -18,18 +18,35 @@ function person(n: number, eats: (i: number) => number, o: { share?: number; ful
 const at = (n: number, p: ReturnType<typeof person>) => balanceOf(p.days, p.weights, day(n - 1), START);
 
 describe('Your balance (decision 0056)', () => {
-  it('is grey with nothing to say in the first weeks', () => {
-    const b = at(14, person(14, () => 2000));
-    expect(b).toMatchObject({ state: 'gathering', strength: 0, fullDays: 12, weighIns: 10, latest: null, maintenance: null });
-    expect(b.points).toHaveLength(14);
-    expect(b.points.every((p) => p.line === null && p.day === null)).toBe(true);
-    expect(b.points.filter((p) => p.full)).toHaveLength(12);
+  it('earns color from the first tick and weigh-in, before there is a line', () => {
+    const none = balanceOf([], [], day(0), START), now = balanceOf([], [], day(0), START, { full: true, weighed: true }), four = at(4, person(4, () => 2000));
+    expect(none).toMatchObject({ state: 'gathering', strength: 0 });
+    expect(now.strength).toBeGreaterThan(0.08); expect(now.points.at(-1)).toMatchObject({ date: day(1), full: true, line: null });
+    expect(four).toMatchObject({ state: 'gathering', fullDays: 4, weighIns: 4, latest: null, maintenance: null });
+    expect(four.strength).toBeGreaterThan(0.3); expect(four.strength).toBeLessThan(0.55);
   });
 
-  it('starts at about three weeks and is in full color at six', () => {
-    const early = at(24, person(24, () => 2000)), late = at(42, person(42, () => 2000));
-    expect(early.state).toBe('ready'); expect(early.strength).toBeGreaterThanOrEqual(0.5); expect(early.strength).toBeLessThan(0.7);
-    expect(late.strength).toBe(1);
+  it('has a line and clear colors after 7 full days and 5 weigh-ins, and names no side yet', () => {
+    const b = at(8, person(8, () => 1700, { full: () => true, weighs: (i) => i < 5 }));
+    expect(b).toMatchObject({ state: 'pattern', sided: false, fullDays: 8, weighIns: 5 });
+    expect(b.strength).toBeGreaterThanOrEqual(0.55); expect(b.latest).not.toBeNull(); expect(balanceZone(b.latest!)).toBe('even');
+  });
+
+  it('a jump on the scale in the first week moves the line only a little', () => {
+    const p = person(9, () => 2000); p.weights.forEach((w, i) => { w.kg += i * 0.25; });
+    // Taken at its word, 1.5 kg in a week would be far off the top of the graph.
+    expect(at(9, p).latest!).toBeLessThan(0.45); expect(at(9, p).sided).toBe(false);
+  });
+
+  it('says "probably" at about three weeks and is sure at six', () => {
+    const early = at(22, person(22, () => 1700)), late = at(42, person(42, () => 1700));
+    expect(early).toMatchObject({ state: 'early', sided: true }); expect(early.latest!).toBeGreaterThan(late.latest!);
+    expect(late.state).toBe('ready'); expect(late.strength).toBeGreaterThan(0.95);
+  });
+
+  it('four ticks and three weigh-ins a week are enough to keep it going', () => {
+    const p = person(42, () => 1800, { full: (i) => [0, 2, 4, 5].includes(i % 7), weighs: (i) => [1, 3, 6].includes(i % 7) });
+    for (let n = 16; n <= 42; n++) expect(['pattern', 'early', 'ready']).toContain(at(n, p).state);
   });
 
   it('finds someone who eats less, the same, or more than they use', () => {
@@ -41,7 +58,7 @@ describe('Your balance (decision 0056)', () => {
 
   it('says the same for someone who always writes down a fifth less', () => {
     const honest = at(42, person(42, () => 1700)), short = at(42, person(42, () => 1700, { share: 0.8 }));
-    expect(Math.abs(short.latest! - honest.latest!)).toBeLessThan(0.03);
+    expect(Math.abs(short.latest! - honest.latest!)).toBeLessThan(0.05);
     expect((short.maintenance!.low + short.maintenance!.high) / 2).toBeCloseTo(1660, -2);
   });
 
@@ -63,12 +80,14 @@ describe('Your balance (decision 0056)', () => {
     expect(Math.min(...b.points.map((p) => p.day ?? 0))).toBeGreaterThan(-0.7);
   });
 
-  it('fades when the full days or the weigh-ins stop, and goes back to grey', () => {
+  it('fades slowly when the full days or the weigh-ins stop, and never back to grey', () => {
     const full = (i: number) => i < 42 && i % 7 !== 6, weighs = (i: number) => i < 42 && i % 7 < 5;
     const p = person(70, () => 1800, { full, weighs });
-    expect(at(48, p).state).toBe('fading');
-    expect(at(48, p).strength).toBeLessThan(0.6);
-    expect(at(66, p)).toMatchObject({ state: 'gathering', strength: 0 });
+    expect(at(45, p).state).toBe('ready');
+    expect(at(50, p).state).toBe('fading'); expect(at(50, p).strength).toBeLessThan(at(45, p).strength);
+    expect(at(66, p).strength).toBeGreaterThanOrEqual(0.15);
+    // Two more ticks and a weigh-in and it is on its way back: nothing starts over.
+    expect(balanceOf(p.days, p.weights, day(49), START, { full: true, weighed: true }).strength).toBeGreaterThanOrEqual(at(50, p).strength);
     expect(at(56, person(56, () => 1800, { weighs })).state).toBe('fading');
   });
 

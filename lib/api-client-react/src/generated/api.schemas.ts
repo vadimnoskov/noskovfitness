@@ -171,6 +171,8 @@ export type AppBalanceState = typeof AppBalanceState[keyof typeof AppBalanceStat
 
 export const AppBalanceState = {
   gathering: 'gathering',
+  pattern: 'pattern',
+  early: 'early',
   ready: 'ready',
   fading: 'fading',
   resting: 'resting',
@@ -775,6 +777,8 @@ export type CoachBalanceState = typeof CoachBalanceState[keyof typeof CoachBalan
 
 export const CoachBalanceState = {
   gathering: 'gathering',
+  pattern: 'pattern',
+  early: 'early',
   ready: 'ready',
   fading: 'fading',
 } as const;
@@ -900,6 +904,8 @@ export interface CoachBalance {
      * @nullable
      */
   place: CoachBalancePlace;
+  /** The scale has said enough to name a side; before that the client gets no side and no goal */
+  sided: boolean;
   maintenance: CoachBalanceMaintenance;
   logged: CoachBalanceLogged;
   loggedDays: number;

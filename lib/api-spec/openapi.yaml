@@ -2170,7 +2170,7 @@ components:
       type: object
       required: [state, strength, points, latest, fullDays, weighIns, needFullDays, needWeighIns, days, goal, band, colors, zone, place, resting]
       properties:
-        state: { type: string, enum: [gathering, ready, fading, resting] }
+        state: { type: string, enum: [gathering, pattern, early, ready, fading, resting] }
         strength: { type: number, description: "0 = grey, 1 = full color" }
         points:
           type: array
@@ -2450,9 +2450,9 @@ components:
         watch: { type: array, items: { type: string } }
     CoachBalance:
       type: object
-      required: [state, strength, points, latest, fullDays, weighIns, needFullDays, needWeighIns, days, goal, band, colors, zone, place, maintenance, logged, loggedDays, hidden]
+      required: [state, strength, points, latest, fullDays, weighIns, needFullDays, needWeighIns, days, goal, band, colors, zone, place, sided, maintenance, logged, loggedDays, hidden]
       properties:
-        state: { type: string, enum: [gathering, ready, fading] }
+        state: { type: string, enum: [gathering, pattern, early, ready, fading] }
         strength: { type: number, description: "0 = grey, 1 = full color" }
         points:
           type: array
@@ -2475,6 +2475,7 @@ components:
         colors: { type: string, enum: [green, cream] }
         zone: { type: [string, "null"], enum: [much_less, less, even, more, much_more, null], description: "Where the line is now" }
         place: { type: [string, "null"], enum: [below, in, above, null], description: "Against the goal band" }
+        sided: { type: boolean, description: "The scale has said enough to name a side; before that the client gets no side and no goal" }
         maintenance: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: integer }, high: { type: integer } } }, { type: "null" }] }
         logged: { oneOf: [{ type: object, required: [low, high], properties: { low: { type: integer }, high: { type: integer } } }, { type: "null" }] }
         loggedDays: { type: integer }

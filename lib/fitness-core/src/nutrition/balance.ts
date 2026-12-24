@@ -14,10 +14,18 @@ export type GoalBand = 'lose' | 'stay' | 'gain';
 
 /** The graph and the measurement look at the last six weeks. */
 export const BALANCE_DAYS = 42;
-/** Before this there is no line and no color: about three weeks of writing most days and four weigh-ins a week. */
-export const BALANCE_NEEDS = { fullDays: 18, weighIns: 12, span: 20 };
+/** The line starts here: about a week of taking part. Asking for more loses people long before they see anything. */
+export const BALANCE_NEEDS = { fullDays: 7, weighIns: 5 };
 /** A point of the line is the average of the full days of the last seven, and needs at least this many of them. */
-export const MIN_FULL_OF_7 = 4;
+export const MIN_FULL_OF_7 = 3;
+/** How much color a week of taking part earns; the rest comes as the weigh-ins make it surer. */
+const EARNED = 0.55;
+/** How far from even people usually are, in calories a day. The weight trend has to show more than its own noise to move the line that far. */
+const USUAL_OFF = 300;
+/** The least a scale jumps around by itself, in kg: a few lucky mornings are not a trend. */
+const SCALE_NOISE = 0.4;
+/** How much of the weight trend is believed (0 to 1) before the words say "probably", and before they say it plainly. */
+const PROBABLY = 0.4, PLAINLY = 0.75;
 /** The top edge of the graph (1) is about this many calories a day above even, the bottom edge (-1) as many below. */
 export const KCAL_PER_UNIT = 830;
 /** The line never goes below this, so eating less and less is never drawn as going further. */
@@ -26,11 +34,19 @@ export const GOAL_BANDS: Record<GoalBand, { low: number; high: number }> = { los
 const KCAL_PER_KG = 7700;
 
 export interface BalancePoint { date: string; full: boolean; line: number | null; day: number | null }
+/**
+ * gathering = no line yet, color grows with each full day and weigh-in; pattern = the line shows higher and lower days
+ * against their own usual, the side isn't known yet; early = probably this side; ready = fairly sure;
+ * fading = there was a line, but little new to go on lately.
+ */
+export type BalanceState = 'gathering' | 'pattern' | 'early' | 'ready' | 'fading';
 export interface Balance {
-  /** gathering = too little to say anything; fading = there was a line, but nothing new to go on lately. */
-  state: 'gathering' | 'ready' | 'fading';
+  state: BalanceState;
   /** 0 = grey, 1 = full color. */
   strength: number;
+  /** The scale has said enough to name a side. */
+  sided: boolean;
+  /** In the last six weeks, with today. */
   fullDays: number; weighIns: number;
   points: BalancePoint[];
   latest: number | null;
@@ -44,44 +60,49 @@ const mid = (r: Range) => (r.low + r.high) / 2;
 const two = (n: number) => Math.round(n * 100) / 100 + 0;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** The slope of the weights in kg a day, and how unsure it is. */
+/** The slope of the weights in kg a day, and how unsure it is. Water moves a scale for days at a time, so neighboring mornings aren't independent: the error counts double. */
 function slopeOf(ws: BalanceWeight[]): { slope: number; error: number } {
   const x = ws.map((w) => daysBetween(ws[0]!.date, w.date)), mx = mean(x), my = mean(ws.map((w) => w.kg));
   const sxx = x.reduce((s, v) => s + (v - mx) ** 2, 0), slope = ws.reduce((s, w, i) => s + (x[i]! - mx) * (w.kg - my), 0) / sxx;
   const rest = ws.reduce((s, w, i) => s + (w.kg - my - slope * (x[i]! - mx)) ** 2, 0) / (ws.length - 2);
-  return { slope, error: Math.sqrt(rest / sxx) };
+  return { slope, error: (2 * Math.sqrt(Math.max(rest, SCALE_NOISE ** 2))) / Math.sqrt(sxx) };
 }
 
-/** Everything up to and including `asOf`, which is yesterday for the client: a new point each morning, not after each meal. */
-export function balanceOf(days: BalanceDay[], weights: BalanceWeight[], asOf: string, startedOn?: string | null): Balance {
+/**
+ * The graph up to and including `asOf`, which is yesterday for the client: a new point each morning, not after each meal.
+ * `today` only adds color: a tick or a weigh-in shows right away.
+ */
+export function balanceOf(days: BalanceDay[], weights: BalanceWeight[], asOf: string, startedOn?: string | null, today = { full: false, weighed: false }): Balance {
   const from = plus(asOf, 1 - BALANCE_DAYS), inside = (d: string) => d >= from && d <= asOf;
   const kcal = new Map(days.filter((d) => d.kcal && d.date <= asOf).map((d) => [d.date, d.kcal!]));
   const full = [...kcal].filter(([d]) => inside(d)), ws = weights.filter((w) => inside(w.date)).sort((a, b) => a.date.localeCompare(b.date));
-  const span = ws.length ? daysBetween(ws[0]!.date, ws.at(-1)!.date) : 0;
   const lastSeven = (d: string) => Array.from({ length: 7 }, (_, i) => kcal.get(plus(d, -i))).filter((r): r is Range => !!r);
   const week = lastSeven(asOf), logged = week.length ? { low: Math.round(mean(week.map((r) => r.low))), high: Math.round(mean(week.map((r) => r.high))) } : null;
   const first = startedOn && startedOn > from ? startedOn : from;
   const dates = Array.from({ length: Math.max(0, daysBetween(first, asOf) + 1) }, (_, i) => plus(first, i));
-  const base = { fullDays: full.length, weighIns: ws.length, logged, loggedDays: week.length };
-  if (full.length < BALANCE_NEEDS.fullDays || ws.length < BALANCE_NEEDS.weighIns || span < BALANCE_NEEDS.span)
-    return { ...base, state: 'gathering', strength: 0, points: dates.map((date) => ({ date, full: kcal.has(date), line: null, day: null })), latest: null, maintenance: null };
+  const base = { fullDays: full.length + Number(today.full), weighIns: ws.length + Number(today.weighed), logged, loggedDays: week.length };
+  const earned = (EARNED * (Math.min(1, base.fullDays / BALANCE_NEEDS.fullDays) + Math.min(1, base.weighIns / BALANCE_NEEDS.weighIns))) / 2;
+  const since = (ds: string[], now: boolean) => (now ? 0 : ds.length ? daysBetween(ds.reduce((a, b) => (a > b ? a : b)), asOf) : BALANCE_DAYS);
+  const sinceFull = since(full.map(([d]) => d), today.full), sinceWeight = since(ws.map((w) => w.date), today.weighed);
+  /** Missing days take color away bit by bit and never to nothing. */
+  const faded = (strength: number, quiet: number) => two(quiet < 4 ? strength : Math.min(strength, Math.max(0.15, strength - 0.06 * (quiet - 3))));
+  if (full.length < BALANCE_NEEDS.fullDays || ws.length < BALANCE_NEEDS.weighIns)
+    return { ...base, state: 'gathering', sided: false, strength: faded(earned, Math.min(sinceFull, sinceWeight)), points: [...dates.map((date) => ({ date, full: kcal.has(date) })), ...(today.full ? [{ date: plus(asOf, 1), full: true }] : [])].slice(-BALANCE_DAYS).map((p) => ({ ...p, line: null, day: null })), latest: null, maintenance: null };
 
-  const eaten = full.map(([, r]) => mid(r)), avg = mean(eaten), { slope, error } = slopeOf(ws);
-  const uses = avg - slope * KCAL_PER_KG;
+  const eaten = full.map(([, r]) => mid(r)), avg = mean(eaten), { slope, error } = slopeOf(ws), noise = error * KCAL_PER_KG;
+  // At first the scale says next to nothing, so the line starts from "about even" and moves as the weigh-ins earn it.
+  const believed = USUAL_OFF ** 2 / (USUAL_OFF ** 2 + noise ** 2), uses = avg - believed * slope * KCAL_PER_KG;
   const spread = Math.sqrt(eaten.reduce((s, v) => s + (v - avg) ** 2, 0) / (eaten.length - 1) / eaten.length);
-  // Water moves a scale for days at a time, so neighboring mornings aren't independent: the weight error counts double.
   // Times 1.5 makes it a range that holds about nine times in ten (tried on made-up people, see decision 0056).
-  const unsure = Math.max(100, 1.5 * Math.hypot(2 * error * KCAL_PER_KG, spread));
+  const unsure = Math.max(100, 1.5 * Math.hypot(Math.sqrt(believed) * noise, spread));
   const unit = (v: number) => (v - uses) / KCAL_PER_UNIT;
   const points = dates.map((date) => {
     const near = lastSeven(date), own = kcal.get(date);
     return { date, full: !!own, line: near.length >= MIN_FULL_OF_7 ? two(clamp(unit(mean(near.map(mid))), BALANCE_FLOOR, 0.95)) : null, day: own ? two(clamp(unit(mid(own)), BALANCE_FLOOR - 0.06, 0.95)) : null };
   });
-  const last = points.filter((p) => p.line !== null).at(-1);
-  const quiet = Math.max(last ? daysBetween(last.date, asOf) : BALANCE_DAYS, daysBetween(ws.at(-1)!.date, asOf) - 7);
-  const grown = clamp(Math.min((span - BALANCE_NEEDS.span) / 18, (ws.length - BALANCE_NEEDS.weighIns) / 10, (full.length - BALANCE_NEEDS.fullDays) / 10), 0, 1);
-  const strength = 0.5 + 0.5 * grown, fading = quiet >= 3;
-  return { ...base, state: fading ? 'fading' : 'ready', strength: two(fading ? Math.max(0.2, Math.min(strength, 0.6) - 0.06 * (quiet - 2)) : strength), points, latest: last?.line ?? null,
+  const last = points.filter((p) => p.line !== null).at(-1), quiet = Math.max(last ? daysBetween(last.date, asOf) : BALANCE_DAYS, sinceWeight - 6), fading = quiet >= 4;
+  const strength = Math.min(1, EARNED + (1 - EARNED) * (believed / 0.8));
+  return { ...base, state: fading ? 'fading' : believed < PROBABLY ? 'pattern' : believed < PLAINLY ? 'early' : 'ready', sided: believed >= PROBABLY, strength: faded(strength, quiet), points, latest: last?.line ?? null,
     maintenance: { low: Math.round(uses - unsure), high: Math.round(uses + unsure) } };
 }
 

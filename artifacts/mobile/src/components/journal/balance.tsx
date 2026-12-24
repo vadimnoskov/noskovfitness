@@ -1,6 +1,6 @@
 /**
  * "Your balance" (decision 0056): warm at the top for eating more than you use, cool at the bottom for less, and no
- * number anywhere. Grey until there is enough to go on, then the colors come in.
+ * number anywhere. Every full day and weigh-in adds color; after about a week the line starts.
  */
 import { useId, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -17,8 +17,6 @@ const PALETTE: Record<'day' | 'night', Record<'green' | 'cream' | 'grey', Hex5>>
 };
 const mix = (a: string, b: string, k: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 export const GOAL = { lose: 'Outlined: your goal, lose slowly', stay: 'Outlined: your goal, stay', gain: 'Outlined: your goal, gain slowly' } as const;
-/** Below this the colors are still coming in, and the words say "probably". */
-const SURE = 0.8;
 
 export function BalanceGraph({ b, small }: { b: AppBalance; small?: boolean }) {
   const { dark } = useTheme();
@@ -29,7 +27,7 @@ export function BalanceGraph({ b, small }: { b: AppBalance; small?: boolean }) {
   const H = small ? 112 : 300, set = PALETTE[dark ? 'night' : 'day'], ink = dark ? '#FFFFFF' : '#1A1A1A';
   const colors = set[b.colors].map((p, i) => mix(set.grey[i]!, p, b.strength));
   const x = (i: number) => 14 + ((W - 28) * i) / (b.days - 1), y = (v: number) => H / 2 - v * (H / 2) * 0.94;
-  const waiting = b.state === 'gathering', last = b.points.reduce((a, p, i) => (p.line !== null ? i : a), -1);
+  const waiting = b.state === 'gathering', sided = b.state !== 'pattern' && !(b.state === 'fading' && !b.zone), last = b.points.reduce((a, p, i) => (p.line !== null ? i : a), -1);
   const words = (text: string, at: number) => <SvgText x={14} y={at} fontFamily={fonts.medium} fontSize={14} fill={ink}>{text}</SvgText>;
   const band = b.band && !(small && waiting) ? b.band : null;
   return (
@@ -39,12 +37,12 @@ export function BalanceGraph({ b, small }: { b: AppBalance; small?: boolean }) {
           <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{colors.map((c, i) => <Stop key={i} offset={i / 4} stopColor={c} />)}</LinearGradient></Defs>
           <Rect width={W} height={H} fill={`url(#${id})`} />
           {band ? <Rect x={5} y={y(band.high)} width={W - 10} height={y(band.low) - y(band.high)} rx={9} fill="#FFFFFF" fillOpacity={dark ? 0.07 : 0.28} stroke={ink} strokeOpacity={waiting ? 0.3 : 0.75} strokeWidth={1.5} /> : null}
-          {small ? null : words(t('Eating more than you use'), 24)}
-          {small ? null : words(t('Eating less than you use'), H - 13)}
+          {small ? null : words(t(sided ? 'Eating more than you use' : 'Higher than your usual'), 24)}
+          {small ? null : words(t(sided ? 'Eating less than you use' : 'Lower than your usual'), H - 13)}
           {waiting ? b.points.map((p, i) => <Circle key={p.date} cx={x(i)} cy={small ? H / 2 : 62} r={small ? 2.3 : 2.7} fill={p.full ? ink : 'none'} fillOpacity={0.55} stroke={ink} strokeOpacity={0.55} />) : null}
           {small ? null : b.points.map((p, i) => (p.day !== null ? <Circle key={p.date} cx={x(i)} cy={y(p.day)} r={3} fill={ink} fillOpacity={0.25} /> : null))}
           {b.points.map((p, i) => (p.line !== null ? <Circle key={p.date} cx={x(i)} cy={y(p.line)} r={small ? 1.9 : 2.7} fill={ink} /> : null))}
-          {last >= 0 && b.state === 'ready' ? <Circle cx={x(last)} cy={y(b.points[last]!.line!)} r={small ? 6 : 8} fill={ink} stroke={dark ? '#0B0B0B' : '#FFFFFF'} strokeWidth={3} /> : null}
+          {last >= 0 && b.state !== 'fading' ? <Circle cx={x(last)} cy={y(b.points[last]!.line!)} r={small ? 6 : 8} fill={ink} stroke={dark ? '#0B0B0B' : '#FFFFFF'} strokeWidth={3} /> : null}
         </Svg>
       ) : null}
     </View>
@@ -61,10 +59,11 @@ export function useBalanceWords(coach: string) {
   return (b: AppBalance): { title: string; text: string } => {
     if (b.state === 'resting') return { title: t('Talk with {coach} first', { coach }), text: b.resting === 'little_food' ? t('The graph is resting for now. The last days had very little food, and {coach} can see that. Please eat something, even something simple.', { coach })
       : b.resting === 'fast_loss' ? t('The graph is resting for now. Your weight went down fast, and {coach} can see that. Please eat enough.', { coach }) : t('The graph is resting for now, until you and {coach} have talked.', { coach }) };
-    if (b.state === 'gathering' || !b.zone) return { title: t('Still getting to know you'), text: t('We need more days before we can show where you are. Colors start after about three weeks of weigh-ins and full days, and get clearer until week six.') };
+    if (b.state === 'gathering') return { title: b.fullDays + b.weighIns ? t('Your colors are growing') : t('Still getting to know you'), text: t('Every full day and every weigh-in adds color. After {days} full days and {weighIns} weigh-ins your own line starts.', { days: b.needFullDays, weighIns: b.needWeighIns }) };
     if (b.state === 'fading') return { title: t('The colors are fading'), text: t("There were too few full days or weigh-ins lately, so we can't say where you are now. A few of each bring the colors back.") };
+    if (b.state === 'pattern' || !b.zone) return { title: t('Your pattern so far'), text: t('It shows which days were higher or lower than your usual. Keep weighing in: around week three it starts to show if you eat more or less than you use.') };
     const zone = b.zone;
-    if (b.strength < SURE) return { title: t('Taking shape'), text: `${t(PROBABLY[zone])} ${t('This is an early guess, and it gets surer with every full day.')}` };
+    if (b.state === 'early') return { title: t('Taking shape'), text: `${t(PROBABLY[zone])} ${t('This is an early guess, and it gets surer with every full day.')}` };
     return { title: t(NOW[zone]), text: [b.place ? t(BAND[b.place], { coach }) : '', zone === 'much_less' ? t("Please don't eat less than this. A little more is a good idea.") : ''].filter(Boolean).join(' ') };
   };
 }
@@ -80,7 +79,7 @@ export function BalanceCard({ b, coach, onOpen }: { b: AppBalance; coach: string
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1 }}><H2>{t('Your balance')}</H2></View><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.teal }}>{t('Open')}</Text></View>
         <BalanceGraph b={b} small />
-        <P>{b.state === 'gathering' ? t('Grey for now. The colors come in after about three weeks.') : `${title}.`}</P>
+        <P>{b.state === 'gathering' ? t('{n} of {of} full days, {w} of {wOf} weigh-ins. Each one adds color.', { n: Math.min(b.fullDays, b.needFullDays), of: b.needFullDays, w: Math.min(b.weighIns, b.needWeighIns), wOf: b.needWeighIns }) : `${title}.`}</P>
       </Card>
     </Pressable>
   );
