@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { parkForGroupLink } from "./fitness/signin";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
+import { rereadLostWords } from "./fitness/journal-ai";
 import { tick as journalTick } from "./fitness/journal-tick";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog, oneNamePerMovement } from "@workspace/fitness-db";
 
@@ -51,7 +52,10 @@ app.listen(port, (err) => {
   offerRemindersTick();
   setInterval(offerRemindersTick, 30 * 60 * 1000).unref();
   // Food journal (decision 0055): the evening email, alert emails that failed, entries to read again.
-  journalTick();
+  rereadLostWords()
+    .then((n) => { if (n) logger.info({ entries: n }, "Food entries to read again, with their words"); })
+    .catch((e) => logger.error({ err: e }, "Food entries could not be marked to read again"))
+    .finally(journalTick);
   setInterval(journalTick, 10 * 60 * 1000).unref();
 
   // Stored tags are derived data; recompute them once when the derivation has changed (e.g. heavy days as their own category).

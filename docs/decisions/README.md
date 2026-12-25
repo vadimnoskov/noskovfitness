@@ -62,7 +62,9 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0054](0054-how-far-ahead-members-see.md) | How far ahead people see their workouts, per program | 2026-12-23 |
 | [0055](0055-food-journal-companion.md) | Food Journal Companion, Beta | 2026-12-24 |
 | [0056](0056-your-balance.md) | "Your balance": a food graph without numbers | 2026-12-24 |
+| [0057](0057-food-for-the-whatsapp-group.md) | Food for the WhatsApp group | 2026-12-24 |
 | [0058](0058-workout-clock-v3.md) | Workout clock v3: one big movement button, round badge, hold to pause, round times | 2026-12-25 |
+| [0059](0059-no-comments-on-food.md) | Food: no comments on what people eat, only questions that improve the energy estimate | 2026-12-25 |
 
 ## Template
 
