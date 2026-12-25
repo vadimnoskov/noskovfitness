@@ -21,6 +21,11 @@ import type { CompanionUsage } from './companionUsage';
 export interface CoachJournal {
   balance: CoachBalance;
   test: CoachJournalTest;
+  /** Warnings sent about messages that don't belong here */
+  warnings: number;
+  /** A warning in their language, to read and change */
+  draft: string;
+  assistantOff: boolean;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */

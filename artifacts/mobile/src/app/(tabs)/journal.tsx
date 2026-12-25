@@ -112,7 +112,8 @@ function Journal() {
         <>
           <Days days={days} date={date} today={today} onPick={go} />
           {data.week && date === today ? <WeekCard key={data.week.id} w={data.week} coach={data.coachName} onAnswer={(a) => run(() => api.journalWeek({ date, id: data.week!.id, ...a }))} /> : null}
-          {data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
+          {data.assistantOff ? <Card tone="teal"><P>{t('The assistant is switched off for now. You can keep writing, and everything is saved. If you want to talk about it, write to {coach}.', { coach: data.coachName })}</P></Card>
+            : data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
           {data.notes.map((n) => <CoachNote key={n.id} n={n} group={!!data.test} coach={data.coachName} onAnswer={(a) => run(() => api.journalNote({ date, id: n.id, ...a }))} />)}
           <Composer key={date} date={date} usual={data.usual} onSaved={(e) => { setData((d) => (d && !d.entries.some((x) => x.id === e.id) ? { ...d, entries: [...d.entries, e] } : d)); void load(); }} />
           {data.entries.some((e) => e.kind === 'entry') ? <Everything key={`e${date}`} data={data} today={date === today} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} /> : null}

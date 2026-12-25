@@ -38,14 +38,87 @@ export function weekDue(f: { on: boolean; hold: boolean; date: string; hour: num
   return day <= 2 && (day > 0 || f.hour >= 6);
 }
 
-/** The first draft of the ideas, all switched off: a coach turns on the ones they stand behind. */
-export const FIRST_IDEAS: { en: string; ru: string }[] = [
-  { en: 'Eat something before 2 PM on work days.', ru: 'В рабочие дни поешь до 14:00.' },
-  { en: 'Add protein to breakfast three times this week.', ru: 'Три раза на этой неделе добавь белок к завтраку.' },
-  { en: 'Put a vegetable you like next to dinner.', ru: 'Добавь к ужину овощ, который любишь.' },
-  { en: 'Take a snack for the drive home.', ru: 'Возьми перекус на дорогу домой.' },
-  { en: 'Add fruit or berries to one meal a day.', ru: 'Раз в день добавь к еде фрукт или ягоды.' },
-  { en: 'Drink a glass of water with every meal.', ru: 'Выпивай стакан воды с каждой едой.' },
-  { en: 'Have lunch without your phone twice this week.', ru: 'Два раза на этой неделе пообедай без телефона.' },
-  { en: 'Write your food down right after you eat.', ru: 'Записывай еду сразу, как поешь.' },
+/**
+ * The first draft of the patterns "Your week" looks for (decision 0060), all switched off: a coach turns on the ones they
+ * stand behind. The order is the priority. `sees` is only for the assistant; `why` and the ideas are what people read.
+ */
+export interface Pattern { name: string; sees: string; why: { en: string; ru: string }; ideas: { en: string; ru: string }[] }
+export const FIRST_PATTERNS: Pattern[] = [
+  { name: 'No protein until evening',
+    sees: 'On 3 or more days, breakfast and lunch had almost no protein, and dinner or the evening was the largest part of the day.',
+    why: { en: 'Protein earlier in the day often makes evenings calmer.', ru: 'Белок в первой половине дня часто делает вечер спокойнее.' },
+    ideas: [
+      { en: 'Eat eggs at breakfast, three times this week.', ru: 'Три раза на этой неделе съешь на завтрак яйца.' },
+      { en: 'Add chicken or fish to lunch, three times this week.', ru: 'Три раза на этой неделе добавь к обеду курицу или рыбу.' },
+      { en: 'Have cottage cheese or yogurt at breakfast, three times this week.', ru: 'Три раза на этой неделе съешь на завтрак творог или йогурт.' },
+      { en: 'Add beans or lentils to lunch, three times this week.', ru: 'Три раза на этой неделе добавь к обеду фасоль или чечевицу.' },
+    ] },
+  { name: 'Little protein overall',
+    sees: 'Protein was under 20% of the energy for the week. Use the share given under "Facts our app counted"; when it says not enough days, this pattern does not apply.',
+    why: { en: 'Protein keeps you full longer and helps your muscles after a workout.', ru: 'Белок дольше сохраняет сытость и помогает мышцам после тренировки.' },
+    ideas: [
+      { en: 'Add protein to the one meal that usually has none.', ru: 'Добавь белок туда, где его обычно нет.' },
+      { en: 'Start lunch and dinner with the protein on your plate.', ru: 'Начинай обед и ужин с белка на тарелке.' },
+      { en: 'Keep one easy protein ready in the fridge: boiled eggs, chicken, or cooked beans.', ru: 'Держи в холодильнике готовый белок: варёные яйца, курицу или фасоль.' },
+    ] },
+  { name: 'No vegetables for three days',
+    sees: 'Three days in a row with no vegetables in anything written. Does not apply to someone whose journal shows they eat almost only meat, fish and eggs.',
+    why: { en: 'Vegetables make a plate fuller and keep you satisfied longer.', ru: 'С овощами тарелка полнее, и сытость держится дольше.' },
+    ideas: [
+      { en: 'Fill half of your dinner plate with vegetables you like, three times this week.', ru: 'Три раза на этой неделе положи на половину тарелки за ужином овощи, которые любишь.' },
+      { en: 'Add a tomato, a cucumber or a handful of salad to lunch.', ru: 'Добавь к обеду помидор, огурец или горсть салата.' },
+      { en: 'Buy frozen vegetables, so there is always something ready in ten minutes.', ru: 'Купи замороженные овощи: гарнир всегда будет готов за десять минут.' },
+    ] },
+  { name: 'Snacking all day',
+    sees: 'On 3 or more days there were many small bites and snacks through the day and few real meals.',
+    why: { en: 'A real meal on a plate usually satisfies more than many small bites.', ru: 'Полноценная еда на тарелке обычно насыщает лучше, чем много маленьких перекусов.' },
+    ideas: [
+      { en: 'Put your snacks on one plate and have them as a planned meal.', ru: 'Собери перекусы на одну тарелку и съешь их как полноценную еду.' },
+      { en: 'Make lunch a real meal, sitting down, three times this week.', ru: 'Три раза на этой неделе пообедай по-настоящему, за столом.' },
+    ] },
+  { name: 'Often eats out',
+    sees: 'Four or more meals in the week came from a restaurant, a café, takeout or delivery.',
+    why: { en: 'We know better what is in a home-cooked meal, so your picture gets more accurate.', ru: 'В домашней еде мы точнее знаем состав, поэтому и картина становится точнее.' },
+    ideas: [
+      { en: 'Swap one restaurant meal this week for something simple at home.', ru: 'Замени на этой неделе одну еду вне дома на что-то простое домашнее.' },
+      { en: 'Cook a double portion once, and take the rest for lunch.', ru: 'Приготовь один раз двойную порцию и возьми остаток на обед.' },
+    ] },
+  { name: 'It is working',
+    sees: 'The facts say their balance is where their goal is, and breakfast or lunch was much the same on 4 or more days. Never when the facts say it is not known yet.',
+    why: { en: 'What you do now fits your goal. Repeating it is easier than inventing something new.', ru: 'То, что ты делаешь сейчас, подходит к твоей цели. Повторять проще, чем придумывать новое.' },
+    ideas: [
+      { en: 'Keep the same breakfast this week.', ru: 'Оставь на этой неделе тот же завтрак.' },
+      { en: 'Keep the same lunch on work days.', ru: 'Оставь в рабочие дни тот же обед.' },
+    ] },
 ];
+
+/** An idea isn't shown again for this many weeks, and longer when they wanted neither. */
+export const IDEA_REST_WEEKS = 3, IDEA_NO_WEEKS = 8;
+/** How many ideas a person chooses from. */
+export const IDEA_CHOICES = 2;
+
+export interface Offered { id: string; ideas: { id: string }[] }
+/** What Claude picked, checked: one pattern from the list and up to two of that pattern's own ideas. Anything else is nothing. */
+export function pickIdeas<P extends Offered>(patterns: P[], pattern: unknown, ideas: unknown): { pattern: P; ideas: P['ideas'] } | null {
+  const p = patterns[Math.round(Number(pattern)) - 1];
+  if (!p || !Array.isArray(ideas)) return null;
+  const numbered = patterns.flatMap((x) => x.ideas), chosen = [...new Set(ideas.map((n) => numbered[Math.round(Number(n)) - 1]))].filter((x): x is P['ideas'][number] => !!x && p.ideas.includes(x)).slice(0, IDEA_CHOICES);
+  return chosen.length ? { pattern: p, ideas: chosen } : null;
+}
+
+/** Protein's share of the energy in what was written, in percent. Null under three days with food. */
+export function proteinShare(days: { kcal: number; protein: number }[]): number | null {
+  const d = days.filter((x) => x.kcal > 0), kcal = d.reduce((a, x) => a + x.kcal, 0);
+  return d.length < WEEK_MIN_DAYS ? null : Math.round((d.reduce((a, x) => a + x.protein * 4, 0) / kcal) * 100);
+}
+
+/** Foods they said they don't eat, in their words: added to what we know, never twice. */
+export function addAvoided(known: string, said: string): string {
+  const clean = said.replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '').slice(0, 120);
+  if (!clean || known.toLowerCase().includes(clean.toLowerCase())) return known;
+  return (known ? `${known}; ${clean}` : clean).slice(0, 300);
+}
+
+/** Is the goal weight reached, by the middle of the last weigh-ins? */
+export const goalReached = (goal: GoalBand | null, nowKg: number | null, goalKg: number | null) =>
+  nowKg !== null && goalKg !== null && (goal === 'lose' ? nowKg <= goalKg : goal === 'gain' && nowKg >= goalKg);

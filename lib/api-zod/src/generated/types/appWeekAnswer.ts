@@ -10,7 +10,10 @@ import type { AppWeekAnswerIdea } from './appWeekAnswerIdea';
 export interface AppWeekAnswer {
   date: string;
   id: string;
+  /** yes = the first one, no = neither */
   idea?: AppWeekAnswerIdea;
+  /** Something in the ideas they don't eat */
+  avoid?: string;
   blocker?: string;
   close?: boolean;
 }

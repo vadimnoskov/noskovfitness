@@ -8,9 +8,15 @@
 import type { CoachJournalTestReadersItem } from './coachJournalTestReadersItem';
 import type { CoachJournalTestState } from './coachJournalTestState';
 import type { CoachJournalTestWeeksItem } from './coachJournalTestWeeksItem';
+import type { CoachJournalTestWriting } from './coachJournalTestWriting';
 
 export type CoachJournalTest = {
   readers: CoachJournalTestReadersItem[];
+  /**
+     * Your week is being written, or the last try failed
+     * @nullable
+     */
+  writing: CoachJournalTestWriting;
   /** You are the backup */
   backup: boolean;
   state: CoachJournalTestState;

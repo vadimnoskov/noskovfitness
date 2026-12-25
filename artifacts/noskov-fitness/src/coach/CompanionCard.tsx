@@ -40,7 +40,7 @@ export function CompanionCard({ athleteId, name, inJournal }: { athleteId: strin
   useEffect(() => { setGoal(s.goal ?? ''); setGoalWeight(s.goalWeight ? String(s.goalWeight) : ''); setGuidance(s.guidance ?? ''); }, [s.goal, s.goalWeight, s.guidance]);
   const [saved, setSaved] = useState(false);
   if (!d) return <div className="card"><h2>Food journal</h2><div className="note">{isError ? "Couldn't load." : 'Loading…'}</div></div>;
-  if (d.testers.includes(athleteId)) return <div className="card"><h2>Food</h2><div className="note">{name} is in the food test for the WhatsApp group, which has its own page and limits.</div><div><Link className="b g sm" href="/food-test">Open Food test</Link></div></div>;
+  if (d.testers.includes(athleteId)) return <div className="card"><h2>Food</h2><div className="note">{name} started Food as a member. That version has its own page and limits.</div><div><Link className="b g sm" href="/food-members">Open Food members</Link></div></div>;
   const mine = s.coachId === me?.user.id, busy = save.isPending;
   const set = (i: Omit<CompanionSettingsInput, 'athleteId'>) => { setSaved(false); save.mutate({ data: { athleteId, ...i } }, { onSuccess: () => { setSaved(true); refresh(); } }); };
   const team = d.coaches.filter((c) => c.id !== athleteId), coach = team.find((c) => c.id === s.coachId);

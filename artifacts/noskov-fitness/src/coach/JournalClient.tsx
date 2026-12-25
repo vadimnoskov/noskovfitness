@@ -5,7 +5,7 @@ import { getGetCoachJournalQueryKey, useCoachJournalAction, useGetCoachJournal, 
 import { niceDate, shortDay, since } from './format';
 import { CompanionCard, errText, useRefreshJournal } from './CompanionCard';
 import { Usage, usd } from './Journals';
-import { TesterCard, TesterWeeks } from './FoodTest';
+import { Misuse, TesterCard, TesterWeeks } from './FoodMembers';
 import { BalanceView } from './BalanceView';
 
 type Act = (i: Omit<CoachJournalActionInput, 'athleteId'>, done?: () => void) => void;
@@ -18,20 +18,24 @@ export function ClientJournal({ athleteId }: { athleteId: string }) {
   const [days, setDays] = useState(14);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('journal');
   const params = { athleteId, days };
-  const q = useGetCoachJournal(params, { query: { queryKey: getGetCoachJournalQueryKey(params), refetchInterval: (x) => ((x.state.data as CoachJournal | undefined)?.preparing ? 4000 : 60000), retry: false } });
+  const q = useGetCoachJournal(params, { query: { queryKey: getGetCoachJournalQueryKey(params), refetchInterval: (x) => ((x.state.data as CoachJournal | undefined)?.preparing || (x.state.data as CoachJournal | undefined)?.test?.writing === 'now' ? 4000 : 60000), retry: false } });
   const d = q.data as CoachJournal | undefined;
   const run = useCoachJournalAction(), refresh = useRefreshJournal();
   const act: Act = (i, done) => run.mutate({ data: { athleteId, ...i } }, { onSuccess: () => { done?.(); refresh(); } });
   if (!d) return <div className="x" style={{ display: 'contents' }}><Link href="/journals">‹ Food journal</Link><p className="sub">{q.isError ? errText(q.error, "Couldn't load. Try again in a moment.") : 'Loading…'}</p></div>;
-  const name = d.client.name.split(' ')[0]!, open = d.alerts.filter((a) => !a.handledAt);
+  const name = d.client.name.split(' ')[0]!, open = d.alerts.filter((a) => !a.handledAt && !a.misuse), flags = d.alerts.filter((a) => !a.handledAt && a.misuse);
   return (
     <div className="x" style={{ display: 'contents' }}>
-      <div>{d.test ? <Link href="/food-test">‹ Food test</Link> : <Link href="/journals">‹ Food journal</Link>}</div>
+      <div>{d.test ? <Link href="/food-members">‹ Food members</Link> : <Link href="/journals">‹ Food journal</Link>}</div>
       <div className="row sp"><h1>{d.client.name}</h1><Link className="b g sm" href={`/messages?athlete=${athleteId}`}>Messages</Link></div>
       <div className="sub">{d.settings.goal ? `${d.settings.goal}. ` : ''}{d.health.length ? `Know this: ${d.health.join('; ')}. ` : ''}{d.test ? `${d.test.readers.map((x) => x.name.split(' ')[0]).join(' and ')} read this journal.` : 'Only you can read this journal.'} All food values are estimates.</div>
       {run.isError ? <div className="warnbox" role="alert">{errText(run.error, 'That did not work. Try again.')}</div> : null}
       {open.map((a) => <Alert key={a.id} a={a} name={name} test={d.test} act={act} busy={run.isPending} />)}
-      {d.hold ? (
+      {flags.length ? <Misuse athleteId={athleteId} name={name} items={flags.map((a) => ({ id: a.id, label: a.label, text: a.detail, createdAt: a.createdAt }))} warnings={d.warnings} draft={d.draft} /> : null}
+      {d.assistantOff ? (
+        <div className="warnbox row sp"><span><b>The assistant is switched off for {name}.</b> {name} can write and everything is saved, but Claude reads nothing. What was written meanwhile stays unread.</span>
+          <button className="b sm" type="button" disabled={run.isPending} onClick={() => act({ action: 'resume' })}>Switch it on again</button></div>
+      ) : d.hold ? (
         <div className="warnbox row sp"><span><b>The {d.test ? 'assistant' : 'Companion'} is quiet with {name}{d.holdLabel ? ` (${d.holdLabel.toLowerCase()})` : ''}.</b> {name} can write and you can answer; no automatic replies, numbers or evening emails.</span>
           <button className="b sm" type="button" disabled={run.isPending || open.length > 0} title={open.length ? 'Close the alerts first' : undefined} onClick={() => act({ action: 'resume' })}>Start the Companion again</button></div>
       ) : null}
@@ -111,7 +115,7 @@ function Entry({ e, act, busy }: { e: CoachJournalEntry; act: Act; busy: boolean
     <div className="item">
       <div className="row sp"><b>{e.kind === 'wrap' ? 'Evening wrap-up' : e.reading.title ?? (e.photos && !e.body ? 'Photo' : 'Entry')}</b>
         <span className="note">{new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}{e.rating === 1 ? ' · 👍 helpful' : e.rating === -1 ? ' · 👎 not helpful' : ''}</span></div>
-      {e.safety ? <div><span className="pill p-or">Safety message shown</span></div> : null}
+      {e.safety ? <div><span className="pill p-or">{e.safety}: fixed message shown</span></div> : null}
       {e.wrap ? <div>{([['Hunger', e.wrap.hunger], ['Energy', e.wrap.energy], ['Stress', e.wrap.stress]] as const).filter(([, v]) => v).map(([l, v]) => `${l} ${LEVEL[v!]}`).join(', ')}</div> : null}
       {e.photos ? <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{Array.from({ length: e.photos }, (_, n) => {
         const src = `${base}/api/fitness/coach-journal/photo?id=${e.id}&n=${n}`, one = e.photos === 1;
