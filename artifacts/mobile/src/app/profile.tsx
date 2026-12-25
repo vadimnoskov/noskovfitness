@@ -15,12 +15,14 @@ import { useI18n } from '@/lib/i18n';
 import { InviteCard } from '@/components/invite-card';
 import { DetailsCard } from '@/components/details-card';
 import { ParkCard } from '@/components/park-card';
+import { useClockStyle, type ClockStyle } from '@/lib/clock-style';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
   const { me, signOut, refresh } = useAuth();
   const { c, mode, setMode } = useTheme();
+  const [clockStyle, setClockStyle] = useClockStyle();
   const { t, lang, setLang, locale } = useI18n();
   const [langError, setLangError] = useState<string | null>(null);
   // Saved on the server too, so it follows you to any phone (decision 0038).
@@ -123,6 +125,16 @@ export default function Profile() {
         <Seg<NightMode> label={t('Night colors')} value={mode} onChange={setMode}
           options={[{ value: 'auto', label: t('Evening') }, { value: 'night', label: t('Always') }, { value: 'day', label: t('Off') }]} />
         <Small>{t('The screen stays on while a workout is open, so the clock stays visible.')}</Small>
+        {workouts ? (
+          <>
+            <View>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>{t('Workout clock')}</Text>
+              <Small>{t("With videos shows Olga's demo clips for the movement you're on and the next one. Simple timer is the same clock without them.")}</Small>
+            </View>
+            <Seg<ClockStyle> label={t('Workout clock')} value={clockStyle} onChange={setClockStyle}
+              options={[{ value: 'videos', label: t('With videos') }, { value: 'simple', label: t('Simple timer') }]} />
+          </>
+        ) : null}
       </Card>
 
       <Card>

@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Workout clock: one big button and round times (decision 0058)
+
+- Before you start, the clock shows the whole workout. Once it runs, the middle of the screen is one big button for the movement you're on; tap it when done. What comes next is written under it, with "Undo last tap" for a mis-tap.
+- The round is now big and orange under the clock: "Round 3 of 5", "Round of 15" for 21-15-9 (with 21 · 15 · 9 chips), "Round 6" in an AMRAP. Under it, your last round's time. "Counts up" is gone.
+- Now and Next demo cards: tap one to watch Olga's clip full screen while the clock keeps running on top. "Done with this one" ticks the movement.
+- Pause is a small button in the corner that you press and hold for a second, so a bump can't stop the clock.
+- Bigger confetti, and "Round 3 done!" with the round's time at the end of each round.
+- Your round times are filled into Notes when you log (split and running clock), ready to edit.
+- Don't want the videos? Profile › Display › Workout clock › Simple timer: the same clock without them. With videos is the default.
+
 ### Food: several photos in one entry
 
 - Add up to 6 photos of the same meal before you save, one after another or several at once. They are read together, and a food that is in two photos counts once.

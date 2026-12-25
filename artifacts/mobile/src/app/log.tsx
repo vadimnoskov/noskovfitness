@@ -33,7 +33,7 @@ export default function Log() {
   const [rounds, setRounds] = useState(es ? str(es.rounds) : pre?.rounds ? String(pre.rounds) : ''); const [reps, setReps] = useState(str(es?.reps));
   const [distance, setDistance] = useState(str(es?.distanceM)); const [calories, setCalories] = useState(str(es?.calories));
   const [rx, setRx] = useState(ed ? ed.rx : !t?.indoor);
-  const [notes, setNotes] = useState(ed?.notes ?? '');
+  const [notes, setNotes] = useState(ed?.notes ?? pre?.notes ?? '');
   // Share a new result of your own with your pod (on by default; the pod sees the score and these words, not your notes).
   const { me } = useAuth();
   const own = !!me && t?.athleteId === me.user.id;
@@ -161,7 +161,7 @@ export default function Log() {
         <Card><Toggle label={tx('As prescribed (Rx)')} value={rx} onChange={setRx} /></Card>
       )}
       <Card>
-        <Field label={tx('Notes (optional, for you and your coach)')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
+        <Field label={tx('Notes (optional, for you and your coach)')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: Math.max(80, notes.split('\n').length * 24 + 20), textAlignVertical: 'top', paddingTop: 10 }} />
       </Card>
       {own && !ed ? (
         <Card>
