@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { LiftSet } from './liftSet';
 
 export type LogResultInputScore = {
   timeSec?: number;
   rounds?: number;
   reps?: number;
   loads?: number[];
+  sets?: LiftSet[];
   distanceM?: number;
   calories?: number;
 };

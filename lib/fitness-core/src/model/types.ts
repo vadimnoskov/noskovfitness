@@ -174,6 +174,9 @@ export interface CoachingNote {
   approved?: boolean;
 }
 
+/** One set on a heavy day. `restSec`: from the end of the set before to the end of this one. */
+export interface LiftSet { load: number; reps: number; warmUp?: boolean; missed?: boolean; restSec?: number; lift?: number }
+
 export interface Result {
   id: ID;
   athleteId: ID;
@@ -188,7 +191,9 @@ export interface Result {
     timeSec?: number;
     rounds?: number; // stored separately from reps: 5 rounds + 12 reps
     reps?: number;
-    loads?: number[]; // per set, in athlete units
+    loads?: number[]; // per set, in athlete units (a max: the day's heaviest)
+    /** Every set of a heavy day in the order done, warm-ups and misses included, when it was recorded. */
+    sets?: LiftSet[];
     distanceM?: number;
     calories?: number;
   };

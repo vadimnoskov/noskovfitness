@@ -8,6 +8,7 @@ export * from './workouts/amount';
 export * from './import/btwb';
 export * from './workouts/benchmarks';
 export * from './workouts/format';
+export * from './workouts/lifting';
 export * from './engine/policy';
 export * from './engine/equipment';
 export * from './engine/planner';

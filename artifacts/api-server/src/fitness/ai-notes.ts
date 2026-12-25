@@ -75,6 +75,7 @@ function resultText(r: PastResult & { notes?: string | null }, units: string) {
   else if (s.rounds !== undefined) parts.push(`${s.rounds} rounds + ${s.reps ?? 0} reps`);
   else if (s.reps !== undefined && !s.timeSec) parts.push(`${s.reps} reps`);
   if (s.loads?.length) parts.push(`sets ${s.loads.join(', ')} ${units}`);
+  if (s.sets?.length) parts.push(`every set in order: ${s.sets.map((x) => `${x.load}x${x.reps}${x.warmUp ? ' warm-up' : ''}${x.missed ? ' missed' : ''}${x.restSec ? ` (${mmss(x.restSec)} after the set before)` : ''}`).join(', ')}`);
   if (s.distanceM) parts.push(`${s.distanceM} m`);
   if (s.calories) parts.push(`${s.calories} cal`);
   return `${r.date}: ${parts.join(', ') || 'done'} (${r.rx ? 'Rx' : 'scaled'})${r.notes ? ` - their note: "${r.notes.slice(0, 200)}"` : ''}`;
