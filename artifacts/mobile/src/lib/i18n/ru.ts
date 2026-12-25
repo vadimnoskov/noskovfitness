@@ -537,6 +537,7 @@ export const ru: Record<string, string> = {
   "The graph is resting for now, until you and {coach} have talked.": "График пока отдыхает, до вашего разговора с тренером ({coach}).",
   "Still getting to know you": "Пока знакомимся",
   "Every full day and every weigh-in adds color. After {days} full days and {weighIns} weigh-ins your own line starts.": "Каждый полный день и каждое взвешивание добавляют цвет. Полных дней: {days}, взвешиваний: {weighIns}, и появится твоя линия.",
+  "It's too early to tell if you eat more than you use, less, or about the same. For now the dots only mark your days.": "Пока рано говорить, ешь ты больше, чем тратишь, меньше или примерно столько же. Сейчас точки просто отмечают твои дни.",
   "Your colors are growing": "Цвета проявляются",
   "Your pattern so far": "Твой ритм на сейчас",
   "It shows which days were higher or lower than your usual. Keep weighing in: around week three it starts to show if you eat more or less than you use.": "Видно, в какие дни еды было больше или меньше обычного. Продолжай взвешиваться: примерно к третьей неделе станет видно, больше ты ешь или меньше, чем тратишь.",

@@ -19,7 +19,7 @@ export function BalanceView({ d, name, onSettings }: { d: CoachJournal; name: st
   const W = 640, H = 300, x = (i: number) => 14 + ((W - 28) * i) / (b.days - 1), y = (v: number) => H / 2 - v * (H / 2) * 0.94, step = (W - 28) / (b.days - 1);
   const colors = COLORS[b.colors].map((c, i) => mix(COLORS.grey[i]!, c, b.strength)), last = b.points.reduce((a, p, i) => (p.line !== null ? i : a), -1), p = at === null ? null : b.points[at];
   const hidden = { pregnant: `${name} doesn't see this: pregnant or breastfeeding.`, eating_disorder: `${name} doesn't see this: eating disorder, now or before.`, no_weight: 'Weight is switched off, so there is no graph.', setting: `Only you see this. You can change that in Settings.`, alert: `${name}'s graph is resting until you have closed the alert and started the Companion again.` };
-  const sure = waiting ? 'Not enough for a line yet.' : b.state === 'fading' ? 'Getting old: little new lately.' : b.state === 'pattern' ? `Only the pattern: too early to say which side. ${name} sees no side and no goal band yet.` : b.state === 'early' ? 'An early guess.' : 'Fairly sure.';
+  const sure = waiting ? 'Not enough for a line yet: the dots only mark the days, not a side.' : b.state === 'fading' ? 'Getting old: little new lately.' : b.state === 'pattern' ? `Only the pattern: too early to say which side. ${name} sees no side and no goal band yet.` : b.state === 'early' ? 'An early guess.' : 'Fairly sure.';
   const rows: [string, string][] = [
     ['Maintenance, in logged calories', b.maintenance ? range(b.maintenance) : 'Not known yet'],
     ['Logged, last seven days', b.logged ? `${range(b.logged)} (${b.loggedDays} full ${b.loggedDays === 1 ? 'day' : 'days'})` : 'No full days'],
@@ -37,7 +37,7 @@ export function BalanceView({ d, name, onSettings }: { d: CoachJournal; name: st
         <text x="14" y="24" fontSize="14" fontWeight="500" fill={INK}>Eating more than they use</text><text x="14" y={H - 13} fontSize="14" fontWeight="500" fill={INK}>Eating less than they use</text>
         {b.points.map((v, i) => <g key={v.date} onMouseEnter={() => setAt(i)} onClick={() => setAt(i)}>
           <rect x={x(i) - step / 2} width={step} height={H} fill={INK} fillOpacity={at === i ? 0.07 : 0} />
-          {waiting ? <circle cx={x(i)} cy="62" r="4" fill={v.full ? INK : 'none'} fillOpacity=".55" stroke={INK} strokeOpacity=".55" /> : null}
+          {waiting ? <circle cx={x(i)} cy={H / 2} r="4" fill={v.full ? INK : 'none'} fillOpacity=".55" stroke={INK} strokeOpacity=".55" /> : null}
           {v.day !== null ? <circle cx={x(i)} cy={y(v.day)} r="3" fill={INK} fillOpacity=".25" /> : null}
           {v.line !== null ? <circle cx={x(i)} cy={y(v.line)} r="2.7" fill={INK} /> : null}
         </g>)}
