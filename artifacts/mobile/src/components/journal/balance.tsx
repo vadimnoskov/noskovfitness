@@ -39,7 +39,8 @@ export function BalanceGraph({ b, small }: { b: AppBalance; small?: boolean }) {
           {band ? <Rect x={5} y={y(band.high)} width={W - 10} height={y(band.low) - y(band.high)} rx={9} fill="#FFFFFF" fillOpacity={dark ? 0.07 : 0.28} stroke={ink} strokeOpacity={waiting ? 0.3 : 0.75} strokeWidth={1.5} /> : null}
           {small ? null : words(t(sided ? 'Eating more than you use' : 'Higher than your usual'), 24)}
           {small ? null : words(t(sided ? 'Eating less than you use' : 'Lower than your usual'), H - 13)}
-          {waiting ? b.points.map((p, i) => <Circle key={p.date} cx={x(i)} cy={small ? H / 2 : 62} r={small ? 2.3 : 2.7} fill={p.full ? ink : 'none'} fillOpacity={0.55} stroke={ink} strokeOpacity={0.55} />) : null}
+          {/* In the middle: these only mark the days, a side isn't known yet. */}
+          {waiting ? b.points.map((p, i) => <Circle key={p.date} cx={x(i)} cy={H / 2} r={small ? 2.3 : 2.7} fill={p.full ? ink : 'none'} fillOpacity={0.55} stroke={ink} strokeOpacity={0.55} />) : null}
           {small ? null : b.points.map((p, i) => (p.day !== null ? <Circle key={p.date} cx={x(i)} cy={y(p.day)} r={3} fill={ink} fillOpacity={0.25} /> : null))}
           {b.points.map((p, i) => (p.line !== null ? <Circle key={p.date} cx={x(i)} cy={y(p.line)} r={small ? 1.9 : 2.7} fill={ink} /> : null))}
           {last >= 0 && b.state !== 'fading' ? <Circle cx={x(last)} cy={y(b.points[last]!.line!)} r={small ? 6 : 8} fill={ink} stroke={dark ? '#0B0B0B' : '#FFFFFF'} strokeWidth={3} /> : null}
@@ -62,7 +63,7 @@ export function useBalanceWords(coach: string, own = false) {
     if (own && b.state === 'resting' && b.resting === 'little_food') return { title: t('Please eat something today'), text: t('Several days had very little food, so the graph and the ideas are paused. {coach} knows and will contact you. If you feel faint or unwell, call your doctor or 911.', { coach }) };
     if (b.state === 'resting') return { title: t('Talk with {coach} first', { coach }), text: b.resting === 'little_food' ? t('The graph is resting for now. The last days had very little food, and {coach} can see that. Please eat something, even something simple.', { coach })
       : b.resting === 'fast_loss' ? t('The graph is resting for now. Your weight went down fast, and {coach} can see that. Please eat enough.', { coach }) : t('The graph is resting for now, until you and {coach} have talked.', { coach }) };
-    if (b.state === 'gathering') return { title: b.fullDays + b.weighIns ? t('Your colors are growing') : t('Still getting to know you'), text: t('Every full day and every weigh-in adds color. After {days} full days and {weighIns} weigh-ins your own line starts.', { days: b.needFullDays, weighIns: b.needWeighIns }) };
+    if (b.state === 'gathering') return { title: b.fullDays + b.weighIns ? t('Your colors are growing') : t('Still getting to know you'), text: `${t("It's too early to tell if you eat more than you use, less, or about the same. For now the dots only mark your days.")} ${t('Every full day and every weigh-in adds color. After {days} full days and {weighIns} weigh-ins your own line starts.', { days: b.needFullDays, weighIns: b.needWeighIns })}` };
     if (b.state === 'fading') return { title: t('The colors are fading'), text: t("There were too few full days or weigh-ins lately, so we can't say where you are now. A few of each bring the colors back.") };
     if (b.state === 'pattern' || !b.zone) return { title: t('Your pattern so far'), text: t('It shows which days were higher or lower than your usual. Keep weighing in: around week three it starts to show if you eat more or less than you use.') };
     const zone = b.zone;

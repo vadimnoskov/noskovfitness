@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Your balance: the first dots sit in the middle
+
+- In the first days the dots only mark your days, but they were drawn near the top, next to "Eating more than you use". Now they sit in the middle, and the page says it's too early to tell which side you're on. The coach's graph too.
+
 ### Food: no more comments under what you eat (decision 0059)
 
 - The assistant no longer remarks on food ("a good source of protein"). It says what it understood and nothing else. Comments saved earlier are hidden too.
