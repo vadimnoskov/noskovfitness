@@ -15,7 +15,7 @@ import { getClient } from './ai-notes';
 import { foodDataOn } from './food-data';
 import { aiSettings, alertLabel, alertLevel, allSettings, coaches, limitReached, log, modelNames, monthSpent, mustRead, owns, reads, stateOf, MODELS, type Health, type Settings } from './companion';
 import { readWith, read, sheet, type Food, type Reading, type Sheet } from './journal-ai';
-import { noteOut } from './journal';
+import { noteOut, replyShown } from './journal';
 import { forCoach } from './balance';
 
 const DAY = 86400000;
@@ -192,9 +192,9 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([k, l]) => (k === 'diabetes' && s.test ? (s.health!.insulin ? 'Diabetes, with insulin or pills (or not sure)' : 'Diabetes, no insulin or pills') : l)), ...(s.health.allergies ? [`Allergies or foods to avoid: ${s.health.allergies}`] : [])] : [],
     days: [...byDay].map(([date, es]) => { const sum = addNutrition(es.map((e) => e.nutrition as Nutrition | null).filter((n): n is Nutrition => !!n)); return { date, complete: es.some((e) => e.complete), totals: sum ? roundNutrition(sum) : null,
       entries: es.map((e) => ({ id: e.id as string, kind: e.kind, at: new Date(e.at).toISOString(), body: e.body as string, photos: e.photos as number, status: e.status as string, isFood: !!e.is_food,
-        reading: readingOut({ model: e.model ?? null, title: e.title ?? null, foods: e.foods as Food[], nutrition: e.nutrition as Nutrition | null, reply: e.reply ?? null, question: e.question ?? null, noteForCoach: e.note_for_coach ?? null, costUsd: (cost.get(e.id)?.cost as number | undefined) ?? null, seconds: cost.get(e.id)?.ms ? Number(cost.get(e.id)!.ms) / 1000 : null }),
+        reading: readingOut({ model: e.model ?? null, title: e.title ?? null, foods: e.foods as Food[], nutrition: e.nutrition as Nutrition | null, reply: replyShown(e), question: e.question ?? null, noteForCoach: e.note_for_coach ?? null, costUsd: (cost.get(e.id)?.cost as number | undefined) ?? null, seconds: cost.get(e.id)?.ms ? Number(cost.get(e.id)!.ms) / 1000 : null }),
         answer: e.answer ?? null, rating: e.rating ?? null, safety: e.safety ? alertLabel(e.safety as string) : null, coachNote: e.coach_note ?? null, wrap: (e.wrap as JournalWrap | null) ?? null, complete: !!e.complete,
-        compare: e.compare ? readingOut(e.compare as Reading) : null })) }; }),
+        compare: e.compare ? readingOut({ ...(e.compare as Reading), ...(e.is_food ? { reply: null } : {}) }) : null })) }; }),
     weights: ws, trend: t ? { perWeek: t.perWeek, change: t.change, days: t.days, latest: t.latest } : null, notes: notes.map(noteOut), sheets: sheets.map(sheetOut), preparing: preparing.has(athleteId), sheetProblem: sheetProblem.get(athleteId) ?? null,
     alerts: alerts.map((x) => ({ id: x.id as string, kind: x.kind as string, label: alertLabel(x.kind as string), level: alertLevel(x.kind as string), detail: (x.detail as string | null) ?? null, createdAt: new Date(x.created_at as string).toISOString(), emailed: !!x.emailed_at,
       handledAt: x.handled_at ? new Date(x.handled_at as string).toISOString() : null, handledNote: (x.handled_note as string | null) ?? null, entryId: (x.entry_id as string | null) ?? null })),

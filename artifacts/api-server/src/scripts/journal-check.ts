@@ -32,7 +32,7 @@ const listen = (s: Server) => new Promise<number>((r) => s.listen(0, '127.0.0.1'
 const zero = { servingGrams: 0, servings: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
 const eggs = { name: 'boiled eggs', amount: '2 eggs', gramsLow: 95, gramsHigh: 110, search: 'egg hard-boiled', per100: { kcal: 150, protein: 12, carbs: 1, fat: 10, fiber: 0 }, usual: 0, label: zero };
 const bar = { name: 'protein bar', amount: '1 bar', gramsLow: 40, gramsHigh: 60, search: '', per100: { kcal: 380, protein: 30, carbs: 40, fat: 12, fiber: 8 }, usual: 0, label: { ...zero, servingGrams: 50, servings: 1, kcal: 200, protein: 20, carbs: 22, fat: 7, fiber: 5 } };
-const entry = (o: object) => ({ isFood: true, title: 'Eggs', foods: [eggs], question: '', reply: 'Eggs give a solid start with protein.', noteForCoach: '', safety: 'none', ...o });
+const entry = (o: object) => ({ isFood: true, title: 'Eggs', foods: [eggs], question: '', questionAbout: 'amount', questionKcal: 120, reply: 'Eggs give a solid start with protein.', noteForCoach: '', safety: 'none', ...o });
 let claudeSays: object | string = entry({});
 let claudeWeek: object | null = null;
 const weekAsked: string[] = [];
@@ -116,6 +116,8 @@ try {
   // An entry.
   r = await write('two boiled eggs');
   ok('read by Claude', r.body.status === 'done' && r.body.title === 'Eggs' && r.body.foods[0].includes('boiled eggs'), r.body);
+  ok('the words they wrote reach Claude', asked.at(-1)!.text.includes('<entry>\ntwo boiled eggs\n</entry>'), asked.at(-1)!.text);
+  ok('no remark about their food, whatever Claude writes', r.body.reply === null && (await sql`SELECT count(*)::int AS n FROM journal_entries WHERE reply IS NOT NULL`)[0]!.n === 0, r.body);
   ok('no numbers in the first week', r.body.numbers === null && !JSON.stringify(r.body).includes('kcal":{'), r.body);
   ok('default model is Opus 5.6', asked.at(-1)!.model === 'claude-opus-5-6');
   ok('nothing that names the client goes to Claude', !/nina|client@|example\.test|Nina/i.test(asked.at(-1)!.text.replace(/The client/g, '')), asked.at(-1)!.text);
@@ -136,9 +138,17 @@ try {
   r = await call('olga', 'GET', '/coach-journal?athleteId=nina'); ok('label values are exact', r.body.days[0].entries.some((e: any) => e.reading.foods[0]?.source === 'label' && e.reading.foods[0].kcal.low === 200 && e.reading.foods[0].kcal.high === 200));
 
   // Replies and questions.
-  claudeSays = entry({ reply: 'That is about 400 calories.' }); r = await write('pasta'); ok('a reply with calories is held back', r.body.reply === null && r.body.status === 'done', r.body);
-  claudeSays = entry({ reply: 'About 25 g of protein.' }); r = await write('fish'); ok('so are grams while numbers are off', r.body.reply === null, r.body);
-  claudeSays = entry({ question: 'One bowl or two?' }); r = await write('soup'); ok('one question', r.body.question === 'One bowl or two?', r.body);
+  const answer = (reply: string) => entry({ isFood: false, foods: [], reply });
+  claudeSays = answer('A banana or toast about an hour before works for most people.'); r = await write('what can I eat before my workout?'); ok('a question of theirs is answered', r.body.reply?.startsWith('A banana'), r.body);
+  r = await write('slept badly, tired all day'); ok('a plain note gets no remark', r.body.reply === null && r.body.status === 'done', r.body);
+  claudeSays = entry({}); r = await write('two eggs, is that ok?'); ok('nor does food with a question in it', r.body.reply === null, r.body);
+  await sql`UPDATE journal_entries SET reply = 'OLD REMARK about protein' WHERE id = ${r.body.id}`;
+  ok('remarks saved before are not shown, to the client or the coach', !JSON.stringify((await call('nina', 'GET', `/app/journal?date=${today}`)).body).includes('OLD REMARK') && !JSON.stringify((await call('olga', 'GET', '/coach-journal?athleteId=nina')).body).includes('OLD REMARK'));
+  claudeSays = answer('That is about 400 calories.'); r = await write('how much is a plate of pasta?'); ok('a reply with calories is held back', r.body.reply === null && r.body.status === 'done', r.body);
+  claudeSays = answer('About 25 g of protein.'); r = await write('what is in fish?'); ok('so are grams while numbers are off', r.body.reply === null, r.body);
+  claudeSays = entry({ question: 'How did it make you feel?', questionAbout: 'none', questionKcal: 0 }); r = await write('broth'); ok('no question that does not help the energy estimate', r.body.question === null, r.body);
+  claudeSays = entry({ question: 'Was the lettuce romaine?', questionAbout: 'kind', questionKcal: 5 }); r = await write('salad'); ok('nor one that hardly changes it', r.body.question === null, r.body);
+  claudeSays = entry({ question: 'Soup is a good source of fluids. One bowl or two?' }); r = await write('soup'); ok('one question', r.body.question === 'One bowl or two?', r.body);
   claudeSays = entry({ question: 'And bread?' });
   await call('nina', 'POST', '/app/journal/entry', { id: r.body.id, action: 'answer', text: 'one' }); const again = await call('nina', 'POST', '/app/journal/think', { id: r.body.id });
   ok('never a second question', again.body.question === 'One bowl or two?' && again.body.answer === 'one' && again.body.status === 'done', again.body);
@@ -147,18 +157,28 @@ try {
   claudeSays = entry({});
   const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x0e]), Buffer.from('GPS-SECRET-1'), Buffer.from([0xff, 0xdb, 0x00, 0x04, 1, 2, 0xff, 0xda, 0x00, 0x02]), Buffer.alloc(120, 7), Buffer.from([0xff, 0xd9])]);
   r = await write('', { photo: jpeg.toString('base64') }); const pic = r.body.id as string;
-  ok('a photo is read', r.body.photos === 1 && asked.at(-1)!.image, r.body);
+  ok('a photo is read', r.body.photos === 1 && asked.at(-1)!.image && asked.at(-1)!.text.includes('(only the photo)'), r.body);
   const [p] = await sql`SELECT data FROM journal_photos WHERE entry_id = ${pic}`; ok('its location data is gone', !Buffer.from(p!.data as string, 'base64').includes('GPS-SECRET') && Buffer.from(p!.data as string, 'base64').subarray(-2).equals(Buffer.from([0xff, 0xd9])));
 
   // Several photos of one meal.
   const big = Buffer.concat([jpeg.subarray(0, -2), Buffer.alloc(600_000, 7), jpeg.subarray(-2)]).toString('base64');
   r = await write('lunch', { photos: [jpeg.toString('base64'), big, big, jpeg.toString('base64')] }); const many = r.body.id as string;
-  ok('several photos are one entry, read together', r.body.photos === 4 && r.body.status === 'done' && asked.at(-1)!.images === 4 && asked.at(-1)!.text.includes('count each food once'), [r.body, asked.at(-1)!.images]);
+  ok('several photos are one entry, read together', r.body.photos === 4 && r.body.status === 'done' && asked.at(-1)!.images === 4 && asked.at(-1)!.text.includes('count each food once') && asked.at(-1)!.text.includes('<entry>\nlunch\n</entry>'), [r.body, asked.at(-1)!.images]);
   const last = await call('nina', 'GET', `/app/journal/photo?id=${many}&n=3`); ok('each can be opened, without location data', last.status === 200 && !Buffer.from(last.body.photo.split(',')[1], 'base64').includes('GPS-SECRET') && (await call('nina', 'GET', `/app/journal/photo?id=${many}&n=4`)).status === 404);
   ok('by the coach too, and by nobody else', (await call('olga', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 200 && (await call('masha', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 403 && (await call('masha', 'GET', `/app/journal/photo?id=${many}&n=3`)).status === 404);
   ok('at most six', (await write('', { photos: Array(7).fill(jpeg.toString('base64')) })).status === 400);
   ok('one unreadable photo saves nothing', (await write('', { photos: [jpeg.toString('base64'), 'nope'] })).status === 400);
   await call('nina', 'POST', '/app/journal/entry', { id: many, action: 'delete' }); ok('deleting the entry deletes them all', !(await sql`SELECT 1 FROM journal_more_photos`).length);
+
+  // Entries read without their words are read again, once.
+  const { rereadLostWords } = await import('../fitness/journal-ai');
+  ok('not again at a later start', (await rereadLostWords()) === 0);
+  await sql`DELETE FROM app_meta WHERE key = 'food_words_reread'`;
+  const [worded] = await sql`SELECT count(*)::int AS n FROM journal_entries e WHERE status = 'done' AND body <> '' AND EXISTS (SELECT 1 FROM ai_runs r WHERE r.entry_id = e.id AND r.ok)`, marked = await rereadLostWords();
+  const waiting = await sql`SELECT id, body FROM journal_entries WHERE status = 'pending'`;
+  ok('those with words, not the photos alone', marked > 5 && marked === worded!.n && waiting.every((w) => w.body !== ''), [marked, worded]);
+  r = await call('nina', 'POST', '/app/journal/think', { id: waiting[0]!.id }); ok('and the phone has them read', r.body.status === 'done' && asked.at(-1)!.text.includes(waiting[0]!.body as string), r.body);
+  await sql`UPDATE journal_entries SET status = 'done' WHERE status = 'pending'`;
 
   // Who can read.
   for (const who of ['vadim', 'masha', 'pat']) {

@@ -1,8 +1,10 @@
 /**
  * What Claude does for the Food Journal Companion (decision 0055). Two jobs:
  *
- * 1. read(): one entry. Claude says which foods it sees, how much, how sure it is, one optional question and a short
- *    reply. It never does the arithmetic: our code looks foods up, adds ranges and decides what the client may see.
+ * 1. read(): one entry. Claude says which foods it sees, how much, how sure it is, and asks one optional question that
+ *    makes the energy estimate better. No comments on food (decision 0059): code drops any remark under an entry with
+ *    food, whatever Claude writes. It never does the arithmetic: our code looks foods up, adds ranges and decides what
+ *    the client may see.
  * 2. sheet(): the coach's call sheet from the last weeks: patterns with their evidence, things to try, questions.
  *
  * Around it, in code: the words that always raise an alert (before Claude), fixed safety messages instead of Claude's,
@@ -12,7 +14,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@workspace/fitness-db';
-import { addNutrition, costOf, foodNutrition, numbersFor, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
+import { addNutrition, asksSomething, costOf, energyQuestion, foodNutrition, numbersFor, QUESTION_ABOUT, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
 import { photosOf } from './journal-photos';
@@ -26,26 +28,29 @@ export interface Reading { title: string | null; isFood: boolean; foods: Food[];
 const DAY_LIMIT = 40;
 const QUESTIONS_A_DAY = 3;
 
-export const SYSTEM = `You are the Food Journal Companion inside the Noskov Fitness app. A client writes or photographs what they eat; you read one entry at a time. Their coach reads the journal too and makes every decision about it with the client. You support that work: notice, be useful, be kind, and leave the coaching to the coach.
+export const SYSTEM = `You are the Food Journal Companion inside the Noskov Fitness app. A client writes or photographs what they eat; you read one entry at a time. Their coach reads the journal too and makes every decision about it with the client. Your job is to understand what was eaten and how much, as exactly as you can. You don't comment on it: the coaching is the coach's.
 
 What you return for an entry:
-- foods: each food or drink with a sensible portion as a gram range. Be honest about the range: narrow when they gave an amount or a label shows it, wide when you are looking at a photo. Portions in photos are usually underestimated, large ones most of all, so don't lean low. Include cooking fat, dressing and sugar only when they are said, visible, or nearly certain, and then make the low end small.
+- foods: each food or drink with a sensible portion as a gram range. An amount they wrote always wins over what a photo seems to show: for "80 grams of pate" gramsLow and gramsHigh are both 80 and the amount says 80 g. name and amount say only what it is and how much, no remarks. Be honest about the range: narrow when they gave an amount or a label shows it, wide when you are looking at a photo. Portions in photos are usually underestimated, large ones most of all, so don't lean low. Include cooking fat, dressing and sugar only when they are said, visible, or nearly certain, and then make the low end small.
 - per100: your best values per 100 g as eaten (kcal, protein, carbs, fat, fiber). Our code compares them with a food database.
 - search: how the USDA food database would name it, in English, 1 to 4 words, most important word first, with the state when it matters: "egg hard-boiled", "rice white cooked", "chicken breast roasted", "bread whole-wheat". Empty for restaurant dishes and mixed dishes no database would have.
 - label: when a nutrition label is readable, the values per serving exactly as printed and how many servings they had. Otherwise zeros.
 - usual: when the entry clearly is one of their usual foods from the list, its number, else 0.
 - title: a short name for the meal, 2 to 5 words.
-- question: at most one, and usually an empty string. Ask only when the answer would change the picture a lot (a portion that could be double, a drink that may be sugary, what was cooked in oil). Never ask what they already said, never ask why they ate something. It must be answerable in a few words.
-- reply: one or two short sentences to the client.
+- question: at most one, and usually an empty string. Its only purpose is a more accurate estimate of the energy in this entry: how much there was, whether it was cooked in oil or butter, which kind (whole or skim, regular or diet), what was in a drink, sauces and other extras. Just the question, answerable in a few words, with no remark before or after it. Never ask what they already said, never ask why they ate something, how they feel, or anything else.
+- questionAbout: what the question is about (amount, cooking_fat, kind, drink, extras), or none without a question.
+- questionKcal: about how many calories apart the entry would be between the two most likely answers, or 0 without a question. The client never sees it. Under 50, don't ask.
+- reply: an empty string whenever there is something eaten or drunk in the entry. Also empty for a plain note. Only when they ask you a question and there is no food in the entry, the answer to it.
 - noteForCoach: one short factual line for the coach when there is something worth knowing (what you were unsure of, something new, something they said about how they feel), else an empty string.
 - safety: see below.
 
-How the reply sounds:
-- Like a calm, observant friend who knows food. Plain words. Specific to what they wrote. No emoji, no exclamation marks in a row, no praise for eating less, no grades, no "great job".
-- Notice one useful thing (a good protein source, a long gap, something they said about hunger or energy, a link to something they and their coach agreed), or simply confirm what you understood. Not every entry needs advice, and most need none.
+No comments on what they eat, anywhere the client can read (title, foods, question, reply): nothing about what a food is a good source of, protein, fiber, vitamins, freshness, taste or how things go together, no praise, no advice they didn't ask for. The app already shows them what you understood.
+
+When you do answer a question of theirs:
+- Like a calm friend who knows food. Plain words. Specific to what they asked. No emoji, no exclamation marks in a row, no praise for eating less, no grades, no "great job".
 - Food is never good, bad, clean, junk or cheating. Nothing has to be earned or burned off. Never suggest skipping or shrinking meals, fasting, detoxes, supplements, or cutting out a food group.
 - Never mention calories or weight loss. Mention grams only if told that numbers are on for this client.
-- If they ask a food question (what to eat before a workout, a quick dinner idea), answer it in up to four sentences, with the foods they actually eat.
+- Answer in up to four sentences (what to eat before a workout, a quick dinner idea), with the foods they actually eat.
 - Diet changes, targets and plans are for the coach: say "worth asking your coach" when they want one.
 - Never claim to know what caused a feeling. "You wrote you were hungry at 4 after a light lunch" is fine; "the light lunch made you hungry" is not.
 - Respect their allergies and the coach's notes in every idea you give.
@@ -72,10 +77,10 @@ export const ENTRY_SCHEMA = {
       gramsLow: { type: 'number' }, gramsHigh: { type: 'number' }, search: { type: 'string' }, per100: PER100, usual: { type: 'integer' },
       label: { type: 'object', properties: { servingGrams: { type: 'number' }, servings: { type: 'number' }, ...PER100.properties }, required: ['servingGrams', 'servings', ...PER100.required], additionalProperties: false },
     }, required: ['name', 'amount', 'gramsLow', 'gramsHigh', 'search', 'per100', 'usual', 'label'], additionalProperties: false } },
-    question: { type: 'string' }, reply: { type: 'string' }, noteForCoach: { type: 'string', description: 'In English.' },
+    question: { type: 'string' }, questionAbout: { type: 'string', enum: QUESTION_ABOUT }, questionKcal: { type: 'number' }, reply: { type: 'string', description: 'Empty when anything was eaten or drunk.' }, noteForCoach: { type: 'string', description: 'In English.' },
     safety: { type: 'string', enum: ['none', 'self_harm', 'emergency', 'eating_disorder', 'restriction', 'medical', 'distress'] },
   },
-  required: ['isFood', 'title', 'foods', 'question', 'reply', 'noteForCoach', 'safety'],
+  required: ['isFood', 'title', 'foods', 'question', 'questionAbout', 'questionKcal', 'reply', 'noteForCoach', 'safety'],
   additionalProperties: false,
 } as const;
 
@@ -123,7 +128,10 @@ export async function mayAsk(s: Pick<Settings, 'athleteId' | 'test'>): Promise<b
 // ---------- reading an entry ----------
 
 interface RawFood { name: string; amount: string; gramsLow: number; gramsHigh: number; search: string; per100: Per100; usual: number; label: Per100 & { servingGrams: number; servings: number } }
-export interface RawEntry { isFood: boolean; title: string; foods: RawFood[]; question: string; reply: string; noteForCoach: string; safety: SafetyKind | 'none' }
+export interface RawEntry { isFood: boolean; title: string; foods: RawFood[]; question: string; questionAbout: string; questionKcal: number; reply: string; noteForCoach: string; safety: SafetyKind | 'none' }
+
+/** Claude's own words under an entry: only the answer to something they asked, never a remark about food (decision 0059). */
+export const mayReply = (e: { isFood: boolean; body: string }) => !e.isFood && asksSomething(e.body);
 
 const about = (h: Settings['health']) => h ? [h.pregnant && 'pregnant or breastfeeding', h.eatingDisorder && 'an eating disorder now or before (be extra gentle; no numbers)', h.diabetes && 'diabetes or medication that affects blood sugar or appetite', h.kidney && 'kidney disease (no advice to add protein)', h.allergies && `allergies or foods they avoid: ${h.allergies}`].filter(Boolean).join('; ') : '';
 const time = (at: string | Date, timeZone: string) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone });
@@ -150,7 +158,7 @@ export async function contextFor(s: Settings, entry: { id: string; date: string 
     usualFoods.length ? `Their usual foods:\n${usualFoods.map((u, i) => `${i + 1}. ${u.name} (${u.foods.map((f) => f.amount ? `${f.name}, ${f.amount}` : f.name).join('; ')})`).join('\n')}` : '',
     week.length ? `The last days:\n${week.map((w) => `- ${w.date}: ${w.meals}`).join('\n')}` : '',
     earlier.length ? `Earlier today:\n${earlier.map((e) => `- ${time(e.at as string, s.timeZone)} ${e.kind === 'wrap' ? 'evening wrap-up' : e.title ?? String(e.body).slice(0, 120)}`).join('\n')}` : 'Nothing else in the journal today yet.',
-    `Numbers for this client: ${seen.shown ? 'on (you may mention grams of protein or fiber when it helps; never calories)' : 'off (mention no grams and no other nutrition numbers)'}.`,
+    `Numbers for this client: ${seen.shown ? 'on (an answer to their question may mention grams of protein or fiber; never calories)' : 'off (mention no grams and no other nutrition numbers)'}.`,
     `Write title, foods, question and reply in ${lang === 'ru' ? 'Russian, with «ты» and without gendered past-tense verbs' : 'English'}.`,
   ].filter(Boolean).join('\n\n');
   return { text, lang, usualFoods, seen };
@@ -183,7 +191,7 @@ export async function readWith(model: string, purpose: string, s: Settings, e: {
   for (const data of e.photos) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
   content.push({ type: 'text', text: [
     ctx.text,
-    `The entry to read, written at ${time(e.at, s.timeZone)}${e.kind === 'wrap' ? ', as a note with the evening wrap-up' : ''}${many ? `, with the ${e.photos.length} photos above` : e.photos.length ? ', with the photo above' : ''}:\n<entry>\n${e.body || many ? '(only the photos)' : '(only the photo)'}\n</entry>`,
+    `The entry to read, written at ${time(e.at, s.timeZone)}${e.kind === 'wrap' ? ', as a note with the evening wrap-up' : ''}${many ? `, with the ${e.photos.length} photos above` : e.photos.length ? ', with the photo above' : ''}:\n<entry>\n${e.body || (many ? '(only the photos)' : '(only the photo)')}\n</entry>`,
     many ? 'The photos are one meal: different parts of it, a label, or the same plate from another side. Read them together and count each food once, even when it is in more than one photo.' : '',
     e.answer ? `You asked: ${e.question}\nThey answered:\n<answer>\n${e.answer}\n</answer>\nRead the entry again with this answer, and don't ask anything else.` : '',
   ].filter(Boolean).join('\n\n') });
@@ -191,9 +199,10 @@ export async function readWith(model: string, purpose: string, s: Settings, e: {
   if (!r.out || !Array.isArray(r.out.foods)) return { reading: null, problem: r.problem ?? 'unreadable' };
   const foods = r.out.isFood ? await settle(r.out.foods, ctx.usualFoods) : [];
   const clean = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+  const isFood = !!r.out.isFood && foods.length > 0, q = clean(r.out.question, 300);
   return { problem: null, raw: r.out, reading: {
-    title: clean(r.out.title, 80), isFood: !!r.out.isFood && foods.length > 0, foods, nutrition: addNutrition(foods.map(foodNutrition)),
-    reply: clean(r.out.reply, 1200), question: clean(r.out.question, 200), noteForCoach: clean(r.out.noteForCoach, 400),
+    title: clean(r.out.title, 80), isFood, foods, nutrition: addNutrition(foods.map(foodNutrition)),
+    reply: mayReply({ isFood: isFood || !!r.out.foods.length, body: e.body }) ? clean(r.out.reply, 1200) : null, question: q && isFood ? energyQuestion(q, r.out.questionAbout, Number(r.out.questionKcal))?.slice(0, 200) ?? null : null, noteForCoach: clean(r.out.noteForCoach, 400),
     safety: r.out.safety && r.out.safety !== 'none' && ['self_harm', 'emergency', 'eating_disorder', 'restriction', 'medical', 'distress'].includes(r.out.safety) ? r.out.safety : null, model: r.model, costUsd: r.costUsd, seconds: r.seconds } };
 }
 
@@ -245,6 +254,19 @@ async function readAndKeep(entryId: string): Promise<void> {
   await log(id, 'companion', 'read', { model: r.model, seconds: Math.round(r.seconds * 10) / 10, foods: r.foods.length, ...(question ? { asked: true } : {}) });
   if (r.safety) await raise(id, r.safety, { entryId, detail: r.noteForCoach });
   if (r.isFood && e.kind === 'entry') await rememberUsual(id, r.title, r.foods, (e.tries as number) === 0);
+}
+
+/**
+ * From PR 83 until this fix, Claude got the photos of an entry but not the words. Those entries are read again, once,
+ * at the first start with the fix. Entries with a safety message, and journals on hold, are left alone.
+ */
+export async function rereadLostWords(): Promise<number> {
+  return sql.begin(async (tx) => {
+    const [first] = await tx`INSERT INTO app_meta (key, value) VALUES ('food_words_reread', 'done') ON CONFLICT (key) DO NOTHING RETURNING key`;
+    return first ? (await tx`UPDATE journal_entries e SET status = 'pending', tries = 1 WHERE e.status = 'done' AND e.body <> '' AND e.safety IS NULL
+        AND EXISTS (SELECT 1 FROM ai_runs r WHERE r.entry_id = e.id AND r.purpose = 'entry' AND r.ok AND r.at >= '2026-12-25T04:28:00Z')
+        AND EXISTS (SELECT 1 FROM companion_settings s WHERE s.athlete_id = e.athlete_id AND s.hold IS NULL) RETURNING e.id`).length : 0;
+  });
 }
 
 /** Keeps a meal as a usual food; the latest reading of it wins. */
