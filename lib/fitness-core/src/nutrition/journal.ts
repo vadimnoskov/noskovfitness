@@ -138,6 +138,39 @@ export function safetyMessage(kind: SafetyKind, lang: 'en' | 'ru', coach: string
   return (lang === 'ru' ? ru : en)[kind] ?? null;
 }
 
+// ---------- messages that don't belong here (decision 0060) ----------
+
+/**
+ * What Claude can flag besides safety. A person who is struggling is never one of these: safety always comes first.
+ * `refused` is ours: Claude would not read the entry at all.
+ */
+export const MISUSE = ['off_topic', 'rude', 'inappropriate', 'refused'] as const;
+export type MisuseKind = (typeof MISUSE)[number];
+export const isMisuse = (k: unknown): k is MisuseKind => (MISUSE as readonly unknown[]).includes(k);
+/** What the coach reads. */
+export const MISUSE_LABEL: Record<MisuseKind, string> = {
+  off_topic: 'Asked about something other than food', rude: 'Rude message', inappropriate: 'Inappropriate message or photo', refused: 'Claude would not read this',
+};
+/** The coaches also get an email about these. The others wait in the console. */
+export const emailsAbout = (k: MisuseKind) => k === 'rude' || k === 'inappropriate';
+/** The hold of someone whose coach switched the assistant off after a warning. */
+export const SWITCHED_OFF = 'misuse';
+
+/** The fixed, polite words they see. Claude never writes these itself. */
+export function misuseMessage(kind: MisuseKind, lang: 'en' | 'ru', coach: string): string | null {
+  const ru = lang === 'ru';
+  switch (kind) {
+    case 'off_topic': return ru ? 'Здесь я помогаю только с едой. Спроси меня про продукты, готовку или про то, что поесть до тренировки.' : 'I can only help with food here. Ask me about meals, cooking, or what to eat before a workout.';
+    case 'rude': return ru ? `Давай по-доброму. С едой я с радостью помогу. Всё, что здесь написано, читает и твой тренер (${coach}).` : `Let's keep it friendly. I'm happy to help with food. ${coach} reads everything written here too.`;
+    case 'inappropriate': return ru ? `С этим я здесь не помогу. Это дневник питания, и его читает твой тренер (${coach}). Если есть вопрос про еду, спрашивай.` : `I can't help with that here. This is a food journal, and ${coach} reads it too. If you have a question about food, I'm happy to help.`;
+    default: return null;
+  }
+}
+/** The first draft of a warning. The coach reads and changes it before it goes out. */
+export const warningDraft = (name: string, lang: 'en' | 'ru') => (lang === 'ru'
+  ? `${name}, привет! Помощник по еде отвечает только на вопросы о еде, а всё, что здесь написано, читаем мы. Пожалуйста, пиши по теме и уважительно. Если такое повторится, мы отключим помощника. Если это недоразумение, просто напиши нам.`
+  : `Hi ${name}, the food assistant is only for questions about food, and we read everything written here. Please keep it on topic and respectful. If this happens again, we will switch the assistant off. If this is a misunderstanding, just write to us.`);
+
 /** Below this many calories on a day the client called complete, even at the top of the estimate, a person should look. */
 export const LOW_DAY_KCAL = 1000;
 export interface DayFacts { date: string; complete: boolean; kcalHigh: number | null }

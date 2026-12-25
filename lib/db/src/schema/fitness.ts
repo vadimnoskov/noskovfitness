@@ -643,9 +643,19 @@ export const companionOffers = pgTable('companion_offers', {
   dismissedAt: timestamp('dismissed_at', { withTimezone: true }), invited: boolean('invited').notNull().default(false),
 });
 
-/** What "Your week" may suggest. A coach switches each idea on; Claude can only pick a number from this list. */
+/** What "Your week" looks for (decision 0060), most important first. A coach switches each one on. */
+export const companionPatterns = pgTable('companion_patterns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** `sees` is for the assistant, in English; people read `why`. */
+  name: text('name').notNull(), sees: text('sees').notNull(), whyEn: text('why_en').notNull(), whyRu: text('why_ru').notNull(),
+  active: boolean('active').notNull().default(false), position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** The ideas of a pattern; Claude can only pick numbers from this list. Rows without a pattern are the list from before decision 0060 and are no longer used. */
 export const companionIdeas = pgTable('companion_ideas', {
   id: uuid('id').primaryKey().defaultRandom(),
+  patternId: uuid('pattern_id').references(() => companionPatterns.id, { onDelete: 'cascade' }),
   en: text('en').notNull(), ru: text('ru').notNull(), active: boolean('active').notNull().default(false), position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -658,8 +668,10 @@ export const journalWeeks = pgTable('journal_weeks', {
   /** making → done, or failed (tried again, three times at most). */
   status: text('status').notNull().default('making'), tries: integer('tries').notNull().default(1), startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
   well: text('well'), standsOut: text('stands_out'),
-  /** The idea as they saw it, in their language. */
-  ideaId: uuid('idea_id').references(() => companionIdeas.id, { onDelete: 'set null' }), idea: text('idea'), ideaReply: text('idea_reply'),
+  /** The pattern, why it matters and the two ideas as they saw them, in their language. Reply: yes (the first), second, or no (neither). */
+  patternId: uuid('pattern_id').references(() => companionPatterns.id, { onDelete: 'set null' }), why: text('why'),
+  ideaId: uuid('idea_id').references(() => companionIdeas.id, { onDelete: 'set null' }), idea: text('idea'),
+  idea2Id: uuid('idea2_id').references(() => companionIdeas.id, { onDelete: 'set null' }), idea2: text('idea2'), ideaReply: text('idea_reply'),
   /** Their answer to "What got in your way this week?", and the fixed safety message when it needed one. */
   blocker: text('blocker'), blockerAt: timestamp('blocker_at', { withTimezone: true }), support: text('support'),
   closedAt: timestamp('closed_at', { withTimezone: true }),

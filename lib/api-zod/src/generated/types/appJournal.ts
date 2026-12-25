@@ -34,6 +34,8 @@ export interface AppJournal {
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */
   quiet: boolean;
+  /** A coach switched the assistant off after a warning; saving works */
+  assistantOff: boolean;
   /** They agreed to an earlier text of the first screen, with the same coach */
   agreedBefore: boolean;
   balance: AppBalance | null;

@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food: two ideas to choose from, and polite limits (decision 0060)
+
+- "Your week" now says what we noticed and why it matters, and offers two ideas. Pick one, or neither.
+- An optional goal weight, without a deadline. When you reach it, the goal becomes "Stay as I am".
+- No question about allergies or diet at the start. Say what you never eat in your journal, under "Your week" or in Food settings, and it isn't suggested.
+- The assistant answers only about food. Off-topic, rude or inappropriate messages get a short, polite answer, and your coach sees them. "What you can ask" in Food settings explains it.
+- Everyone who already started the members' version sees the start screen once more, because its text changed.
+- Console: "Food test" is now "Food members". It has the patterns "Your week" looks for, and "Messages to check" with "It's fine", "Write a warning" and "Switch the assistant off". "Write it now" in someone's journal makes "Your week" at once.
+
 ### Web app: an open app picks up every update
 
 - The app reloads itself after a new version is published, but it missed updates that changed only some of its files, so a phone that kept it open showed the old screens. It now notices every change. It still never reloads while you log, time a workout or sign up.
