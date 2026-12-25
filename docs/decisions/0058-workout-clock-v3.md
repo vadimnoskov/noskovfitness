@@ -13,6 +13,7 @@
 - **Pause** is a small corner button you press and hold for a second (a ring fills); a tap only says how. Paused shows Resume, Start over, Finish and log.
 - **Confetti** is bigger on each tick, and the end of a round shows "Round 3 done! 2:42" with a bigger burst for about a second.
 - **Round times** go into the log's Notes, filled in and editable: "Round times:" then one line per round, its split and the clock in brackets. Nothing else is added.
+- **Profile › Display › Workout clock: With videos | Simple timer.** With videos is the default for everyone; Simple timer is the same clock without any demo clips (no See how, no Now / Next cards, also on the Tabata clock). Kept on the phone, like night colors (Vadim: "The one with videos should be turned on by default for everyone new … they can individually decide that they don't need to see the videos").
 - Tabata keeps its own interval clock (PR 62).
 
 ## Why

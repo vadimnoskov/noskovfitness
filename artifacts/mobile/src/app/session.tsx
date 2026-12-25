@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { AppDemo } from '@workspace/api-zod';
 import { useScreenOn } from '@/lib/keep-awake';
+import { useClockStyle } from '@/lib/clock-style';
 import { logTarget, setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, ErrorNote, Screen, Small } from '@/components/ui';
@@ -66,6 +67,7 @@ const HOLD_MS = 1000;
  */
 export default function Session() {
   const screenOn = useScreenOn();
+  const [clockStyle] = useClockStyle(); // "simple" = no videos on the clock (Profile › Display)
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
@@ -118,7 +120,7 @@ export default function Session() {
   if (tabata !== null) {
     // A Tabata gets its own interval clock; the score is logged once at the end, as for any workout.
     const finishTabata = () => { setLogTarget({ ...t, prefill: {} }); router.replace('/log'); };
-    return <><Stack.Screen options={{ title: t.title }} /><TabataClock sets={tabata} movements={moves} demos={t.demos} screenOn={screenOn} onFinish={finishTabata} /></>;
+    return <><Stack.Screen options={{ title: t.title }} /><TabataClock sets={tabata} movements={moves} demos={clockStyle === 'simple' ? undefined : t.demos} screenOn={screenOn} onFinish={finishTabata} /></>;
   }
   const total = down === null ? roundsIn(head) : null;
   const scheme = schemeIn(head);
@@ -184,8 +186,9 @@ export default function Session() {
   const lastDone = Math.max(-1, ...Object.keys(done).filter((k) => done[Number(k)]).map(Number));
   const undo = () => { if (lastDone >= 0 && !complete) setDone((d) => ({ ...d, [lastDone]: false })); };
 
-  const nowDemo = demoFor(moves[cur], t.demos);
-  const nextDemo = nextLine ? demoFor(nextLine, t.demos) : null;
+  const demos = clockStyle === 'simple' ? undefined : t.demos;
+  const nowDemo = demoFor(moves[cur], demos);
+  const nextDemo = nextLine ? demoFor(nextLine, demos) : null;
   const timeText = over ? tx('Time!') : clock(down !== null ? down - elapsed : elapsed);
 
   return (
@@ -202,7 +205,7 @@ export default function Session() {
               </View>
             ))}
             {down !== null ? <Small>{tx('{n} min on the clock', { n: t.countdownMin! })}</Small> : cap ? <Small>{tx('Time cap {cap}:00', { cap })}</Small> : null}
-            <DemoStrip demos={t.demos} />
+            <DemoStrip demos={demos} />
           </ScrollView>
           <View style={{ padding: 16, paddingBottom: 24, gap: 8, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Button title={tx('Start clock')} onPress={startClock} style={{ minHeight: 60, borderRadius: 30 }} />

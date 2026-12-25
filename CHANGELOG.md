@@ -14,6 +14,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - Pause is a small button in the corner that you press and hold for a second, so a bump can't stop the clock.
 - Bigger confetti, and "Round 3 done!" with the round's time at the end of each round.
 - Your round times are filled into Notes when you log (split and running clock), ready to edit.
+- Don't want the videos? Profile › Display › Workout clock › Simple timer: the same clock without them. With videos is the default.
 
 ### Food: several photos in one entry
 

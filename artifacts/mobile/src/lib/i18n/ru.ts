@@ -740,6 +740,10 @@ export const ru: Record<string, string> = {
   "{n} rounds done · last one {time}": "Раундов: {n} · последний {time}",
   "{n} took {time}": "{n}: {time}",
   "Round of {n} done!": "Раунд по {n} готов!",
+  "Workout clock": "Таймер тренировки",
+  "With videos shows Olga's demo clips for the movement you're on and the next one. Simple timer is the same clock without them.": "«С видео» показывает видео Ольги для текущего и следующего упражнения. «Простой таймер» — тот же таймер без видео.",
+  "With videos": "С видео",
+  "Simple timer": "Простой таймер",
 };
 
 /** Russian plural forms (1, 2–4, 5+), keyed by the English singular used with tp(). */
