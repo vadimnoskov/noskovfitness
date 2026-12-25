@@ -1,7 +1,8 @@
 /**
  * Web version only: picks up a newly published version in a tab that stays open (decision 0039). When the tab comes back
  * to the front, and every 10 minutes while it's showing, it asks the server for the app page (never cached) and compares
- * the main script's file name, which changes with every build. If it changed, the page reloads itself. It never reloads
+ * the names of all its scripts. A script's name changes when something in it changes, and the app is split over several,
+ * so looking at the main one alone misses updates. If one is new, the page reloads itself. It never reloads
  * on screens where someone may be typing or timing (log, workout clock, sign-up, sign-in); it waits until they leave.
  */
 import { useEffect } from 'react';
@@ -9,15 +10,14 @@ import { Platform } from 'react-native';
 
 const EVERY_MS = 10 * 60 * 1000;
 const BUSY = /\/(log|session|join|login|intake|delete-account)(\/|$|\?)/;
-const entryOf = (html: string) => html.match(/\/entry-[a-f0-9]+\.js/)?.[0] ?? null;
+const scriptsOf = (html: string) => html.match(/\/_expo\/static\/js\/web\/[^"'\s>]+\.js/g) ?? [];
 
 export function useWebUpdates() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const script = document.querySelector<HTMLScriptElement>('script[src*="/entry-"]');
-    const mine = script ? entryOf(script.src) : null;
-    if (!mine) return; // development server: nothing to compare
-    const page = script!.src.split('/_expo/')[0] + '/';
+    if (!script) return; // development server: nothing to compare
+    const page = script.src.split('/_expo/')[0] + '/';
     let newer = false;
     let last = 0;
     const reloadIfFree = () => { if (newer && !BUSY.test(window.location.pathname)) window.location.reload(); };
@@ -28,8 +28,8 @@ export function useWebUpdates() {
       last = Date.now();
       try {
         const res = await fetch(page, { cache: 'no-store' });
-        const latest = res.ok ? entryOf(await res.text()) : null;
-        if (latest && latest !== mine) { newer = true; reloadIfFree(); }
+        const mine = new Set(Array.from(document.querySelectorAll<HTMLScriptElement>('script[src]')).flatMap((s) => scriptsOf(s.src)));
+        if (res.ok && scriptsOf(await res.text()).some((s) => !mine.has(s))) { newer = true; reloadIfFree(); }
       } catch { /* offline: try again later */ }
     };
     const timer = setInterval(check, EVERY_MS);
