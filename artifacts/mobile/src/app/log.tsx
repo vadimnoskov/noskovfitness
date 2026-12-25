@@ -46,6 +46,8 @@ export default function Log() {
 
   // One box per set (strength), lift after lift.
   const sets = useMemo(() => (t?.log.lifts ?? []).flatMap((l) => Array.from({ length: l.sets }, (_, k) => ({ name: l.name, k }))), [t]);
+  // A max day ("Back Squat : 1 Rep Max") has no fixed sets: one box for the day's heaviest weight.
+  const oneLoad = sets.length === 0;
   const [loads, setLoads] = useState<string[]>((es?.loads ?? []).map(String));
   // One weight box per distinct weighted movement; it applies to every line of that movement.
   const weighted = useMemo(() => {
@@ -137,13 +139,19 @@ export default function Log() {
         {type === 'calories' ? <Field label={tx('Calories')} value={calories} onChangeText={setCalories} keyboardType="number-pad" /> : null}
         {type === 'load' ? (
           <>
-            <Small>{tx('Heaviest load for each set ({units})', { units: t.units })}</Small>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {sets.map((s, k) => (
-                <Field key={k} label={`${(t.log.lifts?.length ?? 0) > 1 ? `${s.name} ` : ''}${tx('set {n}', { n: s.k + 1 })}`} value={loads[k] ?? ''} keyboardType="decimal-pad"
-                  onChangeText={(v) => setLoads((old) => { const n = [...old]; n[k] = v; return n; })} />
-              ))}
-            </View>
+            {oneLoad ? (
+              <Field label={tx('Heaviest weight today ({units})', { units: t.units })} value={loads.length > 1 ? String(Math.max(...loads.map((l) => num(l) ?? 0))) : loads[0] ?? ''} keyboardType="decimal-pad" onChangeText={(v) => setLoads([v])} />
+            ) : (
+              <>
+                <Small>{tx('Heaviest load for each set ({units})', { units: t.units })}</Small>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {sets.map((s, k) => (
+                    <Field key={k} label={`${(t.log.lifts?.length ?? 0) > 1 ? `${s.name} ` : ''}${tx('set {n}', { n: s.k + 1 })}`} value={loads[k] ?? ''} keyboardType="decimal-pad"
+                      onChangeText={(v) => setLoads((old) => { const n = [...old]; n[k] = v; return n; })} />
+                  ))}
+                </View>
+              </>
+            )}
           </>
         ) : null}
       </Card>

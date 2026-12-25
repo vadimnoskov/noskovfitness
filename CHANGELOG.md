@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Logging a max lift works again
+
+- A max day ("Back Squat : 1 Rep Max") had no box for the weight on the phone, so it couldn't be saved. The log now asks for one number: your heaviest weight today.
+
 ### Workout clock: ready from the first second, no pause (decision 0061)
 
 - "Let's go" opens the clock itself, already set to 0:00 or to the AMRAP's time, with a large Start clock button where the movement button will be. The screen that repeated the workout first is gone.

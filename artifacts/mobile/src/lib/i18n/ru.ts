@@ -734,6 +734,7 @@ export const ru: Record<string, string> = {
   "With videos shows Olga's demo clip for the movement you're on. Simple timer shows the whole workout instead.": "«С видео» показывает видео Ольги для текущего упражнения. «Простой таймер» показывает вместо него всю тренировку.",
   "With videos": "С видео",
   "Simple timer": "Простой таймер",
+  "Heaviest weight today ({units})": "Самый тяжёлый вес сегодня ({units})",
   // Workout clock v4 (decision 0061)
   "10 seconds to get ready": "10 секунд, чтобы приготовиться",
   "Back to the timer": "Назад к таймеру",
