@@ -10,8 +10,10 @@ export interface AppJournalEntryInput {
   clientId: string;
   date: string;
   body: string;
-  /** JPEG, base64 */
+  /** JPEG, base64. One photo, from app versions before photos */
   photo?: string;
+  /** Up to six JPEGs of one meal, base64 */
+  photos?: string[];
   usualId?: string;
   /** How long writing it took */
   seconds?: number;

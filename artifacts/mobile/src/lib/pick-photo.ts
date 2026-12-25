@@ -1,4 +1,4 @@
-/** Picks a photo from the library and makes it small before it's sent (JPEG, base64). */
+/** Picks photos from the library and makes them small before they're sent (JPEG, base64). */
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
@@ -12,7 +12,20 @@ export async function pickPhoto({ square = false, max = 1280, compress = 0.72 }:
   // On phones the picker lets them frame the square themselves; the crop below then changes nothing.
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, ...(square ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : {}) });
   if (r.canceled || !r.assets[0]) return null;
-  const a = r.assets[0];
+  return shrink(r.assets[0], { square, max, compress });
+}
+
+/** Several at once, or one after another; at most `limit`. An empty list when the person cancels. */
+export async function pickPhotos({ max, compress, limit }: { max: number; compress: number; limit: number }): Promise<PickedPhoto[]> {
+  if (limit < 1) return [];
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: limit > 1, selectionLimit: limit, orderedSelection: true });
+  const out: PickedPhoto[] = [];
+  // One by one: six full-size photos together can be too much for an older phone.
+  for (const a of r.canceled ? [] : r.assets.slice(0, limit)) { const p = await shrink(a, { square: false, max, compress }); if (p) out.push(p); }
+  return out;
+}
+
+async function shrink(a: ImagePicker.ImagePickerAsset, { square, max, compress }: { square: boolean; max: number; compress: number }): Promise<PickedPhoto | null> {
   const ctx = ImageManipulator.manipulate(a.uri);
   let w = a.width, h = a.height;
   if (square && w && h && w !== h) {

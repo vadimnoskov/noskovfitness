@@ -36,14 +36,16 @@ export function useNumbersLine() {
   };
 }
 
-function Photo({ id }: { id: string }) {
+function Photo({ id, n, of }: { id: string; n: number; of: number }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  const key = `journal-photo:${id}`;
+  const key = `journal-photo:${id}:${n}`;
   const [uri, setUri] = useState<string | null>(() => cached<string>(key) ?? null);
-  useEffect(() => { if (!uri) api.journalPhoto(id).then((r) => setUri(remember(key, r.photo))).catch(() => undefined); }, [id, key, uri]);
-  return uri ? <Image source={{ uri }} accessibilityLabel={t('Your photo')} resizeMode="cover" style={{ width: '100%', height: 190, borderRadius: 14, backgroundColor: c.sand }} />
-    : <View style={{ height: 190, borderRadius: 14, backgroundColor: c.sand }} />;
+  useEffect(() => { if (!uri) api.journalPhoto(id, n).then((r) => setUri(remember(key, r.photo))).catch(() => undefined); }, [id, n, key, uri]);
+  // One is wide; several stand in twos, and an odd last one is wide again.
+  const wide = of === 1 || (of % 2 === 1 && n === of - 1);
+  const box = { flexGrow: 1, flexBasis: wide ? ('100%' as const) : ('40%' as const), height: of === 1 ? 190 : 130, borderRadius: 14, backgroundColor: c.sand };
+  return uri ? <Image source={{ uri }} accessibilityLabel={of === 1 ? t('Your photo') : t('Photo {n} of {of}', { n: n + 1, of })} resizeMode="cover" style={box} /> : <View style={box} />;
 }
 
 export function EntryCard({ e, coach, thinking, onChange, onRetry }: { e: AppJournalEntry; coach: string; thinking: boolean; onChange: (input: AppJournalEntryChange) => Promise<void>; onRetry: () => void }) {
@@ -62,15 +64,15 @@ export function EntryCard({ e, coach, thinking, onChange, onRetry }: { e: AppJou
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: c.ink }}>{e.title ?? (e.hasPhoto && !e.body ? t('Photo') : '')}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: c.ink }}>{e.title ?? (e.photos && !e.body ? t('Photo') : '')}</Text>
         <Small>{new Date(e.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</Small>
       </View>
-      {e.hasPhoto ? <Photo id={e.id} /> : null}
+      {e.photos ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{Array.from({ length: e.photos }, (_, n) => <Photo key={n} id={e.id} n={n} of={e.photos} />)}</View> : null}
       {editing === null ? (e.body && e.body !== e.title ? <P selectable>{e.body}</P> : null) : (
         <View style={{ gap: 8 }}>
           <TextBox value={editing} onChange={setEditing} label={t('What you had')} autoFocus />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!editing.trim() && !e.hasPhoto} onPress={() => void act({ action: 'edit', text: editing })} />
+            <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!editing.trim() && !e.photos} onPress={() => void act({ action: 'edit', text: editing })} />
             <Button title={t('Cancel')} kind="quiet" style={{ flex: 1 }} onPress={() => setEditing(null)} />
           </View>
         </View>

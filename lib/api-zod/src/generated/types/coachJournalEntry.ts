@@ -14,7 +14,8 @@ export interface CoachJournalEntry {
   kind: CoachJournalEntryKind;
   at: string;
   body: string;
-  hasPhoto: boolean;
+  /** How many photos it has */
+  photos: number;
   status: string;
   isFood: boolean;
   reading: CoachJournalReading;

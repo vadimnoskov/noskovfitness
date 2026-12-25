@@ -33,6 +33,8 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '
   try { res.json(await webhook(req.body as Buffer, req.headers['stripe-signature'] as string | undefined)); }
   catch (e) { const status = e instanceof InputError ? e.status : 500; req.log.error(e); res.status(status).json({ error: status === 500 ? 'Webhook failed.' : (e as Error).message }); }
 });
+// A journal entry can carry six photos.
+app.use('/api/fitness/app/journal/entries', express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 

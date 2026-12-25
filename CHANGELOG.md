@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food: several photos in one entry
+
+- Add up to 6 photos of the same meal before you save, one after another or several at once. They are read together, and a food that is in two photos counts once.
+- Console, a client's journal: all photos of an entry side by side; click one to see it large.
+
 ### Food for the challenge's WhatsApp group (decision 0057)
 
 - For people who joined the January challenge through the WhatsApp group link. **Everyone else's app is unchanged, and nobody sees anything until a coach switches "New people can join" on.**

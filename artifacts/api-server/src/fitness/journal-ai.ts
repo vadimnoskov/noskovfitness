@@ -15,6 +15,7 @@ import { sql } from '@workspace/fitness-db';
 import { addNutrition, costOf, foodNutrition, numbersFor, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
+import { photosOf } from './journal-photos';
 import { aiSettings, limitReached, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { lookUp } from './food-data';
 import * as intake from './intake';
@@ -176,13 +177,14 @@ export async function settle(raw: RawFood[], usual: { name: string; foods: Food[
 }
 
 /** Has Claude read an entry, without saving anything (also used to compare models). */
-export async function readWith(model: string, purpose: string, s: Settings, e: { id: string; date: string; at: string; body: string; question: string | null; answer: string | null; photo: string | null; kind: string }): Promise<{ reading: Reading | null; problem: string | null; raw?: RawEntry }> {
+export async function readWith(model: string, purpose: string, s: Settings, e: { id: string; date: string; at: string; body: string; question: string | null; answer: string | null; photos: string[]; kind: string }): Promise<{ reading: Reading | null; problem: string | null; raw?: RawEntry }> {
   const ctx = await contextFor(s, e);
-  const content: Block[] = [];
-  if (e.photo) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: e.photo } });
+  const content: Block[] = [], many = e.photos.length > 1;
+  for (const data of e.photos) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
   content.push({ type: 'text', text: [
     ctx.text,
-    `The entry to read, written at ${time(e.at, s.timeZone)}${e.kind === 'wrap' ? ', as a note with the evening wrap-up' : ''}${e.photo ? ', with the photo above' : ''}:\n<entry>\n${e.body || '(only the photo)'}\n</entry>`,
+    `The entry to read, written at ${time(e.at, s.timeZone)}${e.kind === 'wrap' ? ', as a note with the evening wrap-up' : ''}${many ? `, with the ${e.photos.length} photos above` : e.photos.length ? ', with the photo above' : ''}:\n<entry>\n${e.body || many ? '(only the photos)' : '(only the photo)'}\n</entry>`,
+    many ? 'The photos are one meal: different parts of it, a label, or the same plate from another side. Read them together and count each food once, even when it is in more than one photo.' : '',
     e.answer ? `You asked: ${e.question}\nThey answered:\n<answer>\n${e.answer}\n</answer>\nRead the entry again with this answer, and don't ask anything else.` : '',
   ].filter(Boolean).join('\n\n') });
   const r = await ask<RawEntry>({ purpose, athleteId: s.athleteId, entryId: e.id, model, system: SYSTEM, schema: ENTRY_SCHEMA, content, effort: 'medium', maxTokens: 6000, timeoutMs: 75_000 });
@@ -206,7 +208,7 @@ export function read(entryId: string): Promise<void> {
 }
 
 async function readAndKeep(entryId: string): Promise<void> {
-  const [e] = await sql`SELECT e.*, e.date::text AS day, p.data AS photo FROM journal_entries e LEFT JOIN journal_photos p ON p.entry_id = e.id WHERE e.id = ${entryId}`;
+  const [e] = await sql`SELECT e.*, e.date::text AS day FROM journal_entries e WHERE e.id = ${entryId}`;
   if (!e || !['pending', 'failed'].includes(e.status as string)) return;
   const id = e.athlete_id as string, s = await settingsOf(id);
   if (!s || stateOf(s) !== 'on') return;
@@ -214,7 +216,7 @@ async function readAndKeep(entryId: string): Promise<void> {
   if (!(await mayAsk(s))) { await sql`UPDATE journal_entries SET status = 'failed' WHERE id = ${entryId}`; return; }
   await sql`UPDATE journal_entries SET tries = tries + 1 WHERE id = ${entryId}`;
   const { model } = await aiSettings();
-  const input = { id: entryId, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photo: e.photo as string | null, kind: e.kind as string };
+  const input = { id: entryId, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photos: await photosOf(entryId), kind: e.kind as string };
   const { reading: r, problem } = await readWith(model, 'entry', s, input);
   // Corrected, answered or deleted while Claude was reading: this reading is of the old text, so it is dropped.
   const same = sql`id = ${entryId} AND body = ${input.body} AND coalesce(answer, '') = ${input.answer ?? ''}`;

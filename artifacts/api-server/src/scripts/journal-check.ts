@@ -36,11 +36,11 @@ const entry = (o: object) => ({ isFood: true, title: 'Eggs', foods: [eggs], ques
 let claudeSays: object | string = entry({});
 let claudeWeek: object | null = null;
 const weekAsked: string[] = [];
-const asked: { model: string; text: string; image: boolean }[] = [];
+const asked: { model: string; text: string; image: boolean; images: number }[] = [];
 const claude = createServer((req, res) => {
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
     const j = JSON.parse(b), c = j.messages[0].content as { type: string; text?: string }[];
-    asked.push({ model: j.model, text: c.map((x) => x.text ?? '').join('\n'), image: c.some((x) => x.type === 'image') });
+    asked.push({ model: j.model, text: c.map((x) => x.text ?? '').join('\n'), image: c.some((x) => x.type === 'image'), images: c.filter((x) => x.type === 'image').length });
     const stop = claudeSays === 'refusal' ? 'refusal' : 'end_turn';
     if (/You write "Your week"/.test(j.system)) { weekAsked.push(c[0]!.text!); claudeWeek ??= { well: 'Protein at breakfast on four days.', standsOut: 'Lunch came after 3 PM three times.', idea: 1 }; }
     const sheet = /You write "Your week"/.test(j.system) ? claudeWeek : /You prepare a coach/.test(j.system) ? { summary: 'A steady week.', goingWell: ['Protein at breakfast'], patterns: [{ what: 'Hungry after light lunches', evidence: '2 of 3 days', sure: 'maybe' }], tries: [{ text: 'Add beans to lunch.', why: 'Fiber' }], questions: ['How are evenings?'], watch: [] } : null;
@@ -78,7 +78,8 @@ const call = async (who: string, method: 'GET' | 'POST', p: string, body?: objec
   return { status: r.status, type: r.headers.get('content-type') ?? '', body: (await r.json().catch(() => ({}))) as any };
 };
 const until = async (f: () => Promise<unknown>) => { for (let i = 0; i < 80; i++) { if (await f().catch(() => false)) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
-const today = new Date().toISOString().slice(0, 10), later = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Their day in New York, where everyone here lives: in the evening it is already tomorrow in UTC.
+const later = (n: number) => new Date(Date.now() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), today = later(0);
 let n = 0;
 const write = async (body: string, more: object = {}) => {
   const e = await call('nina', 'POST', '/app/journal/entries', { clientId: `client-${++n}-abc`, date: today, body, seconds: 12, timeZone: 'America/New_York', ...more });
@@ -146,8 +147,18 @@ try {
   claudeSays = entry({});
   const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x0e]), Buffer.from('GPS-SECRET-1'), Buffer.from([0xff, 0xdb, 0x00, 0x04, 1, 2, 0xff, 0xda, 0x00, 0x02]), Buffer.alloc(120, 7), Buffer.from([0xff, 0xd9])]);
   r = await write('', { photo: jpeg.toString('base64') }); const pic = r.body.id as string;
-  ok('a photo is read', r.body.hasPhoto && asked.at(-1)!.image, r.body);
+  ok('a photo is read', r.body.photos === 1 && asked.at(-1)!.image, r.body);
   const [p] = await sql`SELECT data FROM journal_photos WHERE entry_id = ${pic}`; ok('its location data is gone', !Buffer.from(p!.data as string, 'base64').includes('GPS-SECRET') && Buffer.from(p!.data as string, 'base64').subarray(-2).equals(Buffer.from([0xff, 0xd9])));
+
+  // Several photos of one meal.
+  const big = Buffer.concat([jpeg.subarray(0, -2), Buffer.alloc(600_000, 7), jpeg.subarray(-2)]).toString('base64');
+  r = await write('lunch', { photos: [jpeg.toString('base64'), big, big, jpeg.toString('base64')] }); const many = r.body.id as string;
+  ok('several photos are one entry, read together', r.body.photos === 4 && r.body.status === 'done' && asked.at(-1)!.images === 4 && asked.at(-1)!.text.includes('count each food once'), [r.body, asked.at(-1)!.images]);
+  const last = await call('nina', 'GET', `/app/journal/photo?id=${many}&n=3`); ok('each can be opened, without location data', last.status === 200 && !Buffer.from(last.body.photo.split(',')[1], 'base64').includes('GPS-SECRET') && (await call('nina', 'GET', `/app/journal/photo?id=${many}&n=4`)).status === 404);
+  ok('by the coach too, and by nobody else', (await call('olga', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 200 && (await call('masha', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 403 && (await call('masha', 'GET', `/app/journal/photo?id=${many}&n=3`)).status === 404);
+  ok('at most six', (await write('', { photos: Array(7).fill(jpeg.toString('base64')) })).status === 400);
+  ok('one unreadable photo saves nothing', (await write('', { photos: [jpeg.toString('base64'), 'nope'] })).status === 400);
+  await call('nina', 'POST', '/app/journal/entry', { id: many, action: 'delete' }); ok('deleting the entry deletes them all', !(await sql`SELECT 1 FROM journal_more_photos`).length);
 
   // Who can read.
   for (const who of ['vadim', 'masha', 'pat']) {

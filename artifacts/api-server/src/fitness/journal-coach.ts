@@ -7,6 +7,7 @@ import { CLAUDE_PRICES, addNutrition, foodNutrition, median, roundNutrition, rou
 import type { CoachCompanion, CoachJournal, CoachJournalActionInput, CoachJournalReading, CoachJournalSheet, CompanionClient, CompanionUsage, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
+import { PHOTO_COUNT, photoAt, photosOf } from './journal-photos';
 import { visibleAthleteIds } from './data';
 import { emailEnabled } from './email';
 import { logger } from '../lib/logger';
@@ -39,7 +40,7 @@ export async function usageOf(s: Settings, days: number): Promise<CompanionUsage
     sql`SELECT purpose, model, cost_usd::float8 AS cost, ms, ok FROM ai_runs WHERE athlete_id = ${id} AND at >= ${since}`,
     sql`SELECT 1 FROM journal_weights WHERE athlete_id = ${id} AND date >= ${from}`,
     sql`SELECT reply, outcome FROM journal_notes WHERE athlete_id = ${id} AND kind = 'try' AND created_at >= ${since}`,
-    sql`SELECT coalesce(sum(p.bytes), 0)::float8 AS b FROM journal_photos p JOIN journal_entries e ON e.id = p.entry_id WHERE e.athlete_id = ${id}`,
+    sql`SELECT coalesce(sum(p.bytes), 0)::float8 AS b FROM (SELECT entry_id, bytes FROM journal_photos UNION ALL SELECT entry_id, bytes FROM journal_more_photos) p JOIN journal_entries e ON e.id = p.entry_id WHERE e.athlete_id = ${id}`,
   ]);
   const food = entries.filter((e) => e.kind === 'entry'), wraps = entries.filter((e) => e.kind === 'wrap'), type = (t: string) => events.filter((e) => e.type === t);
   const logged = new Set(food.map((e) => e.date as string)), possible = began ? Math.max(1, Math.round((Date.parse(today) - Date.parse(began)) / DAY) + 1) : 0;
@@ -115,7 +116,7 @@ function said(type: string, d: Record<string, any>): string {
   switch (type) {
     case 'opened': return 'Opened the journal';
     case 'agreed': return 'Agreed to start';
-    case 'entry': return `Added ${d.mode === 'photo' ? 'a photo' : d.mode === 'usual' ? 'a usual food' : 'an entry'}${d.seconds ? ` in ${Math.round(d.seconds)} s` : ''}`;
+    case 'entry': return `Added ${d.mode === 'photo' ? (d.photos ? `${d.photos} photos` : 'a photo') : d.mode === 'usual' ? 'a usual food' : 'an entry'}${d.seconds ? ` in ${Math.round(d.seconds)} s` : ''}`;
     case 'answered': return 'Answered the question';
     case 'skipped': return 'Skipped the question';
     case 'corrected': return 'Corrected an entry';
@@ -170,7 +171,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   if (!(await sql`SELECT 1 FROM journal_events WHERE athlete_id = ${athleteId} AND type = 'coach_read' AND at > now() - interval '30 minutes'`).length) await log(athleteId, 'coach', 'coach_read');
   const [[a], entries, costs, weights, notes, sheets, alerts, events, usage, balance, weeks, readers] = await Promise.all([
     sql`SELECT id, name, units FROM athletes WHERE id = ${athleteId}`,
-    sql`SELECT e.*, e.date::text AS day, EXISTS (SELECT 1 FROM journal_photos p WHERE p.entry_id = e.id) AS has_photo FROM journal_entries e WHERE e.athlete_id = ${athleteId} AND e.date >= ${from} ORDER BY e.date DESC, e.at`,
+    sql`SELECT e.*, e.date::text AS day, ${PHOTO_COUNT} FROM journal_entries e WHERE e.athlete_id = ${athleteId} AND e.date >= ${from} ORDER BY e.date DESC, e.at`,
     sql`SELECT entry_id, sum(cost_usd)::float8 AS cost, max(ms) FILTER (WHERE ok) AS ms FROM ai_runs WHERE athlete_id = ${athleteId} AND purpose = 'entry' AND entry_id IS NOT NULL GROUP BY entry_id`,
     sql`SELECT date::text AS date, value::float8 AS value FROM journal_weights WHERE athlete_id = ${athleteId} AND unit = (SELECT units FROM athletes WHERE id = ${athleteId}) ORDER BY date`,
     sql`SELECT * FROM journal_notes WHERE athlete_id = ${athleteId} ORDER BY (closed_at IS NULL) DESC, created_at DESC LIMIT 30`,
@@ -190,7 +191,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     client: { id: a!.id as string, name: a!.name as string, units: a!.units as string }, settings: settingsOut(s, user), consentAt: s.consentAt, hold: !!s.hold, holdLabel: s.hold ? alertLabel(s.hold) : null,
     health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([k, l]) => (k === 'diabetes' && s.test ? (s.health!.insulin ? 'Diabetes, with insulin or pills (or not sure)' : 'Diabetes, no insulin or pills') : l)), ...(s.health.allergies ? [`Allergies or foods to avoid: ${s.health.allergies}`] : [])] : [],
     days: [...byDay].map(([date, es]) => { const sum = addNutrition(es.map((e) => e.nutrition as Nutrition | null).filter((n): n is Nutrition => !!n)); return { date, complete: es.some((e) => e.complete), totals: sum ? roundNutrition(sum) : null,
-      entries: es.map((e) => ({ id: e.id as string, kind: e.kind, at: new Date(e.at).toISOString(), body: e.body as string, hasPhoto: !!e.has_photo, status: e.status as string, isFood: !!e.is_food,
+      entries: es.map((e) => ({ id: e.id as string, kind: e.kind, at: new Date(e.at).toISOString(), body: e.body as string, photos: e.photos as number, status: e.status as string, isFood: !!e.is_food,
         reading: readingOut({ model: e.model ?? null, title: e.title ?? null, foods: e.foods as Food[], nutrition: e.nutrition as Nutrition | null, reply: e.reply ?? null, question: e.question ?? null, noteForCoach: e.note_for_coach ?? null, costUsd: (cost.get(e.id)?.cost as number | undefined) ?? null, seconds: cost.get(e.id)?.ms ? Number(cost.get(e.id)!.ms) / 1000 : null }),
         answer: e.answer ?? null, rating: e.rating ?? null, safety: e.safety ? alertLabel(e.safety as string) : null, coachNote: e.coach_note ?? null, wrap: (e.wrap as JournalWrap | null) ?? null, complete: !!e.complete,
         compare: e.compare ? readingOut(e.compare as Reading) : null })) }; }),
@@ -204,12 +205,14 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
 }
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
-export async function photo(user: User, id: string): Promise<Buffer> {
+export async function photo(user: User, id: string, n = 0): Promise<Buffer> {
   if (!UUID.test(id)) throw new InputError('Photo not found.', 404);
-  const [p] = await sql`SELECT p.data, e.athlete_id FROM journal_photos p JOIN journal_entries e ON e.id = p.entry_id WHERE p.entry_id = ${id}`;
+  const [e] = await sql`SELECT athlete_id FROM journal_entries WHERE id = ${id}`;
+  if (!e) throw new InputError('Photo not found.', 404);
+  await mustRead(user, e.athlete_id as string);
+  const p = await photoAt(id, n);
   if (!p) throw new InputError('Photo not found.', 404);
-  await mustRead(user, p.athlete_id as string);
-  return Buffer.from(p.data as string, 'base64');
+  return Buffer.from(p, 'base64');
 }
 
 export async function action(user: User, i: CoachJournalActionInput): Promise<{ ok: true }> {
@@ -247,10 +250,10 @@ export async function action(user: User, i: CoachJournalActionInput): Promise<{ 
       await read(need()); break;
     }
     case 'compare': {
-      const [e] = await sql`SELECT e.*, e.date::text AS day, p.data AS photo FROM journal_entries e LEFT JOIN journal_photos p ON p.entry_id = e.id WHERE e.id = ${need()} AND e.athlete_id = ${i.athleteId}`;
+      const [e] = await sql`SELECT e.*, e.date::text AS day FROM journal_entries e WHERE e.id = ${need()} AND e.athlete_id = ${i.athleteId}`;
       if (!e || !e.model) throw new InputError('This entry has not been read by the Companion.');
       const other = MODELS.find((m) => m !== e.model)!;
-      const { reading, problem } = await readWith(other, 'compare', s, { id: e.id as string, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photo: e.photo as string | null, kind: e.kind as string });
+      const { reading, problem } = await readWith(other, 'compare', s, { id: e.id as string, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photos: await photosOf(e.id as string), kind: e.kind as string });
       if (!reading) throw new InputError(`The other model didn't answer (${problem}). Try again.`, 502);
       await sql`UPDATE journal_entries SET compare = ${sql.json(reading as never)} WHERE id = ${e.id}`;
       await log(i.athleteId, 'coach', 'compared', { with: other }); break;
