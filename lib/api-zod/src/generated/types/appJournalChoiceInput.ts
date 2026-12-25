@@ -14,5 +14,8 @@ export interface AppJournalChoiceInput {
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
   goal?: AppJournalChoiceInputGoal;
+  /** @nullable */
+  goalWeight?: number | null;
+  avoid?: string;
   week?: boolean;
 }

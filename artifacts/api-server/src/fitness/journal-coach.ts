@@ -3,7 +3,7 @@
  * they send the client, the call sheet, and the Beta dashboard (use and running cost).
  */
 import { sql } from '@workspace/fitness-db';
-import { CLAUDE_PRICES, addNutrition, foodNutrition, median, roundNutrition, roundRange, weightTrend, type Nutrition } from '@workspace/fitness-core';
+import { CLAUDE_PRICES, MISUSE, SWITCHED_OFF, addNutrition, foodNutrition, isMisuse, median, roundNutrition, roundRange, shownName, warningDraft, weightTrend, type Nutrition } from '@workspace/fitness-core';
 import type { CoachCompanion, CoachJournal, CoachJournalActionInput, CoachJournalReading, CoachJournalSheet, CompanionClient, CompanionUsage, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
@@ -16,6 +16,7 @@ import { foodDataOn } from './food-data';
 import { aiSettings, alertLabel, alertLevel, allSettings, coaches, limitReached, log, modelNames, monthSpent, mustRead, owns, reads, stateOf, MODELS, type Health, type Settings } from './companion';
 import { readWith, read, sheet, type Food, type Reading, type Sheet } from './journal-ai';
 import { noteOut, replyShown } from './journal';
+import { ideasOf } from './food-week';
 import { forCoach } from './balance';
 
 const DAY = 86400000;
@@ -139,7 +140,12 @@ function said(type: string, d: Record<string, any>): string {
     case 'free_until': return d.until ? `Free until ${d.until}` : 'Free until the date for everyone';
     case 'week': return 'Wrote "Your week"';
     case 'week_failed': return `"Your week" could not be written: ${d.problem}`;
-    case 'week_idea': return d.answer === 'yes' ? 'Will try the idea of the week' : 'The idea of the week is not for them';
+    case 'week_idea': return d.answer === 'no' ? 'Wanted neither idea of the week' : 'Will try an idea of the week';
+    case 'avoid': return "Changed what they don't eat";
+    case 'goal_weight': return 'Changed their goal weight';
+    case 'goal_reached': return 'Reached their goal weight: the goal is now "stay"';
+    case 'warned': return 'Sent a warning';
+    case 'switched_off': return 'Switched the assistant off';
     case 'week_answer': return 'Said what got in the way this week';
     case 'week_switch': return `Turned "Your week" ${on(d.on)}`;
     case 'erased': return 'Deleted the whole journal';
@@ -170,7 +176,8 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   // One line in the log per half hour of reading, not one per refresh.
   if (!(await sql`SELECT 1 FROM journal_events WHERE athlete_id = ${athleteId} AND type = 'coach_read' AND at > now() - interval '30 minutes'`).length) await log(athleteId, 'coach', 'coach_read');
   const [[a], entries, costs, weights, notes, sheets, alerts, events, usage, balance, weeks, readers] = await Promise.all([
-    sql`SELECT id, name, units FROM athletes WHERE id = ${athleteId}`,
+    sql`SELECT id, name, units, language, (SELECT count(*)::int FROM journal_events WHERE athlete_id = ${athleteId} AND type = 'warned') AS warnings,
+        (SELECT CASE WHEN status = 'failed' THEN 'failed' WHEN status = 'making' AND started_at > now() - interval '3 minutes' THEN 'now' END FROM journal_weeks WHERE athlete_id = ${athleteId} ORDER BY week DESC LIMIT 1) AS writing FROM athletes WHERE id = ${athleteId}`,
     sql`SELECT e.*, e.date::text AS day, ${PHOTO_COUNT} FROM journal_entries e WHERE e.athlete_id = ${athleteId} AND e.date >= ${from} ORDER BY e.date DESC, e.at`,
     sql`SELECT entry_id, sum(cost_usd)::float8 AS cost, max(ms) FILTER (WHERE ok) AS ms FROM ai_runs WHERE athlete_id = ${athleteId} AND purpose = 'entry' AND entry_id IS NOT NULL GROUP BY entry_id`,
     sql`SELECT date::text AS date, value::float8 AS value FROM journal_weights WHERE athlete_id = ${athleteId} AND unit = (SELECT units FROM athletes WHERE id = ${athleteId}) ORDER BY date`,
@@ -180,7 +187,7 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
     sql`SELECT at, actor, type, detail FROM journal_events WHERE athlete_id = ${athleteId} ORDER BY at DESC LIMIT 300`,
     usageOf(s, days),
     forCoach(s),
-    s.test ? sql`SELECT id, week::text AS week, well, stands_out, idea, idea_reply, blocker FROM journal_weeks WHERE athlete_id = ${athleteId} AND status = 'done' ORDER BY week DESC LIMIT 12` : [],
+    s.test ? sql`SELECT id, week::text AS week, well, stands_out, why, idea, idea2, idea_reply, blocker FROM journal_weeks WHERE athlete_id = ${athleteId} AND status = 'done' ORDER BY week DESC LIMIT 12` : [],
     s.test ? names([s.coachId, s.backupId].filter((x): x is string => !!x)) : null,
   ]);
   const cost = new Map(costs.map((c) => [c.entry_id as string, c]));
@@ -189,18 +196,19 @@ export async function journal(user: User, athleteId: string, asked = 14): Promis
   const ws = weights.map((w) => ({ date: w.date as string, value: w.value as number })), t = weightTrend(ws, nyDay());
   return {
     client: { id: a!.id as string, name: a!.name as string, units: a!.units as string }, settings: settingsOut(s, user), consentAt: s.consentAt, hold: !!s.hold, holdLabel: s.hold ? alertLabel(s.hold) : null,
-    health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([k, l]) => (k === 'diabetes' && s.test ? (s.health!.insulin ? 'Diabetes, with insulin or pills (or not sure)' : 'Diabetes, no insulin or pills') : l)), ...(s.health.allergies ? [`Allergies or foods to avoid: ${s.health.allergies}`] : [])] : [],
+    warnings: a!.warnings as number, draft: warningDraft(shownName(a!.name, a!.language === 'ru'), a!.language === 'ru' ? 'ru' : 'en'), assistantOff: s.hold === SWITCHED_OFF,
+    health: s.health ? [...HEALTH.filter(([k]) => s.health![k]).map(([k, l]) => (k === 'diabetes' && s.test ? (s.health!.insulin ? 'Diabetes, with insulin or pills (or not sure)' : 'Diabetes, no insulin or pills') : l)), ...(s.health.allergies ? [`Doesn't eat: ${s.health.allergies}`] : [])] : [],
     days: [...byDay].map(([date, es]) => { const sum = addNutrition(es.map((e) => e.nutrition as Nutrition | null).filter((n): n is Nutrition => !!n)); return { date, complete: es.some((e) => e.complete), totals: sum ? roundNutrition(sum) : null,
       entries: es.map((e) => ({ id: e.id as string, kind: e.kind, at: new Date(e.at).toISOString(), body: e.body as string, photos: e.photos as number, status: e.status as string, isFood: !!e.is_food,
         reading: readingOut({ model: e.model ?? null, title: e.title ?? null, foods: e.foods as Food[], nutrition: e.nutrition as Nutrition | null, reply: replyShown(e), question: e.question ?? null, noteForCoach: e.note_for_coach ?? null, costUsd: (cost.get(e.id)?.cost as number | undefined) ?? null, seconds: cost.get(e.id)?.ms ? Number(cost.get(e.id)!.ms) / 1000 : null }),
         answer: e.answer ?? null, rating: e.rating ?? null, safety: e.safety ? alertLabel(e.safety as string) : null, coachNote: e.coach_note ?? null, wrap: (e.wrap as JournalWrap | null) ?? null, complete: !!e.complete,
         compare: e.compare ? readingOut({ ...(e.compare as Reading), ...(e.is_food ? { reply: null } : {}) }) : null })) }; }),
     weights: ws, trend: t ? { perWeek: t.perWeek, change: t.change, days: t.days, latest: t.latest } : null, notes: notes.map(noteOut), sheets: sheets.map(sheetOut), preparing: preparing.has(athleteId), sheetProblem: sheetProblem.get(athleteId) ?? null,
-    alerts: alerts.map((x) => ({ id: x.id as string, kind: x.kind as string, label: alertLabel(x.kind as string), level: alertLevel(x.kind as string), detail: (x.detail as string | null) ?? null, createdAt: new Date(x.created_at as string).toISOString(), emailed: !!x.emailed_at,
+    alerts: alerts.map((x) => ({ id: x.id as string, misuse: isMisuse(x.kind), kind: x.kind as string, label: alertLabel(x.kind as string), level: alertLevel(x.kind as string), detail: (x.detail as string | null) ?? null, createdAt: new Date(x.created_at as string).toISOString(), emailed: !!x.emailed_at,
       handledAt: x.handled_at ? new Date(x.handled_at as string).toISOString() : null, handledNote: (x.handled_note as string | null) ?? null, entryId: (x.entry_id as string | null) ?? null })),
     log: events.map((e) => ({ at: new Date(e.at as string).toISOString(), actor: e.actor as string, text: said(e.type as string, e.detail as Record<string, any>) })), usage, balance,
-    test: s.test ? { readers: [...readers!].map(([id, name]) => ({ id, name })), backup: s.backupId === user.id, state: stateOf(s), heightCm: s.heightCm, until: s.endsOn!, ownUntil: !!s.freeUntil,
-      weeks: [...weeks].map((w) => ({ id: w.id as string, week: w.week as string, well: w.well as string, standsOut: (w.stands_out as string | null) ?? null, idea: (w.idea as string | null) ?? null, ideaReply: (w.idea_reply as string | null) ?? null, blocker: (w.blocker as string | null) ?? null })) } : null,
+    test: s.test ? { readers: [...readers!].map(([id, name]) => ({ id, name })), backup: s.backupId === user.id, state: stateOf(s), heightCm: s.heightCm, until: s.endsOn!, ownUntil: !!s.freeUntil, writing: (a!.writing as 'now' | 'failed' | null) ?? null,
+      weeks: [...weeks].map((w) => ({ id: w.id as string, week: w.week as string, well: w.well as string, standsOut: (w.stands_out as string | null) ?? null, why: (w.why as string | null) ?? null, ideas: ideasOf(w), ideaReply: (w.idea_reply as string | null) ?? null, blocker: (w.blocker as string | null) ?? null })) } : null,
   };
 }
 
@@ -234,16 +242,29 @@ export async function action(user: User, i: CoachJournalActionInput): Promise<{ 
       await sql`UPDATE journal_alerts SET handled_at = now(), handled_by = ${user.id}, handled_note = ${text.slice(0, 500)} WHERE id = ${need()} AND athlete_id = ${i.athleteId} AND handled_at IS NULL`;
       await log(i.athleteId, 'coach', 'alert_closed'); break;
     case 'resume':
-      if ((await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL`).length) throw new InputError('Close the open alerts first, with a note on what you did.');
+      if ((await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL AND kind NOT IN ${sql(MISUSE)}`).length) throw new InputError('Close the open alerts first, with a note on what you did.');
       await sql`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${i.athleteId}`;
       await log(i.athleteId, 'coach', 'resumed'); break;
     case 'talked':
       // One button for the call: everything open is closed with the note, and the assistant answers again.
       await sql.begin(async (tx) => {
-        await tx`UPDATE journal_alerts SET handled_at = now(), handled_by = ${user.id}, handled_note = ${text.slice(0, 500) || 'We talked'} WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL`;
-        await tx`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${i.athleteId}`;
+        await tx`UPDATE journal_alerts SET handled_at = now(), handled_by = ${user.id}, handled_note = ${text.slice(0, 500) || 'We talked'} WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL AND kind NOT IN ${tx(MISUSE)}`;
+        // An assistant that was switched off after a warning has its own way back.
+        await tx`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${i.athleteId} AND hold IS DISTINCT FROM ${SWITCHED_OFF}`;
       });
       await log(i.athleteId, 'coach', 'alert_closed'); await log(i.athleteId, 'coach', 'resumed'); break;
+    case 'warn':
+    case 'switchOff': {
+      // Messages that don't belong here (decision 0060): a warning in the coach's words, or the assistant off. Both close what is flagged.
+      if (i.action === 'warn' && !text) throw new InputError('Write the warning first.');
+      await sql.begin(async (tx) => {
+        if (text) await tx`INSERT INTO journal_notes (athlete_id, kind, body, created_by) VALUES (${i.athleteId}, 'message', ${text}, ${user.id})`;
+        await tx`UPDATE journal_alerts SET handled_at = now(), handled_by = ${user.id}, handled_note = ${i.action === 'warn' ? 'Sent a warning' : 'Switched the assistant off'} WHERE athlete_id = ${i.athleteId} AND handled_at IS NULL AND kind IN ${tx(MISUSE)}`;
+        // A safety pause stays what it is: it already keeps the assistant quiet, and the coach should talk with them first.
+        if (i.action === 'switchOff') await tx`UPDATE companion_settings SET hold = coalesce(hold, ${SWITCHED_OFF}) WHERE athlete_id = ${i.athleteId}`;
+      });
+      await log(i.athleteId, 'coach', i.action === 'warn' ? 'warned' : 'switched_off'); break;
+    }
     case 'readAgain': {
       if (s.hold) throw new InputError('The Companion is paused for this client.');
       await sql`UPDATE journal_entries SET status = 'pending' WHERE id = ${need()} AND athlete_id = ${i.athleteId} AND status = 'failed'`;
@@ -260,7 +281,7 @@ export async function action(user: User, i: CoachJournalActionInput): Promise<{ 
     }
     case 'sheet': {
       if (!getClient()) throw new InputError('Claude is not set up on the server (ANTHROPIC_API_KEY).', 503);
-      if (await limitReached(s)) throw new InputError(`This month's spending limit is reached. Raise it on the ${s.test ? 'Food test' : 'Food journal'} page.`, 409);
+      if (await limitReached(s)) throw new InputError(`This month's spending limit is reached. Raise it on the ${s.test ? 'Food members' : 'Food journal'} page.`, 409);
       if (preparing.has(i.athleteId)) break;
       const to = nyDay(), from = back(to, Math.min(60, Math.max(3, i.days ?? 14)) - 1);
       preparing.add(i.athleteId); sheetProblem.delete(i.athleteId);

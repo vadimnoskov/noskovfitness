@@ -317,6 +317,13 @@ export interface AppFoodTest {
   readers: string[];
   /** @nullable */
   goal: AppFoodTestGoal;
+  /**
+     * In their own unit; no date
+     * @nullable
+     */
+  goalWeight: number | null;
+  /** Food they said they don't eat, in their words */
+  avoid: string;
   /** False when weight is far too low for the height */
   canLose: boolean;
   /** Low for the height: losing body fat comes from training and protein, not from eating less */
@@ -337,10 +344,15 @@ export interface AppWeek {
   well: string | null;
   /** @nullable */
   standsOut: string | null;
-  /** @nullable */
-  idea: string | null;
   /**
-     * yes or no
+     * Why it matters, in the coach's words
+     * @nullable
+     */
+  why: string | null;
+  /** Up to two to choose from */
+  ideas: string[];
+  /**
+     * yes (the first one), second, or no (neither)
      * @nullable
      */
   ideaReply: string | null;
@@ -372,6 +384,8 @@ export interface AppJournal {
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */
   quiet: boolean;
+  /** A coach switched the assistant off after a warning; saving works */
+  assistantOff: boolean;
   /** They agreed to an earlier text of the first screen, with the same coach */
   agreedBefore: boolean;
   balance: AppBalance | null;
@@ -408,6 +422,11 @@ export interface AppFoodTestStart {
   date: string;
   agree: boolean;
   timeZone: string;
+  /**
+     * In their own unit
+     * @nullable
+     */
+  goalWeight?: number | null;
   goal: AppFoodTestStartGoal;
   heightCm: number;
   /** In their own unit */
@@ -418,21 +437,28 @@ export interface AppFoodTestStart {
   diabetes: boolean;
   /** Takes insulin or pills, or is not sure */
   insulin: boolean;
-  allergies: string;
+  allergies?: string;
 }
 
+/**
+ * yes = the first one, no = neither
+ */
 export type AppWeekAnswerIdea = typeof AppWeekAnswerIdea[keyof typeof AppWeekAnswerIdea];
 
 
 export const AppWeekAnswerIdea = {
   yes: 'yes',
+  second: 'second',
   no: 'no',
 } as const;
 
 export interface AppWeekAnswer {
   date: string;
   id: string;
+  /** yes = the first one, no = neither */
   idea?: AppWeekAnswerIdea;
+  /** Something in the ideas they don't eat */
+  avoid?: string;
   blocker?: string;
   close?: boolean;
 }
@@ -525,6 +551,9 @@ export interface AppJournalChoiceInput {
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
   goal?: AppJournalChoiceInputGoal;
+  /** @nullable */
+  goalWeight?: number | null;
+  avoid?: string;
   week?: boolean;
 }
 
@@ -930,15 +959,6 @@ export type CoachFoodTestAnswersItem = {
   at: string;
 };
 
-export type CoachFoodTestIdeasItem = {
-  id: string;
-  en: string;
-  ru: string;
-  active: boolean;
-  shown: number;
-  accepted: number;
-};
-
 export type CoachFoodTestInvitedItem = {
   id: string;
   name: string;
@@ -949,6 +969,43 @@ export type CoachFoodTestOthersItem = {
   name: string;
 };
 
+export type CoachFoodPatternIdeasItem = {
+  id: string;
+  en: string;
+  ru: string;
+  shown: number;
+  accepted: number;
+};
+
+export interface CoachFoodPattern {
+  id: string;
+  name: string;
+  /** For the assistant, English only */
+  sees: string;
+  whyEn: string;
+  whyRu: string;
+  active: boolean;
+  shown: number;
+  ideas: CoachFoodPatternIdeasItem[];
+}
+
+export interface CoachFoodFlag {
+  id: string;
+  athleteId: string;
+  name: string;
+  label: string;
+  /**
+     * What they wrote
+     * @nullable
+     */
+  text: string | null;
+  createdAt: string;
+  /** Warnings sent to them so far */
+  warnings: number;
+  /** A warning in their language, to read and change */
+  draft: string;
+}
+
 export interface CoachFoodTest {
   canChange: boolean;
   aiOn: boolean;
@@ -957,7 +1014,10 @@ export interface CoachFoodTest {
   limits: CoachFoodTestLimits;
   testers: CoachFoodTestTestersItem[];
   answers: CoachFoodTestAnswersItem[];
-  ideas: CoachFoodTestIdeasItem[];
+  /** What Your week looks for, most important first */
+  patterns: CoachFoodPattern[];
+  /** Messages that don't belong here, not looked at yet */
+  flags: CoachFoodFlag[];
   invited: CoachFoodTestInvitedItem[];
   others: CoachFoodTestOthersItem[];
 }
@@ -973,11 +1033,23 @@ export interface CoachFoodTestLimitsInput {
   until?: string;
 }
 
+export interface CoachFoodPatternInput {
+  id?: string;
+  name?: string;
+  sees?: string;
+  whyEn?: string;
+  whyRu?: string;
+  active?: boolean;
+  up?: boolean;
+  remove?: boolean;
+}
+
 export interface CoachFoodIdeaInput {
   id?: string;
+  patternId?: string;
   en?: string;
   ru?: string;
-  active?: boolean;
+  up?: boolean;
   remove?: boolean;
 }
 
@@ -999,6 +1071,8 @@ export interface CoachFoodTesterInput {
   until?: string | null;
   goal?: CoachFoodTesterInputGoal;
   invite?: boolean;
+  /** Write Your week now, from the last seven days */
+  week?: boolean;
 }
 
 export type CoachJournalFoodSource = typeof CoachJournalFoodSource[keyof typeof CoachJournalFoodSource];
@@ -1251,6 +1325,18 @@ export type CoachJournalTestReadersItem = {
   name: string;
 };
 
+/**
+ * Your week is being written, or the last try failed
+ * @nullable
+ */
+export type CoachJournalTestWriting = typeof CoachJournalTestWriting[keyof typeof CoachJournalTestWriting] | null;
+
+
+export const CoachJournalTestWriting = {
+  now: 'now',
+  failed: 'failed',
+} as const;
+
 export type CoachJournalTestState = typeof CoachJournalTestState[keyof typeof CoachJournalTestState];
 
 
@@ -1271,7 +1357,8 @@ export type CoachJournalTestWeeksItem = {
   /** @nullable */
   standsOut: string | null;
   /** @nullable */
-  idea: string | null;
+  why: string | null;
+  ideas: string[];
   /** @nullable */
   ideaReply: string | null;
   /** @nullable */
@@ -1280,6 +1367,11 @@ export type CoachJournalTestWeeksItem = {
 
 export type CoachJournalTest = {
   readers: CoachJournalTestReadersItem[];
+  /**
+     * Your week is being written, or the last try failed
+     * @nullable
+     */
+  writing: CoachJournalTestWriting;
   /** You are the backup */
   backup: boolean;
   state: CoachJournalTestState;
@@ -1325,6 +1417,8 @@ export const CoachJournalAlertsItemLevel = {
 } as const;
 
 export type CoachJournalAlertsItem = {
+  /** A message that does not belong here, not a safety alert */
+  misuse: boolean;
   id: string;
   kind: string;
   label: string;
@@ -1350,6 +1444,11 @@ export type CoachJournalLogItem = {
 export interface CoachJournal {
   balance: CoachBalance;
   test: CoachJournalTest;
+  /** Warnings sent about messages that don't belong here */
+  warnings: number;
+  /** A warning in their language, to read and change */
+  draft: string;
+  assistantOff: boolean;
   /** A call sheet is being written */
   preparing: boolean;
   /** @nullable */
@@ -1386,6 +1485,8 @@ export const CoachJournalActionInputAction = {
   resume: 'resume',
   talked: 'talked',
   readAgain: 'readAgain',
+  warn: 'warn',
+  switchOff: 'switchOff',
 } as const;
 
 export type CoachJournalActionInputKind = typeof CoachJournalActionInputKind[keyof typeof CoachJournalActionInputKind];

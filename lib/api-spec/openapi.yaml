@@ -2084,6 +2084,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachFoodTest" }
+  /fitness/coach-food-test/pattern:
+    post:
+      operationId: setCoachFoodPattern
+      tags: [fitness]
+      summary: "Console: a pattern Your week looks for"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachFoodPatternInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachFoodTest" }
   /fitness/coach-food-test/person:
     post:
       operationId: setCoachFoodTester
@@ -2232,7 +2248,7 @@ components:
         askOutcome: { type: boolean }
     AppJournal:
       type: object
-      required: [state, date, coachName, days, entries, day, wrapped, usual, notes, weight, numbers, checkIns, quiet, agreedBefore, balance, test, week]
+      required: [state, date, coachName, days, entries, day, wrapped, usual, notes, weight, numbers, checkIns, quiet, assistantOff, agreedBefore, balance, test, week]
       properties:
         state: { type: string, enum: ["off", start, waiting, "on", closed, paused, ended], description: "start = needs their OK first; waiting = their coach looks at the answers first; the last three only in the WhatsApp group's version" }
         date: { type: string }
@@ -2271,6 +2287,7 @@ components:
             on: { type: boolean }
             hour: { type: integer }
         quiet: { type: boolean, description: "Saving works; the Companion answers again after the coach has looked" }
+        assistantOff: { type: boolean, description: "A coach switched the assistant off after a warning; saving works" }
         agreedBefore: { type: boolean, description: "They agreed to an earlier text of the first screen, with the same coach" }
         balance: { oneOf: [{ $ref: "#/components/schemas/AppBalance" }, { type: "null" }] }
         test: { oneOf: [{ $ref: "#/components/schemas/AppFoodTest" }, { type: "null" }] }
@@ -2278,10 +2295,12 @@ components:
     AppFoodTest:
       description: "Only for the version for the WhatsApp group (decision 0057)"
       type: object
-      required: [readers, goal, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin]
+      required: [readers, goal, goalWeight, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin, avoid]
       properties:
         readers: { type: array, items: { type: string }, description: "First names of the coaches who read it" }
         goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
+        goalWeight: { type: [number, "null"], description: "In their own unit; no date" }
+        avoid: { type: string, description: "Food they said they don't eat, in their words" }
         canLose: { type: boolean, description: "False when weight is far too low for the height" }
         lowWeight: { type: boolean, description: "Low for the height: losing body fat comes from training and protein, not from eating less" }
         loseMinBmi: { type: number }
@@ -2290,14 +2309,15 @@ components:
         insulin: { type: boolean, description: "Diabetes with insulin or pills: the talk comes first" }
     AppWeek:
       type: object
-      required: [id, week, well, standsOut, idea, ideaReply, blocker, support]
+      required: [id, week, well, standsOut, why, ideas, ideaReply, blocker, support]
       properties:
         id: { type: string }
         week: { type: string, description: "Its Monday" }
         well: { type: [string, "null"] }
         standsOut: { type: [string, "null"] }
-        idea: { type: [string, "null"] }
-        ideaReply: { type: [string, "null"], description: "yes or no" }
+        why: { type: [string, "null"], description: "Why it matters, in the coach's words" }
+        ideas: { type: array, items: { type: string }, description: "Up to two to choose from" }
+        ideaReply: { type: [string, "null"], description: "yes (the first one), second, or no (neither)" }
         blocker: { type: [string, "null"], description: "What got in their way" }
         support: { type: [string, "null"], description: "A fixed safety message" }
     AppFoodTestStep:
@@ -2306,11 +2326,12 @@ components:
       properties: { date: { type: string }, action: { type: string, enum: [try, not_now, again, pause, resume] } }
     AppFoodTestStart:
       type: object
-      required: [date, agree, timeZone, goal, heightCm, weight, pregnant, eatingDisorder, kidney, diabetes, insulin, allergies]
+      required: [date, agree, timeZone, goal, heightCm, weight, pregnant, eatingDisorder, kidney, diabetes, insulin]
       properties:
         date: { type: string }
         agree: { type: boolean }
         timeZone: { type: string }
+        goalWeight: { type: [number, "null"], description: "In their own unit" }
         goal: { type: string, enum: [lose, stay, gain] }
         heightCm: { type: number }
         weight: { type: number, description: "In their own unit" }
@@ -2326,7 +2347,8 @@ components:
       properties:
         date: { type: string }
         id: { type: string }
-        idea: { type: string, enum: ["yes", "no"] }
+        idea: { type: string, enum: ["yes", second, "no"], description: "yes = the first one, no = neither" }
+        avoid: { type: string, description: "Something in the ideas they don't eat" }
         blocker: { type: string }
         close: { type: boolean }
     AppBalance:
@@ -2414,7 +2436,7 @@ components:
     AppJournalChoiceInput:
       type: object
       required: [date]
-      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean }, graphColors: { type: string, enum: [green, cream] }, goal: { type: string, enum: [lose, stay, gain] }, week: { type: boolean } }
+      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean }, graphColors: { type: string, enum: [green, cream] }, goal: { type: string, enum: [lose, stay, gain] }, goalWeight: { type: [number, "null"] }, avoid: { type: string }, week: { type: boolean } }
     AppJournalNoteAnswer:
       type: object
       required: [date, id]
@@ -2550,7 +2572,7 @@ components:
         costByModel: { type: array, items: { $ref: "#/components/schemas/CompanionCost" } }
     CoachFoodTest:
       type: object
-      required: [canChange, aiOn, emailOn, coaches, limits, testers, answers, ideas, invited, others]
+      required: [canChange, aiOn, emailOn, coaches, limits, testers, answers, patterns, flags, invited, others]
       properties:
         canChange: { type: boolean }
         aiOn: { type: boolean }
@@ -2593,7 +2615,8 @@ components:
               until: { type: string }
               ownUntil: { type: boolean, description: "A coach set the last day for this person" }
         answers: { type: array, items: { type: object, required: [id, athleteId, name, week, text, at], properties: { id: { type: string }, athleteId: { type: string }, name: { type: string }, week: { type: string }, text: { type: string }, at: { type: string } } } }
-        ideas: { type: array, items: { type: object, required: [id, en, ru, active, shown, accepted], properties: { id: { type: string }, en: { type: string }, ru: { type: string }, active: { type: boolean }, shown: { type: integer }, accepted: { type: integer } } } }
+        patterns: { type: array, items: { $ref: "#/components/schemas/CoachFoodPattern" }, description: "What Your week looks for, most important first" }
+        flags: { type: array, items: { $ref: "#/components/schemas/CoachFoodFlag" }, description: "Messages that don't belong here, not looked at yet" }
         invited: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
         others: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
     CoachFoodTestLimitsInput:
@@ -2606,9 +2629,36 @@ components:
         personLimitUsd: { type: number }
         places: { type: integer }
         until: { type: string }
+    CoachFoodPattern:
+      type: object
+      required: [id, name, sees, whyEn, whyRu, active, shown, ideas]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sees: { type: string, description: "For the assistant, English only" }
+        whyEn: { type: string }
+        whyRu: { type: string }
+        active: { type: boolean }
+        shown: { type: integer }
+        ideas: { type: array, items: { type: object, required: [id, en, ru, shown, accepted], properties: { id: { type: string }, en: { type: string }, ru: { type: string }, shown: { type: integer }, accepted: { type: integer } } } }
+    CoachFoodPatternInput:
+      type: object
+      properties: { id: { type: string }, name: { type: string }, sees: { type: string }, whyEn: { type: string }, whyRu: { type: string }, active: { type: boolean }, up: { type: boolean }, remove: { type: boolean } }
     CoachFoodIdeaInput:
       type: object
-      properties: { id: { type: string }, en: { type: string }, ru: { type: string }, active: { type: boolean }, remove: { type: boolean } }
+      properties: { id: { type: string }, patternId: { type: string }, en: { type: string }, ru: { type: string }, up: { type: boolean }, remove: { type: boolean } }
+    CoachFoodFlag:
+      type: object
+      required: [id, athleteId, name, label, text, createdAt, warnings, draft]
+      properties:
+        id: { type: string }
+        athleteId: { type: string }
+        name: { type: string }
+        label: { type: string }
+        text: { type: [string, "null"], description: "What they wrote" }
+        createdAt: { type: string }
+        warnings: { type: integer, description: "Warnings sent to them so far" }
+        draft: { type: string, description: "A warning in their language, to read and change" }
     CoachFoodTesterInput:
       type: object
       required: [athleteId]
@@ -2617,6 +2667,7 @@ components:
         until: { type: [string, "null"], description: "null = the date for everyone" }
         goal: { type: string, enum: [lose, stay, gain] }
         invite: { type: boolean }
+        week: { type: boolean, description: "Write Your week now, from the last seven days" }
     CoachJournalFood:
       type: object
       required: [name, amount, source, grams, kcal, protein]
@@ -2717,22 +2768,26 @@ components:
         hidden: { type: [string, "null"], enum: [pregnant, eating_disorder, no_weight, setting, alert, null], description: "Why the client does not see the graph" }
     CoachJournal:
       type: object
-      required: [client, settings, health, consentAt, hold, holdLabel, days, weights, trend, notes, sheets, preparing, sheetProblem, alerts, log, usage, balance, test]
+      required: [client, settings, health, consentAt, hold, holdLabel, warnings, draft, assistantOff, days, weights, trend, notes, sheets, preparing, sheetProblem, alerts, log, usage, balance, test]
       properties:
         balance: { $ref: "#/components/schemas/CoachBalance" }
         test:
           oneOf:
             - type: object
-              required: [readers, backup, state, heightCm, until, ownUntil, weeks]
+              required: [readers, backup, state, heightCm, until, ownUntil, weeks, writing]
               properties:
                 readers: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+                writing: { type: [string, "null"], enum: [now, failed, null], description: "Your week is being written, or the last try failed" }
                 backup: { type: boolean, description: "You are the backup" }
                 state: { type: string, enum: ["off", start, waiting, "on", closed, paused, ended] }
                 heightCm: { type: [number, "null"] }
                 until: { type: string }
                 ownUntil: { type: boolean }
-                weeks: { type: array, items: { type: object, required: [id, week, well, standsOut, idea, ideaReply, blocker], properties: { id: { type: string }, week: { type: string }, well: { type: string }, standsOut: { type: [string, "null"] }, idea: { type: [string, "null"] }, ideaReply: { type: [string, "null"] }, blocker: { type: [string, "null"] } } } }
+                weeks: { type: array, items: { type: object, required: [id, week, well, standsOut, why, ideas, ideaReply, blocker], properties: { id: { type: string }, week: { type: string }, well: { type: string }, standsOut: { type: [string, "null"] }, why: { type: [string, "null"] }, ideas: { type: array, items: { type: string } }, ideaReply: { type: [string, "null"] }, blocker: { type: [string, "null"] } } } }
             - { type: "null" }
+        warnings: { type: integer, description: "Warnings sent about messages that don't belong here" }
+        draft: { type: string, description: "A warning in their language, to read and change" }
+        assistantOff: { type: boolean }
         preparing: { type: boolean, description: "A call sheet is being written" }
         sheetProblem: { type: [string, "null"] }
         client: { type: object, required: [id, name, units], properties: { id: { type: string }, name: { type: string }, units: { type: string } } }
@@ -2759,8 +2814,9 @@ components:
           type: array
           items:
             type: object
-            required: [id, kind, label, level, detail, createdAt, emailed, handledAt, handledNote, entryId]
+            required: [id, kind, label, level, misuse, detail, createdAt, emailed, handledAt, handledNote, entryId]
             properties:
+              misuse: { type: boolean, description: "A message that does not belong here, not a safety alert" }
               id: { type: string }
               kind: { type: string }
               label: { type: string }
@@ -2778,7 +2834,7 @@ components:
       required: [athleteId, action]
       properties:
         athleteId: { type: string }
-        action: { type: string, enum: [comment, send, closeNote, sheet, compare, closeAlert, resume, talked, readAgain] }
+        action: { type: string, enum: [comment, send, closeNote, sheet, compare, closeAlert, resume, talked, readAgain, warn, switchOff] }
         id: { type: string }
         text: { type: string }
         kind: { type: string, enum: [try, agreed, message] }

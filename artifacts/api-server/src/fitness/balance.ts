@@ -4,7 +4,7 @@
  * after a meal; today's tick and weigh-in only add color.
  */
 import { sql } from '@workspace/fitness-db';
-import { BALANCE_DAYS, BALANCE_NEEDS, GOAL_BANDS, addNutrition, balanceOf, balanceZone, bandFor, inBand, isLow, localClock, toKg, weightNow, type Balance, type GoalBand, type Nutrition } from '@workspace/fitness-core';
+import { BALANCE_DAYS, BALANCE_NEEDS, GOAL_BANDS, addNutrition, balanceOf, balanceZone, bandFor, inBand, isLow, isMisuse, localClock, toKg, weightNow, type Balance, type GoalBand, type Nutrition } from '@workspace/fitness-core';
 import type { AppBalance, CoachBalance } from '@workspace/api-zod';
 import type { Settings } from './companion';
 
@@ -28,7 +28,7 @@ export async function measure(s: Settings, now = new Date()): Promise<Balance> {
 
 /** Never for someone pregnant or breastfeeding, or with an eating disorder now or before. */
 const never = (s: Settings) => (s.health?.pregnant ? 'pregnant' : s.health?.eatingDisorder ? 'eating_disorder' : null);
-const openAlerts = async (id: string) => (await sql`SELECT kind FROM journal_alerts WHERE athlete_id = ${id} AND handled_at IS NULL`).map((r) => r.kind as string);
+const openAlerts = async (id: string) => (await sql`SELECT kind FROM journal_alerts WHERE athlete_id = ${id} AND handled_at IS NULL`).map((r) => r.kind as string).filter((k) => !isMisuse(k));
 /** By the middle of the last three weigh-ins. Null before the first one. */
 export const latestKg = async (id: string) => weightNow((await sql`SELECT value::float8 AS value, unit FROM (SELECT * FROM journal_weights WHERE athlete_id = ${id} ORDER BY date DESC LIMIT 3) w ORDER BY date`).map((w) => toKg(w.value as number, w.unit as string)));
 /** Low for the height (decision 0057). Only the WhatsApp group's version asks for the height. */

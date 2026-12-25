@@ -15,6 +15,13 @@ export interface AppFoodTest {
   readers: string[];
   /** @nullable */
   goal: AppFoodTestGoal;
+  /**
+     * In their own unit; no date
+     * @nullable
+     */
+  goalWeight: number | null;
+  /** Food they said they don't eat, in their words */
+  avoid: string;
   /** False when weight is far too low for the height */
   canLose: boolean;
   /** Low for the height: losing body fat comes from training and protein, not from eating less */

@@ -45,7 +45,7 @@ import * as journal from '../fitness/journal';
 import * as journalCoach from '../fitness/journal-coach';
 import * as foodTest from '../fitness/food-test';
 import * as journalTick from '../fitness/journal-tick';
-import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodIdeaBody, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
+import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodIdeaBody, SetCoachFoodPatternBody, SetCoachFoodPatternResponse, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
 // Phone app errors in the person's language (decision 0038): any { error } sent on /fitness/app/*.
@@ -1123,6 +1123,11 @@ router.post('/fitness/coach-food-test/idea', wrap(async (req, res) => {
   const user = await coaching(res), p = SetCoachFoodIdeaBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError(bad);
   return SetCoachFoodIdeaResponse.parse(await foodTest.changeIdea(user, p.data));
+}));
+router.post('/fitness/coach-food-test/pattern', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachFoodPatternBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return SetCoachFoodPatternResponse.parse(await foodTest.changePattern(user, p.data));
 }));
 router.post('/fitness/coach-food-test/person', wrap(async (req, res) => {
   const user = await coaching(res), p = SetCoachFoodTesterBody.safeParse(req.body);

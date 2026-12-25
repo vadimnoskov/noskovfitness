@@ -8,8 +8,9 @@
 
 export interface CoachFoodIdeaInput {
   id?: string;
+  patternId?: string;
   en?: string;
   ru?: string;
-  active?: boolean;
+  up?: boolean;
   remove?: boolean;
 }

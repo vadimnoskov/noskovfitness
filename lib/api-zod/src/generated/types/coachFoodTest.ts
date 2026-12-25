@@ -5,9 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CoachFoodFlag } from './coachFoodFlag';
+import type { CoachFoodPattern } from './coachFoodPattern';
 import type { CoachFoodTestAnswersItem } from './coachFoodTestAnswersItem';
 import type { CoachFoodTestCoachesItem } from './coachFoodTestCoachesItem';
-import type { CoachFoodTestIdeasItem } from './coachFoodTestIdeasItem';
 import type { CoachFoodTestInvitedItem } from './coachFoodTestInvitedItem';
 import type { CoachFoodTestLimits } from './coachFoodTestLimits';
 import type { CoachFoodTestOthersItem } from './coachFoodTestOthersItem';
@@ -21,7 +22,10 @@ export interface CoachFoodTest {
   limits: CoachFoodTestLimits;
   testers: CoachFoodTestTestersItem[];
   answers: CoachFoodTestAnswersItem[];
-  ideas: CoachFoodTestIdeasItem[];
+  /** What Your week looks for, most important first */
+  patterns: CoachFoodPattern[];
+  /** Messages that don't belong here, not looked at yet */
+  flags: CoachFoodFlag[];
   invited: CoachFoodTestInvitedItem[];
   others: CoachFoodTestOthersItem[];
 }

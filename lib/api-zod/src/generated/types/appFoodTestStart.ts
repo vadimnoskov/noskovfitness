@@ -11,6 +11,11 @@ export interface AppFoodTestStart {
   date: string;
   agree: boolean;
   timeZone: string;
+  /**
+     * In their own unit
+     * @nullable
+     */
+  goalWeight?: number | null;
   goal: AppFoodTestStartGoal;
   heightCm: number;
   /** In their own unit */
@@ -21,5 +26,5 @@ export interface AppFoodTestStart {
   diabetes: boolean;
   /** Takes insulin or pills, or is not sure */
   insulin: boolean;
-  allergies: string;
+  allergies?: string;
 }

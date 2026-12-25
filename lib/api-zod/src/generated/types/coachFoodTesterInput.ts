@@ -16,4 +16,6 @@ export interface CoachFoodTesterInput {
   until?: string | null;
   goal?: CoachFoodTesterInputGoal;
   invite?: boolean;
+  /** Write Your week now, from the last seven days */
+  week?: boolean;
 }

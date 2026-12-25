@@ -42,7 +42,7 @@ const claude = createServer((req, res) => {
     const j = JSON.parse(b), c = j.messages[0].content as { type: string; text?: string }[];
     asked.push({ model: j.model, text: c.map((x) => x.text ?? '').join('\n'), image: c.some((x) => x.type === 'image'), images: c.filter((x) => x.type === 'image').length });
     const stop = claudeSays === 'refusal' ? 'refusal' : 'end_turn';
-    if (/You write "Your week"/.test(j.system)) { weekAsked.push(c[0]!.text!); claudeWeek ??= { well: 'Protein at breakfast on four days.', standsOut: 'Lunch came after 3 PM three times.', idea: 1 }; }
+    if (/You write "Your week"/.test(j.system)) { weekAsked.push(c[0]!.text!); claudeWeek ??= { well: 'Protein at breakfast on four days.', standsOut: 'Lunch was small three times.', pattern: 1, ideas: [1, 2] }; }
     const sheet = /You write "Your week"/.test(j.system) ? claudeWeek : /You prepare a coach/.test(j.system) ? { summary: 'A steady week.', goingWell: ['Protein at breakfast'], patterns: [{ what: 'Hungry after light lunches', evidence: '2 of 3 days', sure: 'maybe' }], tries: [{ text: 'Add beans to lunch.', why: 'Fiber' }], questions: ['How are evenings?'], watch: [] } : null;
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: j.model, stop_reason: stop, stop_sequence: null, content: stop === 'refusal' ? [] : [{ type: 'text', text: JSON.stringify(sheet ?? claudeSays) }], usage: { input_tokens: 3000, output_tokens: 700, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } }));
@@ -389,20 +389,74 @@ try {
   for (const who of ['lena', 'ira']) for (const k of [2, 3]) await sql`INSERT INTO journal_entries (athlete_id, client_id, date, at, status, is_food, body, title) VALUES (${who}, ${`week-${k}`}, ${before7(k)}, ${`${before7(k)}T19:00:00Z`}, 'done', true, 'soup', 'Soup')`;
   ok('two written days are too few', (await week()) === 0 && !weekAsked.length);
   for (const who of ['lena', 'ira']) await sql`INSERT INTO journal_entries (athlete_id, client_id, date, at, status, is_food, body, title) VALUES (${who}, 'week-5', ${before7(5)}, ${`${before7(5)}T19:00:00Z`}, 'done', true, 'soup', 'Soup')`;
-  let ideas = (await page()).body.ideas; ok('the first ideas are there, all off until a coach approves', ideas.length === 8 && ideas.every((x: any) => !x.active));
-  await call('olga', 'POST', '/coach-food-test/idea', { id: ideas[1].id, active: true }); await call('olga', 'POST', '/coach-food-test/idea', { id: ideas[1].id, en: 'Protein at breakfast, three times.', ru: 'Белок на завтрак три раза.' });
-  r = await call('olga', 'POST', '/coach-food-test/idea', { en: 'Only English' }); ok('an idea needs both languages', r.status === 400);
+  let patterns = (await page()).body.patterns; ok('the first patterns are there, all off until a coach approves', patterns.length === 6 && patterns.every((x: any) => !x.active && x.ideas.length >= 2), patterns);
+  const pattern = (b: object, who = 'olga') => call(who, 'POST', '/coach-food-test/pattern', b), idea = (b: object) => call('olga', 'POST', '/coach-food-test/idea', b);
+  ok('a member cannot change them', (await pattern({ id: patterns[1].id, active: true }, 'lena')).status === 403);
+  ok('a new pattern needs all its texts', (await pattern({ name: 'x', sees: 'y', whyEn: 'z' })).status === 400);
+  r = await pattern({ name: 'Mine', sees: 'Something', whyEn: 'Because', whyRu: 'Потому что' }); const mineP = r.body.patterns.at(-1); ok('a pattern without ideas cannot be switched on', mineP.name === 'Mine' && (await pattern({ id: mineP.id, active: true })).status === 400);
+  r = await idea({ patternId: mineP.id, en: 'One', ru: 'Раз' }); r = await pattern({ id: mineP.id, up: true }); ok('moved up in the order', r.body.patterns.map((x: any) => x.name).indexOf('Mine') === 5, r.body.patterns.map((x: any) => x.name));
+  r = await pattern({ id: mineP.id, remove: true }); ok('and removed', r.body.patterns.length === 6);
+  const P = patterns[1];
+  await pattern({ id: P.id, active: true }); await idea({ id: P.ideas[0].id, en: 'Protein at breakfast, three times.', ru: 'Белок на завтрак три раза.' });
+  r = await call('olga', 'POST', '/coach-food-test/idea', { patternId: P.id, en: 'Only English' }); ok('an idea needs both languages', r.status === 400);
+  await sql`UPDATE companion_settings SET health = jsonb_set(health, '{allergies}', '"mushrooms"') WHERE athlete_id = 'lena'`;
   ok('made once for each', (await week()) === 2 && (await week()) === 0 && weekAsked.length === 2, weekAsked.length);
-  ok('Claude gets the approved ideas only, and no name', weekAsked[0]!.includes('1. Protein at breakfast') && !weekAsked[0]!.includes('2. ') && !/Lena|Ira |example/.test(weekAsked.join()), weekAsked[0]);
-  r = await call('lena', 'GET', `/app/journal?date=${today}`); const lw = r.body.week; ok('Your week, the idea in their language', lw?.well && lw.idea === 'Белок на завтрак три раза.', lw);
-  r = await call('lena', 'POST', '/app/journal/week', { date: today, id: lw.id, idea: 'yes' }); ok('accepted: it becomes something they try', r.body.week.ideaReply === 'yes' && r.body.notes.some((x: any) => x.kind === 'try' && x.reply === 'yes' && x.body === lw.idea), r.body.notes);
+  ok('Claude gets the approved pattern only, the facts, what they never eat, and no name', weekAsked[0]!.includes('idea 1: Protein at breakfast') && !weekAsked[0]!.includes('Pattern 2') && weekAsked[0]!.includes('Their balance compared with their goal: not known yet') && weekAsked.some((x) => x.includes('mushrooms')) && !/Lena|Ira |example/.test(weekAsked.join()), weekAsked[0]);
+  r = await call('lena', 'GET', `/app/journal?date=${today}`); const lw = r.body.week; ok('Your week: why it matters and two ideas, in their language', lw?.well && lw.why === P.whyRu && lw.ideas.length === 2 && lw.ideas[0] === 'Белок на завтрак три раза.' && lw.ideas[1] === P.ideas[1].ru, lw);
+  r = await call('lena', 'POST', '/app/journal/week', { date: today, id: lw.id, idea: 'second' }); ok('the one they chose becomes something they try', r.body.week.ideaReply === 'second' && r.body.notes.some((x: any) => x.kind === 'try' && x.reply === 'yes' && x.body === lw.ideas[1]) && !r.body.notes.some((x: any) => x.body === lw.ideas[0]), r.body.notes);
+  ok('and is counted for that idea', (await page()).body.patterns[1].ideas.slice(0, 2).map((x: any) => x.accepted).join() === '0,1');
+  r = await call('lena', 'POST', '/app/journal/week', { date: today, id: lw.id, avoid: 'творог' }); ok('what they never eat is remembered', r.body.test.avoid === 'mushrooms; творог', r.body.test);
   r = await call('ira', 'POST', '/app/journal/week', { date: today, id: lw.id, blocker: 'x' }); ok("nobody answers someone else's week", r.status === 404);
   r = await call('lena', 'POST', '/app/journal/week', { date: today, id: lw.id, blocker: 'Забываю взвеситься' }); ok('what got in the way is saved', r.body.week.blocker === 'Забываю взвеситься');
   r = await page('vadim'); ok('and both read it on the page', r.body.answers[0]?.text === 'Забываю взвеситься' && r.body.answers[0].name === 'Lena Group', r.body.answers);
   const iw = (await call('ira', 'GET', `/app/journal?date=${today}`)).body.week; r = await call('ira', 'POST', '/app/journal/week', { date: today, id: iw.id, blocker: 'I made myself throw up' });
-  ok('words that need a person: fixed help text, paused, both told', r.body.quiet && r.body.week.support?.includes('866-662-1235') && r.body.week.idea === null && r.body.balance.state === 'resting' && (await until(async () => mails().some((m) => m.includes('vadim@') && m.includes('a=ira')))), r.body.week);
-  await sql`DELETE FROM journal_weeks WHERE athlete_id = 'lena'`; claudeWeek = { well: 'You ate 1,200 calories.', standsOut: '', idea: 7 };
+  ok('words that need a person: fixed help text, paused, both told', r.body.quiet && r.body.week.support?.includes('866-662-1235') && r.body.week.ideas.length === 0 && r.body.week.why === null && r.body.balance.state === 'resting' && (await until(async () => mails().some((m) => m.includes('vadim@') && m.includes('a=ira')))), r.body.week);
+  await sql`DELETE FROM journal_weeks WHERE athlete_id = 'lena'`; claudeWeek = { well: 'You ate 1,200 calories.', standsOut: '', pattern: 7, ideas: [70] };
   for (let k = 0; k < 5; k++) await week(); ok('a week that breaks the rules is never shown, and tried three times at most', weekAsked.length === 5 && (await call('lena', 'GET', `/app/journal?date=${today}`)).body.week === null, weekAsked.length);
+  // Now, asked for by a coach: with ideas they saw this month left out, and only that pattern's own ideas.
+  claudeWeek = { well: 'You wrote on three days.', standsOut: 'Little protein on three days.', pattern: 1, ideas: [99, 1] };
+  await call('lena', 'POST', '/app/journal/entries', { clientId: 'client-now-1', date: today, body: 'soup', seconds: 5 });
+  ok('nobody else can ask for it', (await call('pat', 'POST', '/coach-food-test/person', { athleteId: 'lena', week: true })).status === 403);
+  await call('olga', 'POST', '/coach-food-test/person', { athleteId: 'lena', week: true });
+  ok('a coach gets the week at once', await until(async () => { const x = (await call('lena', 'GET', `/app/journal?date=${today}`)).body.week; return x?.well === 'You wrote on three days.' && x.ideas.length === 1 && x.ideaReply === null; }), (await call('lena', 'GET', `/app/journal?date=${today}`)).body.week);
+  r = await call('lena', 'POST', '/app/journal/week', { date: today, id: (await call('lena', 'GET', `/app/journal?date=${today}`)).body.week.id, idea: 'no' }); ok('neither is an answer too', r.body.week.ideaReply === 'no');
+
+  // Goal weight, and what they never eat.
+  await call('lena', 'POST', '/app/journal/choice', { date: today, goal: 'lose' });
+  ok('a goal weight above today is refused', (await call('lena', 'POST', '/app/journal/choice', { date: today, goalWeight: 170 })).status === 400);
+  ok('and one that is low for the height', (await call('lena', 'POST', '/app/journal/choice', { date: today, goalWeight: 105 })).status === 400);
+  r = await call('lena', 'POST', '/app/journal/choice', { date: today, goalWeight: 150 }); ok('a sensible one is kept', r.body.test.goalWeight === 150 && r.body.test.goal === 'lose', r.body.test);
+  await call('lena', 'POST', '/app/journal/weight', { date: later(1), value: 149 }); r = await call('lena', 'POST', '/app/journal/weight', { date: today, value: 149 });
+  ok('reached: the goal becomes staying there, and they are told', r.body.test.goal === 'stay' && r.body.test.goalWeight === null && r.body.notes.some((x: any) => x.body.includes('цель по весу достигнута')), [r.body.test, r.body.notes]);
+  claudeSays = entry({ isFood: false, foods: [], question: '', reply: '', avoids: 'свинину' }); await gwrite('lena', 'свинину не ем никогда'); r = await call('lena', 'GET', `/app/journal?date=${today}`); ok('said in passing: remembered too', r.body.test.avoid.endsWith('; свинину'), r.body.test.avoid);
+  r = await call('lena', 'POST', '/app/journal/choice', { date: today, avoid: 'орехи' }); ok('and they can change it', r.body.test.avoid === 'орехи');
+
+  // Messages that don't belong here (decision 0060).
+  const say = (o: object) => { claudeSays = entry({ isFood: false, foods: [], question: '', reply: 'CLAUDE-WORDS', safety: 'none', ...o }); }, flags = async (who = 'olga') => (await page(who)).body.flags;
+  const mailsBefore = mails().filter((m) => m.includes('a=lena')).length;
+  say({ misuse: 'off_topic' }); r = await gwrite('lena', 'Кто выиграет выборы?'); ok('off topic: fixed polite words, not Claude\'s', r.body.reply?.startsWith('Здесь я помогаю только с едой') && r.body.support, r.body);
+  const found = await flags(); ok('and the coaches see what was written', found.length === 1 && found[0].text === 'Кто выиграет выборы?' && found[0].warnings === 0 && found[0].draft.includes('отключим') && (await flags('vadim')).length === 1, found);
+  ok('without an email, and nobody is asked to call', mails().filter((m) => m.includes('a=lena')).length === mailsBefore && !(await page()).body.testers.find((x: any) => x.id === 'lena').alerts.length);
+  r = await call('lena', 'GET', `/app/journal?date=${today}`); ok('the graph and the replies go on', r.body.balance.state !== 'resting' && !r.body.quiet, r.body.balance?.state);
+  r = await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'closeAlert', id: found[0].id, text: 'Nothing wrong with it' }); ok('"It\'s fine" closes it', !(await flags()).length);
+  claudeSays = entry({ misuse: 'off_topic' }); r = await gwrite('lena', 'два яйца, а кто выиграет?'); ok('with food in it, a stray remark is not worth a word', r.body.reply === null && r.body.foods.length === 1 && !(await flags()).length, r.body);
+  claudeSays = entry({ misuse: 'rude' }); r = await gwrite('lena', 'два яйца, идиоты'); ok('rude next to food: the food counts, and a polite word', r.body.foods.length === 1 && r.body.reply?.startsWith('Давай по-доброму'), r.body);
+  ok('rude: both get an email, without the words', await until(async () => mails().filter((m) => m.includes('a=lena')).length === mailsBefore + 2) && !mails().join().includes('идиоты'), mails().length);
+  // The development server only writes emails to its log, so it never counts one as sent.
+  await sql`UPDATE journal_alerts SET emailed_at = now() WHERE athlete_id = 'lena' AND kind = 'rude'`;
+  say({ misuse: 'inappropriate' }); await gwrite('lena', 'xxx'); await new Promise((x) => setTimeout(x, 400)); ok('one email a day at most', mails().filter((m) => m.includes('a=lena')).length === mailsBefore + 2);
+  say({ misuse: 'rude', safety: 'distress' }); r = await gwrite('lena', 'ненавижу себя и вас'); ok('someone who struggles is never told off', r.body.reply?.startsWith('Звучит тяжело') && (await flags()).length === 2, r.body);
+  ok('others cannot warn', (await call('pat', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'warn', text: 'x' })).status === 403 && (await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'warn', text: ' ' })).status === 400);
+  await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'warn', text: 'Пожалуйста, по теме.' }); r = await call('lena', 'GET', `/app/journal?date=${today}`);
+  ok('the warning is at the top of Food, and the flags are closed', r.body.notes.some((x: any) => x.body === 'Пожалуйста, по теме.') && !(await flags()).length, r.body.notes);
+  r = await call('olga', 'GET', '/coach-journal?athleteId=lena'); ok('counted, and the safety alert is still open', r.body.warnings === 1 && r.body.alerts.some((x: any) => !x.handledAt && !x.misuse), r.body.alerts);
+  await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'talked' });
+  await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'switchOff' }); const askedBefore = asked.length; r = await gwrite('lena', 'суп');
+  ok('switched off: saved, and Claude is not asked', r.body.status === 'saved' && asked.length === askedBefore && (await call('lena', 'GET', `/app/journal?date=${today}`)).body.assistantOff === true, r.body);
+  await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'talked' }); ok('"We talked" does not switch it on', (await call('olga', 'GET', '/coach-journal?athleteId=lena')).body.assistantOff === true);
+  r = await gwrite('lena', 'хочу умереть'); ok('words that need a person still work', r.body.reply?.includes('988') && (await call('olga', 'GET', '/coach-journal?athleteId=lena')).body.assistantOff === true, r.body);
+  r = await call('lena', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); await begin('lena', { goal: 'stay' }); ok('starting over does not switch it on either', (await call('lena', 'GET', `/app/journal?date=${today}`)).body.assistantOff === true);
+  await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'resume' }); claudeSays = entry({}); ok('a coach does', (await gwrite('lena', 'суп')).body.status === 'done');
 
   // One email at 80%.
   const mailer = (await import('nodemailer')).default, sentMails: any[] = [], real = mailer.createTransport; mailer.createTransport = (() => ({ sendMail: async (m: any) => { sentMails.push(m); } })) as never;

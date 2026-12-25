@@ -8,6 +8,8 @@
 import type { CoachJournalAlertsItemLevel } from './coachJournalAlertsItemLevel';
 
 export type CoachJournalAlertsItem = {
+  /** A message that does not belong here, not a safety alert */
+  misuse: boolean;
   id: string;
   kind: string;
   label: string;

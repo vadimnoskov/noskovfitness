@@ -13,7 +13,8 @@ export type CoachJournalTestWeeksItem = {
   /** @nullable */
   standsOut: string | null;
   /** @nullable */
-  idea: string | null;
+  why: string | null;
+  ideas: string[];
   /** @nullable */
   ideaReply: string | null;
   /** @nullable */

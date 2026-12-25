@@ -6,10 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * yes = the first one, no = neither
+ */
 export type AppWeekAnswerIdea = typeof AppWeekAnswerIdea[keyof typeof AppWeekAnswerIdea];
 
 
 export const AppWeekAnswerIdea = {
   yes: 'yes',
+  second: 'second',
   no: 'no',
 } as const;
