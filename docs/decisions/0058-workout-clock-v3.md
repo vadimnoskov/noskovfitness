@@ -1,7 +1,7 @@
 # 0058. Workout clock v3: one big movement button, round badge, hold to pause, round times
 
 - Date: 2026-12-25
-- Status: Accepted
+- Status: Accepted; the start screen, pause, demo cards and video screen are changed by [0061](0061-workout-clock-v4.md)
 - Decided by: Vadim, from the family's park workouts ("Round X of X is almost impossible to see … we accidentally press [Pause] in the middle of the workout … the middle screen should be one large button with the current movement … record the timestamp after each round and place those records into the Notes"), after two rounds of mockups ("Looks good. Build it.").
 
 ## Decision

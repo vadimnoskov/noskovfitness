@@ -129,7 +129,7 @@ export default function Profile() {
           <>
             <View>
               <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.ink }}>{t('Workout clock')}</Text>
-              <Small>{t("With videos shows Olga's demo clips for the movement you're on and the next one. Simple timer is the same clock without them.")}</Small>
+              <Small>{t("With videos shows Olga's demo clip for the movement you're on. Simple timer shows the whole workout instead.")}</Small>
             </View>
             <Seg<ClockStyle> label={t('Workout clock')} value={clockStyle} onChange={setClockStyle}
               options={[{ value: 'videos', label: t('With videos') }, { value: 'simple', label: t('Simple timer') }]} />

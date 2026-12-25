@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Workout clock: ready from the first second, no pause (decision 0061)
+
+- "Let's go" opens the clock itself, already set to 0:00 or to the AMRAP's time, with a large Start clock button where the movement button will be. The screen that repeated the workout first is gone.
+- There is no pause any more.
+- The movement button lost its circle, and NEXT is bigger.
+- One card for the movement you're on. Tap it and Olga's clip loops in the middle of the screen with the clock running on top; Back to the timer closes it. On an iPhone the clip no longer opens the phone's own full-screen player.
+- Simple timer: the whole workout is listed under NEXT, with the movement you're on highlighted. A workout without any clips shows the list too.
+- Fixed: round times in Notes ran over the edge of their card when you log.
+
 ### Web app: an open app picks up every update
 
 - The app reloads itself after a new version is published, but it missed updates that changed only some of its files, so a phone that kept it open showed the old screens. It now notices every change. It still never reloads while you log, time a workout or sign up.
