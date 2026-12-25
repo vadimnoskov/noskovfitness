@@ -1,11 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
 import type { AppJournal } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { forgetAll, useLive } from '@/lib/live';
-import { GoalChoice, GroupState, PauseButton } from '@/components/journal/group';
+import { GoalChoice, GoalWeight, GroupState, PauseButton, num } from '@/components/journal/group';
 import { BalanceColors } from '@/components/journal/balance';
 import { Button, Card, ErrorNote, Field, H2, Loading, P, Screen, Seg, Small } from '@/components/ui';
 
@@ -17,6 +17,10 @@ export default function JournalSettings() {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [goalWeight, setGoalWeight] = useState(''), [avoid, setAvoid] = useState('');
+  const savedWeight = data?.test?.goalWeight ?? null, savedAvoid = data?.test?.avoid ?? '';
+  useEffect(() => setGoalWeight(savedWeight === null ? '' : String(savedWeight)), [savedWeight, data?.test?.goal]);
+  useEffect(() => setAvoid(savedAvoid), [savedAvoid]);
   const load = useCallback(async () => { try { setData(await api.journal(localDate())); setError(null); } catch (e) { setError((e as Error).message); } }, []);
   useLive(load);
   const save = async (f: () => Promise<AppJournal>) => { setError(null); setBusy(true); try { setData(await f()); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
@@ -35,6 +39,16 @@ export default function JournalSettings() {
               <H2>{t('Your goal')}</H2>
               <GoalChoice value={data.test.goal} canLose={data.test.canLose} onChange={(goal) => void save(() => api.journalChoice({ date, goal }))} />
               {!data.test.canLose ? <Small>{t('"Lose body fat slowly" is not offered here, because your weight is very low for your height.')}</Small> : data.test.lowWeight && data.test.goal === 'lose' ? <Small>{t('Your weight is already low for your height, so there is no need to eat less. Strength workouts and protein are what bring body fat down.')}</Small> : null}
+              {data.test.lowWeight && data.test.goal === 'lose' ? null : <GoalWeight goal={data.test.goal} unit={data.weight.unit} value={goalWeight} onChange={setGoalWeight} />}
+              {(goalWeight.trim() ? num(goalWeight) : null) !== savedWeight && data.test.goal !== 'stay' ? <Button title={t('Save')} kind="quiet" busy={busy} disabled={!!goalWeight.trim() && !(num(goalWeight) > 0)} onPress={() => void save(() => api.journalChoice({ date, goalWeight: goalWeight.trim() ? num(goalWeight) : null }))} /> : null}
+            </Card>
+          ) : null}
+          {data.test ? (
+            <Card>
+              <H2>{t('What I never eat')}</H2>
+              <P>{t('Allergies too. We keep it in mind and never suggest it.')}</P>
+              <Field label={t('For example: pork, nuts')} value={avoid} onChangeText={setAvoid} maxLength={300} />
+              {avoid.trim() !== savedAvoid ? <Button title={t('Save')} kind="quiet" busy={busy} onPress={() => void save(() => api.journalChoice({ date, avoid }))} /> : null}
             </Card>
           ) : null}
           <Card>
@@ -61,7 +75,7 @@ export default function JournalSettings() {
             <>
               <Card>
                 <H2>{t('Your week')}</H2>
-                <P>{t('Every Monday morning: what went well and one thing to try.')}</P>
+                <P>{t('Every Monday morning: what went well, what we noticed, and two ideas to choose from.')}</P>
                 <Seg<string> label={t('Your week')} value={data.test.week ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, week: v === 'on' }))} />
               </Card>
               <Card>
@@ -72,6 +86,14 @@ export default function JournalSettings() {
             </>
           ) : null}
         </>
+      ) : null}
+      {data.state === 'on' ? (
+        <Card>
+          <H2>{t('What you can ask')}</H2>
+          <P>{t('Write what you ate, or ask about food, cooking and eating around your workouts.')}</P>
+          <P>{t('The assistant does not answer other questions. If a message is off topic, rude or inappropriate, {coach} sees it, may write to you, and can switch the assistant off if it goes on.', { coach: data.coachName })}</P>
+          <Small>{t('AI can be wrong, and this is not medical advice.')}</Small>
+        </Card>
       ) : null}
       <Card>
         <H2>{t('Delete my journal')}</H2>

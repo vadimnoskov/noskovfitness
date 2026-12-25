@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food: two ideas to choose from, and polite limits (decision 0060)
+
+- "Your week" now says what we noticed and why it matters, and offers two ideas. Pick one, or neither.
+- An optional goal weight, without a deadline. When you reach it, the goal becomes "Stay as I am".
+- No question about allergies or diet at the start. Say what you never eat in your journal, under "Your week" or in Food settings, and it isn't suggested.
+- The assistant answers only about food. Off-topic, rude or inappropriate messages get a short, polite answer, and your coach sees them. "What you can ask" in Food settings explains it.
+- Everyone who already started the members' version sees the start screen once more, because its text changed.
+- Console: "Food test" is now "Food members". It has the patterns "Your week" looks for, and "Messages to check" with "It's fine", "Write a warning" and "Switch the assistant off". "Write it now" in someone's journal makes "Your week" at once.
+
 ### Workout clock: ready from the first second, no pause (decision 0061)
 
 - "Let's go" opens the clock itself, already set to 0:00 or to the AMRAP's time, with a large Start clock button where the movement button will be. The screen that repeated the workout first is gone.

@@ -19,4 +19,6 @@ export const CoachJournalActionInputAction = {
   resume: 'resume',
   talked: 'talked',
   readAgain: 'readAgain',
+  warn: 'warn',
+  switchOff: 'switchOff',
 } as const;

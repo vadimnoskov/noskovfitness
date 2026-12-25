@@ -9,7 +9,7 @@
  * - All of this is checked here, on the server, not on the screens.
  */
 import { sql } from '@workspace/fitness-db';
-import { CLAUDE_PRICES, SAFETY_LABEL, SAFETY_LEVEL, holdsCompanion, localClock, type GoalBand, type NumbersSetting, type SafetyKind, type SafetyLevel } from '@workspace/fitness-core';
+import { CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, type GoalBand, type MisuseKind, type NumbersSetting, type SafetyKind, type SafetyLevel } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { coachesAthlete } from './data';
@@ -18,8 +18,8 @@ import { logger } from '../lib/logger';
 
 /** 2 (December 2026): the first screen also names the weight that Claude gets. Whoever agreed to an earlier text is asked again. */
 export const CONSENT_VERSION = 2;
-/** The wording of the WhatsApp group's version, counted on its own. */
-export const TEST_CONSENT_VERSION = 1;
+/** The wording of the members' version, counted on its own. 2: keep it about food and friendly, or a coach can switch the assistant off. */
+export const TEST_CONSENT_VERSION = 2;
 export const DEFAULT_MODEL = 'claude-opus-5-6';
 export const MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6'];
 export const DEFAULT_MONTH_LIMIT = 75;
@@ -108,7 +108,7 @@ export async function coaches(): Promise<{ id: string; name: string; hasEmail: b
 export async function change(user: User, i: SettingsInput): Promise<void> {
   const before = await settingsOf(i.athleteId);
   const mine = owns(user, before);
-  if (before?.test && i.coachId !== undefined && i.coachId !== before.coachId) throw new InputError('This person is in the WhatsApp group food test, which has its own two readers.');
+  if (before?.test && i.coachId !== undefined && i.coachId !== before.coachId) throw new InputError('This person has the version of Food for members, which has its own two readers.');
   if (!mine && !(await coachesAthlete(user, i.athleteId))) throw new InputError('You can only change people you coach.', 403);
   if (!(await sql`SELECT 1 FROM athletes WHERE id = ${i.athleteId}`).length) throw new InputError('Unknown person.', 404);
   if (i.coachId !== undefined) {
@@ -186,8 +186,9 @@ export const modelNames = () => MODELS.map((id) => ({ id, name: CLAUDE_PRICES[id
 
 // ---------- safety alerts ----------
 
-export type AlertKind = SafetyKind | 'start';
-export const alertLabel = (k: string) => (k === 'start' ? 'Answered yes to a safety question before starting' : SAFETY_LABEL[k as SafetyKind] ?? k);
+const MISUSE_KINDS = Object.keys(MISUSE_LABEL);
+export type AlertKind = SafetyKind | MisuseKind | 'start';
+export const alertLabel = (k: string) => (k === 'start' ? 'Answered yes to a safety question before starting' : isMisuse(k) ? MISUSE_LABEL[k] : k === SWITCHED_OFF ? 'Switched off after a warning' : SAFETY_LABEL[k as SafetyKind] ?? k);
 export const alertLevel = (k: string): SafetyLevel => (k === 'start' ? 'high' : SAFETY_LEVEL[k as SafetyKind] ?? 'watch');
 const consoleUrl = () => (process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/$/, '');
 
@@ -199,7 +200,8 @@ export async function raise(athleteId: string, kind: AlertKind, o: { entryId?: s
     : o.entryId ? await sql`SELECT 1 FROM journal_alerts WHERE entry_id = ${o.entryId} AND kind = ${kind} AND handled_at IS NULL` : [];
   if (dup) return;
   const [a] = await sql`INSERT INTO journal_alerts (athlete_id, entry_id, kind, detail) VALUES (${athleteId}, ${o.entryId ?? null}, ${kind}, ${o.detail?.slice(0, 300) || null}) RETURNING id`;
-  if (kind === 'start' || holdsCompanion(kind)) await sql`UPDATE companion_settings SET hold = ${kind} WHERE athlete_id = ${athleteId}`;
+  // Someone whose assistant is switched off stays switched off; the alert itself reaches the coach all the same.
+  if (kind === 'start' || (!isMisuse(kind) && holdsCompanion(kind))) await sql`UPDATE companion_settings SET hold = ${kind} WHERE athlete_id = ${athleteId} AND hold IS DISTINCT FROM ${SWITCHED_OFF}`;
   await log(athleteId, 'system', 'alert', { kind });
   await emailAlert(a!.id as string);
 }
@@ -209,6 +211,8 @@ export async function emailAlert(id: string): Promise<boolean> {
   const [a] = await sql`SELECT x.kind, x.athlete_id, a.name, c.email, c.name AS coach, b.email AS backup FROM journal_alerts x JOIN athletes a ON a.id = x.athlete_id JOIN companion_settings s ON s.athlete_id = x.athlete_id JOIN athletes c ON c.id = s.coach_id LEFT JOIN athletes b ON s.test AND b.id = s.backup_id AND b.id <> s.coach_id
     WHERE x.id = ${id} AND x.emailed_at IS NULL AND x.handled_at IS NULL`;
   if (!a?.email && !a?.backup) return false;
+  // Messages that don't belong here: one email a day about a person at most, and none about a question that is only off topic.
+  if (isMisuse(a.kind) && (!emailsAbout(a.kind) || (await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = ${a.athlete_id as string} AND kind IN ${sql(MISUSE_KINDS)} AND emailed_at > now() - interval '24 hours'`).length)) return false;
   const name = String(a.name).split(' ')[0]!, urgent = alertLevel(a.kind as string) === 'urgent';
   // Written down first, so two servers don't send it twice; taken back when sending fails.
   if (!(await sql`UPDATE journal_alerts SET emailed_at = now() WHERE id = ${id} AND emailed_at IS NULL RETURNING id`).length) return false;

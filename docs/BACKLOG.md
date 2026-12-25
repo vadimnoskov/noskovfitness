@@ -4,9 +4,9 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
-- **Food for the WhatsApp group (decision 0057)**, after the PR is published, in this order:
-  - Console → Food test: choose Olga (reads everything, talks with people) and Vadim (backup), Save the limits. Both need an email in Members.
-  - With Olga: read the ideas list and switch on the ones she likes. While none are on, "Your week" comes without an idea.
+- **Food members (decisions 0057 and 0060)**, after the PR is published, in this order:
+  - Console → Food members: choose Olga (reads everything, talks with people) and Vadim (backup), Save the limits. Both need an email in Members.
+  - With Olga: open each pattern, change the texts where needed, and switch on the ones she likes. While none are on, "Your week" comes without a suggestion. Try it with "Write it now" in your own journal.
   - Try it as one person first: "Show the card to one person", then start in the app as them.
   - Switch "New people can join" on, then post the message in the WhatsApp group.
   - By January 31: talk with the people who want to go on and set "Free until" in their journal → Settings.

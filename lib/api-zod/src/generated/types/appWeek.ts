@@ -14,10 +14,15 @@ export interface AppWeek {
   well: string | null;
   /** @nullable */
   standsOut: string | null;
-  /** @nullable */
-  idea: string | null;
   /**
-     * yes or no
+     * Why it matters, in the coach's words
+     * @nullable
+     */
+  why: string | null;
+  /** Up to two to choose from */
+  ideas: string[];
+  /**
+     * yes (the first one), second, or no (neither)
      * @nullable
      */
   ideaReply: string | null;

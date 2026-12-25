@@ -6,11 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CoachFoodTestIdeasItem = {
+export type CoachFoodPatternIdeasItem = {
   id: string;
   en: string;
   ru: string;
-  active: boolean;
   shown: number;
   accepted: number;
 };

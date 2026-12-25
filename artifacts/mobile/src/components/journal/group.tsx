@@ -1,5 +1,5 @@
 /**
- * The food assistant for the challenge's WhatsApp group (decision 0057): the card on Today, the start they do by
+ * Food for members without a private coach (decisions 0057 and 0060): the card on Today, the start they do by
  * themselves, "Your week", and the screens for when it isn't running. The Food tab itself is the same as for everyone.
  */
 import { useEffect, useState } from 'react';
@@ -71,6 +71,18 @@ export function GoalChoice({ value, canLose, onChange }: { value: Goal | null; c
   );
 }
 
+/** Optional, and without a date. The server checks it. */
+export function GoalWeight({ goal, unit, value, onChange }: { goal: Goal | null; unit: string; value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n();
+  if (goal !== 'lose' && goal !== 'gain') return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Field label={t('Goal weight, {unit} (optional)', { unit })} value={value} onChangeText={onChange} keyboardType="decimal-pad" inputMode="decimal" maxLength={6} />
+      <Small>{t('No deadline. When you reach it, the goal becomes "Stay as I am".')}</Small>
+    </View>
+  );
+}
+
 const HEALTH = [
   { key: 'diabetes', q: 'Do you have diabetes?' },
   { key: 'insulin', q: 'Do you take insulin or pills?' },
@@ -79,7 +91,7 @@ const HEALTH = [
   { key: 'kidney', q: 'Do you have kidney disease?' },
 ] as const;
 type Key = (typeof HEALTH)[number]['key'];
-const num = (s: string) => (s.trim() ? Number(s.replace(',', '.')) : NaN);
+export const num = (s: string) => (s.trim() ? Number(s.replace(',', '.')) : NaN);
 
 export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFoodTest; onDone: (j: AppJournal) => void }) {
   const { me } = useAuth();
@@ -91,7 +103,7 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
   const [inCm, setInCm] = useState(units === 'kg' || lang === 'ru');
   const [cm, setCm] = useState(''), [ft, setFt] = useState(''), [inches, setInches] = useState(''), [weight, setWeight] = useState('');
   const [answers, setAnswers] = useState<Partial<Record<Key, boolean>>>({});
-  const [allergies, setAllergies] = useState('');
+  const [goalWeight, setGoalWeight] = useState('');
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +120,7 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
   const go = async () => {
     setBusy(true); setError(null);
     try {
-      onDone(await api.journalTestStart({ date: localDate(), agree, timeZone: timeZone(), goal: goal ?? 'stay', heightCm: tall ? Math.round(heightCm * 10) / 10 : 0, weight: heavy ? w : 0, allergies,
+      onDone(await api.journalTestStart({ date: localDate(), agree, timeZone: timeZone(), goal: goal ?? 'stay', heightCm: tall ? Math.round(heightCm * 10) / 10 : 0, weight: heavy ? w : 0, goalWeight: goalWeight.trim() && !(low && goal === 'lose') ? num(goalWeight) : null,
         pregnant: !!answers.pregnant, eatingDisorder: !!answers.eatingDisorder, kidney: !!answers.kidney, diabetes: !!answers.diabetes, insulin: !!answers.diabetes && !!answers.insulin }));
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -118,6 +130,7 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
         <H2>{t('Your goal')}</H2>
         <GoalChoice value={goal} canLose={!tooLow} onChange={setGoal} />
         <Small>{tooLow ? t('"Lose body fat slowly" is not offered here, because your weight is very low for your height.') : low && goal === 'lose' ? t('Your weight is already low for your height, so there is no need to eat less. Strength workouts and protein are what bring body fat down.') : t('You can change it later.')}</Small>
+        {low && goal === 'lose' ? null : <GoalWeight goal={goal} unit={units} value={goalWeight} onChange={setGoalWeight} />}
       </Card>
       <Card>
         <H2>{t('About you')}</H2>
@@ -134,11 +147,12 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
               options={[{ value: 'no', label: t('No') }, { value: 'yes', label: h.key === 'insulin' ? t('Yes or not sure') : t('Yes') }]} />
           </View>
         ))}
-        <Field label={t('Allergies, or food you never eat (optional)')} value={allergies} onChangeText={setAllergies} maxLength={300} />
+        <Small>{t('An allergy, or something you never eat? Just write it in your journal, and we will remember it.')}</Small>
       </Card>
       <Card>
         <Check on={agree} onChange={setAgree} label={test.readers.length > 1 ? t('I agree that {readers} read what I add here, and that Claude by Anthropic processes it.', { readers: readers(test.readers) }) : t('I agree that {reader} reads what I add here, and that Claude by Anthropic processes it.', { reader: readers(test.readers) })} />
         <P>{t('If something in your entries worries us, {coach} will contact you personally.', { coach })}</P>
+        <P>{t('Please write about food, and keep it friendly. After rude or inappropriate messages {coach} can switch the assistant off.', { coach })}</P>
         <Button title={t('Start')} disabled={!ready || !!stepping} busy={busy} onPress={() => void go()} />
         {!ready ? <Small>{t('Choose a goal, answer the questions and tick the box to start.')}</Small> : null}
         {error || stepError ? <ErrorNote message={(error ?? stepError)!} /> : null}
@@ -180,7 +194,7 @@ export function GroupState({ data, onChange }: { data: AppJournal; onChange: (j:
   );
   if (data.state === 'ended') return (
     <Card tone="teal">
-      <H2>{t('The food test is over')}</H2>
+      <H2>{t('Food has ended for now')}</H2>
       <P>{t('Thank you for taking part! What you wrote is kept. If you want to go on, write to {coach}.', { coach })}</P>
     </Card>
   );
@@ -193,30 +207,44 @@ export function PauseButton({ onChange }: { onChange: (j: AppJournal) => void })
   return <>{error ? <ErrorNote message={error} /> : null}<Button title={t('Pause')} kind="quiet" busy={!!busy} onPress={() => void step('pause', onChange)} /></>;
 }
 
-/** Every Monday: what went well, what stands out, one idea from the list Olga approved, and one question back. */
-export function WeekCard({ w, coach, onAnswer }: { w: AppWeek; coach: string; onAnswer: (a: { idea?: 'yes' | 'no'; blocker?: string; close?: boolean }) => Promise<void> }) {
+/** Every Monday: what went well, what we noticed and why it matters, two ideas to choose from, and one question back. */
+export function WeekCard({ w, coach, onAnswer }: { w: AppWeek; coach: string; onAnswer: (a: { idea?: 'yes' | 'second' | 'no'; avoid?: string; blocker?: string; close?: boolean }) => Promise<void> }) {
   const { t } = useI18n();
   const { c } = useTheme();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(''), [avoid, setAvoid] = useState(''), [told, setTold] = useState(false);
   const [busy, setBusy] = useState(false);
-  const say = async (a: Parameters<typeof onAnswer>[0]) => { setBusy(true); try { await onAnswer(a); } catch { /* the screen shows it */ } finally { setBusy(false); } };
+  const say = async (a: Parameters<typeof onAnswer>[0]) => { setBusy(true); try { await onAnswer(a); return true; } catch { return false; /* the screen shows it */ } finally { setBusy(false); } };
   const part = (title: string, body: string) => <View style={{ gap: 2 }}><Text style={{ fontFamily: fonts.bold, fontSize: 14, color: c.teal }}>{title}</Text><P>{body}</P></View>;
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><H2>{t('Your week')}</H2></View><Link title={t('Hide')} tone="mute" onPress={() => void say({ close: true })} /></View>
       {w.support ? <P>{w.support}</P> : null}
       {w.well ? part(t('What went well'), w.well) : null}
-      {w.standsOut ? part(t('What stands out'), w.standsOut) : null}
-      {w.idea ? (
-        <>
-          {part(t('One thing to try'), w.idea)}
-          {w.ideaReply === null ? (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button title={t('I will try it')} kind="teal" style={{ flex: 1 }} disabled={busy} onPress={() => void say({ idea: 'yes' })} />
-              <Button title={t('Not for me')} kind="quiet" style={{ flex: 1 }} disabled={busy} onPress={() => void say({ idea: 'no' })} />
-            </View>
-          ) : <Small style={{ fontSize: 14 }}>{w.ideaReply === 'yes' ? t('Good luck with it. In a few days we ask how it went.') : t('Okay, not this one.')}</Small>}
-        </>
+      {w.standsOut ? part(t('What we noticed'), w.standsOut) : null}
+      {w.why ? part(t('Why it matters'), w.why) : null}
+      {w.ideas.length ? (
+        <View style={{ gap: 8 }}>
+          {w.ideaReply === 'no' ? null : <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>{w.ideaReply ? t('Your choice') : w.ideas.length > 1 ? t('Pick one to try this week') : t('One thing to try')}</Text>}
+          {w.ideas.map((idea, n) => {
+            const reply = n ? 'second' as const : 'yes' as const, on = w.ideaReply === reply;
+            if (w.ideaReply && !on) return null;
+            return (
+              <Pressable key={reply} accessibilityRole="button" accessibilityState={{ selected: on, disabled: busy || on }} disabled={busy || on} onPress={() => void say({ idea: reply })}
+                style={{ minHeight: 52, borderRadius: 14, borderWidth: 2, borderColor: on ? c.teal : c.line, backgroundColor: on ? c.tealSoft : c.card, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10 }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: on ? c.tealInk : c.ink }}>{idea}</Text>
+              </Pressable>
+            );
+          })}
+          {w.ideaReply === null ? <Button title={t('Neither this week')} kind="quiet" disabled={busy} onPress={() => void say({ idea: 'no' })} /> : null}
+          {w.ideaReply && w.ideaReply !== 'no' ? <Small style={{ fontSize: 14 }}>{t('Good luck with it. In a few days we ask how it went.')}</Small> : null}
+          {w.ideaReply === 'no' ? (told ? <Small style={{ fontSize: 14 }}>{t('Thank you, we will remember it.')}</Small> : (
+            <>
+              <Small style={{ fontSize: 14 }}>{t('Okay, nothing changes. If there was something you never eat, tell us and we will not suggest it again.')}</Small>
+              <Field label={t('I never eat (optional)')} value={avoid} onChangeText={setAvoid} maxLength={120} />
+              {avoid.trim() ? <Button title={t('Send')} kind="quiet" busy={busy} onPress={() => void say({ avoid }).then((ok) => { if (ok) setTold(true); })} /> : null}
+            </>
+          )) : null}
+        </View>
       ) : null}
       {w.support ? null : w.blocker === null ? (
         <View style={{ gap: 8 }}>
