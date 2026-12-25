@@ -6,6 +6,16 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### A timer and log for heavy days (decision 0062)
+
+- "Let's go" on a heavy day opens a rest clock instead of a stopwatch. There is no Start and no time limit: tap Set done (or Missed) after each set, and the clock shows how long you've rested. Weight and reps change with big buttons, or tap the weight to type it.
+- 5-5-5-5-5 and 10-8-6-4-2: warm up first, then "Make this heavy set 1 of 5". A missed set is tried again.
+- A prescribed rest ("Rest 1:30 between sets") counts down and beeps. A lift every minute or every 2 minutes runs by itself.
+- Your sets and rests fill in the log. Without the timer one number is still enough; you can also type your sets: 45x10, 95x5, 255.
+- The workout's page puts your last two recorded heavy days side by side: jumps, rests and misses.
+- The timer keeps your sets if you leave the app between sets.
+- Coaches can write "Every 2:00 for 10 sets:" and "Rest 1:30 between sets"; the app reads both.
+
 ### Logging a max lift works again
 
 - A max day ("Back Squat : 1 Rep Max") had no box for the weight on the phone, so it couldn't be saved. The log now asks for one number: your heaviest weight today.

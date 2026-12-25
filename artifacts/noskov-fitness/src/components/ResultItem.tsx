@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDeleteResult } from '@workspace/api-client-react';
-import { scoreText, workoutTitle, nameOf, loadsByLift, type Workout } from '@workspace/fitness-core';
+import { scoreText, workoutTitle, nameOf, loadsByLift, type LiftSet, type Workout } from '@workspace/fitness-core';
 import { longDate } from '@/lib/dates';
 import { LogForm } from '@/components/LogForm';
 import type { Person } from '@/lib/session';
@@ -37,6 +37,10 @@ export function ResultItem({ r, sex, showWorkout = true, best = false, athlete }
         const by = loadsByLift(r.performed ?? r.workout, (r.score.loads as number[] | undefined) ?? []);
         return by ? <div className="small">{by.filter((l) => l.loads.length).map((l) => `${l.name}: ${l.loads.join(', ')}`).join(' · ')}</div> : null;
       })()}
+      {(r.score.sets as LiftSet[] | undefined)?.length ? (
+        // A heavy day recorded set by set on the phone: the time since the set before in brackets.
+        <div className="small">{(r.score.sets as LiftSet[]).map((x) => `${x.load}×${x.reps}${x.missed ? ' missed' : ''}${x.restSec ? ` (${Math.floor(x.restSec / 60)}:${String(x.restSec % 60).padStart(2, '0')})` : ''}`).join(', ')}</div>
+      ) : null}
       {loads.length && r.workout.scoreType !== 'load' ? <div className="small">{loads.join(' · ')}</div> : null}
       {r.notes ? <div className="rnotes">{r.notes}</div> : null}
       {r.editable && athlete && editing ? (

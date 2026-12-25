@@ -490,6 +490,14 @@ export const LogResultBody = zod.object({
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -1478,7 +1486,19 @@ export const GetAppTodayResponse = zod.object({
   "index": zod.int(),
   "name": zod.string(),
   "sets": zod.int()
-})).nullable().describe('Strength days: one load box per set, lift after lift')
+})).nullable().describe('Strength days: one load box per set, lift after lift'),
+  "lift": zod.union([zod.object({
+  "kind": zod.enum(['max', 'sets', 'clock']),
+  "sets": zod.array(zod.object({
+  "lift": zod.int(),
+  "name": zod.string(),
+  "reps": zod.int().nullable()
+})),
+  "maxReps": zod.int().nullable(),
+  "restSec": zod.int().nullable(),
+  "everySec": zod.int().nullable(),
+  "barbell": zod.boolean()
+}).describe('A heavy day\'s rest clock: the sets to do, and any prescribed rest or interval.'),zod.null()]).optional().describe('Heavy days: how the rest clock runs.')
 }),
   "demos": zod.array(zod.object({
   "name": zod.string().describe('The movement as this workout names it'),
@@ -1543,12 +1563,28 @@ export const GetAppTodayResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -1574,12 +1610,28 @@ export const GetAppTodayResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -1608,7 +1660,19 @@ export const GetAppTodayResponse = zod.object({
   "index": zod.int(),
   "name": zod.string(),
   "sets": zod.int()
-})).nullable().describe('Strength days: one load box per set, lift after lift')
+})).nullable().describe('Strength days: one load box per set, lift after lift'),
+  "lift": zod.union([zod.object({
+  "kind": zod.enum(['max', 'sets', 'clock']),
+  "sets": zod.array(zod.object({
+  "lift": zod.int(),
+  "name": zod.string(),
+  "reps": zod.int().nullable()
+})),
+  "maxReps": zod.int().nullable(),
+  "restSec": zod.int().nullable(),
+  "everySec": zod.int().nullable(),
+  "barbell": zod.boolean()
+}).describe('A heavy day\'s rest clock: the sets to do, and any prescribed rest or interval.'),zod.null()]).optional().describe('Heavy days: how the rest clock runs.')
 })
 })),
   "results": zod.array(zod.object({
@@ -1622,12 +1686,28 @@ export const GetAppTodayResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -2939,12 +3019,28 @@ export const GetAppHistoryResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -2999,12 +3095,28 @@ export const GetAppWorkoutResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -3029,12 +3141,28 @@ export const GetAppWorkoutResponse = zod.object({
   "completed": zod.boolean(),
   "notes": zod.string().nullable(),
   "editable": zod.boolean().describe('Entered in the app (imported history can\'t be changed)'),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional().describe('Heavy days: every set, when recorded'),
   "edit": zod.union([zod.object({
   "score": zod.object({
   "timeSec": zod.number().optional(),
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),
@@ -3063,7 +3191,19 @@ export const GetAppWorkoutResponse = zod.object({
   "index": zod.int(),
   "name": zod.string(),
   "sets": zod.int()
-})).nullable().describe('Strength days: one load box per set, lift after lift')
+})).nullable().describe('Strength days: one load box per set, lift after lift'),
+  "lift": zod.union([zod.object({
+  "kind": zod.enum(['max', 'sets', 'clock']),
+  "sets": zod.array(zod.object({
+  "lift": zod.int(),
+  "name": zod.string(),
+  "reps": zod.int().nullable()
+})),
+  "maxReps": zod.int().nullable(),
+  "restSec": zod.int().nullable(),
+  "everySec": zod.int().nullable(),
+  "barbell": zod.boolean()
+}).describe('A heavy day\'s rest clock: the sets to do, and any prescribed rest or interval.'),zod.null()]).optional().describe('Heavy days: how the rest clock runs.')
 })
 })
 
@@ -3090,6 +3230,14 @@ export const AppLogResultBody = zod.object({
   "rounds": zod.number().optional(),
   "reps": zod.number().optional(),
   "loads": zod.array(zod.number()).optional(),
+  "sets": zod.array(zod.object({
+  "load": zod.number(),
+  "reps": zod.int(),
+  "warmUp": zod.boolean().optional(),
+  "missed": zod.boolean().optional(),
+  "restSec": zod.int().optional().describe('Seconds from the end of the set before to the end of this one'),
+  "lift": zod.int().optional().describe('Which lift, on a day with several')
+}).describe('One set on a heavy day, warm-ups and misses included.')).optional(),
   "distanceM": zod.number().optional(),
   "calories": zod.number().optional()
 }),

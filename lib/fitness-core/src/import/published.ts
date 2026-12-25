@@ -92,6 +92,11 @@ function readHeader(lines: string[]): { h?: Header; used: number } {
   if ((m = first.match(/^every (\d+) minutes? for (\d+) (?:rounds|sets)/))) {
     return { h: { structure: { kind: 'emom', minutes: Number(m[1]) * Number(m[2]), everySec: Number(m[1]) * 60 }, scoreType: 'none' }, used: 1 };
   }
+  // A lift on the clock: "Every 2:00 for 10 sets:", "Every 90 seconds for 8 sets, for load:", "Every minute for 10 sets:".
+  if ((m = first.match(/^every (?:(\d+):(\d\d)|(\d+) sec(?:ond)?s?|minute(?: on the minute)?),? for (\d+) (sets?|rounds?|min(?:ute)?s?)\b/)) && !(/^min/.test(m[5]!) && !m[1] && !m[3])) {
+    const everySec = m[1] ? Number(m[1]) * 60 + Number(m[2]) : Number(m[3] ?? 60);
+    if (everySec > 0) return { h: { structure: { kind: 'emom', minutes: /^min/.test(m[5]!) ? Number(m[4]) : (Number(m[4]) * everySec) / 60, ...(everySec !== 60 ? { everySec } : {}) }, scoreType: 'none' }, used: 1 };
+  }
   if ((m = first.match(/^(\d+) (\d+)[- ]minute rounds/))) {
     return { h: { structure: { kind: 'intervals', rounds: Number(m[1]), workSec: Number(m[2]) * 60, restSec: 0, scored: 'reps' }, scoreType: 'reps' }, used: 1 };
   }
@@ -367,7 +372,7 @@ export function parsePublishedRow(row: PublishedRow): PublishedWorkout {
   const post = (end >= 0 ? all[end] : '') ?? '';
   let scoreType = header.scoreType;
   if (!h) scoreType = /post loads?/i.test(post) ? 'load' : /post rounds/i.test(post) ? 'rounds-reps' : /post (total )?reps/i.test(post) ? 'reps' : 'time';
-  if (header.structure.kind === 'emom') scoreType = /post loads?/i.test(post) ? 'load' : /post (total )?reps/i.test(post) ? 'reps' : 'none';
+  if (header.structure.kind === 'emom') scoreType = /post loads?/i.test(post) || /^every\b.*\bfor load\b/i.test(lines[0] ?? '') ? 'load' : /post (total )?reps/i.test(post) ? 'reps' : 'none';
   if (header2 !== header) {
     // Timed work is scored by what was done in it: distance or calories on a machine (the Post line says which), else reps.
     const allM = movements.length > 0 && movements.every((m) => FAMILY_BY_ID[m.movement.family]?.modality === 'M');

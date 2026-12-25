@@ -2925,6 +2925,7 @@ components:
             rounds: { type: number }
             reps: { type: number }
             loads: { type: array, items: { type: number } }
+            sets: { type: array, items: { $ref: "#/components/schemas/LiftSet" } }
             distanceM: { type: number }
             calories: { type: number }
         loads:
@@ -3313,7 +3314,38 @@ components:
         completed: { type: boolean }
         notes: { type: [string, "null"] }
         editable: { type: boolean, description: "Entered in the app (imported history can't be changed)" }
+        sets: { type: array, items: { $ref: "#/components/schemas/LiftSet" }, description: "Heavy days: every set, when recorded" }
         edit: { description: "What the log form needs to edit it (editable results only).", oneOf: [{ $ref: "#/components/schemas/AppResultEdit" }, { type: "null" }] }
+    LiftSet:
+      type: object
+      description: One set on a heavy day, warm-ups and misses included.
+      required: [load, reps]
+      properties:
+        load: { type: number }
+        reps: { type: integer }
+        warmUp: { type: boolean }
+        missed: { type: boolean }
+        restSec: { type: integer, description: "Seconds from the end of the set before to the end of this one" }
+        lift: { type: integer, description: "Which lift, on a day with several" }
+    AppLiftPlan:
+      type: object
+      description: "A heavy day's rest clock: the sets to do, and any prescribed rest or interval."
+      required: [kind, sets, maxReps, restSec, everySec, barbell]
+      properties:
+        kind: { type: string, enum: [max, sets, clock] }
+        sets:
+          type: array
+          items:
+            type: object
+            required: [lift, name, reps]
+            properties:
+              lift: { type: integer }
+              name: { type: string }
+              reps: { type: [integer, "null"] }
+        maxReps: { type: [integer, "null"] }
+        restSec: { type: [integer, "null"] }
+        everySec: { type: [integer, "null"] }
+        barbell: { type: boolean }
     AppResultEdit:
       type: object
       required: [score, scaling, notes, used, indoor]
@@ -3325,6 +3357,7 @@ components:
             rounds: { type: number }
             reps: { type: number }
             loads: { type: array, items: { type: number } }
+            sets: { type: array, items: { $ref: "#/components/schemas/LiftSet" } }
             distanceM: { type: number }
             calories: { type: number }
         scaling: { type: [string, "null"], description: "The 'Scaled:' part of the notes, sent back as scaling" }
@@ -3369,6 +3402,7 @@ components:
               index: { type: integer }
               name: { type: string }
               sets: { type: integer }
+        lift: { description: "Heavy days: how the rest clock runs.", oneOf: [{ $ref: "#/components/schemas/AppLiftPlan" }, { type: "null" }] }
     AppStimulus:
       type: object
       required: [intent, window, rounds, checkpoints, scaleIf]

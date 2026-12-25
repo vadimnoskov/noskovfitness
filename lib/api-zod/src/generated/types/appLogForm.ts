@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppLiftPlan } from './appLiftPlan';
 import type { AppLogFormLiftsItem } from './appLogFormLiftsItem';
 import type { AppLogFormScoreType } from './appLogFormScoreType';
 import type { AppLogMovement } from './appLogMovement';
@@ -19,4 +20,6 @@ export interface AppLogForm {
      * @nullable
      */
   lifts: AppLogFormLiftsItem[] | null;
+  /** Heavy days: how the rest clock runs. */
+  lift?: AppLiftPlan | null;
 }

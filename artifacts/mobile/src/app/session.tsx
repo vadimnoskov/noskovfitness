@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import type { AppDemo } from '@workspace/api-zod';
+import type { AppDemo, LiftSet } from '@workspace/api-zod';
 import { useScreenOn } from '@/lib/keep-awake';
 import { useClockStyle } from '@/lib/clock-style';
 import { logTarget, setLogTarget } from '@/lib/log-target';
@@ -11,6 +11,7 @@ import { Button, ErrorNote, Screen, Small } from '@/components/ui';
 import { Confetti } from '@/components/confetti';
 import { beep, unlockSound } from '@/lib/beep';
 import { useI18n } from '@/lib/i18n';
+import { LiftClock } from '@/components/lift-clock';
 import { TabataClock, tabataSets } from '@/components/tabata-clock';
 
 const clock = (sec: number) => {
@@ -108,6 +109,11 @@ export default function Session() {
 
   if (!t) return <Screen><ErrorNote message={tx('Open a workout from Today first.')} /></Screen>;
 
+  if (t.log.lift) {
+    // A heavy day has no clock to beat: sets and rests instead.
+    const finishLift = (r: { loads: number[]; sets: LiftSet[] }) => { setLogTarget({ ...t, prefill: r }); router.replace('/log'); };
+    return <><Stack.Screen options={{ title: t.title || (t.lines[0] ?? '').replace(/:$/, '') }} /><LiftClock t={t} plan={t.log.lift} screenOn={screenOn} onFinish={finishLift} /></>;
+  }
   const [head, ...rest] = t.lines;
   const headIsTitle = !!head && /:$/.test(head.trim());
   const steps = headIsTitle ? rest : t.lines;

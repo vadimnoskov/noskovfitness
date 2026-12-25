@@ -66,6 +66,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0058](0058-workout-clock-v3.md) | Workout clock v3: one big movement button, round badge, hold to pause, round times | 2026-12-25 |
 | [0059](0059-no-comments-on-food.md) | Food: no comments on what people eat, only questions that improve the energy estimate | 2026-12-25 |
 | [0061](0061-workout-clock-v4.md) | Workout clock v4: ready from the first second, no pause, one demo card, the clip inside the page | 2026-12-25 |
+| [0062](0062-heavy-day-timer-and-log.md) | Heavy days: a rest clock, every set recorded, one number is enough | 2026-12-25 |
 
 ## Template
 

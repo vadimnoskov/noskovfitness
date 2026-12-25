@@ -1558,11 +1558,26 @@ export interface AthleteVersionInput {
   loads?: AthleteVersionInputLoadsItem[];
 }
 
+/**
+ * One set on a heavy day, warm-ups and misses included.
+ */
+export interface LiftSet {
+  load: number;
+  reps: number;
+  warmUp?: boolean;
+  missed?: boolean;
+  /** Seconds from the end of the set before to the end of this one */
+  restSec?: number;
+  /** Which lift, on a day with several */
+  lift?: number;
+}
+
 export type LogResultInputScore = {
   timeSec?: number;
   rounds?: number;
   reps?: number;
   loads?: number[];
+  sets?: LiftSet[];
   distanceM?: number;
   calories?: number;
 };
@@ -2138,6 +2153,7 @@ export type AppResultEditScore = {
   rounds?: number;
   reps?: number;
   loads?: number[];
+  sets?: LiftSet[];
   distanceM?: number;
   calories?: number;
 };
@@ -2180,8 +2196,41 @@ export interface AppResult {
   notes: string | null;
   /** Entered in the app (imported history can't be changed) */
   editable: boolean;
+  /** Heavy days: every set, when recorded */
+  sets?: LiftSet[];
   /** What the log form needs to edit it (editable results only). */
   edit?: AppResultEdit | null;
+}
+
+export type AppLiftPlanKind = typeof AppLiftPlanKind[keyof typeof AppLiftPlanKind];
+
+
+export const AppLiftPlanKind = {
+  max: 'max',
+  sets: 'sets',
+  clock: 'clock',
+} as const;
+
+export type AppLiftPlanSetsItem = {
+  lift: number;
+  name: string;
+  /** @nullable */
+  reps: number | null;
+};
+
+/**
+ * A heavy day's rest clock: the sets to do, and any prescribed rest or interval.
+ */
+export interface AppLiftPlan {
+  kind: AppLiftPlanKind;
+  sets: AppLiftPlanSetsItem[];
+  /** @nullable */
+  maxReps: number | null;
+  /** @nullable */
+  restSec: number | null;
+  /** @nullable */
+  everySec: number | null;
+  barbell: boolean;
 }
 
 export type AppLogMovementLoadUnit = typeof AppLogMovementLoadUnit[keyof typeof AppLogMovementLoadUnit];
@@ -2236,6 +2285,8 @@ export interface AppLogForm {
      * @nullable
      */
   lifts: AppLogFormLiftsItem[] | null;
+  /** Heavy days: how the rest clock runs. */
+  lift?: AppLiftPlan | null;
 }
 
 /**

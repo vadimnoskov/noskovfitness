@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useScreenOn } from '@/lib/keep-awake';
-import type { AppChallengeLogged, LogResultInput } from '@workspace/api-zod';
+import type { AppChallengeLogged, LiftSet, LogResultInput } from '@workspace/api-zod';
 import { ChallengeLogged } from '@/components/challenge';
 import { logTarget } from '@/lib/log-target';
 import { useAuth } from '@/lib/auth';
@@ -12,6 +12,9 @@ import { fonts, useTheme } from '@/lib/theme';
 import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { shareToWhatsApp } from '@/lib/whatsapp';
+import { SetRow } from '@/components/lift-clock';
+import { liftFacts, loadsOf, madeHeavy, mergeSets, readSets, setText, setsToText, withRests } from '@/lib/lifting';
+import { clearDraft } from '@/lib/lift-draft';
 
 const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(v) ? v : undefined; };
 
@@ -21,7 +24,7 @@ export default function Log() {
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
-  const { t: tx } = useI18n();
+  const { t: tx, tp } = useI18n();
   // Filled in from the workout clock when the person comes from "Let's go", or from the saved result when editing.
   const pre = t?.prefill;
   const ed = t?.edit;
@@ -48,7 +51,27 @@ export default function Log() {
   const sets = useMemo(() => (t?.log.lifts ?? []).flatMap((l) => Array.from({ length: l.sets }, (_, k) => ({ name: l.name, k }))), [t]);
   // A max day ("Back Squat : 1 Rep Max") has no fixed sets: one box for the day's heaviest weight.
   const oneLoad = sets.length === 0;
-  const [loads, setLoads] = useState<string[]>((es?.loads ?? []).map(String));
+  const [loads, setLoads] = useState<string[]>((es?.loads ?? pre?.loads ?? []).map(String));
+  // A heavy day's sets (decision 0062), optional: from the timer, the saved result, or typed ("45x10, 95x5, 255"). On a
+  // max day the text holds every set; on 5-5-5-5-5 it holds the warm-ups and the boxes above hold the heavy sets.
+  const plan = t?.log.lift ?? null;
+  const recorded = useMemo(() => es?.sets ?? pre?.sets ?? [], [es, pre]);
+  const bareReps = plan?.kind === 'max' ? plan.maxReps ?? 1 : plan?.sets[0]?.reps ?? 1;
+  const inText = useMemo(() => (plan?.kind === 'max' ? recorded : recorded.filter((s) => s.warmUp)), [plan, recorded]);
+  const [setsText, setSetsText] = useState(() => setsToText(inText, bareReps, tx('missed')));
+  const [fixing, setFixing] = useState(!recorded.length);
+  const read = readSets(setsText, bareReps);
+  const typeSets = (v: string) => {
+    setSetsText(v); setError(null);
+    if (plan?.kind !== 'max') return;
+    const best = loadsOf(plan, readSets(v, bareReps).sets);
+    if (best.length) setLoads(best.map(String));
+  };
+  const liftSets = (): LiftSet[] => {
+    if (!plan) return [];
+    const typed = withRests(read.sets, inText);
+    return plan.kind === 'max' ? typed : mergeSets(plan, typed, recorded, sets.map((_, k) => num(loads[k] ?? '')));
+  };
   // One weight box per distinct weighted movement; it applies to every line of that movement.
   const weighted = useMemo(() => {
     const out: { name: string; value: number; unit: 'lb' | 'kg'; all: number[] }[] = [];
@@ -76,11 +99,15 @@ export default function Log() {
     setError(null);
     const timeSec = (num(min) ?? 0) * 60 + (num(sec) ?? 0) || undefined;
     if (type === 'time' && !capped && cap && timeSec && timeSec > cap * 60) { setError(tx("That's over the {cap}:00 time cap. If you didn't finish, switch on \"Hit the time cap\" and enter your reps.", { cap })); return; }
+    if (plan && read.bad.length) { setError(tx('Check your sets. This part isn\'t clear: {x}', { x: read.bad.join(', ') })); return; }
+    const everySet = liftSets();
     const score: LogResultInput['score'] = {
       timeSec, rounds: num(rounds), reps: num(reps), calories: num(calories),
       distanceM: num(distance) !== undefined ? Math.round(num(distance)!) : undefined,
       loads: sets.length > 1 && (t.log.lifts?.length ?? 0) > 1 ? sets.map((_, k) => num(loads[k] ?? '') ?? 0) : loads.map(num).filter((x): x is number => x !== undefined),
+      ...(everySet.length ? { sets: everySet } : {}),
     };
+    if (type === 'load' && !score.loads?.some((x) => x > 0)) { setError(oneLoad ? tx('Enter your heaviest weight.') : tx('Enter at least one weight.')); return; }
     const scaled = rx ? [] : weighted.flatMap((w, i) => (num(used[i] ?? '') !== undefined ? w.all.map((index) => ({ index, value: num(used[i]!)!, unit: w.unit })) : []));
     setBusy(true);
     try {
@@ -93,6 +120,7 @@ export default function Log() {
         ...(own && share && !ed ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
       if (own && !ed) void noteWorkoutLogged();
+      if (plan) clearDraft(t);
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -118,6 +146,35 @@ export default function Log() {
       </Screen>
     );
   }
+
+  const setsField = () => {
+    const typed = plan!.kind === 'max' ? loadsOf(plan!, read.sets)[0] : undefined;
+    return (
+      <>
+        <Field label={plan!.kind === 'max' ? tx('All your sets (optional)') : tx('Warm-up sets (optional)')} value={setsText} onChangeText={typeSets} multiline autoCapitalize="none" autoCorrect={false}
+          placeholder={plan!.kind === 'max' ? '45x10, 95x5, 135x3, 185, 205' : '45x10, 95x5, 135x5'} style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 10 }} />
+        <Small>{read.bad.length ? tx('This part isn\'t clear: {x}', { x: read.bad.join(', ') })
+          : read.sets.length ? `${tx('Read as {sets}', { sets: tp(read.sets.length, 'set', 'sets') })}${typed !== undefined ? `, ${tx('top {n}', { n: `${typed} ${t.units}` })}` : ''}`
+          : tx('Weight x reps, with commas. Add "missed" after a miss.')}</Small>
+      </>
+    );
+  };
+  const setsTable = () => {
+    const all = liftSets(), f = liftFacts(all);
+    const best = madeHeavy(all).find((s) => String(s.load) === (oneLoad ? loads[0] : String(Math.max(...madeHeavy(all).map((x) => x.load)))));
+    return (
+      <>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <H2 style={{ fontSize: 16 }}>{tp(f.count, 'set', 'sets')}{f.totalSec ? ` · ${tx('{n} min', { n: Math.max(1, Math.round(f.totalSec / 60)) })}` : ''}</H2>
+          <Small>{tx('Rest before')}</Small>
+        </View>
+        <View>{all.map((s, i) => <SetRow key={i} text={`${setText(s)}${s.warmUp ? ` · ${tx('warm-up')}` : ''}`} set={s} top={s === best} />)}</View>
+        <Pressable accessibilityRole="button" onPress={() => setFixing(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: c.teal, textDecorationLine: 'underline' }}>{plan!.kind === 'max' ? tx('Fix a set') : tx('Fix a warm-up set')}</Text>
+        </Pressable>
+      </>
+    );
+  };
 
   return (
     <Screen>
@@ -154,7 +211,9 @@ export default function Log() {
             )}
           </>
         ) : null}
+        {plan && oneLoad && !recorded.length ? <Small>{tx('This is all you need.')}</Small> : null}
       </Card>
+      {plan ? <Card>{fixing ? setsField() : setsTable()}</Card> : null}
       {t.indoor ? (
         <Card tone="teal"><P>{tx("Indoor version. It's saved as scaled and kept apart from your run times.")}</P></Card>
       ) : weighted.length ? (
