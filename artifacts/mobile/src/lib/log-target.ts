@@ -2,8 +2,8 @@
 import type { AppDemo, AppLogForm, AppResultEdit } from '@workspace/api-zod';
 
 export type LogTarget = { athleteId: string; date: string; workoutId: string; dayId?: string; title: string; lines: string[]; log: AppLogForm; units: 'lb' | 'kg';
-  /** From the workout clock: the time and rounds to fill in. */
-  prefill?: { timeSec?: number; rounds?: number };
+  /** From the workout clock: the time, rounds and round times (Notes) to fill in. */
+  prefill?: { timeSec?: number; rounds?: number; notes?: string };
   /** Minutes on a countdown clock (AMRAP, EMOM); none = the clock counts up. */
   countdownMin?: number | null;
   /** Olga's demo clips for the movements ("See how" on the workout clock). */

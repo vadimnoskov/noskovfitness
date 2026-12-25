@@ -8,17 +8,17 @@ import { Animated, Easing, Platform, View } from 'react-native';
 const COLORS = ['#FF6A2B', '#2F5D62', '#F2C14E', '#E94F64', '#4FB3A9', '#FFFFFF'];
 
 export function Confetti({ burst, x, y, big = false }: { burst: number; x: number; y: number; big?: boolean }) {
-  const n = big ? 60 : 18;
+  const n = big ? 110 : 34; // more pieces than at first: the family missed the small burst (Dec 2026)
   const t = useRef(new Animated.Value(0)).current;
   const pieces = useMemo(() => Array.from({ length: n }, (_, i) => {
     const angle = (Math.PI * 2 * i) / n + Math.random() * 0.6;
-    const speed = (big ? 160 : 70) + Math.random() * (big ? 220 : 90);
-    return { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - (big ? 120 : 50), color: COLORS[i % COLORS.length]!, size: 6 + Math.random() * 6, spin: (Math.random() - 0.5) * 720 };
+    const speed = (big ? 180 : 110) + Math.random() * (big ? 260 : 140);
+    return { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - (big ? 120 : 50), color: COLORS[i % COLORS.length]!, size: (big ? 9 : 8) + Math.random() * 7, spin: (Math.random() - 0.5) * 720 };
   }), [burst, n, big]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!burst) return;
     t.setValue(0);
-    Animated.timing(t, { toValue: 1, duration: big ? 1400 : 900, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.timing(t, { toValue: 1, duration: big ? 1700 : 1200, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
   }, [burst, big, t]);
   if (!burst) return null;
   return (
