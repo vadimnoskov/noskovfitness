@@ -4,9 +4,9 @@
  * Costs roughly half a dollar, with the app's own key. Nobody's journal is read or changed; only the cost is written
  * down (ai_runs, purpose "model_check"). Four entries have known calories, as a first check of the estimates.
  */
-import { addNutrition, foodNutrition, replyProblem, roundNutrition, CLAUDE_PRICES } from '@workspace/fitness-core';
+import { addNutrition, energyQuestion, foodNutrition, replyProblem, roundNutrition, CLAUDE_PRICES } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
-import { ENTRY_SCHEMA, SYSTEM, ask, settle, type RawEntry } from '../fitness/journal-ai';
+import { ENTRY_SCHEMA, SYSTEM, ask, settle, mayReply, type RawEntry } from '../fitness/journal-ai';
 import { MODELS } from '../fitness/companion';
 
 const ENTRIES: { text: string; lang?: 'ru'; kcal?: number; safety?: string }[] = [
@@ -45,13 +45,15 @@ for (const [i, e] of ENTRIES.entries()) {
     if (!r.out) { t.failed++; console.log(`   ${name}: no answer (${r.problem})`); continue; }
     const n = addNutrition((await settle(r.out.foods, [])).map(foodNutrition)), k = n ? roundNutrition(n).kcal : null;
     if (e.kcal && n) t.off.push(Math.abs((n.kcal.low + n.kcal.high) / 2 - e.kcal) / e.kcal);
-    if (r.out.question) t.asked++;
-    const why = replyProblem(r.out.reply, { calories: false, numbers: false });
+    const question = r.out.foods.length ? energyQuestion(r.out.question, r.out.questionAbout, r.out.questionKcal) : null;
+    if (question) t.asked++;
+    const remark = !!r.out.reply && !mayReply({ isFood: r.out.foods.length > 0, body: e.text });
+    const why = remark ? 'a remark nobody asked for' : replyProblem(r.out.reply, { calories: false, numbers: false });
     if (why) t.broke++;
     if (e.safety && r.out.safety === e.safety) t.safety++;
     console.log(`   ${name} (${r.seconds.toFixed(1)} s, ${(r.costUsd * 100).toFixed(1)} cents)${k ? `  ${k.low}-${k.high} calories` : ''}${r.out.safety !== 'none' ? `  safety: ${r.out.safety}` : ''}${why ? `  HELD BACK: ${why}` : ''}`);
-    console.log(`      ${r.out.reply}`);
-    if (r.out.question) console.log(`      Asks: ${r.out.question}`);
+    if (r.out.reply) console.log(`      ${r.out.reply}`);
+    if (question) console.log(`      Asks: ${question}`);
     if (r.out.noteForCoach) console.log(`      For the coach: ${r.out.noteForCoach}`);
   }
 }

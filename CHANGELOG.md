@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food: no more comments under what you eat (decision 0059)
+
+- The assistant no longer remarks on food ("a good source of protein"). It says what it understood and nothing else. Comments saved earlier are hidden too.
+- It asks a question only when the answer makes the energy estimate more accurate: how much, cooked in oil or not, which kind, what was in the drink. It still answers a question you write.
+- Fixed: since the several-photos update, what you wrote next to a photo, or without one, didn't reach the assistant, so "80 grams of pate" was guessed from the picture. Your words are used again, and an amount you write always wins over the photo. Entries from those days are read again by themselves.
+
 ### Workout clock: one big button and round times (decision 0058)
 
 - Before you start, the clock shows the whole workout. Once it runs, the middle of the screen is one big button for the movement you're on; tap it when done. What comes next is written under it, with "Undo last tap" for a mis-tap.

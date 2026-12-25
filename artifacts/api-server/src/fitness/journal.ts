@@ -12,7 +12,7 @@ import { MAX_PHOTOS, PHOTO_COUNT, photoAt } from './journal-photos';
 import { jpegFrom } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { forClient } from './balance';
-import { mayAsk, read, safetyFirst, type Food } from './journal-ai';
+import { mayAsk, mayReply, read, safetyFirst, type Food } from './journal-ai';
 import { checkGoal, chooseGoal, testInfo } from './food-test';
 import { answerWeek, weekFor } from './food-week';
 
@@ -43,10 +43,12 @@ export function numbersIn(n: Nutrition | null, seen: { shown: boolean; calories:
 }
 /** Safety kinds whose message is one of our fixed ones. */
 const SUPPORT = new Set(['self_harm', 'emergency', 'eating_disorder', 'restriction', 'medical', 'distress']);
+/** Remarks about food that were saved before decision 0059 stay in the database, but nobody is shown them. */
+export const replyShown = (e: Record<string, any>): string | null => ((e.safety && SUPPORT.has(e.safety)) || mayReply({ isFood: !!e.is_food, body: e.body }) ? e.reply ?? null : null);
 const entryOut = (e: Record<string, any>, seen: { shown: boolean; calories: boolean }): AppJournalEntry => ({
   id: e.id, kind: e.kind, at: new Date(e.at).toISOString(), date: e.day, body: e.body, photos: (e.photos as number) ?? 0, status: e.status,
   title: e.title ?? null, foods: ((e.foods as Food[] | null) ?? []).map((f) => (f.amount && !f.name.toLowerCase().includes(f.amount.toLowerCase()) ? `${f.name}, ${f.amount}` : f.name)),
-  reply: e.reply ?? null, question: e.question ?? null, answer: e.answer ?? null, rating: e.rating ?? null, numbers: numbersIn(e.nutrition ?? null, seen), support: !!e.safety && SUPPORT.has(e.safety) && !!e.reply,
+  reply: replyShown(e), question: e.question ?? null, answer: e.answer ?? null, rating: e.rating ?? null, numbers: numbersIn(e.nutrition ?? null, seen), support: !!e.safety && SUPPORT.has(e.safety) && !!e.reply,
   coachNote: e.coach_note ?? null, wrap: (e.wrap as JournalWrap | null) ?? null, complete: !!e.complete,
 });
 const ENTRY = sql`e.*, e.date::text AS day, ${PHOTO_COUNT}`;

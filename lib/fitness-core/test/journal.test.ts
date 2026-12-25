@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addNutrition, checkInDue, costOf, foodNutrition, localClock, losingTooFast, lowIntake, numbersFor, pickFood, replyProblem, safetyMessage, scanSafety, weightTrend, holdsCompanion } from '../src';
+import { addNutrition, asksSomething, checkInDue, costOf, energyQuestion, foodNutrition, localClock, losingTooFast, lowIntake, numbersFor, pickFood, replyProblem, safetyMessage, scanSafety, weightTrend, holdsCompanion } from '../src';
 
 const egg = { kcal: 155, protein: 12.6, carbs: 1.1, fat: 10.6, fiber: 0 };
 
@@ -74,6 +74,20 @@ describe('Food Journal Companion rules (decision 0055)', () => {
     expect(replyProblem('About 25 g of protein.', { calories: false, numbers: true })).toBeNull();
     expect(replyProblem('Eggs and toast, a solid start with protein. Fruit would round it out.', off)).toBeNull();
     expect(replyProblem('Яйца и тост: хорошее начало.', off)).toBeNull();
+  });
+  it('asks only what makes the energy estimate better, and says nothing around it', () => {
+    expect(energyQuestion('Cooked in oil?', 'cooking_fat', 120)).toBe('Cooked in oil?');
+    expect(energyQuestion('Yogurt is a good protein source. Whole or fat-free?', 'kind', 90)).toBe('Whole or fat-free?');
+    expect(energyQuestion('Гречка богата клетчаткой. Сколько было каши?', 'amount', 150)).toBe('Сколько было каши?');
+    expect(energyQuestion('How did you feel after it?', 'none', 0)).toBeNull();
+    expect(energyQuestion('How did you feel after it?', 'feelings', 200)).toBeNull();
+    expect(energyQuestion('Was the lettuce romaine?', 'kind', 5)).toBeNull();
+    expect(energyQuestion('Cooked in oil?', 'cooking_fat', NaN)).toBeNull();
+    expect(energyQuestion('Liver is a rich source of iron.', 'amount', 200)).toBeNull();
+  });
+  it('knows when they asked something', () => {
+    for (const x of ['what can I eat before the 6pm workout', 'Lunch at 12. What now?', 'что съесть перед тренировкой', 'Можно кофе вечером']) expect(asksSomething(x)).toBe(true);
+    for (const x of ['', 'two boiled eggs', 'whatever was left', 'I ate how I wanted', 'борщ со сметаной', 'какао']) expect(asksSomething(x)).toBe(false);
   });
   it('one evening email, only when nothing was written, and it gives up after three', () => {
     const f = { on: true, hold: false, paused: false, hour: 19, localHour: 19, wroteToday: false, sentToday: false, unanswered: 0 };

@@ -185,6 +185,18 @@ export function replyProblem(text: string, opts: { calories: boolean; numbers: b
   return null;
 }
 
+/** What a question may be about: things that move the energy estimate. */
+export const QUESTION_ABOUT = ['none', 'amount', 'cooking_fat', 'kind', 'drink', 'extras'] as const;
+/** Two likely answers must be at least this many calories apart, or the question isn't worth their time. */
+export const QUESTION_WORTH = 50;
+/** The question alone, without any remark around it, or null when its answer wouldn't make the energy estimate better. */
+export function energyQuestion(text: string, about: string, kcalApart: number): string | null {
+  if (about === 'none' || !(QUESTION_ABOUT as readonly string[]).includes(about) || !(kcalApart >= QUESTION_WORTH)) return null;
+  return text.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).find((x) => x.endsWith('?')) ?? null;
+}
+/** Did they ask something? Only then may Claude write back in its own words. */
+export const asksSomething = (text: string) => /\?|(^|[.!\n]\s*)(what|which|how|should|can|could|would|is it|why|что|чем|как|какой|какая|какие|какую|можно|нужно ли|стоит ли|сколько|почему|зачем)(?![\p{L}])/iu.test(text);
+
 // ---------- reminders ----------
 
 /** After this many evening emails in a row with nothing written after them, they stop and the coach sees it. */
