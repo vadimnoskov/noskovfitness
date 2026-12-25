@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Web app: an open app picks up every update
+
+- The app reloads itself after a new version is published, but it missed updates that changed only some of its files, so a phone that kept it open showed the old screens. It now notices every change. It still never reloads while you log, time a workout or sign up.
+
 ### Your balance: the first dots sit in the middle
 
 - In the first days the dots only mark your days, but they were drawn near the top, next to "Eating more than you use". Now they sit in the middle, and the page says it's too early to tell which side you're on. The coach's graph too.
