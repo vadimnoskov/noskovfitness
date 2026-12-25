@@ -61,7 +61,7 @@ export function Chip({ label, tone }: { label: string; tone?: 'teal' | 'accent' 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ gap: 4, flexGrow: 1, flexBasis: 90 }}>
+    <View style={{ gap: 4, flexGrow: 1, flexBasis: props.multiline ? 'auto' : 90 }}>
       <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.mute }}>{label}</Text>
       <TextInput placeholderTextColor={c.mute} accessibilityLabel={label} {...props}
         style={[{ fontFamily: fonts.body, fontSize: 18, color: c.ink, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 48, paddingHorizontal: 12 }, props.style]} />
