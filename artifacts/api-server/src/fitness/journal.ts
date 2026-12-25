@@ -8,6 +8,7 @@ import { addNutrition, foodNutrition, losingTooFast, lowIntake, numbersFor, roun
 import type { AppJournal, AppJournalEntry, AppJournalNote, AppJournalStart, JournalNumbers, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
+import { MAX_PHOTOS, PHOTO_COUNT, photoAt } from './journal-photos';
 import { jpegFrom } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { forClient } from './balance';
@@ -43,12 +44,12 @@ export function numbersIn(n: Nutrition | null, seen: { shown: boolean; calories:
 /** Safety kinds whose message is one of our fixed ones. */
 const SUPPORT = new Set(['self_harm', 'emergency', 'eating_disorder', 'restriction', 'medical', 'distress']);
 const entryOut = (e: Record<string, any>, seen: { shown: boolean; calories: boolean }): AppJournalEntry => ({
-  id: e.id, kind: e.kind, at: new Date(e.at).toISOString(), date: e.day, body: e.body, hasPhoto: !!e.has_photo, status: e.status,
+  id: e.id, kind: e.kind, at: new Date(e.at).toISOString(), date: e.day, body: e.body, photos: (e.photos as number) ?? 0, status: e.status,
   title: e.title ?? null, foods: ((e.foods as Food[] | null) ?? []).map((f) => (f.amount && !f.name.toLowerCase().includes(f.amount.toLowerCase()) ? `${f.name}, ${f.amount}` : f.name)),
   reply: e.reply ?? null, question: e.question ?? null, answer: e.answer ?? null, rating: e.rating ?? null, numbers: numbersIn(e.nutrition ?? null, seen), support: !!e.safety && SUPPORT.has(e.safety) && !!e.reply,
   coachNote: e.coach_note ?? null, wrap: (e.wrap as JournalWrap | null) ?? null, complete: !!e.complete,
 });
-const ENTRY = sql`e.*, e.date::text AS day, EXISTS (SELECT 1 FROM journal_photos p WHERE p.entry_id = e.id) AS has_photo`;
+const ENTRY = sql`e.*, e.date::text AS day, ${PHOTO_COUNT}`;
 const mine = async (user: User, id: string) => {
   if (!UUID.test(id)) throw new InputError('That entry is not here any more.', 404);
   const [e] = await sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.id = ${id} AND e.athlete_id = ${user.id}`;
@@ -124,28 +125,34 @@ export function plainJpeg(b: Buffer): Buffer {
   return Buffer.concat(keep);
 }
 
-export async function add(user: User, i: { clientId: string; date: string; body: string; photo?: string; usualId?: string; seconds?: number; timeZone?: string }): Promise<AppJournalEntry> {
+export async function add(user: User, i: { clientId: string; date: string; body: string; photo?: string; photos?: string[]; usualId?: string; seconds?: number; timeZone?: string }): Promise<AppJournalEntry> {
   const s = await active(user), day = journalDay(i.date), body = i.body.trim().slice(0, 2000);
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(i.clientId)) throw new InputError('Invalid request.');
   if (i.timeZone && i.timeZone !== s.timeZone) await sql`UPDATE companion_settings SET time_zone = ${zone(i.timeZone)} WHERE athlete_id = ${user.id}`;
   const usual = i.usualId && UUID.test(i.usualId) ? (await sql`SELECT * FROM journal_foods WHERE id = ${i.usualId} AND athlete_id = ${user.id}`)[0] : undefined;
-  const photo = i.photo ? jpegFrom(i.photo) : null;
-  if (i.photo && !photo) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
-  if (!body && !photo && !usual) throw new InputError('Write what you had, or add a photo.');
+  // `photo` is how the app sent it before there could be several.
+  const sent = i.photos ?? (i.photo ? [i.photo] : []), photos = sent.map(jpegFrom).filter((b) => b !== null);
+  if (sent.length > MAX_PHOTOS) throw new InputError(`Up to ${MAX_PHOTOS} photos in one entry.`);
+  if (photos.length < sent.length) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+  if (!body && !photos.length && !usual) throw new InputError('Write what you had, or add a photo.');
   const [n] = await sql`SELECT count(*)::int AS n FROM journal_entries WHERE athlete_id = ${user.id} AND date = ${day}`;
   if ((n!.n as number) >= 60) throw new InputError("That's a lot for one day. Add the rest to one of the entries.");
   const seconds = i.seconds && i.seconds > 0 && i.seconds < 3600 ? Math.round(i.seconds * 10) / 10 : null;
-  const foods = (usual?.foods as Food[] | undefined) ?? [], mode = usual ? 'usual' : photo ? 'photo' : 'text';
+  const foods = (usual?.foods as Food[] | undefined) ?? [], mode = usual ? 'usual' : photos.length ? 'photo' : 'text';
   const made = await sql.begin(async (tx) => {
     const [e] = await tx`INSERT INTO journal_entries (athlete_id, client_id, date, body, mode, seconds, status, title, is_food, foods, nutrition)
       VALUES (${user.id}, ${i.clientId}, ${day}, ${usual ? body || (usual.name as string) : body}, ${mode}, ${seconds}, ${usual ? 'done' : s.hold ? 'saved' : 'pending'}, ${usual ? (usual.name as string) : null}, ${!!usual}, ${tx.json(foods as never)}, ${usual ? tx.json(addNutrition(foods.map(foodNutrition)) as never) : null})
       ON CONFLICT (athlete_id, client_id) DO NOTHING RETURNING id`;
-    if (e && photo) { const b = plainJpeg(photo); await tx`INSERT INTO journal_photos (entry_id, data, bytes) VALUES (${e.id}, ${b.toString('base64')}, ${b.length})`; }
+    if (e) for (const [n, p] of photos.entries()) {
+      const b = plainJpeg(p), data = b.toString('base64');
+      if (n === 0) await tx`INSERT INTO journal_photos (entry_id, data, bytes) VALUES (${e.id}, ${data}, ${b.length})`;
+      else await tx`INSERT INTO journal_more_photos (entry_id, position, data, bytes) VALUES (${e.id}, ${n}, ${data}, ${b.length})`;
+    }
     return e?.id as string | undefined;
   });
   if (made) {
     if (usual) await sql`UPDATE journal_foods SET uses = uses + 1, last_used = now() WHERE id = ${usual.id}`;
-    await log(user.id, 'client', 'entry', { mode, seconds, date: day });
+    await log(user.id, 'client', 'entry', { mode, seconds, date: day, ...(photos.length > 1 ? { photos: photos.length } : {}) });
     if (body) await safetyFirst(s, made, body, user.language);
   }
   const [e] = await sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.athlete_id = ${user.id} AND e.client_id = ${i.clientId}`;
@@ -171,7 +178,7 @@ export async function change(user: User, i: { id: string; action: 'answer' | 'sk
       break;
     case 'skip': await sql`UPDATE journal_entries SET answer = '' WHERE id = ${i.id}`; await log(user.id, 'client', 'skipped'); break;
     case 'edit':
-      if (!text && !e.has_photo) throw new InputError('Write something first.');
+      if (!text && !e.photos) throw new InputError('Write something first.');
       // Read again from scratch; what was understood stays on screen until then.
       await sql`UPDATE journal_entries SET body = ${text}, answer = NULL, question = NULL, reply = NULL, rating = NULL, status = ${again} WHERE id = ${i.id}`;
       await log(user.id, 'client', 'corrected');
@@ -264,11 +271,11 @@ export async function answerNote(user: User, i: { date: string; id: string; repl
   return view(user, journalDay(i.date));
 }
 
-export async function photo(user: User, id: string): Promise<{ photo: string }> {
+export async function photo(user: User, id: string, n = 0): Promise<{ photo: string }> {
   await mine(user, id);
-  const [p] = await sql`SELECT data FROM journal_photos WHERE entry_id = ${id}`;
+  const p = await photoAt(id, n);
   if (!p) throw new InputError('Photo not found.', 404);
-  return { photo: `data:image/jpeg;base64,${p.data as string}` };
+  return { photo: `data:image/jpeg;base64,${p}` };
 }
 
 /** Everything they wrote goes, with what was made from it. The Journal then starts over with the first screen. */

@@ -1970,6 +1970,7 @@ paths:
       summary: "One of my journal photos"
       parameters:
         - { in: query, name: id, required: true, schema: { type: string } }
+        - { in: query, name: n, schema: { type: integer }, description: "Which one, from 0" }
       responses:
         "200":
           description: OK
@@ -2198,14 +2199,14 @@ components:
         stress: { type: [integer, "null"] }
     AppJournalEntry:
       type: object
-      required: [id, kind, at, date, body, hasPhoto, status, title, foods, reply, question, answer, rating, numbers, support, coachNote, wrap, complete]
+      required: [id, kind, at, date, body, photos, status, title, foods, reply, question, answer, rating, numbers, support, coachNote, wrap, complete]
       properties:
         id: { type: string }
         kind: { type: string, enum: [entry, wrap] }
         at: { type: string }
         date: { type: string }
         body: { type: string }
-        hasPhoto: { type: boolean }
+        photos: { type: integer, description: "How many photos it has" }
         status: { type: string, enum: [pending, done, failed, saved] }
         title: { type: [string, "null"] }
         foods: { type: array, items: { type: string }, description: "What it understood, e.g. 2 boiled eggs" }
@@ -2380,7 +2381,8 @@ components:
         clientId: { type: string }
         date: { type: string }
         body: { type: string }
-        photo: { type: string, description: "JPEG, base64" }
+        photo: { type: string, description: "JPEG, base64. One photo, from app versions before photos" }
+        photos: { type: array, items: { type: string }, description: "Up to six JPEGs of one meal, base64" }
         usualId: { type: string }
         seconds: { type: number, description: "How long writing it took" }
         timeZone: { type: string }
@@ -2649,13 +2651,13 @@ components:
         seconds: { type: [number, "null"] }
     CoachJournalEntry:
       type: object
-      required: [id, kind, at, body, hasPhoto, status, isFood, reading, answer, rating, safety, coachNote, wrap, complete, compare]
+      required: [id, kind, at, body, photos, status, isFood, reading, answer, rating, safety, coachNote, wrap, complete, compare]
       properties:
         id: { type: string }
         kind: { type: string, enum: [entry, wrap] }
         at: { type: string }
         body: { type: string }
-        hasPhoto: { type: boolean }
+        photos: { type: integer, description: "How many photos it has" }
         status: { type: string }
         isFood: { type: boolean }
         reading: { $ref: "#/components/schemas/CoachJournalReading" }

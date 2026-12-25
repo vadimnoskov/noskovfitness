@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { cached, remember, useLive } from '@/lib/live';
 import { newClientId } from '@/lib/outbox';
-import { pickPhoto, type PickedPhoto } from '@/lib/pick-photo';
+import { pickPhotos, type PickedPhoto } from '@/lib/pick-photo';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
@@ -157,11 +157,13 @@ function Days({ days, date, today, onPick }: { days: AppJournal['days']; date: s
   );
 }
 
+const MAX_PHOTOS = 6;
+
 function Composer({ date, usual, onSaved }: { date: string; usual: AppJournal['usual']; onSaved: (e: AppJournalEntry) => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same id until it is saved, so a second tap after a lost connection can't save it twice.
@@ -173,30 +175,37 @@ function Composer({ date, usual, onSaved }: { date: string; usual: AppJournal['u
     setBusy(true); setError(null);
     try {
       const e = await api.journalAdd({ clientId: usualId ? newClientId() : id.current, date, body: usualId ? '' : text.trim(), timeZone: timeZone(),
-        ...(usualId ? { usualId } : { ...(photo ? { photo: photo.base64 } : {}), ...(began.current ? { seconds: (Date.now() - began.current) / 1000 } : {}) }) });
-      if (!usualId) { setText(''); setPhoto(null); id.current = newClientId(); began.current = null; }
+        ...(usualId ? { usualId } : { ...(photos.length ? { photos: photos.map((p) => p.base64) } : {}), ...(began.current ? { seconds: (Date.now() - began.current) / 1000 } : {}) }) });
+      if (!usualId) { setText(''); setPhotos([]); id.current = newClientId(); began.current = null; }
       onSaved(e);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const pick = async () => {
     start(); setError(null);
-    try { const p = await pickPhoto({ max: 1000, compress: 0.7 }); if (p) setPhoto(p); } catch (e) { setError((e as Error).message); }
+    try { const more = await pickPhotos({ max: 1000, compress: 0.7, limit: MAX_PHOTOS - photos.length }); setPhotos((now) => [...now, ...more].slice(0, MAX_PHOTOS)); } catch (e) { setError((e as Error).message); }
   };
   return (
     <Card>
       <H2>{t('What did you have?')}</H2>
       <TextBox value={text} onChange={(v) => { start(); setText(v); }} label={t('What did you have?')} placeholder={t('For example: two eggs, toast with butter, coffee')} />
-      {photo ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Image source={{ uri: photo.uri }} accessibilityLabel={t('Your photo')} style={{ width: 72, height: 72, borderRadius: 12, backgroundColor: c.sand }} />
-          <Link title={t('Remove photo')} tone="mute" onPress={() => setPhoto(null)} />
+      {photos.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {photos.map((p, n) => (
+            <View key={p.uri}>
+              <Image source={{ uri: p.uri }} accessibilityLabel={t('Photo {n} of {of}', { n: n + 1, of: photos.length })} style={{ width: 88, height: 88, borderRadius: 12, backgroundColor: c.sand }} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Remove photo {n}', { n: n + 1 })} disabled={busy} hitSlop={8} onPress={() => setPhotos((now) => now.filter((x) => x !== p))}
+                style={{ position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.65)' }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#FFFFFF' }}>×</Text>
+              </Pressable>
+            </View>
+          ))}
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title={photo ? t('Other photo') : t('Photo')} kind="quiet" style={{ flex: 1 }} onPress={() => void pick()} />
-        <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!text.trim() && !photo} onPress={() => void save()} />
+        <Button title={photos.length ? t('Add a photo') : t('Photo')} kind="quiet" style={{ flex: 1 }} disabled={busy || photos.length >= MAX_PHOTOS} onPress={() => void pick()} />
+        <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!text.trim() && !photos.length} onPress={() => void save()} />
       </View>
-      <Small>{t('Or tap the microphone on your keyboard and say it. A photo of the label works for packaged food.')}</Small>
+      <Small>{photos.length ? t('Up to {n} photos of the same meal go into one entry.', { n: MAX_PHOTOS }) : t('Or tap the microphone on your keyboard and say it. A photo of the label works for packaged food.')}</Small>
       {usual.length ? (
         <View style={{ gap: 6 }}>
           <Small>{t('Your usual, one tap')}</Small>
