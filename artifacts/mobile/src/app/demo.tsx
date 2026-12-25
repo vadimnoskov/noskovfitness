@@ -23,7 +23,7 @@ export default function Demo() {
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <Stack.Screen options={{ title: name ?? 'Demo' }} />
       <Pressable style={{ flex: 1 }} onPress={toggle} accessibilityRole="button" accessibilityLabel={paused ? t('Play') : t('Pause')}>
-        <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} />
+        <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} playsInline />
         {paused ? (
           <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
             <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, overflow: 'hidden' }}>{t('Paused. Tap to play')}</Text>
