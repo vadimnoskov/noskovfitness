@@ -7,7 +7,7 @@ import { rxContext, forgetRxContext, weaknessContext, learnedContext, forgetLear
 import { lightDays, implementsOf } from './warmups';
 import { stimulusFor, individualRx, starterDay, toDumbbell, toMinimal, toIndoor, DB_RX, MIN_RX, type Track, isSingleRepMax, weaknessWork, skillFamiliesToday, amountsMissing } from '@workspace/fitness-core';
 import { sql, refreshWorkoutTags, syncFollower } from '@workspace/fitness-db';
-import { nameOf, deriveTags, personalize, withCap, coachingNotes, recentResults, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
+import { nameOf, deriveTags, personalize, withCap, coachingNotes, recentResults, compareResult, bestOf, prescribedReps, type Comparison, type PastResult, type Workout, type Result, type LiftSet, type MovementPrescription, type ScoreType, type LoadProfile, type EquipmentProfile } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { programOfAthlete, visibleAthleteIds, coachesAthlete, GROUP_ID } from './data';
 import { noteFor, type NoteArgs } from './ai-notes';
@@ -297,7 +297,7 @@ export interface LogInput {
   /** Made by the phone for each new result: saving the same clientId again returns the first save. */
   clientId?: string;
   asPrescribed: boolean; completed: boolean;
-  score: { timeSec?: number; rounds?: number; reps?: number; loads?: number[]; distanceM?: number; calories?: number };
+  score: { timeSec?: number; rounds?: number; reps?: number; loads?: number[]; sets?: LiftSet[]; distanceM?: number; calories?: number };
   /** Weights actually used, per movement index, in the athlete's units. */
   loads?: { index: number; value: number; unit?: 'lb' | 'kg' }[];
   /** What was changed when not Rx (e.g. "jumping pull-ups, 35 lb"). */
@@ -314,12 +314,23 @@ const num = (v: unknown, max: number) => {
   return n;
 };
 
+/** A heavy day's sets as sent by the phone, with only sensible values kept. */
+export function cleanSets(sets: LiftSet[] | undefined): LiftSet[] {
+  return (sets ?? []).slice(0, 100).flatMap((x) => {
+    const load = num(x.load, 2000), reps = num(x.reps, 1000), rest = num(x.restSec, 6 * 3600), lift = num(x.lift, 20);
+    if (load === undefined || reps === undefined) return [];
+    return [{ load, reps: Math.round(reps), ...(x.warmUp ? { warmUp: true } : {}), ...(x.missed ? { missed: true } : {}),
+      ...(rest !== undefined ? { restSec: Math.round(rest) } : {}), ...(lift ? { lift: Math.floor(lift) } : {}) }];
+  });
+}
+
 /** Keep only the score fields that make sense for this workout's score type. */
 export function cleanScore(type: ScoreType, s: LogInput['score'], completed: boolean): Result['score'] {
   const out: Result['score'] = {};
   const timeSec = num(s.timeSec, 6 * 3600), rounds = num(s.rounds, 1000), reps = num(s.reps, 100000);
   const distanceM = num(s.distanceM, 500000), calories = num(s.calories, 10000);
   const loads = (s.loads ?? []).map((l) => num(l, 2000)).filter((l): l is number => l !== undefined);
+  const sets = cleanSets(s.sets);
   switch (type) {
     case 'time':
       if (completed) { if (!timeSec) throw new InputError('Enter your time.'); out.timeSec = timeSec; }
@@ -332,11 +343,13 @@ export function cleanScore(type: ScoreType, s: LogInput['score'], completed: boo
     case 'load':
       if (!loads.length) throw new InputError('Enter at least one weight.');
       out.loads = loads;
+      if (sets.length) out.sets = sets;
       break;
     case 'reps': if (reps === undefined) throw new InputError('Enter your reps.'); out.reps = reps; break;
     case 'distance': if (!distanceM) throw new InputError('Enter the distance.'); out.distanceM = distanceM; break;
     case 'calories': if (!calories) throw new InputError('Enter the calories.'); out.calories = calories; break;
-    case 'none': break;
+    // A lift on the clock written without a score keeps the weights that were logged.
+    case 'none': if (loads.length) { out.loads = loads; if (sets.length) out.sets = sets; } break;
   }
   return out;
 }
@@ -353,11 +366,17 @@ export async function logResult(user: User, input: LogInput): Promise<{ ok: true
   const [w] = await sql`SELECT id, name, structure, movements, score_type, benchmark FROM workouts WHERE id = ${input.workoutId}`;
   if (!w) throw new InputError('Workout not found.', 404);
   if (input.resultId) {
-    const [old] = await sql`SELECT athlete_id, workout_id, source, day_id FROM results WHERE id = ${input.resultId}`;
+    const [old] = await sql`SELECT athlete_id, workout_id, source, day_id, score FROM results WHERE id = ${input.resultId}`;
     if (!old) throw new InputError('Result not found.', 404);
     if (old.source !== 'app') throw new InputError('Imported history cannot be edited here.', 403);
     if (old.athlete_id !== input.athleteId || old.workout_id !== input.workoutId) throw new InputError('That result is for another person or workout.');
     input = { ...input, dayId: old.day_id ?? undefined };
+    // The console's form doesn't show the recorded sets (or the weights of a lift written without a score): keep them
+    // when the weights weren't changed.
+    const was = old.score as Result['score'], sent = input.score.loads;
+    if (was?.loads?.length && !input.score.sets && (w.score_type === 'none' && !sent?.length || JSON.stringify(sent) === JSON.stringify(was.loads))) {
+      input = { ...input, score: { ...input.score, loads: was.loads, ...(was.sets ? { sets: was.sets } : {}) } };
+    }
   }
   if (input.dayId) {
     const [d] = await sql`SELECT id FROM program_days WHERE id = ${input.dayId}`;

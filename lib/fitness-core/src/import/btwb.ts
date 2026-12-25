@@ -38,8 +38,16 @@ export function capFromText(text: string | undefined | null): number | undefined
   return n > 0 && n <= 120 ? n : undefined;
 }
 
-/** A for-time structure with the time cap from the workout's text, when one is written and none is set. */
+/**
+ * A structure with what only the workout's text says, when it isn't set: a for-time workout's time cap, and the rest
+ * between heavy sets ("Rest 1:30 between sets"; a rest with no "between sets" may belong to something else in the text).
+ */
 export function withCap<S extends Structure>(s: S, text: string | undefined | null): S {
+  if (s.kind === 'sets' && !s.restSec && text) {
+    const line = text.split('\n').find((l) => /\b(?:between|after)\s+(?:each\s+|every\s+|all\s+|the\s+)?(?:heavy\s+|working\s+|work\s+)?sets?\b/i.test(l));
+    const rest = line ? restSecIn(line) : undefined;
+    return rest ? { ...s, restSec: rest } : s;
+  }
   if (s.kind !== 'for-time' || s.capMin) return s;
   const cap = capFromText(text);
   return cap ? { ...s, capMin: cap } : s;

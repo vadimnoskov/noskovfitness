@@ -3,7 +3,7 @@
  * (text lines written BTWB style, scores as text, a log form description). The phone shows these as they come and
  * never needs the engine's internal workout objects. The shapes are in lib/api-spec (App*).
  */
-import { nameOf, liftSets, scoreText, workoutLines, workoutTitle, toIndoor, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
+import { nameOf, liftPlan, liftSets, scoreText, workoutLines, workoutTitle, toIndoor, bestOf, scoreValue, estimateMinutes, workMinutes, FAMILY_BY_ID, demoFile, type Workout, type Result, type Stimulus, type MovementPrescription, type Comparison, type WorkoutTags, type Implement } from '@workspace/fitness-core';
 import { liveDemoFor, mediaBase } from './demos';
 import { personToday, visibleThrough } from './ahead';
 import { sql, syncFollower, mondayOf } from '@workspace/fitness-db';
@@ -49,14 +49,14 @@ const editOf = (r: Row): AppResult['edit'] => {
 const resultOf = (r: Row): AppResult => ({
   id: r.id, date: r.date, workoutId: r.workout.id, dayId: r.dayId ?? null, title: workoutTitle(r.workout),
   score: scoreText({ score: r.score, completed: r.completed }, r.performed ?? r.workout), rx: !!r.rx, completed: !!r.completed,
-  notes: r.notes ?? null, editable: !!r.editable, edit: editOf(r),
+  notes: r.notes ?? null, editable: !!r.editable, edit: editOf(r), ...(r.score?.sets?.length ? { sets: r.score.sets } : {}),
 });
 
 /** An earlier result on the same workout (previousOn has no workout columns: the workout is known). */
 const pastOf = (p: Past, w: Workout, dayId?: string | null): AppResult => ({
   id: p.id, date: p.date, workoutId: w.id, dayId: dayId ?? null, title: workoutTitle(w),
   score: scoreText({ score: p.score, completed: p.completed } as Pick<Result, 'score' | 'completed'>, w), rx: !!p.rx, completed: !!p.completed,
-  notes: p.notes ?? null, editable: false,
+  notes: p.notes ?? null, editable: false, ...((p.score as Result['score'])?.sets?.length ? { sets: (p.score as Result['score']).sets } : {}),
 });
 
 const loadOf = (m: MovementPrescription, sex: 'male' | 'female') => {
@@ -68,11 +68,14 @@ const loadOf = (m: MovementPrescription, sex: 'male' | 'female') => {
 /** What the log sheet needs: the score type, the time cap, each movement's weight (to change if scaled), lift sets. */
 export function logFormOf(w: Workout, sex: 'male' | 'female'): AppLogForm {
   const s = w.structure;
+  const lift = liftPlan(w) ?? null;
   return {
-    scoreType: w.scoreType,
+    // A lift every 2 minutes may be written without a score; its weights are the score.
+    scoreType: lift ? 'load' : w.scoreType,
+    lift,
     capMin: s.kind === 'for-time' && s.capMin ? s.capMin : null,
     movements: w.movements.map((m, index) => ({ index, name: nameOf(m.movement), load: loadOf(m, sex) })),
-    lifts: liftSets(w)?.map((l) => ({ index: l.index, name: l.name, sets: l.scheme.length })) ?? null,
+    lifts: liftSets(w)?.map((l) => ({ index: l.index, name: l.name, sets: l.scheme.length })) ?? (lift?.kind === 'max' || !lift ? null : [{ index: 0, name: lift.sets[0]!.name, sets: lift.sets.length }]),
   };
 }
 

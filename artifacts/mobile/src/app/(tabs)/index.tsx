@@ -98,7 +98,7 @@ function Today() {
     if (!me) return null;
     const v = indoor && w.indoor ? w.indoor : null;
     return {
-      athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: v?.title ?? w.title, lines: v?.lines ?? w.lines, log: v?.log ?? w.log, units: me.user.units,
+      athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: v?.title ?? w.title, lines: v?.lines ?? w.lines, log: v?.log ?? w.log, units: me.user.units, female: me.user.sex === 'female', ...(w.previous[0] ? { last: w.previous[0] } : {}),
       countdownMin: v ? (v.log.scoreType === 'rounds-reps' ? w.summary.countdownMin : null) : w.summary.countdownMin, demos: v?.demos ?? w.demos, ...(v ? { indoor: true } : {}),
     };
   };

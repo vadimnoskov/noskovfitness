@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AppResultEdit } from './appResultEdit';
+import type { LiftSet } from './liftSet';
 
 export interface AppResult {
   id: string;
@@ -22,6 +23,8 @@ export interface AppResult {
   notes: string | null;
   /** Entered in the app (imported history can't be changed) */
   editable: boolean;
+  /** Heavy days: every set, when recorded */
+  sets?: LiftSet[];
   /** What the log form needs to edit it (editable results only). */
   edit?: AppResultEdit | null;
 }
