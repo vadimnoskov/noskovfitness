@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { AppDemo } from '@workspace/api-zod';
@@ -8,7 +8,6 @@ import { useClockStyle } from '@/lib/clock-style';
 import { logTarget, setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, ErrorNote, Screen, Small } from '@/components/ui';
-import { DemoStrip } from '@/components/demos';
 import { Confetti } from '@/components/confetti';
 import { beep, unlockSound } from '@/lib/beep';
 import { useI18n } from '@/lib/i18n';
@@ -54,16 +53,15 @@ export function splitNotes(ends: number[], heading: string, scheme: number[] | n
 }
 
 const LEAD_SEC = 10;
-const HOLD_MS = 1000;
 
 /**
- * The workout in progress ("Let's go" on Today), decision 0058. Before the start: the whole workout and the demos, and
- * Start clock. Then a 10-second countdown with beeps, and a big clock with the round in an orange badge; the middle of
- * the screen is one big button for the movement you're on (tap it when done), the next one under it, and Now / Next
- * demo cards that open the clip full screen with the clock still running on top. Confetti on each tick, a bigger burst
- * and a "Round 3 done!" card at the end of a round. Pause is a small corner button you hold for a second, so a bump
- * can't stop the clock. When the last movement of the last round is ticked the clock stops; the round times go into
- * the log's Notes. The screen stays on (decision 0016).
+ * The workout in progress ("Let's go" on Today), decisions 0058 and 0061. One layout from the first second: the clock on
+ * top (0:00, or the time an AMRAP counts down from) with the round in an orange badge, and one big button in the middle.
+ * Before the start that button is Start clock; it counts 10 seconds down with beeps, then becomes the movement you're on
+ * (tap it when done), with the next one under it. Below: a card that opens the current movement's clip, or, on the simple
+ * timer, the whole workout. Confetti on each tick, a bigger burst and "Round 3 done!" at the end of a round. There is no
+ * pause. When the last movement of the last round is ticked the clock stops; the round times go into the log's Notes.
+ * The screen stays on (decision 0016).
  */
 export default function Session() {
   const screenOn = useScreenOn();
@@ -82,8 +80,7 @@ export default function Session() {
   const [complete, setComplete] = useState(false);
   const [flash, setFlash] = useState<{ round: number; split: number } | null>(null);
   const [burst, setBurst] = useState({ n: 0, big: false });
-  const [video, setVideo] = useState<{ demo: AppDemo; now: boolean } | null>(null);
-  const [holdHint, setHoldHint] = useState(false);
+  const [video, setVideo] = useState<AppDemo | null>(null);
   const box = useRef({ w: 0, h: 0 });
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -108,7 +105,6 @@ export default function Session() {
     return () => clearTimeout(id);
   }, [lead]);
   useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash(null), 1300); return () => clearTimeout(id); }, [flash]);
-  useEffect(() => { if (!holdHint) return; const id = setTimeout(() => setHoldHint(false), 2000); return () => clearTimeout(id); }, [holdHint]);
 
   if (!t) return <Screen><ErrorNote message={tx('Open a workout from Today first.')} /></Screen>;
 
@@ -128,8 +124,7 @@ export default function Session() {
   const cap = t.log.capMin;
   const cur = moves.findIndex((_, k) => !done[k]);
   const lastRound = total !== null ? rounds + 1 >= total : down === null && !hasRounds;
-  const before = !running && lead === null && elapsed === 0 && !complete;
-  const paused = !running && lead === null && elapsed > 0 && !complete && !over;
+  const ready = !running && lead === null && elapsed === 0 && !complete;
   const ended = complete || over;
   const reps = scheme ? scheme[Math.min(rounds, scheme.length - 1)] : undefined;
 
@@ -149,8 +144,9 @@ export default function Session() {
     : hasRounds ? tx('{n} rounds done · last one {time}', { n: rounds, time: clock(lastSplit) })
     : tx('Last round {time}', { time: clock(lastSplit) });
 
-  const startClock = () => { unlockSound(); if (elapsed === 0) setLead(LEAD_SEC); else setStartedAt(Date.now()); };
-  const pause = () => { if (running) { setBase(elapsed); setStartedAt(null); } };
+  const startClock = () => { unlockSound(); setLead(LEAD_SEC); };
+  // A double tap on Start clock must not cancel the countdown it just started.
+  const cancelStart = () => { if (lead !== null && lead < LEAD_SEC) setLead(null); };
   const finish = () => {
     const sec = Math.round(down !== null ? Math.min(elapsed, down) : elapsed);
     const notes = splitNotes(ends, tx('Round times:'), scheme);
@@ -188,186 +184,153 @@ export default function Session() {
 
   const demos = clockStyle === 'simple' ? undefined : t.demos;
   const nowDemo = demoFor(moves[cur], demos);
-  const nextDemo = nextLine ? demoFor(nextLine, demos) : null;
+  // The whole workout under NEXT: always on the simple timer, and when there is no clip for any of its movements.
+  const showList = !moves.some((m) => demoFor(m, demos));
+  const starting = ready || lead !== null;
   const timeText = over ? tx('Time!') : clock(down !== null ? down - elapsed : elapsed);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: t.title }} />
-      {before ? (
-        // Before the start: the whole workout as a reminder.
-        <>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            {headIsTitle ? <Text style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: c.ink }}>{head}</Text> : null}
-            {steps.map((l, i) => (
-              <View key={i} style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 }}>
-                <Text style={{ fontFamily: fonts.medium, fontSize: 18, lineHeight: 24, color: c.ink }}>{l}</Text>
-              </View>
-            ))}
-            {down !== null ? <Small>{tx('{n} min on the clock', { n: t.countdownMin! })}</Small> : cap ? <Small>{tx('Time cap {cap}:00', { cap })}</Small> : null}
-            <DemoStrip demos={demos} />
-          </ScrollView>
-          <View style={{ padding: 16, paddingBottom: 24, gap: 8, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            <Button title={tx('Start clock')} onPress={startClock} style={{ minHeight: 60, borderRadius: 30 }} />
-            <Small style={{ textAlign: 'center' }}>{screenOn ? `${tx('10 s to get ready')} · ${tx('the screen stays on')}` : tx('Your phone may dim. Set Auto-Lock to Never while you train.')}</Small>
-          </View>
-        </>
-      ) : (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          {/* The clock, the round and the pace. */}
-          <View style={{ alignItems: 'center', gap: 8 }}>
-            {lead !== null ? (
-              <>
-                <Text accessibilityLiveRegion="assertive" style={{ fontFamily: fonts.bold, fontSize: 84, lineHeight: 96, color: c.accent, fontVariant: ['tabular-nums'] }}>{lead}</Text>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.ink }}>{tx('Get ready')}</Text>
-              </>
-            ) : (
-              <>
-                <Text accessibilityRole="timer" accessibilityLabel={`${down !== null ? tx('Time left') : tx('Time')} ${timeText}`}
-                  style={{ fontFamily: fonts.bold, fontSize: 84, lineHeight: 96, color: paused ? c.mute : ended ? c.accent : c.ink, fontVariant: ['tabular-nums'] }}>{timeText}</Text>
-                {badge && !complete ? (
-                  <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.bold, fontSize: 24, color: paused ? c.mute : c.accentInk, backgroundColor: paused ? c.sand : c.accent, paddingHorizontal: 20, paddingVertical: 7, borderRadius: 999, overflow: 'hidden' }}>
-                    {paused ? `${tx('Paused')} · ${badge}` : badge}
-                  </Text>
-                ) : null}
-                {scheme && total !== null && !complete ? (
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {scheme.map((r, i) => (
-                      <Text key={i} style={{ fontFamily: fonts.bold, fontSize: 18, paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, overflow: 'hidden',
-                        backgroundColor: i < rounds ? c.teal : i === rounds ? c.accent : c.sand, color: i < rounds ? c.bg : i === rounds ? c.accentInk : c.mute }}>{r}</Text>
-                    ))}
-                  </View>
-                ) : null}
-                {paceLine ? <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.teal }}>{paceLine}</Text> : null}
-                {down !== null && !over ? <Small>{tx('left of {time}', { time: clock(down) })}</Small> : cap && !ended ? <Small>{tx('Time cap {cap}:00', { cap })}</Small> : null}
-              </>
-            )}
-            {running ? <HoldToPause onPause={pause} onTap={() => setHoldHint(true)} label={tx('Hold')} a11y={tx('Pause (press and hold)')} /> : null}
-          </View>
-          {holdHint ? <Small style={{ textAlign: 'center', color: c.accentSoftInk }}>{tx('Press and hold the pause button for a second to pause.')}</Small> : null}
-          {!screenOn ? <Small style={{ textAlign: 'center', color: c.accentSoftInk }}>{tx('Your phone may dim. Set Auto-Lock to Never while you train.')}</Small> : null}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+        {/* The clock, the round and the pace. */}
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Text accessibilityRole="timer" accessibilityLabel={`${down !== null ? tx('Time left') : tx('Time')} ${timeText}`}
+            style={{ fontFamily: fonts.bold, fontSize: 84, lineHeight: 96, color: ended ? c.accent : c.ink, fontVariant: ['tabular-nums'] }}>{timeText}</Text>
+          {badge && !complete ? (
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.bold, fontSize: 24, color: c.accentInk, backgroundColor: c.accent, paddingHorizontal: 20, paddingVertical: 7, borderRadius: 999, overflow: 'hidden' }}>
+              {badge}
+            </Text>
+          ) : null}
+          {scheme && total !== null && !complete ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {scheme.map((r, i) => (
+                <Text key={i} style={{ fontFamily: fonts.bold, fontSize: 18, paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, overflow: 'hidden',
+                  backgroundColor: i < rounds ? c.teal : i === rounds ? c.accent : c.sand, color: i < rounds ? c.bg : i === rounds ? c.accentInk : c.mute }}>{r}</Text>
+              ))}
+            </View>
+          ) : null}
+          {paceLine ? <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.teal }}>{paceLine}</Text> : null}
+          {down !== null && starting ? <Small>{tx('{n} min, counts down', { n: t.countdownMin! })}</Small> : down !== null && !over ? <Small>{tx('left of {time}', { time: clock(down) })}</Small> : cap && !ended ? <Small>{tx('Time cap {cap}:00', { cap })}</Small> : null}
+        </View>
+        {!screenOn ? <Small style={{ textAlign: 'center', color: c.accentSoftInk }}>{tx('Your phone may dim. Set Auto-Lock to Never while you train.')}</Small> : null}
 
-          {lead !== null ? (
-            <>
-              <Text style={{ textAlign: 'center', fontFamily: fonts.medium, fontSize: 20, color: c.mute }}>{tx('First up')}: {moves[0]}</Text>
-              <Button kind="quiet" title={tx('Cancel')} onPress={() => setLead(null)} />
-            </>
-          ) : paused ? (
-            <View style={{ gap: 12, marginTop: 24 }}>
-              <Button title={tx('Resume')} onPress={startClock} style={{ minHeight: 62, borderRadius: 31 }} />
-              <Button kind="quiet" title={tx('Start over')} onPress={reset} style={{ borderRadius: 26 }} />
-              <Button kind="quiet" title={tx('Finish and log')} onPress={finish} style={{ borderRadius: 26 }} />
+        {/* The big button: the movement you're on. */}
+        <View style={{ zIndex: 10 }} onLayout={(e) => { box.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }}>
+          {starting ? (
+            // Start clock, then the 10-second countdown, in the place of the movement button.
+            <Pressable accessibilityRole="button" accessibilityLabel={ready ? `${tx('Start clock')}. ${tx('10 seconds to get ready')}` : tx('Tap to cancel')} onPress={ready ? startClock : cancelStart}
+              style={({ pressed }) => ({ minHeight: 200, borderRadius: 28, backgroundColor: c.accent, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 })}>
+              {ready ? (
+                <>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: c.accentInk, textAlign: 'center' }}>{tx('Start clock')}</Text>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: c.accentInk, textAlign: 'center' }}>{tx('10 seconds to get ready')}</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.accentInk }}>{tx('Get ready')}</Text>
+                  <Text accessibilityLiveRegion="assertive" style={{ fontFamily: fonts.bold, fontSize: 84, lineHeight: 92, color: c.accentInk, fontVariant: ['tabular-nums'] }}>{lead}</Text>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.accentInk }}>{tx('Tap to cancel')}</Text>
+                </>
+              )}
+            </Pressable>
+          ) : ended ? (
+            <View style={{ minHeight: 200, borderRadius: 28, backgroundColor: c.tealSoft, borderWidth: 3, borderColor: c.teal, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 }}>
+              <Text style={{ fontSize: 44, color: c.teal }}>✓</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: c.tealInk, textAlign: 'center' }}>{over ? tx('Time!') : tx('All done!')}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: c.teal, textAlign: 'center' }}>{tx('Tap Finish to log it.')}</Text>
+            </View>
+          ) : flash ? (
+            <View accessibilityLiveRegion="assertive" style={{ minHeight: 200, borderRadius: 28, backgroundColor: c.tealSoft, borderWidth: 3, borderColor: c.teal, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 }}>
+              <Text style={{ fontSize: 44, color: c.teal }}>✓</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: c.tealInk, textAlign: 'center' }}>{scheme ? tx('Round of {n} done!', { n: scheme[flash.round - 1] ?? '' }) : tx('Round {n} done!', { n: flash.round })}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 20, color: c.teal }}>{clock(flash.split)}</Text>
             </View>
           ) : (
-            <>
-              {/* The big button: the movement you're on. */}
-              <View style={{ zIndex: 10 }} onLayout={(e) => { box.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }}>
-                {ended ? (
-                  <View style={{ minHeight: 200, borderRadius: 28, backgroundColor: c.tealSoft, borderWidth: 3, borderColor: c.teal, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 }}>
-                    <Text style={{ fontSize: 44, color: c.teal }}>✓</Text>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: c.tealInk, textAlign: 'center' }}>{over ? tx('Time!') : tx('All done!')}</Text>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: c.teal, textAlign: 'center' }}>{tx('Tap Finish to log it.')}</Text>
-                  </View>
-                ) : flash ? (
-                  <View accessibilityLiveRegion="assertive" style={{ minHeight: 200, borderRadius: 28, backgroundColor: c.tealSoft, borderWidth: 3, borderColor: c.teal, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 }}>
-                    <Text style={{ fontSize: 44, color: c.teal }}>✓</Text>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: c.tealInk, textAlign: 'center' }}>{scheme ? tx('Round of {n} done!', { n: scheme[flash.round - 1] ?? '' }) : tx('Round {n} done!', { n: flash.round })}</Text>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 20, color: c.teal }}>{clock(flash.split)}</Text>
-                  </View>
-                ) : (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${moves[cur] ?? ''}. ${tx('Tap when done')}`} onPress={tickOff}
-                    style={({ pressed }) => ({ minHeight: 200, borderRadius: 28, backgroundColor: pressed ? c.accentSoft : c.card, borderWidth: 3, borderColor: c.accent, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 20 })}>
-                    {reps !== undefined ? <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.accent }}>{tx('{n} reps', { n: reps })}</Text> : null}
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 40, color: c.ink, textAlign: 'center' }}>{moves[cur]}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.mute }} />
-                      <Text style={{ fontFamily: fonts.body, fontSize: 16, color: c.mute }}>{tx('Tap when done')}</Text>
-                    </View>
-                  </Pressable>
-                )}
-                <Confetti burst={burst.n} x={box.current.w / 2} y={box.current.h / 2} big={burst.big} />
-              </View>
-
-              {!ended ? (
-                <View style={{ alignItems: 'center', gap: 2 }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, letterSpacing: 1, color: c.mute }}>{tx('NEXT')}</Text>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 21, lineHeight: 27, color: c.mute, textAlign: 'center' }}>{nextLabel}</Text>
-                  {lastDone >= 0 && !flash ? (
-                    <Pressable accessibilityRole="button" onPress={undo} hitSlop={10} style={{ paddingVertical: 6, paddingHorizontal: 12 }}>
-                      <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: c.teal, textDecorationLine: 'underline' }}>{tx('Undo last tap')}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {!ended && (nowDemo || nextDemo) ? (
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <DemoCard demo={flash ? null : nowDemo} tag={tx('Now')} onOpen={(d) => setVideo({ demo: d, now: true })} />
-                  <DemoCard demo={nextDemo} tag={tx('Next')} dim onOpen={(d) => setVideo({ demo: d, now: false })} />
-                </View>
-              ) : null}
-
-              <View style={{ flexGrow: 1 }} />
-              {ended
-                ? <Button title={tx('Finish and log')} onPress={finish} style={{ minHeight: 60, borderRadius: 30 }} />
-                : <Button kind="quiet" title={tx('Finish early and log')} onPress={finish} style={{ borderRadius: 26 }} />}
-              {ended ? <Button kind="quiet" title={tx('Start over')} onPress={reset} style={{ borderRadius: 26 }} /> : null}
-            </>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${moves[cur] ?? ''}. ${tx('Tap when done')}`} onPress={tickOff}
+              style={({ pressed }) => ({ minHeight: 200, borderRadius: 28, backgroundColor: pressed ? c.accentSoft : c.card, borderWidth: 3, borderColor: c.accent, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 20 })}>
+              {reps !== undefined ? <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: c.accent }}>{tx('{n} reps', { n: reps })}</Text> : null}
+              <Text style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 40, color: c.ink, textAlign: 'center' }}>{moves[cur]}</Text>
+              <Text style={{ fontFamily: fonts.body, fontSize: 17, color: c.mute }}>{tx('Tap when done')}</Text>
+            </Pressable>
           )}
-        </ScrollView>
-      )}
+          <Confetti burst={burst.n} x={box.current.w / 2} y={box.current.h / 2} big={burst.big} />
+        </View>
+
+        {!ended ? (
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, letterSpacing: 1.5, color: c.mute }}>{starting ? tx('FIRST UP') : tx('NEXT')}</Text>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 22, lineHeight: 28, color: c.mute, textAlign: 'center' }}>{starting ? `${reps !== undefined ? `${reps} ` : ''}${moves[0] ?? ''}` : nextLabel}</Text>
+            {lastDone >= 0 && !flash ? (
+              <Pressable accessibilityRole="button" onPress={undo} hitSlop={10} style={{ paddingVertical: 6, paddingHorizontal: 12 }}>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: c.teal, textDecorationLine: 'underline' }}>{tx('Undo last tap')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {ended ? <View style={{ flexGrow: 1 }} />
+          : showList ? <WorkoutList head={headIsTitle ? head : undefined} lines={moves} current={starting || flash ? -1 : cur} />
+          : <>{nowDemo && !flash ? <DemoCard demo={nowDemo} onOpen={setVideo} /> : null}<View style={{ flexGrow: 1 }} /></>}
+        {ended
+          ? <Button title={tx('Finish and log')} onPress={finish} style={{ minHeight: 60, borderRadius: 30 }} />
+          : starting ? null : <Button kind="quiet" title={tx('Finish early and log')} onPress={finish} style={{ borderRadius: 26 }} />}
+        {ended ? <Button kind="quiet" title={tx('Start over')} onPress={reset} style={{ borderRadius: 26 }} /> : null}
+      </ScrollView>
 
       {video ? (
-        <ClockVideo demo={video.demo} time={timeText} badge={badge} running={running}
-          onDone={video.now ? () => { setVideo(null); tickOff(); } : undefined} onClose={() => setVideo(null)} />
+        <ClockVideo demo={video} time={lead !== null ? String(lead) : timeText} badge={badge} onClose={() => setVideo(null)} />
       ) : null}
     </View>
   );
 }
 
-/** The small pause button in the clock's corner: a tap only shows a hint; holding it for a second (the ring fills) pauses. */
-function HoldToPause({ onPause, onTap, label, a11y }: { onPause: () => void; onTap: () => void; label: string; a11y: string }) {
+/** The whole workout under NEXT, the movement you're on highlighted. It scrolls on its own when it doesn't fit. */
+function WorkoutList({ head, lines, current }: { head?: string; lines: string[]; current: number }) {
   const { c } = useTheme();
-  const fill = useRef(new Animated.Value(0)).current;
-  const grow = () => Animated.timing(fill, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }).start();
-  const stop = () => { fill.stopAnimation(); fill.setValue(0); };
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tops = useRef<number[]>([]);
+  // Keep the current movement in view.
+  useEffect(() => { if (current >= 0) list.current?.scrollTo({ y: Math.max(0, (tops.current[current] ?? 0) - 44), animated: true }); }, [current]);
   return (
-    <View style={{ position: 'absolute', right: 0, top: 10, alignItems: 'center', gap: 3 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={a11y} delayLongPress={HOLD_MS} onLongPress={() => { stop(); onPause(); }} onPress={onTap}
-        onPressIn={grow} onPressOut={stop} hitSlop={6}
-        style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, opacity: 0.85, transform: [{ scale: fill }] }} />
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          <View style={{ width: 4, height: 14, borderRadius: 1, backgroundColor: c.mute }} />
-          <View style={{ width: 4, height: 14, borderRadius: 1, backgroundColor: c.mute }} />
+    <ScrollView ref={list} nestedScrollEnabled style={{ flexGrow: 1, flexShrink: 0, flexBasis: 150, borderTopWidth: 1, borderColor: c.line }} contentContainerStyle={{ paddingVertical: 10 }}>
+      {head ? <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: c.ink, paddingHorizontal: 14, marginBottom: 4 }}>{head}</Text> : null}
+      {lines.map((l, i) => (
+        <View key={i} onLayout={(e) => { tops.current[i] = e.nativeEvent.layout.y; }} style={{ borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: i === current ? c.accentSoft : 'transparent' }}>
+          <Text style={{ fontFamily: i === current ? fonts.bold : fonts.body, fontSize: 17, lineHeight: 23, color: i === current ? c.ink : c.mute }}>{l}</Text>
         </View>
-      </Pressable>
-      <Text style={{ fontFamily: fonts.body, fontSize: 11, color: c.mute }}>{label}</Text>
-    </View>
+      ))}
+    </ScrollView>
   );
 }
 
-/** A Now / Next demo card under the big button; empty space when that movement has no clip. */
-function DemoCard({ demo, tag, dim, onOpen }: { demo: AppDemo | null; tag: string; dim?: boolean; onOpen: (d: AppDemo) => void }) {
+/** The current movement's demo, under NEXT. */
+function DemoCard({ demo, onOpen }: { demo: AppDemo; onOpen: (d: AppDemo) => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  if (!demo) return <View style={{ flex: 1 }} />;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('Watch Olga demo {name}', { name: demo.name })} onPress={() => onOpen(demo)} style={{ flex: 1, gap: 6, opacity: dim ? 0.8 : 1 }}>
-      <View style={{ height: 116, borderRadius: 16, overflow: 'hidden', backgroundColor: c.sand }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('Watch Olga demo {name}', { name: demo.name })} onPress={() => onOpen(demo)}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.sand : c.card })}>
+      <View style={{ width: 120, height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: c.sand }}>
         <Image source={{ uri: demo.poster }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-        <Text style={{ position: 'absolute', left: 8, top: 8, backgroundColor: 'rgba(255,255,255,0.92)', color: '#1A1A1A', fontFamily: fonts.bold, fontSize: 12, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' }}>{tag}</Text>
         <View style={{ position: 'absolute', right: 8, bottom: 8, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#fff', fontSize: 14, marginLeft: 2 }}>▶</Text>
         </View>
       </View>
-      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, color: c.ink }}>{demo.name}</Text>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1, color: c.mute }}>{t('SEE HOW')}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 27, color: c.ink }}>{demo.name}</Text>
+        <Text style={{ fontFamily: fonts.body, fontSize: 15, color: c.mute }}>{t('Tap to watch Olga')}</Text>
+      </View>
     </Pressable>
   );
 }
 
-/** A demo clip full screen during the workout: the clock and round stay on top and keep running. */
-function ClockVideo({ demo, time, badge, running, onDone, onClose }: { demo: AppDemo; time: string; badge: string | null; running: boolean; onDone?: () => void; onClose: () => void }) {
+/**
+ * Watching a movement during the workout: the clock and round on top, still running, the clip looping in the middle and
+ * one button back. `playsInline` keeps an iPhone from opening its own full-screen player over the clock.
+ */
+function ClockVideo({ demo, time, badge, onClose }: { demo: AppDemo; time: string; badge: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const player = useVideoPlayer(demo.video, (p) => { p.loop = true; p.muted = true; });
   useEffect(() => {
@@ -375,32 +338,21 @@ function ClockVideo({ demo, time, badge, running, onDone, onClose }: { demo: App
     player.play();
     return () => sub.remove();
   }, [player]);
-  const bar = 'rgba(12,10,20,0.8)';
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} presentationStyle="fullScreen">
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} />
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: 44, paddingHorizontal: 16, paddingBottom: 14, backgroundColor: bar, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
-            <Text accessibilityRole="timer" style={{ color: running ? '#fff' : '#B8B0A4', fontFamily: fonts.bold, fontSize: 44, lineHeight: 50, fontVariant: ['tabular-nums'] }}>{time}</Text>
-            {badge ? <Text style={{ backgroundColor: '#FF6A2B', color: '#1A1A1A', fontFamily: fonts.bold, fontSize: 16, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{badge}</Text> : null}
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Close video')} onPress={onClose} hitSlop={8}
-            style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 24, lineHeight: 26 }}>✕</Text>
-          </Pressable>
+      <View style={{ flex: 1, backgroundColor: '#0E0C16', paddingTop: 44, paddingHorizontal: 16, paddingBottom: 30, gap: 16 }}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Text accessibilityRole="timer" style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 64, lineHeight: 70, fontVariant: ['tabular-nums'] }}>{time}</Text>
+          {badge ? <Text style={{ backgroundColor: '#FF6A2B', color: '#1A1A1A', fontFamily: fonts.bold, fontSize: 20, paddingHorizontal: 16, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' }}>{badge}</Text> : null}
         </View>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 32, backgroundColor: bar, gap: 10 }}>
-          <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 22, textAlign: 'center' }}>{demo.name}</Text>
-          {onDone ? (
-            <Pressable accessibilityRole="button" onPress={onDone} style={{ minHeight: 58, borderRadius: 29, backgroundColor: '#FF6A2B', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#1A1A1A', fontFamily: fonts.bold, fontSize: 18 }}>{t('Done with this one')}</Text>
-            </Pressable>
-          ) : null}
-          <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 17 }}>{t('Back to the workout')}</Text>
-          </Pressable>
-        </View>
+        {/* Low Power Mode on an iPhone can hold the clip back; a tap starts it. */}
+        <Pressable accessibilityLabel={demo.name} onPress={() => player.play()} style={{ flex: 1, minHeight: 0, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000' }}>
+          <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} playsInline />
+        </Pressable>
+        <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{demo.name}</Text>
+        <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 60, borderRadius: 30, backgroundColor: '#FF6A2B', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#1A1A1A', fontFamily: fonts.bold, fontSize: 19 }}>{t('Back to the timer')}</Text>
+        </Pressable>
       </View>
     </Modal>
   );
