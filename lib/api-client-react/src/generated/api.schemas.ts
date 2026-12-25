@@ -55,7 +55,8 @@ export interface AppJournalEntry {
   at: string;
   date: string;
   body: string;
-  hasPhoto: boolean;
+  /** How many photos it has */
+  photos: number;
   status: AppJournalEntryStatus;
   /** @nullable */
   title: string | null;
@@ -455,8 +456,10 @@ export interface AppJournalEntryInput {
   clientId: string;
   date: string;
   body: string;
-  /** JPEG, base64 */
+  /** JPEG, base64. One photo, from app versions before photos */
   photo?: string;
+  /** Up to six JPEGs of one meal, base64 */
+  photos?: string[];
   usualId?: string;
   /** How long writing it took */
   seconds?: number;
@@ -1056,7 +1059,8 @@ export interface CoachJournalEntry {
   kind: CoachJournalEntryKind;
   at: string;
   body: string;
-  hasPhoto: boolean;
+  /** How many photos it has */
+  photos: number;
   status: string;
   isFood: boolean;
   reading: CoachJournalReading;
@@ -4185,6 +4189,10 @@ opened?: boolean;
 
 export type GetAppJournalPhotoParams = {
 id: string;
+/**
+ * Which one, from 0
+ */
+n?: number;
 };
 
 export type GetCoachCompanionParams = {

@@ -109,11 +109,14 @@ function Entry({ e, act, busy }: { e: CoachJournalEntry; act: Act; busy: boolean
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return (
     <div className="item">
-      <div className="row sp"><b>{e.kind === 'wrap' ? 'Evening wrap-up' : e.reading.title ?? (e.hasPhoto && !e.body ? 'Photo' : 'Entry')}</b>
+      <div className="row sp"><b>{e.kind === 'wrap' ? 'Evening wrap-up' : e.reading.title ?? (e.photos && !e.body ? 'Photo' : 'Entry')}</b>
         <span className="note">{new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}{e.rating === 1 ? ' · 👍 helpful' : e.rating === -1 ? ' · 👎 not helpful' : ''}</span></div>
       {e.safety ? <div><span className="pill p-or">Safety message shown</span></div> : null}
       {e.wrap ? <div>{([['Hunger', e.wrap.hunger], ['Energy', e.wrap.energy], ['Stress', e.wrap.stress]] as const).filter(([, v]) => v).map(([l, v]) => `${l} ${LEVEL[v!]}`).join(', ')}</div> : null}
-      {e.hasPhoto ? <img src={`${base}/api/fitness/coach-journal/photo?id=${e.id}`} alt="Photo of the food" loading="lazy" style={{ maxWidth: 320, maxHeight: 240, borderRadius: 12, objectFit: 'cover' }} /> : null}
+      {e.photos ? <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{Array.from({ length: e.photos }, (_, n) => {
+        const src = `${base}/api/fitness/coach-journal/photo?id=${e.id}&n=${n}`, one = e.photos === 1;
+        return <a key={n} href={src} target="_blank" rel="noreferrer"><img src={src} alt={one ? 'Photo of the food' : `Photo ${n + 1} of ${e.photos}`} loading="lazy" style={{ display: 'block', ...(one ? { maxWidth: 320, maxHeight: 240 } : { width: 160, height: 130 }), borderRadius: 12, objectFit: 'cover' }} /></a>;
+      })}</div> : null}
       {e.body ? <div style={{ whiteSpace: 'pre-wrap' }}>{e.body}</div> : null}
       <Reading x={e.reading} />
       {e.answer ? <div><span className="note">Answered: </span>{e.answer}</div> : null}

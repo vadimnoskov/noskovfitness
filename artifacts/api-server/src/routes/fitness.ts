@@ -1084,7 +1084,7 @@ router.post('/fitness/app/journal/note', wrap(async (req, res) => {
 router.get('/fitness/app/journal/photo', wrap(async (req, res) => {
   const p = GetAppJournalPhotoQueryParams.safeParse(req.query);
   if (!p.success) throw new logging.InputError('Photo not found.', 404);
-  return GetAppJournalPhotoResponse.parse(await journal.photo(userOf(res)!, p.data.id));
+  return GetAppJournalPhotoResponse.parse(await journal.photo(userOf(res)!, p.data.id, p.data.n));
 }));
 router.post('/fitness/app/journal/erase', wrap(async (req, res) => {
   const p = EraseAppJournalBody.safeParse(req.body);
@@ -1153,7 +1153,7 @@ router.get('/fitness/coach-journal', wrap(async (req, res) => {
   return GetCoachJournalResponse.parse(await journalCoach.journal(userOf(res)!, p.data.athleteId, p.data.days));
 }));
 router.get('/fitness/coach-journal/photo', wrap(async (req, res) => {
-  const bytes = await journalCoach.photo(userOf(res)!, String(req.query.id ?? ''));
+  const bytes = await journalCoach.photo(userOf(res)!, String(req.query.id ?? ''), Number(req.query.n ?? 0));
   res.type('image/jpeg').send(bytes);
   return undefined;
 }));

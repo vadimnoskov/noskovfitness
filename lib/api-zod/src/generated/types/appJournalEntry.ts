@@ -16,7 +16,8 @@ export interface AppJournalEntry {
   at: string;
   date: string;
   body: string;
-  hasPhoto: boolean;
+  /** How many photos it has */
+  photos: number;
   status: AppJournalEntryStatus;
   /** @nullable */
   title: string | null;

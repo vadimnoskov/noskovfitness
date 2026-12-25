@@ -8,4 +8,8 @@
 
 export type GetAppJournalPhotoParams = {
 id: string;
+/**
+ * Which one, from 0
+ */
+n?: number;
 };

@@ -569,6 +569,12 @@ export const journalPhotos = pgTable('journal_photos', {
   data: text('data').notNull(), bytes: integer('bytes').notNull(),
 });
 
+/** The second to sixth photo of the same meal; position starts at 1. */
+export const journalMorePhotos = pgTable('journal_more_photos', {
+  entryId: uuid('entry_id').notNull().references(() => journalEntries.id, { onDelete: 'cascade' }), position: integer('position').notNull(),
+  data: text('data').notNull(), bytes: integer('bytes').notNull(),
+}, (t) => [primaryKey({ columns: [t.entryId, t.position] })]);
+
 /** Their usual foods, with numbers when a label gave them: one tap to log again. */
 export const journalFoods = pgTable('journal_foods', {
   id: uuid('id').primaryKey().defaultRandom(),
