@@ -89,7 +89,7 @@ function Journal() {
   const go = (d: string) => { setDate(d); setData(cached<AppJournal>(`journal:${d}`) ?? null); };
 
   return (
-    <Screen refreshing={loading} onRefresh={load}>
+    <Screen busy={loading && !cached(`journal:${date}`)} onRefresh={load}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })}</Small>

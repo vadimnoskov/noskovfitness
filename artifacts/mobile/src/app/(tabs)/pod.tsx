@@ -88,7 +88,7 @@ export default function Pod() {
 
   if (data && !data.pod) {
     return (
-      <Screen refreshing={loading} onRefresh={load}>
+      <Screen busy={loading && !data} onRefresh={load}>
         <Title c={c} title={t('Pod')} sub="" />
         <Card><H2>{t("You're not in a pod yet")}</H2><P mute>{t("Olga or Vadim will place you in a small group with similar goals. You'll see who trained, cheer each other and answer Olga's question.")}</P></Card>
         <Card>
@@ -101,7 +101,7 @@ export default function Pod() {
   }
 
   return (
-    <Screen refreshing={loading} onRefresh={load}>
+    <Screen busy={loading && !data} onRefresh={load}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Title c={c} title={data?.pod?.name ?? t('Pod')} sub={data?.pod ? `${data.pod.kind === 'family' ? t('Family pod') : t('Your pod')} · ${tp(data.pod.members.length, 'person', 'people')}` : ''} />

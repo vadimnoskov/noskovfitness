@@ -53,8 +53,10 @@ function Gate() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerTitleStyle: { fontFamily: fonts.bold }, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* On an iPhone the clock and battery follow the page's statusBarStyle, not StatusBar: without it they follow the phone's
+          own dark mode and turn white on our light pages. */}
+      <Stack screenOptions={{ statusBarStyle: dark ? 'light' : 'dark', headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerTitleStyle: { fontFamily: fonts.bold }, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Noskov Fitness' }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="join" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
