@@ -9,6 +9,7 @@
  * - Food Assistant is for adults (decision 0065): someone known to be under 18 can't have it, someone we don't know is asked.
  * - All of this is checked here, on the server, not on the screens.
  */
+import { consoleUrl } from './console-url';
 import { sql } from '@workspace/fitness-db';
 import { CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, spendingAhead, type GoalBand, type MisuseKind, type NumbersSetting, type SafetyKind, type SafetyLevel, type SpendingLevel } from '@workspace/fitness-core';
 import type { User } from './accounts';
@@ -287,7 +288,6 @@ const MISUSE_KINDS = Object.keys(MISUSE_LABEL);
 export type AlertKind = SafetyKind | MisuseKind | 'start';
 export const alertLabel = (k: string) => (k === 'start' ? 'Answered yes to a safety question before starting' : isMisuse(k) ? MISUSE_LABEL[k] : k === SWITCHED_OFF ? 'Switched off after a warning' : SAFETY_LABEL[k as SafetyKind] ?? k);
 export const alertLevel = (k: string): SafetyLevel => (k === 'start' ? 'high' : SAFETY_LEVEL[k as SafetyKind] ?? 'watch');
-const consoleUrl = () => (process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/$/, '');
 
 /** Opens an alert for the designated coach and emails them. Patterns over days (little food, fast loss) are said once a week at most. */
 export async function raise(athleteId: string, kind: AlertKind, o: { entryId?: string | null; detail?: string | null } = {}): Promise<void> {
@@ -318,7 +318,7 @@ export async function emailAlert(id: string): Promise<boolean> {
       `${urgent ? `Something ${name} wrote needs a person right away. If you can, call them.` : `Something in ${name}'s journal needs your eyes, today if you can.`}
 
 Open it here (sign in as yourself):
-${consoleUrl()}/coach/journals?a=${encodeURIComponent(a.athlete_id as string)}
+${consoleUrl()}/journals?a=${encodeURIComponent(a.athlete_id as string)}
 
 ${why} The details are not in this email on purpose.
 
