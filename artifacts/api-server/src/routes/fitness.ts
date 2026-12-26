@@ -82,7 +82,7 @@ const isProd = () => process.env.NODE_ENV === 'production';
 const cookieOpts = () => ({ httpOnly: true, sameSite: 'lax' as const, secure: isProd(), maxAge: SESSION_DAYS * 86400000, path: '/' });
 /**
  * Failed attempts are counted per account (10 in 15 minutes) and, much higher, per address: behind the host's proxy many
- * people can share one address, and one person's typos must not lock everyone out (decision 0065).
+ * people can share one address, and one person's typos must not lock everyone out (decision 0066).
  */
 const PER_ACCOUNT = 10, PER_ADDRESS = 200;
 const tooMany = (key: string, limit = PER_ACCOUNT) => { const a = failures.get(key); return !!a && a.until > Date.now() && a.count >= limit; };

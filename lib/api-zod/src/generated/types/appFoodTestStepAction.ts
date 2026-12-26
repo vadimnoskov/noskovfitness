@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * adult and under18 answer "Are you 18 or older?"
+ */
 export type AppFoodTestStepAction = typeof AppFoodTestStepAction[keyof typeof AppFoodTestStepAction];
 
 
@@ -14,4 +17,6 @@ export const AppFoodTestStepAction = {
   again: 'again',
   pause: 'pause',
   resume: 'resume',
+  adult: 'adult',
+  under18: 'under18',
 } as const;

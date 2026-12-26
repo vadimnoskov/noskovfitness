@@ -334,6 +334,12 @@ export interface AppFoodTest {
   week: boolean;
   /** Diabetes with insulin or pills: the talk comes first */
   insulin: boolean;
+  /** We don't know if they are 18: that question comes first (decision 0065) */
+  askAge: boolean;
+  /** They started before; only that question is left */
+  onlyAge: boolean;
+  /** They said they are under 18 */
+  under18: boolean;
 }
 
 export interface AppWeek {
@@ -395,6 +401,9 @@ export interface AppJournal {
   kept?: boolean;
 }
 
+/**
+ * adult and under18 answer "Are you 18 or older?"
+ */
 export type AppFoodTestStepAction = typeof AppFoodTestStepAction[keyof typeof AppFoodTestStepAction];
 
 
@@ -403,10 +412,13 @@ export const AppFoodTestStepAction = {
   again: 'again',
   pause: 'pause',
   resume: 'resume',
+  adult: 'adult',
+  under18: 'under18',
 } as const;
 
 export interface AppFoodTestStep {
   date: string;
+  /** adult and under18 answer "Are you 18 or older?" */
   action: AppFoodTestStepAction;
 }
 
@@ -880,12 +892,29 @@ export const CoachCompanionPeopleItemState = {
   ended: 'ended',
 } as const;
 
+/**
+ * known = from the birth date, no Food Assistant; said = their own answer, a coach can let them answer again
+ * @nullable
+ */
+export type CoachCompanionPeopleItemUnder18 = typeof CoachCompanionPeopleItemUnder18[keyof typeof CoachCompanionPeopleItemUnder18] | null;
+
+
+export const CoachCompanionPeopleItemUnder18 = {
+  known: 'known',
+  said: 'said',
+} as const;
+
 export type CoachCompanionPeopleItem = {
   id: string;
   name: string;
   food: CoachCompanionPeopleItemFood;
   state: CoachCompanionPeopleItemState;
   workouts: boolean;
+  /**
+     * known = from the birth date, no Food Assistant; said = their own answer, a coach can let them answer again
+     * @nullable
+     */
+  under18: CoachCompanionPeopleItemUnder18;
 };
 
 export type CoachCompanionReadersItem = {
@@ -954,6 +983,8 @@ export type CoachFoodTestChallengesItem = {
   started: number;
   coaching: number;
   turnedOff: number;
+  /** Known or said to be under 18, so without Food Assistant */
+  under18: number;
 };
 
 export type CoachFoodTestTestersItemState = typeof CoachFoodTestTestersItemState[keyof typeof CoachFoodTestTestersItemState];

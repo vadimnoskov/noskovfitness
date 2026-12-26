@@ -70,7 +70,8 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0062](0062-heavy-day-timer-and-log.md) | Heavy days: a rest clock, every set recorded, one number is enough | 2026-12-25 |
 | [0063](0063-food-assistant-one-choice.md) | Food Assistant: one Food choice per person, whole challenges, AI money forecast | 2026-12-25 |
 | [0064](0064-iphone-builds-and-over-the-air-updates.md) | iPhone builds through Expo, screens updated over the air, web stays | 2026-12-25 |
-| [0065](0065-security-and-speed-check.md) | Security and speed check before the first iPhone build | 2026-12-25 |
+| [0065](0065-food-assistant-adults-only.md) | Food Assistant is for adults: one age question when we don't know | 2026-12-25 |
+| [0066](0066-security-and-speed-check.md) | Security and speed check before the first iPhone build | 2026-12-25 |
 
 ## Template
 

@@ -6,7 +6,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
-### Security and speed check (decision 0065)
+### Security and speed check (decision 0066)
 
 - The app is smaller: it carried 30 font files it never used (about 3 MB). Data from the server is compressed.
 - One person's wrong passwords or codes can no longer lock other people out for 15 minutes.
@@ -18,6 +18,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - The app can be built for TestFlight. Installed on an iPhone it talks to app.noskovfitness.com, like the web version.
 - The workout clocks beep on an iPhone too, over your own music and with the ring switch on silent. Before, the phone app only vibrated.
 - Changed screens reach installed apps over the air, without a new build. Profile shows, at the bottom, when the version you have was published.
+
+### Food Assistant is for adults (decision 0065)
+
+- Before Food Assistant starts, the app asks "Are you 18 or older?", in English and Russian. Only people who open Food Assistant see it, and only when we don't have their birth date. People who already started answer it once and go on where they were.
+- Under 18 there is no Food Assistant, also when the whole challenge has it. The workouts stay the same.
+- Console: Members shows "Under 18", and Food Assistant can't be turned on for someone whose birth date says so. After a wrong answer a coach can turn it on again, and the app asks once more.
 
 ### Food Assistant: one choice per person, one Food page (decision 0063)
 

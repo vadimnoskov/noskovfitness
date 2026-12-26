@@ -3417,7 +3417,10 @@ export const GetAppJournalResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -3580,7 +3583,10 @@ export const StartAppJournalResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -3894,7 +3900,10 @@ export const WrapAppJournalDayResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4051,7 +4060,10 @@ export const SetAppJournalWeightResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4214,7 +4226,10 @@ export const SetAppJournalChoiceResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4373,7 +4388,10 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4543,7 +4561,10 @@ export const EraseAppJournalResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4565,7 +4586,7 @@ export const EraseAppJournalResponse = zod.object({
  */
 export const StepAppFoodTestBody = zod.object({
   "date": zod.string(),
-  "action": zod.enum(['not_now', 'again', 'pause', 'resume'])
+  "action": zod.enum(['not_now', 'again', 'pause', 'resume', 'adult', 'under18']).describe('adult and under18 answer "Are you 18 or older?"')
 })
 
 export const StepAppFoodTestResponse = zod.object({
@@ -4700,7 +4721,10 @@ export const StepAppFoodTestResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -4868,7 +4892,10 @@ export const StartAppFoodTestResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -5029,7 +5056,10 @@ export const AnswerAppWeekResponse = zod.object({
   "loseMinBmi": zod.number(),
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
-  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
+  "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first'),
+  "askAge": zod.boolean().describe('We don\'t know if they are 18: that question comes first (decision 0065)'),
+  "onlyAge": zod.boolean().describe('They started before; only that question is left'),
+  "under18": zod.boolean().describe('They said they are under 18')
 }).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
@@ -5083,7 +5113,8 @@ export const GetCoachFoodTestResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5191,7 +5222,8 @@ export const SetCoachFoodTestResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5296,7 +5328,8 @@ export const SetCoachFoodChallengeResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5405,7 +5438,8 @@ export const SetCoachFoodIdeaResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5516,7 +5550,8 @@ export const SetCoachFoodPatternResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5623,7 +5658,8 @@ export const SetCoachFoodTesterResponse = zod.object({
   "assistant": zod.int(),
   "started": zod.int().describe('Of those, how many agreed and started'),
   "coaching": zod.int(),
-  "turnedOff": zod.int()
+  "turnedOff": zod.int(),
+  "under18": zod.int().describe('Known or said to be under 18, so without Food Assistant')
 })).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
@@ -5768,7 +5804,8 @@ export const GetCoachCompanionResponse = zod.object({
   "name": zod.string(),
   "food": zod.enum(['off', 'assistant', 'coaching']),
   "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
-  "workouts": zod.boolean()
+  "workouts": zod.boolean(),
+  "under18": zod.union([zod.literal('known'),zod.literal('said'),zod.literal(null)]).nullable().describe('known = from the birth date, no Food Assistant; said = their own answer, a coach can let them answer again')
 })).describe('Everyone you may set up, with their one Food choice'),
   "readers": zod.array(zod.object({
   "id": zod.string(),

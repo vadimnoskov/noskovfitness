@@ -366,6 +366,31 @@ try {
   r = await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'talked' }); r = await call('lena', 'GET', `/app/journal?date=${today}`); ok('"We talked" opens it', r.body.state === 'on' && !(await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = 'lena' AND handled_at IS NULL`).length, r.body.state);
   r = await begin('ira', { goal: 'stay', diabetes: true }); ok('diabetes without insulin or pills starts at once', r.body.state === 'on', r.body.state);
 
+  // Adults only (decision 0065).
+  const born = (who: string, date: string | null, year: number | null) => sql`UPDATE athletes SET birth_date = ${date}, birth_year = ${year} WHERE id = ${who}`, thisYear = new Date().getFullYear(), person = async (who: string) => (await call('vadim', 'GET', '/coach-companion')).body.people.find((x: any) => x.id === who), look = (who: string) => call(who, 'GET', `/app/journal?date=${today}`);
+  const years = (y: number, plusDays = 0) => { const d = new Date(`${today}T12:00:00Z`); d.setUTCFullYear(d.getUTCFullYear() - y); d.setUTCDate(d.getUTCDate() + plusDays); return d.toISOString().slice(0, 10); };
+  ok('adults we know are never asked', (await look('vera')).body.test.askAge === false);
+  await born('vera', null, null); r = await look('vera'); ok('no birth date: the age comes first', r.body.state === 'start' && r.body.test.askAge && !r.body.test.onlyAge);
+  ok('and nothing starts without it', (await begin('vera')).status === 400);
+  await born('vera', null, thisYear - 18); ok('only a birth year, 18 this year: asked too', (await look('vera')).body.test.askAge === true); await born('vera', null, null);
+  r = await step('vera', 'under18'); let [vr] = await sql`SELECT adult, health, height_cm, consent_at FROM companion_settings WHERE athlete_id = 'vera'`;
+  ok('no: closed, and only the no is kept', r.body.state === 'closed' && r.body.test.under18 && vr!.adult === false && vr!.health === null && vr!.height_cm === null && vr!.consent_at === null && (await offer('vera')) === null, [r.body, vr]);
+  ok('nothing can be started or written', (await begin('vera')).body.state === 'closed' && (await call('vera', 'POST', '/app/journal/entries', { clientId: 'client-teen', date: today, body: 'soup' })).status === 403);
+  ok('Members says so', (await person('vera')).under18 === 'said' && (await person('vera')).food === 'off' && (await page()).body.challenges[0].under18 === 1 && !(await page()).body.testers.some((x: any) => x.id === 'vera'));
+  r = await step('vera', 'again'); ok('a slip can be corrected', r.body.state === 'start' && r.body.test.askAge); await step('vera', 'under18'); await step('vera', 'not_now'); ok('"Got it" takes the tab away, the workouts stay', !(await has('vera')) && (await call('vera', 'GET', '/app/me')).body.features.workouts === true);
+  await whole(false); await whole(true); ok('the challenge switch does not bring it back', !(await has('vera')));
+  r = await give('vera', 'assistant'); ok('a coach turns it on again: asked once more', r.status === 200 && (await look('vera')).body.test.askAge === true && (await person('vera')).under18 === null, r.body);
+  r = await step('vera', 'adult'); ok('yes: the questions follow', r.body.state === 'start' && !r.body.test.askAge); ok('and it is not asked twice', (await step('vera', 'under18')).status === 403);
+  await born('vera', years(18, 1), thisYear - 18); ok('a birth date under 18 counts more than their yes: no tab', !(await has('vera')) && (await person('vera')).under18 === 'known' && (await begin('vera')).status === 403 && (await give('vera', 'assistant')).status === 400);
+  await born('vera', years(18), thisYear - 18); ok('on the 18th birthday it opens', (await has('vera')) && (await look('vera')).body.state === 'start');
+  await born('anna', null, null); r = await look('anna'); ok('someone who already started is asked only that, without the card', r.body.state === 'start' && r.body.test.onlyAge && !r.body.kept && (await offer('anna')) === null, r.body);
+  r = await step('anna', 'under18'); ok('under 18: closed, nothing deleted', r.body.state === 'closed' && r.body.agreedBefore && (await sql`SELECT 1 FROM journal_weights WHERE athlete_id = 'anna'`).length === 1); await step('anna', 'again');
+  r = await step('anna', 'adult'); ok('18 or older: goes on where they were', r.body.state === 'on' && r.body.weight.value === 158 && r.body.test.goal === 'lose', r.body); await born('anna', null, 1980);
+  await sql`DELETE FROM companion_settings WHERE athlete_id = 'masha'`; await born('masha', years(15), thisYear - 15); await sql`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${jan}, 'masha')`;
+  ok('a teenager in the challenge never gets it', !(await has('masha')) && (await offer('masha')) === null && (await call('masha', 'GET', '/app/me')).body.features.workouts === true && (await give('masha', 'assistant')).status === 400);
+  r = await give('masha', 'coaching', { coachId: 'olga' }); ok('1:1 coaching stays possible, with a talk first', r.status === 200 && (await call('masha', 'POST', '/app/journal/start', START)).body.state === 'waiting', r.body);
+  await call('masha', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); await sql`DELETE FROM companion_settings WHERE athlete_id = 'masha'`; await sql`DELETE FROM journal_events WHERE athlete_id = 'masha'`; await sql`DELETE FROM challenge_members WHERE athlete_id = 'masha'`; await born('masha', null, 1980); await born('vera', null, 1980);
+
   // Reading, limits, and who sees what.
   const gwrite = async (who: string, body: string) => { const e = await call(who, 'POST', '/app/journal/entries', { clientId: `client-${++n}-abc`, date: today, body, seconds: 5, timeZone: 'America/New_York' }); return e.body.status === 'pending' ? call(who, 'POST', '/app/journal/think', { id: e.body.id }) : e; };
   const privateBefore = (await call('vadim', 'GET', '/coach-companion')).body.ai.spending.spentUsd;

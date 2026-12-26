@@ -9,5 +9,6 @@ import type { AppFoodTestStepAction } from './appFoodTestStepAction';
 
 export interface AppFoodTestStep {
   date: string;
+  /** adult and under18 answer "Are you 18 or older?" */
   action: AppFoodTestStepAction;
 }

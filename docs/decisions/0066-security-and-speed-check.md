@@ -1,4 +1,4 @@
-# 0065. Security and speed check before the first iPhone build
+# 0066. Security and speed check before the first iPhone build
 
 - Date: 2026-12-25
 - Status: Proposed

@@ -104,7 +104,7 @@ export async function start(user: User, i: AppJournalStart): Promise<AppJournal>
   const allergies = i.allergies.trim().slice(0, 300);
   const health = { pregnant: i.pregnant, eatingDisorder: i.eatingDisorder, diabetes: i.diabetes, kidney: i.kidney, allergies };
   const [a] = await sql`SELECT birth_year FROM athletes WHERE id = ${user.id}`;
-  const young = !!a?.birth_year && new Date().getFullYear() - Number(a.birth_year) < 19;
+  const young = s.adult === false || (!!a?.birth_year && new Date().getFullYear() - Number(a.birth_year) < 19);
   // An eating disorder, now or before, or a teenager: a person looks first. The other answers only make the Companion more careful.
   const first = i.eatingDisorder || young;
   await sql`UPDATE companion_settings SET consent_at = now(), consent_version = ${CONSENT_VERSION}, consent_coach_id = coach_id, health = ${sql.json(health as never)}, time_zone = ${zone(i.timeZone)},
