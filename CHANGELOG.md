@@ -6,6 +6,10 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### The console at its own address (decision 0067)
+
+- coach.noskovfitness.com opens the console. Emails to coaches link there once `COACH_APP_URL` is set. The old addresses still work.
+
 ### Food photos on the iPhone (app version 1.0.1, needs a new build)
 
 - The Photo button asks first: Take Photo or Photo Library. Also for pod and profile photos.
