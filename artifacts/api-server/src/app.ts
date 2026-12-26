@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import compression from "compression";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { webhook } from "./fitness/billing";
@@ -7,6 +8,15 @@ import { InputError } from "./fitness/logging";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
+app.disable("x-powered-by");
+// The API answers with data only: never shown in a frame, never read as another kind of file.
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  if (process.env.NODE_ENV === "production") res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  next();
+});
 
 app.use(
   pinoHttp({
@@ -27,6 +37,7 @@ app.use(
     },
   }),
 );
+app.use(compression());
 app.use(cors());
 // Stripe signs the raw body, so its webhook is read before the JSON parser (decision 0034).
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {

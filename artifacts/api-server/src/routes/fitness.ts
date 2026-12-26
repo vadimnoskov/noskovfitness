@@ -80,7 +80,12 @@ const tokenOf = (req: { cookies?: Record<string, string>; get(name: string): str
 
 const isProd = () => process.env.NODE_ENV === 'production';
 const cookieOpts = () => ({ httpOnly: true, sameSite: 'lax' as const, secure: isProd(), maxAge: SESSION_DAYS * 86400000, path: '/' });
-const tooMany = (key: string) => { const a = failures.get(key); return !!a && a.until > Date.now() && a.count >= 10; };
+/**
+ * Failed attempts are counted per account (10 in 15 minutes) and, much higher, per address: behind the host's proxy many
+ * people can share one address, and one person's typos must not lock everyone out (decision 0066).
+ */
+const PER_ACCOUNT = 10, PER_ADDRESS = 200;
+const tooMany = (key: string, limit = PER_ACCOUNT) => { const a = failures.get(key); return !!a && a.until > Date.now() && a.count >= limit; };
 const fail = (key: string) => {
   const a = failures.get(key);
   if (failures.size > 1000) for (const [k, v] of failures) if (v.until < Date.now()) failures.delete(k);
@@ -91,14 +96,14 @@ const fail = (key: string) => {
 async function checkLogin(req: any, res: any) {
   const parsed = FamilyLoginBody.safeParse(req.body);
   if (!parsed.success || !parsed.data.name.trim()) { res.status(400).json({ error: 'Enter your name and password.' }); return undefined; }
-  const key = req.ip ?? 'unknown';
-  if (tooMany(key)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return undefined; }
+  const key = `name:${parsed.data.name.trim().toLowerCase().slice(0, 100)}`, address = `ip:${req.ip ?? 'unknown'}`;
+  if (tooMany(key) || tooMany(address, PER_ADDRESS)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return undefined; }
   const found = await accounts.findAthleteByName(parsed.data.name);
   let ok = false;
   if (found?.passwordHash) ok = await accounts.verifyPassword(parsed.data.password, found.passwordHash);
   else if (found?.user.isCoach && process.env.APP_PASSWORD) ok = same(parsed.data.password, process.env.APP_PASSWORD);
   if (!ok) {
-    fail(key);
+    fail(key); fail(address);
     const noPassword = found && !found.passwordHash && !found.user.isCoach;
     res.status(401).json({ error: noPassword ? `${found!.user.name} doesn't have a password yet. Ask the coach to set one on the Family page.` : "Name or password didn't match." });
     return undefined;
@@ -129,11 +134,12 @@ router.post('/fitness/app/login', async (req, res) => {
 // Email codes and invites (decision 0033). Public: they come before a session exists. Errors count toward the same
 // per-address limit as passwords.
 const publicWrap = (fn: (req: any) => Promise<unknown>) => async (req: any, res: any) => {
-  const key = `code:${req.ip ?? 'unknown'}`;
-  if (tooMany(key)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return; }
+  const address = `code:${req.ip ?? 'unknown'}`, email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 200) : '';
+  const key = email && `email:${email}`;
+  if ((key && tooMany(key)) || tooMany(address, PER_ADDRESS)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return; }
   try { res.json(await fn(req)); }
   catch (e) {
-    if (e instanceof logging.InputError) { fail(key); res.status(e.status).json({ error: e.message }); return; }
+    if (e instanceof logging.InputError) { if (key) fail(key); fail(address); res.status(e.status).json({ error: e.message }); return; }
     req.log?.error?.(e); res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 };

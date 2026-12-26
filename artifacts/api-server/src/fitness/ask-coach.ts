@@ -38,9 +38,13 @@ export async function mine(user: User): Promise<AppCoachThread> {
   return thread(user.id);
 }
 
+const MAX_A_DAY = 30;
 export async function ask(user: User, body: string): Promise<AppCoachMessage> {
   const text = clean(body, 2000);
   if (!text) throw new InputError('Write your question first.');
+  // Each question also asks Claude for a draft, so one account can't run up the bill.
+  const [today] = await sql`SELECT count(*)::int AS n FROM coach_messages WHERE athlete_id = ${user.id} AND NOT from_coach AND created_at > now() - interval '1 day'`;
+  if ((today!.n as number) >= MAX_A_DAY) throw new InputError('That is a lot of questions for one day. Your coach will answer these first.', 429);
   const [r] = await sql`INSERT INTO coach_messages (athlete_id, author_id, from_coach, body) VALUES (${user.id}, ${user.id}, false, ${text})
     RETURNING id, from_coach, author_id, body, created_at`;
   void drafts.draftFor(user.id);

@@ -4,14 +4,21 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
-import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
-import { Manrope_400Regular, Manrope_500Medium, Manrope_700Bold } from '@expo-google-fonts/manrope';
+// One file per weight: importing from the package itself puts every weight and italic in the app.
+import { useFonts } from 'expo-font';
+import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
+import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
+import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular';
+import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Platform } from 'react-native';
 import { ThemeProvider, useTheme, fonts } from '@/lib/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { flush } from '@/lib/outbox';
 import { useWebUpdates } from '@/lib/web-update';
+import { useAppUpdates } from '@/lib/app-update';
 import { Loading } from '@/components/ui';
 import { LangProvider, useI18n } from '@/lib/i18n';
 
@@ -28,6 +35,7 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   useWebUpdates();
+  useAppUpdates(segments[0]);
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg); }, [c.bg]);
   useEffect(() => {
     if (!ready) return;
