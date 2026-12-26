@@ -6,6 +6,7 @@
  *   set the switches and see usage and cost for everyone, never the words, photos, numbers or alerts of a journal.
  * - Everyone has one Food choice (decision 0063): off, Food Assistant (`test`) or 1:1 coaching. Food Assistant has two
  *   readers, the coach and the backup, both agreed to by name, and its own spending limit. Its rules are in food-test.ts.
+ * - Food Assistant is for adults (decision 0065): someone known to be under 18 can't have it, someone we don't know is asked.
  * - All of this is checked here, on the server, not on the screens.
  */
 import { sql } from '@workspace/fitness-db';
@@ -31,6 +32,10 @@ export interface Settings {
   consentAt: string | null; consentVersion: number | null; consentCoachId: string | null; health: Health | null; startedOn: string | null; hold: string | null;
   /** Food Assistant: the second reader, the last free day (their own or everyone's), height, and their own pause. */
   test: boolean; backupId: string | null; consentBackupId: string | null; freeUntil: string | null; endsOn: string | null; heightCm: number | null; weekOn: boolean; paused: boolean;
+  /** 18 or older: from the birth date when we have one, otherwise their own answer. Null = not known, so Food Assistant asks. */
+  adult: boolean | null;
+  /** The birth date itself says it, so their answer doesn't count. */
+  ageKnown: boolean;
 }
 export interface Health { pregnant: boolean; eatingDisorder: boolean; diabetes: boolean; kidney: boolean; allergies: string; insulin?: boolean }
 /** Only Food Assistant can be closed (a health answer that isn't for this version), paused by the person, or ended. */
@@ -38,6 +43,9 @@ export type State = 'off' | 'start' | 'waiting' | 'on' | 'closed' | 'paused' | '
 /** The hold of someone whose health answer isn't for Food Assistant. Which answer it was is not kept. */
 export const NOT_YET = 'not_yet';
 export const DEFAULT_TEST_UNTIL = '2027-01-31';
+/** From a row of athletes: 18 or older, or null when that isn't certain. With only a birth year, the year of the 18th birthday isn't certain. */
+export const GROWN = sql`CASE WHEN birth_date IS NOT NULL THEN birth_date <= (now() AT TIME ZONE 'America/New_York')::date - interval '18 years'
+  WHEN extract(year FROM now() AT TIME ZONE 'America/New_York') - birth_year > 18 THEN true WHEN extract(year FROM now() AT TIME ZONE 'America/New_York') - birth_year < 18 THEN false END`;
 
 const toSettings = (r: Record<string, any>): Settings => ({
   athleteId: r.athlete_id, companion: r.companion, workouts: r.workouts, coachId: r.coach_id ?? null, weight: r.weight, numbers: r.numbers, numbersChoice: r.numbers_choice, showCalories: r.show_calories,
@@ -45,10 +53,11 @@ const toSettings = (r: Record<string, any>): Settings => ({
   graph: r.graph, goalBand: r.goal_band ?? null, graphColors: r.graph_colors,
   consentAt: r.consent_at ? new Date(r.consent_at).toISOString() : null, consentVersion: r.consent_version ?? null, consentCoachId: r.consent_coach_id ?? null, health: r.health ?? null, startedOn: r.started_on ?? null, hold: r.hold ?? null,
   test: r.test, backupId: r.backup_id ?? null, consentBackupId: r.consent_backup_id ?? null, freeUntil: r.free_until ?? null, endsOn: r.ends_on ?? null, heightCm: r.height_cm ?? null, weekOn: r.week_on, paused: !!r.paused_at,
+  adult: r.grown ?? r.adult ?? null, ageKnown: r.grown !== null,
 });
 const COLS = sql`athlete_id, companion, workouts, coach_id, weight, numbers, numbers_choice, show_calories, check_ins, check_in_hour, check_ins_choice, goal, goal_weight::float8 AS goal_weight, guidance,
   graph, goal_band, graph_colors, time_zone, consent_at, consent_version, consent_coach_id, health, started_on::text AS started_on, hold,
-  test, backup_id, consent_backup_id, free_until::text AS free_until, height_cm::float8 AS height_cm, week_on, paused_at,
+  test, backup_id, consent_backup_id, free_until::text AS free_until, height_cm::float8 AS height_cm, week_on, paused_at, adult, (SELECT ${GROWN} FROM athletes WHERE athletes.id = companion_settings.athlete_id) AS grown,
   CASE WHEN test THEN coalesce(free_until::text, (SELECT value FROM app_meta WHERE key = 'food_test_until'), ${DEFAULT_TEST_UNTIL}) END AS ends_on`;
 
 export async function settingsOf(athleteId: string): Promise<Settings | null> {
@@ -57,13 +66,18 @@ export async function settingsOf(athleteId: string): Promise<Settings | null> {
 }
 export const allSettings = async () => (await sql`SELECT ${COLS} FROM companion_settings`).map(toSettings);
 
+const agreed = (s: Settings) => !!s.consentAt && s.consentCoachId === s.coachId && s.consentBackupId === s.backupId && (s.consentVersion ?? 0) >= TEST_CONSENT_VERSION;
+/** They started before we asked for the age: that one question, and then they go on where they were. */
+export const onlyAge = (s: Settings) => s.test && s.adult === null && agreed(s);
 export function stateOf(s: Settings | null, now = new Date()): State {
   if (!s?.companion || !s.coachId) return 'off';
   if (s.test) {
     // Someone who never started has nothing to come back to, so for them it is simply gone.
     if (s.endsOn && localClock(now, s.timeZone).date > s.endsOn) return s.startedOn ? 'ended' : 'off';
+    // Known to be under 18: no Food at all. Said so themselves: a word on why first, and a way back after a slip.
+    if (s.adult === false) return s.ageKnown ? 'off' : 'closed';
     if (s.hold === NOT_YET) return 'closed';
-    if (!s.consentAt || s.consentCoachId !== s.coachId || s.consentBackupId !== s.backupId || (s.consentVersion ?? 0) < TEST_CONSENT_VERSION) return 'start';
+    if (!agreed(s) || s.adult === null) return 'start';
     return s.hold === 'start' ? 'waiting' : s.paused ? 'paused' : 'on';
   }
   if (!s.consentAt || s.consentCoachId !== s.coachId || (s.consentVersion ?? 0) < CONSENT_VERSION) return 'start';
@@ -73,7 +87,7 @@ export function stateOf(s: Settings | null, now = new Date()): State {
 export async function featuresOf(athleteId: string): Promise<{ journal: boolean; workouts: boolean; foodOffer: 'card' | null }> {
   const s = await settingsOf(athleteId).then(async (x) => (neverChosen(x) && (await giveToChallenge(athleteId)) ? settingsOf(athleteId) : x)).catch((e) => { logger.error({ err: String(e) }, 'Companion settings not readable'); return null; });
   const state = stateOf(s);
-  return { journal: state !== 'off', workouts: s?.workouts ?? true, foodOffer: s?.test && state === 'start' && !(await cardClosed(athleteId)) ? 'card' : null };
+  return { journal: state !== 'off', workouts: s?.workouts ?? true, foodOffer: s?.test && state === 'start' && !onlyAge(s) && !(await cardClosed(athleteId)) ? 'card' : null };
 }
 /** The card on Today that says Food Assistant is there. "Not now" closes the card; the Food tab stays. */
 const cardClosed = async (athleteId: string) => !!(await sql`SELECT 1 FROM companion_offers WHERE athlete_id = ${athleteId} AND dismissed_at IS NOT NULL`).length;
@@ -95,8 +109,8 @@ export async function giveToChallenge(athleteId?: string): Promise<number> {
   const given = await sql`INSERT INTO companion_settings (athlete_id, companion, test, coach_id, backup_id)
     SELECT DISTINCT a.id, true, true, ${l.coachId}, CASE WHEN a.id = ${l.backupId} THEN NULL ELSE ${l.backupId} END
       FROM challenge_members m JOIN challenges c ON c.id = m.challenge_id JOIN athletes a ON a.id = m.athlete_id
-      WHERE c.id::text IN ${sql(ids)} AND c.ends >= ${nyDay()} AND NOT a.is_coach AND a.id <> ${l.coachId} ${athleteId ? sql`AND a.id = ${athleteId}` : sql``}
-    ON CONFLICT (athlete_id) DO UPDATE SET companion = true, test = true, coach_id = EXCLUDED.coach_id, backup_id = EXCLUDED.backup_id, updated_at = now() WHERE NOT companion_settings.companion AND companion_settings.coach_id IS NULL
+      WHERE c.id::text IN ${sql(ids)} AND c.ends >= ${nyDay()} AND NOT a.is_coach AND a.id <> ${l.coachId} AND (${GROWN}) IS NOT FALSE ${athleteId ? sql`AND a.id = ${athleteId}` : sql``}
+    ON CONFLICT (athlete_id) DO UPDATE SET companion = true, test = true, coach_id = EXCLUDED.coach_id, backup_id = EXCLUDED.backup_id, updated_at = now() WHERE NOT companion_settings.companion AND companion_settings.coach_id IS NULL AND companion_settings.adult IS NOT FALSE
     RETURNING athlete_id`;
   for (const g of given) await log(g.athlete_id as string, 'system', 'food', { food: 'assistant', challenge: true });
   return given.length;
@@ -136,7 +150,8 @@ export async function log(athleteId: string, actor: 'client' | 'coach' | 'compan
 
 /** The one Food choice of a person. */
 export type Food = 'off' | 'assistant' | 'coaching';
-export const foodOf = (s: Settings | null): Food => (!s?.companion ? 'off' : s.test ? 'assistant' : 'coaching');
+/** Someone under 18 counts as off, so that a coach can choose again after a slip. */
+export const foodOf = (s: Settings | null): Food => (!s?.companion || (s.test && s.adult === false) ? 'off' : s.test ? 'assistant' : 'coaching');
 
 export interface SettingsInput {
   athleteId: string; food?: Food; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showCalories?: boolean; checkIns?: boolean; checkInHour?: number;
@@ -196,8 +211,10 @@ const otherReaders = (s: Settings) => ({ consent_at: null, consent_version: null
 async function giveAssistant(user: User, athleteId: string, before: Settings | null): Promise<void> {
   const l = await testLimits();
   if (!user.isCoach && user.id !== l.coachId && user.id !== l.backupId) throw new InputError('Only the people who run Food Assistant can turn it on.', 403);
-  if (!(await sql`SELECT 1 FROM athletes WHERE id = ${athleteId}`).length) throw new InputError('Unknown person.', 404);
-  if (before?.companion && before.test) return;
+  const [a] = await sql`SELECT ${GROWN} AS grown FROM athletes WHERE id = ${athleteId}`;
+  if (!a) throw new InputError('Unknown person.', 404);
+  if (a.grown === false) throw new InputError('Under 18: Food Assistant is only for adults.');
+  if (before?.companion && before.test && before.adult !== false) return;
   if (!l.coachId) throw new InputError('First choose who talks with people: Food, Settings.');
   if (athleteId === l.coachId) throw new InputError("Someone can't read and answer their own journal. Choose 1:1 coaching with another coach.");
   if (nyDay() > (before?.test && before.freeUntil ? before.freeUntil : l.until)) throw new InputError('Food Assistant ended on the "Free until" date. Choose a later one first: Food, Settings.');
@@ -205,7 +222,8 @@ async function giveAssistant(user: User, athleteId: string, before: Settings | n
   // Turned off and on again: their OK still counts, as long as the same people read it.
   const set = before?.test ? { companion: true, ...readers, paused_at: null, hold: before.hold === NOT_YET ? null : before.hold }
     : { companion: true, test: true, ...readers, ...(before ? { ...otherReaders(before), numbers: 'client', numbers_choice: false, show_calories: false, weight: true, graph: 'client' } : {}) };
-  await put(athleteId, set);
+  // After "No, I'm under 18" they are asked again.
+  await put(athleteId, before?.adult === false ? { ...set, adult: null } : set);
   await sql`INSERT INTO companion_offers (athlete_id, invited) VALUES (${athleteId}, true) ON CONFLICT (athlete_id) DO UPDATE SET invited = true, dismissed_at = NULL`;
   await log(athleteId, 'coach', 'food', { by: user.id, food: 'assistant' });
 }

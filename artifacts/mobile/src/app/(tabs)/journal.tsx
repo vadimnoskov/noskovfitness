@@ -12,7 +12,7 @@ import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
 import { BalanceCard } from '@/components/journal/balance';
-import { GroupStart, GroupState, WeekCard, useReaders } from '@/components/journal/group';
+import { AgeQuestion, GroupStart, GroupState, WeekCard, useReaders } from '@/components/journal/group';
 import { Check, JournalStart, timeZone } from '@/components/journal/start';
 
 /**
@@ -105,7 +105,7 @@ function Journal() {
         <Card tone="teal"><H2>{t('What you wrote is still here')}</H2>
           <P>{data.test ? t('Your journal is now read by {readers}. After you agree below, they can also read what you wrote before.', { readers: readers(data.test.readers) }) : t('Your journal now goes to {coach}. After you agree below, {coach} can also read what you wrote before.', { coach: data.coachName })}</P></Card>
       ) : null}
-      {data?.test && data.state === 'start' ? <GroupStart coach={data.coachName} test={data.test} onDone={keep} /> : data?.test && data.state !== 'on' ? <GroupState data={data} onChange={keep} /> : null}
+      {data?.test && data.state === 'start' && data.test.askAge ? <AgeQuestion onlyAge={data.test.onlyAge} onDone={keep} /> : data?.test && data.state === 'start' ? <GroupStart coach={data.coachName} test={data.test} onDone={keep} /> : data?.test && data.state !== 'on' ? <GroupState data={data} onChange={keep} /> : null}
       {data?.state === 'start' && !data.test ? <JournalStart coach={data.coachName} again={data.agreedBefore} date={today} onDone={keep} /> : null}
       {data?.state === 'waiting' && !data.test ? (
         <Card tone="teal"><H2>{t('{coach} will talk with you first', { coach: data.coachName })}</H2>

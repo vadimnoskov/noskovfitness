@@ -164,6 +164,7 @@ export * from './coachCompanionDailyItem';
 export * from './coachCompanionPeopleItem';
 export * from './coachCompanionPeopleItemFood';
 export * from './coachCompanionPeopleItemState';
+export * from './coachCompanionPeopleItemUnder18';
 export * from './coachCompanionReadersItem';
 export * from './coachDemoActionInput';
 export * from './coachDemoActionInputAction';
