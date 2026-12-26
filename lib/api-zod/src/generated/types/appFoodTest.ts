@@ -32,4 +32,10 @@ export interface AppFoodTest {
   week: boolean;
   /** Diabetes with insulin or pills: the talk comes first */
   insulin: boolean;
+  /** We don't know if they are 18: that question comes first (decision 0065) */
+  askAge: boolean;
+  /** They started before; only that question is left */
+  onlyAge: boolean;
+  /** They said they are under 18 */
+  under18: boolean;
 }

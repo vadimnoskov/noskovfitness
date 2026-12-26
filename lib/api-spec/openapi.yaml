@@ -2312,7 +2312,7 @@ components:
     AppFoodTest:
       description: "Only for Food Assistant (decision 0057)"
       type: object
-      required: [readers, goal, goalWeight, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin, avoid]
+      required: [readers, goal, goalWeight, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin, avoid, askAge, onlyAge, under18]
       properties:
         readers: { type: array, items: { type: string }, description: "First names of the coaches who read it" }
         goal: { type: [string, "null"], enum: [lose, stay, gain, null] }
@@ -2324,6 +2324,9 @@ components:
         lowBmi: { type: number }
         week: { type: boolean, description: "Their switch for Your week" }
         insulin: { type: boolean, description: "Diabetes with insulin or pills: the talk comes first" }
+        askAge: { type: boolean, description: "We don't know if they are 18: that question comes first (decision 0065)" }
+        onlyAge: { type: boolean, description: "They started before; only that question is left" }
+        under18: { type: boolean, description: "They said they are under 18" }
     AppWeek:
       type: object
       required: [id, week, well, standsOut, why, ideas, ideaReply, blocker, support]
@@ -2340,7 +2343,7 @@ components:
     AppFoodTestStep:
       type: object
       required: [date, action]
-      properties: { date: { type: string }, action: { type: string, enum: [not_now, again, pause, resume] } }
+      properties: { date: { type: string }, action: { type: string, enum: [not_now, again, pause, resume, adult, under18], description: "adult and under18 answer \"Are you 18 or older?\"" } }
     AppFoodTestStart:
       type: object
       required: [date, agree, timeZone, goal, heightCm, weight, pregnant, eatingDisorder, kidney, diabetes, insulin]
@@ -2596,13 +2599,14 @@ components:
           description: "Everyone you may set up, with their one Food choice"
           items:
             type: object
-            required: [id, name, food, state, workouts]
+            required: [id, name, food, state, workouts, under18]
             properties:
               id: { type: string }
               name: { type: string }
               food: { type: string, enum: ["off", assistant, coaching] }
               state: { type: string, enum: ["off", start, waiting, "on", closed, paused, ended] }
               workouts: { type: boolean }
+              under18: { type: [string, "null"], enum: [known, said, null], description: "known = from the birth date, no Food Assistant; said = their own answer, a coach can let them answer again" }
         readers: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }, description: "Who reads the journals of Food Assistant" }
         coaches: { type: array, items: { type: object, required: [id, name, hasEmail], properties: { id: { type: string }, name: { type: string }, hasEmail: { type: boolean } } } }
         canSetUp: { type: boolean }
@@ -2634,7 +2638,7 @@ components:
           description: "Challenges that are not over"
           items:
             type: object
-            required: [id, name, ends, "on", people, assistant, started, coaching, turnedOff]
+            required: [id, name, ends, "on", people, assistant, started, coaching, turnedOff, under18]
             properties:
               id: { type: string }
               name: { type: string }
@@ -2645,6 +2649,7 @@ components:
               started: { type: integer, description: "Of those, how many agreed and started" }
               coaching: { type: integer }
               turnedOff: { type: integer }
+              under18: { type: integer, description: "Known or said to be under 18, so without Food Assistant" }
         testers:
           type: array
           items:

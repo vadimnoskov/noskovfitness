@@ -18,4 +18,6 @@ export type CoachFoodTestChallengesItem = {
   started: number;
   coaching: number;
   turnedOff: number;
+  /** Known or said to be under 18, so without Food Assistant */
+  under18: number;
 };
