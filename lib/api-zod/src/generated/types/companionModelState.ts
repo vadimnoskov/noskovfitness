@@ -6,12 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CompanionModelStateModelsItem } from './companionModelStateModelsItem';
+import type { FoodSpending } from './foodSpending';
 
 export interface CompanionModelState {
   model: string;
   models: CompanionModelStateModelsItem[];
   monthLimitUsd: number;
-  monthSpentUsd: number;
+  spending: FoodSpending;
   aiOn: boolean;
   foodDataOn: boolean;
   emailOn: boolean;

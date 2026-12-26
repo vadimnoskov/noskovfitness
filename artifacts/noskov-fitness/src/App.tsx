@@ -34,8 +34,7 @@ import CoachFitness from '@/coach/Fitness';
 import CoachBenchmarks from '@/coach/Benchmarks';
 import CoachSettings from '@/coach/Settings';
 import CoachChallenges from '@/coach/Challenges';
-import CoachJournals from '@/coach/Journals';
-import CoachFoodMembers from '@/coach/FoodMembers';
+import CoachFood from '@/coach/Food';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -101,6 +100,12 @@ function ToConsoleProgram() {
   return <Redirect to={`/coach/program?${q}`} replace />;
 }
 
+/** Food was two pages before; ?a= is someone's journal. */
+function ToFood() {
+  const q = useSearch();
+  return <Redirect to={`/food${q ? `?${q}` : ''}`} replace />;
+}
+
 function Router() {
   return (
     <RoutedErrorBoundary>
@@ -155,10 +160,11 @@ function CoachRouter() {
           <Route path="/workouts"><CoachWorkouts /></Route>
           <Route path="/movements"><CoachMovements /></Route>
           <Route path="/challenges"><CoachChallenges /></Route>
-          <Route path="/journals"><CoachJournals /></Route>
-          <Route path="/food-members"><CoachFoodMembers /></Route>
-          {/* The page's first address, still in older emails and bookmarks. */}
-          <Route path="/food-test"><CoachFoodMembers /></Route>
+          <Route path="/food"><CoachFood /></Route>
+          {/* Addresses from before decision 0063, also in emails already sent. */}
+          <Route path="/journals"><ToFood /></Route>
+          <Route path="/food-members"><ToFood /></Route>
+          <Route path="/food-test"><ToFood /></Route>
           <Route path="/account">{old(<Account />)}</Route>
           <Route path="/benchmarks/full">{old(<Benchmarks />)}</Route>
           <Route path="/benchmarks"><CoachBenchmarks /></Route>

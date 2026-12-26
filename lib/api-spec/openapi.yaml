@@ -1997,7 +1997,7 @@ paths:
     post:
       operationId: stepAppFoodTest
       tags: [app]
-      summary: "The food assistant for the WhatsApp group: try it, not now, answer again, pause, resume"
+      summary: "Food Assistant: not now, answer again, pause, resume"
       requestBody:
         required: true
         content:
@@ -2045,7 +2045,7 @@ paths:
     get:
       operationId: getCoachFoodTest
       tags: [fitness]
-      summary: "Console: the food test for the WhatsApp group"
+      summary: "Console: Food Assistant"
       responses:
         "200":
           description: OK
@@ -2056,12 +2056,28 @@ paths:
     post:
       operationId: setCoachFoodTest
       tags: [fitness]
-      summary: "Console: limits, places, dates and who reads it"
+      summary: "Console: limits, dates and who reads it"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CoachFoodTestLimitsInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachFoodTest" }
+  /fitness/coach-food-test/challenge:
+    post:
+      operationId: setCoachFoodChallenge
+      tags: [fitness]
+      summary: "Console: Food Assistant for everyone in a challenge, or not"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachFoodChallengeInput" }
       responses:
         "200":
           description: OK
@@ -2104,7 +2120,7 @@ paths:
     post:
       operationId: setCoachFoodTester
       tags: [fitness]
-      summary: "Console: one person of the test"
+      summary: "Console: one person with Food Assistant"
       requestBody:
         required: true
         content:
@@ -2292,8 +2308,9 @@ components:
         balance: { oneOf: [{ $ref: "#/components/schemas/AppBalance" }, { type: "null" }] }
         test: { oneOf: [{ $ref: "#/components/schemas/AppFoodTest" }, { type: "null" }] }
         week: { oneOf: [{ $ref: "#/components/schemas/AppWeek" }, { type: "null" }] }
+        kept: { type: boolean, description: "Not agreed yet, but something was written before: the new readers will see it" }
     AppFoodTest:
-      description: "Only for the version for the WhatsApp group (decision 0057)"
+      description: "Only for Food Assistant (decision 0057)"
       type: object
       required: [readers, goal, goalWeight, canLose, lowWeight, loseMinBmi, lowBmi, week, insulin, avoid]
       properties:
@@ -2323,7 +2340,7 @@ components:
     AppFoodTestStep:
       type: object
       required: [date, action]
-      properties: { date: { type: string }, action: { type: string, enum: [try, not_now, again, pause, resume] } }
+      properties: { date: { type: string }, action: { type: string, enum: [not_now, again, pause, resume] } }
     AppFoodTestStart:
       type: object
       required: [date, agree, timeZone, goal, heightCm, weight, pregnant, eatingDisorder, kidney, diabetes, insulin]
@@ -2475,7 +2492,7 @@ components:
       required: [athleteId]
       properties:
         athleteId: { type: string }
-        companion: { type: boolean }
+        food: { type: string, enum: ["off", assistant, coaching] }
         workouts: { type: boolean }
         coachId: { type: string }
         weight: { type: boolean }
@@ -2530,7 +2547,7 @@ components:
         photoMb: { type: number }
     CompanionClient:
       type: object
-      required: [id, name, coachName, mine, state, alerts, startedOn, settings, usage, hold]
+      required: [id, name, coachName, mine, state, alerts, startedOn, settings, usage, hold, spentUsd]
       properties:
         id: { type: string }
         name: { type: string }
@@ -2540,30 +2557,54 @@ components:
         alerts: { type: integer, description: "Open safety alerts (only counted for their designated coach)" }
         startedOn: { type: [string, "null"] }
         hold: { type: boolean }
+        spentUsd: { type: number, description: "AI cost this month so far" }
         settings: { $ref: "#/components/schemas/CompanionSettings" }
         usage: { $ref: "#/components/schemas/CompanionUsage" }
     CompanionModelState:
       type: object
-      required: [model, models, monthLimitUsd, monthSpentUsd, aiOn, foodDataOn, emailOn]
+      required: [model, models, monthLimitUsd, spending, aiOn, foodDataOn, emailOn]
       properties:
         model: { type: string }
         models: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
         monthLimitUsd: { type: number }
-        monthSpentUsd: { type: number }
+        spending: { $ref: "#/components/schemas/FoodSpending" }
         aiOn: { type: boolean }
         foodDataOn: { type: boolean }
         emailOn: { type: boolean }
+    FoodSpending:
+      description: "This month's AI money and where it is heading at the pace of the last seven days"
+      type: object
+      required: [spentUsd, limitUsd, perDayUsd, monthEndUsd, reachedOn, level, suggestedUsd]
+      properties:
+        spentUsd: { type: number }
+        limitUsd: { type: number }
+        perDayUsd: { type: number }
+        monthEndUsd: { type: number }
+        reachedOn: { type: [string, "null"], description: "The day the limit is reached, if that is still this month" }
+        level: { type: string, enum: [ok, soon, near, reached], description: "soon = within a week at this pace, near = 80% used" }
+        suggestedUsd: { type: [number, "null"], description: "A limit that would last the month; null while this one does" }
     CompanionModelInput:
       type: object
       properties: { model: { type: string }, monthLimitUsd: { type: number } }
     CoachCompanion:
       type: object
-      required: [clients, others, testers, coaches, canSetUp, days, ai, daily, costBy, costByModel]
+      required: [clients, people, readers, coaches, canSetUp, days, ai, daily, costBy, costByModel]
       properties:
         clients: { type: array, items: { $ref: "#/components/schemas/CompanionClient" } }
-        others: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+        people:
+          type: array
+          description: "Everyone you may set up, with their one Food choice"
+          items:
+            type: object
+            required: [id, name, food, state, workouts]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              food: { type: string, enum: ["off", assistant, coaching] }
+              state: { type: string, enum: ["off", start, waiting, "on", closed, paused, ended] }
+              workouts: { type: boolean }
+        readers: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }, description: "Who reads the journals of Food Assistant" }
         coaches: { type: array, items: { type: object, required: [id, name, hasEmail], properties: { id: { type: string }, name: { type: string }, hasEmail: { type: boolean } } } }
-        testers: { type: array, items: { type: string }, description: "People in the food test for the WhatsApp group, which has its own page" }
         canSetUp: { type: boolean }
         days: { type: integer }
         ai: { $ref: "#/components/schemas/CompanionModelState" }
@@ -2572,7 +2613,7 @@ components:
         costByModel: { type: array, items: { $ref: "#/components/schemas/CompanionCost" } }
     CoachFoodTest:
       type: object
-      required: [canChange, aiOn, emailOn, coaches, limits, testers, answers, patterns, flags, invited, others]
+      required: [canChange, aiOn, emailOn, coaches, limits, spending, challenges, testers, answers, patterns, flags]
       properties:
         canChange: { type: boolean }
         aiOn: { type: boolean }
@@ -2580,17 +2621,30 @@ components:
         coaches: { type: array, items: { type: object, required: [id, name, hasEmail], properties: { id: { type: string }, name: { type: string }, hasEmail: { type: boolean } } } }
         limits:
           type: object
-          required: [open, coachId, backupId, monthLimitUsd, personLimitUsd, places, until, spentUsd, taken]
+          required: [coachId, backupId, monthLimitUsd, personLimitUsd, until]
           properties:
-            open: { type: boolean, description: "New people get the card on Today" }
             coachId: { type: [string, "null"], description: "Reads everything and talks with people" }
             backupId: { type: [string, "null"], description: "Reads everything and gets a copy of alerts" }
             monthLimitUsd: { type: number }
             personLimitUsd: { type: number }
-            places: { type: integer }
             until: { type: string }
-            spentUsd: { type: number }
-            taken: { type: integer }
+        spending: { $ref: "#/components/schemas/FoodSpending" }
+        challenges:
+          type: array
+          description: "Challenges that are not over"
+          items:
+            type: object
+            required: [id, name, ends, "on", people, assistant, started, coaching, turnedOff]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              ends: { type: string }
+              on: { type: boolean, description: "Everyone in it gets Food Assistant" }
+              people: { type: integer }
+              assistant: { type: integer }
+              started: { type: integer, description: "Of those, how many agreed and started" }
+              coaching: { type: integer }
+              turnedOff: { type: integer }
         testers:
           type: array
           items:
@@ -2617,17 +2671,17 @@ components:
         answers: { type: array, items: { type: object, required: [id, athleteId, name, week, text, at], properties: { id: { type: string }, athleteId: { type: string }, name: { type: string }, week: { type: string }, text: { type: string }, at: { type: string } } } }
         patterns: { type: array, items: { $ref: "#/components/schemas/CoachFoodPattern" }, description: "What Your week looks for, most important first" }
         flags: { type: array, items: { $ref: "#/components/schemas/CoachFoodFlag" }, description: "Messages that don't belong here, not looked at yet" }
-        invited: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
-        others: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+    CoachFoodChallengeInput:
+      type: object
+      required: [challengeId, "on"]
+      properties: { challengeId: { type: string }, on: { type: boolean } }
     CoachFoodTestLimitsInput:
       type: object
       properties:
-        open: { type: boolean }
         coachId: { type: string }
         backupId: { type: [string, "null"] }
         monthLimitUsd: { type: number }
         personLimitUsd: { type: number }
-        places: { type: integer }
         until: { type: string }
     CoachFoodPattern:
       type: object
@@ -2666,7 +2720,6 @@ components:
         athleteId: { type: string }
         until: { type: [string, "null"], description: "null = the date for everyone" }
         goal: { type: string, enum: [lose, stay, gain] }
-        invite: { type: boolean }
         week: { type: boolean, description: "Write Your week now, from the last seven days" }
     CoachJournalFood:
       type: object
@@ -3341,7 +3394,7 @@ components:
           type: object
           description: "What this person's coach switched on (decision 0055). Without any settings: workouts, no journal."
           required: [journal, workouts, foodOffer]
-          properties: { journal: { type: boolean }, workouts: { type: boolean }, foodOffer: { type: [string, "null"], enum: [card, profile, null], description: "The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile" } }
+          properties: { journal: { type: boolean }, workouts: { type: boolean }, foodOffer: { type: [string, "null"], enum: [card, null], description: "The card on Today that says Food Assistant is there" } }
         user: { $ref: "#/components/schemas/AppUser" }
         photos: { type: boolean, description: "Picture uploads are set up on the server." }
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }

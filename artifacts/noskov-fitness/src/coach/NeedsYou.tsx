@@ -21,7 +21,7 @@ export default function NeedsYou() {
             <div className="card" key={j.id} role="alert" style={{ outline: '2px solid var(--or)' }}>
               <div className="row sp"><h2>{j.level === 'urgent' ? 'Urgent: ' : ''}{j.athlete.name}'s food journal</h2><span className="pill p-or">{since(j.createdAt)}</span></div>
               <div>{j.label}. Only you, as their coach, see this.</div>
-              <div><Link className="b sm" href={`/journals?a=${j.athlete.id}`}>{j.level === 'urgent' ? 'Open it now' : 'Open'}</Link></div>
+              <div><Link className="b sm" href={`/food?a=${j.athlete.id}`}>{j.level === 'urgent' ? 'Open it now' : 'Open'}</Link></div>
             </div>
           ))}
           <div className="card">

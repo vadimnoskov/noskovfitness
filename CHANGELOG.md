@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food Assistant: one choice per person, one Food page (decision 0063)
+
+- Console: each person has one Food choice in Members: Off, Food Assistant or 1:1 coaching. It decides whether the Food tab is in their app. It works for everyone, also for people who had the other version before.
+- Console: "Food journal" and "Food members" are one page, Food, with People, Suggestions and Settings. Members has a Food column.
+- Food Assistant for a whole challenge with one switch, also for people who join later. It starts switched off. Everyone gets the Food tab and a card on Today; "Not now" closes the card only.
+- No limit on how many people can have Food Assistant.
+- AI money: a forecast at the current pace, a button to raise a limit, and emails a week ahead, at 80% and when a limit is reached. Someone close to the limit per person is shown too.
+- Moving to other readers keeps what was written, and the app asks again before they can see it.
+
 ### A timer and log for heavy days (decision 0062)
 
 - "Let's go" on a heavy day opens a rest clock instead of a stopwatch. There is no Start and no time limit: tap Set done (or Missed) after each set, and the clock shows how long you've rested. Weight and reps change with big buttons, or tap the weight to type it.

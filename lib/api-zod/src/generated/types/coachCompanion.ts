@@ -7,17 +7,19 @@
  */
 import type { CoachCompanionCoachesItem } from './coachCompanionCoachesItem';
 import type { CoachCompanionDailyItem } from './coachCompanionDailyItem';
-import type { CoachCompanionOthersItem } from './coachCompanionOthersItem';
+import type { CoachCompanionPeopleItem } from './coachCompanionPeopleItem';
+import type { CoachCompanionReadersItem } from './coachCompanionReadersItem';
 import type { CompanionClient } from './companionClient';
 import type { CompanionCost } from './companionCost';
 import type { CompanionModelState } from './companionModelState';
 
 export interface CoachCompanion {
   clients: CompanionClient[];
-  others: CoachCompanionOthersItem[];
+  /** Everyone you may set up, with their one Food choice */
+  people: CoachCompanionPeopleItem[];
+  /** Who reads the journals of Food Assistant */
+  readers: CoachCompanionReadersItem[];
   coaches: CoachCompanionCoachesItem[];
-  /** People in the food test for the WhatsApp group, which has its own page */
-  testers: string[];
   canSetUp: boolean;
   days: number;
   ai: CompanionModelState;

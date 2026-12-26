@@ -1,5 +1,5 @@
 /**
- * Food for members without a private coach (decisions 0057 and 0060): the card on Today, the start they do by
+ * Food Assistant (decisions 0057, 0060 and 0063): the card on Today, the start they do by
  * themselves, "Your week", and the screens for when it isn't running. The Food tab itself is the same as for everyone.
  */
 import { useEffect, useState } from 'react';
@@ -22,29 +22,31 @@ export function useReaders() {
   return (r: string[]) => (r.length > 1 ? t('{a} and {b}', { a: r[0]!, b: r[1]! }) : r[0] ?? '');
 }
 
-/** One step (try it, not now, pause), then the tabs follow what the server says. */
+/** One step (not now, pause), then the tabs and the card follow what the server says. */
 function useStep() {
   const { refresh } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const step = async (action: 'try' | 'not_now' | 'again' | 'pause' | 'resume', then?: (j: AppJournal) => void) => {
+  const step = async (action: 'not_now' | 'again' | 'pause' | 'resume', then?: (j: AppJournal) => void) => {
     setBusy(action); setError(null);
-    try { const j = await api.journalTest({ date: localDate(), action }); then?.(j); if (action === 'try' || action === 'not_now') await refresh(); return true; }
+    try { const j = await api.journalTest({ date: localDate(), action }); then?.(j); if (action === 'not_now') await refresh(); return true; }
     catch (e) { setError((e as Error).message); return false; } finally { setBusy(null); }
   };
   return { step, busy, error };
 }
 
+/** On Today while Food Assistant is there and not started. "Not now" closes the card; the Food tab stays. */
 export function FoodOfferCard() {
   const { t } = useI18n();
   const router = useRouter();
   const { step, busy, error } = useStep();
   return (
     <Card tone="teal">
-      <H2>{t('Your personal food assistant')}</H2>
+      <H2>{t('Your personal food assistant is here')}</H2>
       <P>{t('Tell it what you ate, or send a photo. It keeps the record and shows your balance in colors.')}</P>
+      <P>{t('It is new and free while we test it. You find it any time under Food.')}</P>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title={t('Try it')} style={{ flex: 1 }} busy={busy === 'try'} disabled={!!busy} onPress={() => void step('try').then((ok) => { if (ok) router.push('/journal'); })} />
+        <Button title={t('Take a look')} style={{ flex: 1 }} disabled={!!busy} onPress={() => router.push('/journal')} />
         <Button title={t('Not now')} kind="quiet" style={{ flex: 1 }} busy={busy === 'not_now'} disabled={!!busy} onPress={() => void step('not_now')} />
       </View>
       {error ? <ErrorNote message={error} /> : null}
@@ -97,6 +99,7 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
   const { me } = useAuth();
   const { t, lang } = useI18n();
   const readers = useReaders();
+  const router = useRouter();
   const { step, busy: stepping, error: stepError } = useStep();
   const units = me?.user.units ?? 'lb';
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -157,7 +160,7 @@ export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFo
         {!ready ? <Small>{t('Choose a goal, answer the questions and tick the box to start.')}</Small> : null}
         {error || stepError ? <ErrorNote message={(error ?? stepError)!} /> : null}
         <Small>{t('AI can be wrong, and this is not medical advice. You can stop and delete everything at any time.')}</Small>
-        <Link title={t('Not now')} tone="mute" onPress={() => void step('not_now')} />
+        <Link title={t('Not now')} tone="mute" onPress={() => void step('not_now').then((ok) => { if (ok) router.navigate('/'); })} />
       </Card>
     </>
   );

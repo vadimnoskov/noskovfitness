@@ -656,7 +656,12 @@ export const ru: Record<string, string> = {
   // The food assistant for the WhatsApp group (decision 0057)
   "{a} and {b}": "{a} и {b}",
   "Tell it what you ate, or send a photo. It keeps the record and shows your balance in colors.": "Напиши, что кушали, или пришли фото. Помощник всё запишет и покажет твой баланс цветом.",
-  "Try it": "Попробовать",
+  "Your personal food assistant is here": "Твой личный помощник по еде уже здесь",
+  "It is new and free while we test it. You find it any time under Food.": "Он новый и бесплатный, пока мы его тестируем. Всегда ждёт тебя во вкладке «Еда».",
+  "Take a look": "Посмотреть",
+  "What you wrote is still here": "Все твои записи на месте",
+  "Your journal is now read by {readers}. After you agree below, they can also read what you wrote before.": "Теперь твой дневник читают: {readers}. После твоего согласия ниже им будут видны и прежние записи.",
+  "Your journal now goes to {coach}. After you agree below, {coach} can also read what you wrote before.": "Теперь твой дневник читает {coach}. После твоего согласия ниже тренеру будут видны и прежние записи.",
   "Your goal": "Твоя цель",
   "Lose body fat slowly": "Постепенно снизить процент жира",
   "Stay as I am": "Держать вес",

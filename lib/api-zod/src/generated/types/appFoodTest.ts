@@ -8,7 +8,7 @@
 import type { AppFoodTestGoal } from './appFoodTestGoal';
 
 /**
- * Only for the version for the WhatsApp group (decision 0057)
+ * Only for Food Assistant (decision 0057)
  */
 export interface AppFoodTest {
   /** First names of the coaches who read it */

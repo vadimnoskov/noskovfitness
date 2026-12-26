@@ -310,7 +310,7 @@ export const AppFoodTestGoal = {
 } as const;
 
 /**
- * Only for the version for the WhatsApp group (decision 0057)
+ * Only for Food Assistant (decision 0057)
  */
 export interface AppFoodTest {
   /** First names of the coaches who read it */
@@ -391,13 +391,14 @@ export interface AppJournal {
   balance: AppBalance | null;
   test: AppFoodTest | null;
   week: AppWeek | null;
+  /** Not agreed yet, but something was written before: the new readers will see it */
+  kept?: boolean;
 }
 
 export type AppFoodTestStepAction = typeof AppFoodTestStepAction[keyof typeof AppFoodTestStepAction];
 
 
 export const AppFoodTestStepAction = {
-  try: 'try',
   not_now: 'not_now',
   again: 'again',
   pause: 'pause',
@@ -648,6 +649,15 @@ export interface CompanionSettings {
   goalBand: CompanionSettingsGoalBand;
 }
 
+export type CompanionSettingsInputFood = typeof CompanionSettingsInputFood[keyof typeof CompanionSettingsInputFood];
+
+
+export const CompanionSettingsInputFood = {
+  off: 'off',
+  assistant: 'assistant',
+  coaching: 'coaching',
+} as const;
+
 export type CompanionSettingsInputNumbers = typeof CompanionSettingsInputNumbers[keyof typeof CompanionSettingsInputNumbers];
 
 
@@ -679,7 +689,7 @@ export const CompanionSettingsInputGoalBand = {
 
 export interface CompanionSettingsInput {
   athleteId: string;
-  companion?: boolean;
+  food?: CompanionSettingsInputFood;
   workouts?: boolean;
   coachId?: string;
   weight?: boolean;
@@ -787,6 +797,8 @@ export interface CompanionClient {
   /** @nullable */
   startedOn: string | null;
   hold: boolean;
+  /** AI cost this month so far */
+  spentUsd: number;
   settings: CompanionSettings;
   usage: CompanionUsage;
 }
@@ -796,11 +808,46 @@ export type CompanionModelStateModelsItem = {
   name: string;
 };
 
+/**
+ * soon = within a week at this pace, near = 80% used
+ */
+export type FoodSpendingLevel = typeof FoodSpendingLevel[keyof typeof FoodSpendingLevel];
+
+
+export const FoodSpendingLevel = {
+  ok: 'ok',
+  soon: 'soon',
+  near: 'near',
+  reached: 'reached',
+} as const;
+
+/**
+ * This month's AI money and where it is heading at the pace of the last seven days
+ */
+export interface FoodSpending {
+  spentUsd: number;
+  limitUsd: number;
+  perDayUsd: number;
+  monthEndUsd: number;
+  /**
+     * The day the limit is reached, if that is still this month
+     * @nullable
+     */
+  reachedOn: string | null;
+  /** soon = within a week at this pace, near = 80% used */
+  level: FoodSpendingLevel;
+  /**
+     * A limit that would last the month; null while this one does
+     * @nullable
+     */
+  suggestedUsd: number | null;
+}
+
 export interface CompanionModelState {
   model: string;
   models: CompanionModelStateModelsItem[];
   monthLimitUsd: number;
-  monthSpentUsd: number;
+  spending: FoodSpending;
   aiOn: boolean;
   foodDataOn: boolean;
   emailOn: boolean;
@@ -811,7 +858,37 @@ export interface CompanionModelInput {
   monthLimitUsd?: number;
 }
 
-export type CoachCompanionOthersItem = {
+export type CoachCompanionPeopleItemFood = typeof CoachCompanionPeopleItemFood[keyof typeof CoachCompanionPeopleItemFood];
+
+
+export const CoachCompanionPeopleItemFood = {
+  off: 'off',
+  assistant: 'assistant',
+  coaching: 'coaching',
+} as const;
+
+export type CoachCompanionPeopleItemState = typeof CoachCompanionPeopleItemState[keyof typeof CoachCompanionPeopleItemState];
+
+
+export const CoachCompanionPeopleItemState = {
+  off: 'off',
+  start: 'start',
+  waiting: 'waiting',
+  on: 'on',
+  closed: 'closed',
+  paused: 'paused',
+  ended: 'ended',
+} as const;
+
+export type CoachCompanionPeopleItem = {
+  id: string;
+  name: string;
+  food: CoachCompanionPeopleItemFood;
+  state: CoachCompanionPeopleItemState;
+  workouts: boolean;
+};
+
+export type CoachCompanionReadersItem = {
   id: string;
   name: string;
 };
@@ -830,10 +907,11 @@ export type CoachCompanionDailyItem = {
 
 export interface CoachCompanion {
   clients: CompanionClient[];
-  others: CoachCompanionOthersItem[];
+  /** Everyone you may set up, with their one Food choice */
+  people: CoachCompanionPeopleItem[];
+  /** Who reads the journals of Food Assistant */
+  readers: CoachCompanionReadersItem[];
   coaches: CoachCompanionCoachesItem[];
-  /** People in the food test for the WhatsApp group, which has its own page */
-  testers: string[];
   canSetUp: boolean;
   days: number;
   ai: CompanionModelState;
@@ -849,8 +927,6 @@ export type CoachFoodTestCoachesItem = {
 };
 
 export type CoachFoodTestLimits = {
-  /** New people get the card on Today */
-  open: boolean;
   /**
      * Reads everything and talks with people
      * @nullable
@@ -863,10 +939,21 @@ export type CoachFoodTestLimits = {
   backupId: string | null;
   monthLimitUsd: number;
   personLimitUsd: number;
-  places: number;
   until: string;
-  spentUsd: number;
-  taken: number;
+};
+
+export type CoachFoodTestChallengesItem = {
+  id: string;
+  name: string;
+  ends: string;
+  /** Everyone in it gets Food Assistant */
+  on: boolean;
+  people: number;
+  assistant: number;
+  /** Of those, how many agreed and started */
+  started: number;
+  coaching: number;
+  turnedOff: number;
 };
 
 export type CoachFoodTestTestersItemState = typeof CoachFoodTestTestersItemState[keyof typeof CoachFoodTestTestersItemState];
@@ -959,16 +1046,6 @@ export type CoachFoodTestAnswersItem = {
   at: string;
 };
 
-export type CoachFoodTestInvitedItem = {
-  id: string;
-  name: string;
-};
-
-export type CoachFoodTestOthersItem = {
-  id: string;
-  name: string;
-};
-
 export type CoachFoodPatternIdeasItem = {
   id: string;
   en: string;
@@ -1012,24 +1089,28 @@ export interface CoachFoodTest {
   emailOn: boolean;
   coaches: CoachFoodTestCoachesItem[];
   limits: CoachFoodTestLimits;
+  spending: FoodSpending;
+  /** Challenges that are not over */
+  challenges: CoachFoodTestChallengesItem[];
   testers: CoachFoodTestTestersItem[];
   answers: CoachFoodTestAnswersItem[];
   /** What Your week looks for, most important first */
   patterns: CoachFoodPattern[];
   /** Messages that don't belong here, not looked at yet */
   flags: CoachFoodFlag[];
-  invited: CoachFoodTestInvitedItem[];
-  others: CoachFoodTestOthersItem[];
+}
+
+export interface CoachFoodChallengeInput {
+  challengeId: string;
+  on: boolean;
 }
 
 export interface CoachFoodTestLimitsInput {
-  open?: boolean;
   coachId?: string;
   /** @nullable */
   backupId?: string | null;
   monthLimitUsd?: number;
   personLimitUsd?: number;
-  places?: number;
   until?: string;
 }
 
@@ -1070,7 +1151,6 @@ export interface CoachFoodTesterInput {
      */
   until?: string | null;
   goal?: CoachFoodTesterInputGoal;
-  invite?: boolean;
   /** Write Your week now, from the last seven days */
   week?: boolean;
 }
@@ -2197,7 +2277,7 @@ export interface AppPerson {
 }
 
 /**
- * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+ * The card on Today that says Food Assistant is there
  * @nullable
  */
 export type AppMeFeaturesFoodOffer = typeof AppMeFeaturesFoodOffer[keyof typeof AppMeFeaturesFoodOffer] | null;
@@ -2205,7 +2285,6 @@ export type AppMeFeaturesFoodOffer = typeof AppMeFeaturesFoodOffer[keyof typeof 
 
 export const AppMeFeaturesFoodOffer = {
   card: 'card',
-  profile: 'profile',
 } as const;
 
 /**
@@ -2215,7 +2294,7 @@ export type AppMeFeatures = {
   journal: boolean;
   workouts: boolean;
   /**
-     * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+     * The card on Today that says Food Assistant is there
      * @nullable
      */
   foodOffer: AppMeFeaturesFoodOffer;

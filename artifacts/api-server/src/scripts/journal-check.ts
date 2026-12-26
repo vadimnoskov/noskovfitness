@@ -97,15 +97,15 @@ try {
   r = await call('masha', 'GET', `/app/journal?date=${today}`); ok('without settings the journal is off', r.body.state === 'off', r.body);
   r = await call('masha', 'POST', '/app/journal/entries', { clientId: 'client-m-1', date: today, body: 'soup' }); ok('and nothing can be written', r.status === 403);
   r = await call('masha', 'POST', '/app/journal/start', START); ok('and nobody can start it themselves', r.status === 403);
-  r = await call('masha', 'POST', '/coach-companion/settings', { athleteId: 'masha', companion: true, coachId: 'olga' }); ok('a member cannot switch it on', r.status === 403);
+  r = await call('masha', 'POST', '/coach-companion/settings', { athleteId: 'masha', food: 'coaching', coachId: 'olga' }); ok('a member cannot switch it on', r.status === 403);
   ok('no row was made for a person who only looked', !(await sql`SELECT 1 FROM companion_settings`).length);
 
   // Switching on.
-  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', companion: true }); ok('needs a coach first', r.status === 400);
-  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', companion: true, coachId: 'olga' }); ok('a head coach switches it on', r.status === 200 && r.body.state === 'start', r.body);
+  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', food: 'coaching' }); ok('needs a coach first', r.status === 400);
+  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', food: 'coaching', coachId: 'olga' }); ok('a head coach switches it on', r.status === 200 && r.body.state === 'start', r.body);
   r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'nina', guidance: 'x' }); ok('but does not write the notes for another coach', r.status === 403);
   r = await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', goal: 'Steady energy', guidance: 'SECRET-GUIDANCE', goalWeight: 140 }); ok('the designated coach does', r.status === 200 && r.body.settings.goal === 'Steady energy', r.body);
-  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'vadim', companion: true, coachId: 'olga' }); ok('a head coach can be a client of the other coach', r.status === 200, r.body);
+  r = await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'vadim', food: 'coaching', coachId: 'olga' }); ok('a head coach can be a client of the other coach', r.status === 200, r.body);
   r = await call('olga', 'GET', '/coach-journal?athleteId=nina'); ok('no reading before the client agreed', r.status === 403);
   r = await call('nina', 'GET', '/app/me'); ok('the client now has the Journal', r.body.features.journal && r.body.features.workouts);
   r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('and is asked first, with the coach named', r.body.state === 'start' && r.body.coachName === 'Olga', r.body);
@@ -297,28 +297,48 @@ try {
   r = await call('nina', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); ok('the client can delete everything', r.body.state === 'start' && !(await sql`SELECT 1 FROM journal_entries WHERE athlete_id = 'nina'`).length && !(await sql`SELECT 1 FROM journal_photos`).length, r.body);
   r = await call('nina', 'POST', '/app/delete-account', { confirm: 'DELETE' }); ok('deleting the account works with a journal', r.status === 200 && !(await sql`SELECT 1 FROM companion_settings WHERE athlete_id = 'nina'`).length, r.body);
 
-  // ---------- the food assistant for the WhatsApp group (decision 0057) ----------
+  // ---------- Food Assistant (decisions 0057 and 0063) ----------
   await sql`INSERT INTO challenges (name, starts, ends, trial_until) VALUES ('January', ${later(-10)}, ${later(-37)}, ${later(-38)})`;
   await sql`INSERT INTO invites (code, kind, inviter_id, challenge_id, no_card) SELECT 'GROUP123', 'coach', 'olga', id, true FROM challenges`;
+  await sql`INSERT INTO challenge_members (challenge_id, athlete_id) SELECT c.id, a.id FROM challenges c, athletes a WHERE a.id IN ('olga', 'anna', 'lena', 'vera')`;
+  const jan = (await sql`SELECT id::text AS id FROM challenges`)[0]!.id as string;
   await sql`UPDATE athletes SET offer_code = 'GROUP123', offer_at = now() WHERE id IN ('anna', 'lena', 'vera', 'ira')`;
   await sql`UPDATE athletes SET language = 'ru' WHERE id = 'lena'`;
   const offer = async (who: string) => (await call(who, 'GET', '/app/me')).body.features?.foodOffer, limits = (b: object, who = 'vadim') => call(who, 'POST', '/coach-food-test/limits', b), page = (who = 'olga') => call(who, 'GET', '/coach-food-test');
+  const give = (who: string, food: string, more: object = {}, by = 'vadim') => call(by, 'POST', '/coach-companion/settings', { athleteId: who, food, ...more }), whole = (on: boolean, by = 'vadim') => call(by, 'POST', '/coach-food-test/challenge', { challengeId: jan, on }), has = async (who: string) => (await call(who, 'GET', '/app/me')).body.features.journal as boolean;
   const step = (who: string, action: string) => call(who, 'POST', '/app/journal/test', { date: today, action });
-  ok('after publishing, nobody sees the card yet', (await offer('anna')) === null);
-  r = await limits({ open: true }); ok('it cannot be opened without someone who talks with people', r.status === 400);
+  ok('after publishing, nobody has it yet', (await offer('anna')) === null && !(await has('anna')) && !(await has('vera')));
+  ok('nothing can be turned on without someone who talks with people', (await whole(true)).status === 400 && (await give('masha', 'assistant')).status === 400);
   r = await limits({ coachId: 'olga', backupId: 'olga' }); ok('two different people', r.status === 400);
-  r = await limits({ open: true }, 'anna'); ok('a member cannot open it', r.status === 403);
+  ok('a member cannot turn it on', (await whole(true, 'anna')).status === 403 && (await give('anna', 'assistant', {}, 'anna')).status === 403 && (await give('nobody', 'assistant')).status === 404);
   ok('nor see the page', (await page('anna')).status === 403 && (await page('pat')).status === 403);
-  r = await limits({ coachId: 'olga', backupId: 'vadim', until: later(-30) }); ok('starting limits: $75, $8 a person, 30 places, closed', r.body.limits.monthLimitUsd === 75 && r.body.limits.personLimitUsd === 8 && r.body.limits.places === 30 && r.body.limits.open === false, r.body.limits);
-  r = await step('anna', 'try'); ok('closed means closed, also for a request by hand', r.status === 403);
-  r = await call('vadim', 'POST', '/coach-food-test/person', { athleteId: 'masha', invite: true }); ok('one person can be shown the card by hand', r.status === 200 && r.body.invited[0]?.id === 'masha' && (await offer('masha')) === 'card' && (await offer('anna')) === null);
-  await call('vadim', 'POST', '/coach-food-test/person', { athleteId: 'masha', invite: false }); await sql`DELETE FROM companion_offers`;
-  await limits({ open: true });
-  ok('open: only people from the group link get the card', (await offer('anna')) === 'card' && (await offer('masha')) === null && (await offer('olga')) === null);
-  r = await step('masha', 'try'); ok('someone else cannot join by hand', r.status === 403);
-  await step('anna', 'not_now'); ok('"Not now" hides the card and leaves a way back in Profile', (await offer('anna')) === 'profile' && (await call('anna', 'GET', '/app/me')).body.features.journal === false);
+  r = await limits({ coachId: 'olga', backupId: 'vadim', until: later(-30) }); ok('starting limits: $75, $8 a person, no limit on places', r.body.limits.monthLimitUsd === 75 && r.body.limits.personLimitUsd === 8 && !('places' in r.body.limits) && r.body.challenges[0].people === 4 && r.body.challenges[0].on === false, r.body);
+  ok('and still nobody has it', !(await has('anna')) && (await call('anna', 'POST', '/app/journal/test', { date: today, action: 'try' })).status === 400);
+  // One person by hand, also someone who had 1:1 coaching before (the fault that made decision 0063 necessary).
+  r = await give('masha', 'coaching', { coachId: 'olga' }); await call('masha', 'POST', '/app/journal/start', START); await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'masha', guidance: 'PRIVATE', numbers: 'on', showCalories: true }); await call('masha', 'POST', '/app/journal/entries', { clientId: 'client-masha', date: today, body: 'tea' });
+  await give('masha', 'off'); ok('turned off: the tab is gone', !(await has('masha')) && (await sql`SELECT 1 FROM journal_entries WHERE athlete_id = 'masha'`).length === 1);
+  r = await give('masha', 'assistant'); ok('Food Assistant for someone who had 1:1 coaching: tab and card at once', r.status === 200 && (await has('masha')) && (await offer('masha')) === 'card' && !(await has('anna')), r.body);
+  r = await call('masha', 'GET', `/app/journal?date=${today}`); ok('they agree again, and hear that the old entries go along', r.body.state === 'start' && r.body.kept === true && r.body.test.readers.join() === 'Olga,Vadim' && !r.body.entries.length, r.body);
+  ok('until then neither reader sees anything', (await call('vadim', 'GET', '/coach-journal?athleteId=masha')).status === 403 && (await call('olga', 'GET', '/coach-journal?athleteId=masha')).status === 403);
+  const [mashaRow] = await sql`SELECT guidance, numbers, show_calories, consent_at FROM companion_settings WHERE athlete_id = 'masha'`; ok("the last coach's private notes and number switches are gone", mashaRow!.guidance === null && mashaRow!.numbers === 'client' && !mashaRow!.show_calories && mashaRow!.consent_at === null, mashaRow);
+  ok('not now closes the card, the tab stays', (await step('masha', 'not_now')).status === 200 && (await offer('masha')) === null && (await has('masha')));
+  ok('nobody reads their own journal', (await give('olga', 'assistant')).status === 400);
+  r = await call('olga', 'GET', '/coach-companion'); ok('one list with the one choice of everyone', r.body.people.find((x: any) => x.id === 'masha').food === 'assistant' && r.body.people.find((x: any) => x.id === 'anna').food === 'off' && r.body.readers.length === 2, r.body.people);
+  await call('masha', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); await sql`DELETE FROM companion_settings WHERE athlete_id = 'masha'`; await sql`DELETE FROM journal_events WHERE athlete_id = 'masha'`; await sql`DELETE FROM ai_runs WHERE athlete_id = 'masha'`; await sql`DELETE FROM companion_offers`;
+  // The whole challenge.
+  await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'vera', workouts: false });
+  r = await whole(true); ok('the whole challenge has it at once, coaches not', r.body.challenges[0].on && r.body.challenges[0].assistant === 3 && r.body.challenges[0].started === 0 && (await has('anna')) && (await offer('anna')) === 'card' && (await has('vera')) && !(await has('olga')), r.body.challenges);
+  ok('the Workouts switch stays as it was', (await call('vera', 'GET', '/app/me')).body.features.workouts === false); await call('vadim', 'POST', '/coach-companion/settings', { athleteId: 'vera', workouts: true });
+  ok('nothing is spent or kept before they agree', !(await sql`SELECT 1 FROM ai_runs WHERE test`).length && !(await sql`SELECT 1 FROM companion_settings WHERE test AND (consent_at IS NOT NULL OR health IS NOT NULL)`).length);
+  await sql`INSERT INTO challenge_members (challenge_id, athlete_id) VALUES (${jan}, 'ira')`; ok('whoever joins later has it the first time they open the app', (await offer('ira')) === 'card' && (await has('ira')));
+  await give('vera', 'off'); ok('off for one person stays off', !(await has('vera')) && (await page()).body.challenges[0].turnedOff === 1 && !(await has('vera')));
+  await step('ira', 'not_now'); r = await whole(false); ok('the switch off: gone for everyone who has not started', !(await has('ira')) && !(await has('anna')) && !(await has('lena')) && r.body.challenges[0].assistant === 0, r.body.challenges);
+  await whole(true); ok('and on again', (await has('ira')) && (await has('anna')) && !(await has('vera'))); await give('vera', 'assistant');
+  ok('people outside the challenge notice nothing', !(await has('masha')) && (await offer('masha')) === null && !(await has('pat')));
+  r = await step('masha', 'not_now'); ok('and cannot do anything with it by hand', r.status === 403);
+  await step('anna', 'not_now'); ok('"Not now" hides the card, the Food tab stays', (await offer('anna')) === null && (await has('anna')));
 
-  r = await step('anna', 'try'); ok('Try it opens the questions and names both readers', r.body.state === 'start' && r.body.test.readers.join() === 'Olga,Vadim' && r.body.test.loseMinBmi === 17.5 && r.body.test.lowBmi === 19, r.body);
+  r = await call('anna', 'GET', `/app/journal?date=${today}`); ok('Food opens the questions and names both readers', r.body.state === 'start' && r.body.test.readers.join() === 'Olga,Vadim' && r.body.test.loseMinBmi === 17.5 && r.body.test.lowBmi === 19, r.body);
   ok('it is not a private client on the other page', !(await call('olga', 'GET', '/coach-companion')).body.clients.some((c: any) => c.id === 'anna'));
   r = await call('anna', 'POST', '/app/journal/start', START); ok('the private start does not work here', r.status === 403);
   const GO = { date: today, agree: true, timeZone: 'America/New_York', goal: 'lose', heightCm: 165, weight: 158, pregnant: false, eatingDisorder: false, kidney: false, diabetes: false, insulin: false, allergies: 'nuts' };
@@ -329,34 +349,34 @@ try {
   r = await begin('anna'); ok('started, with goal and first weight', r.body.state === 'on' && r.body.test.goal === 'lose' && r.body.weight.value === 158 && r.body.balance.weighIns === 1, r.body);
 
   for (const k of ['pregnant', 'eatingDisorder', 'kidney']) {
-    await step('vera', 'try'); r = await begin('vera', { [k]: true, goal: 'stay' });
+    r = await begin('vera', { [k]: true, goal: 'stay' });
     const [v] = await sql`SELECT health, height_cm, consent_at FROM companion_settings WHERE athlete_id = 'vera'`;
     ok(`${k}: not in this version, and the answer is not kept`, r.body.state === 'closed' && v!.health === null && v!.height_cm === null && v!.consent_at === null && !(await sql`SELECT 1 FROM journal_weights WHERE athlete_id = 'vera'`).length, [r.body.state, v]);
     ok('and nothing can be written', (await call('vera', 'POST', '/app/journal/entries', { clientId: 'client-vera', date: today, body: 'soup' })).status === 403);
     r = await step('vera', 'again'); ok('a mistake can be corrected', r.body.state === 'start');
   }
-  await step('vera', 'not_now'); ok('leaving before the OK leaves nothing behind', !(await sql`SELECT 1 FROM companion_settings WHERE athlete_id = 'vera'`).length);
+  await begin('vera', { kidney: true, goal: 'stay' }); await step('vera', 'not_now'); ok('after such an answer "Got it" takes Food away', !(await has('vera')));
+  await give('vera', 'assistant'); ok('a coach can turn it on again', (await call('vera', 'GET', `/app/journal?date=${today}`)).body.state === 'start');
 
-  await step('lena', 'try'); r = await begin('lena', { goal: 'stay', diabetes: true, insulin: true });
+  r = await begin('lena', { goal: 'stay', diabetes: true, insulin: true });
   ok('insulin or pills: Olga talks first', r.body.state === 'waiting' && r.body.test.insulin && r.body.coachName === 'Ольга', r.body);
   ok('both get an email, the backup is told so', await until(async () => mails().some((m) => m.includes('olga@') && m.includes('a=lena')) && mails().some((m) => m.includes('vadim@') && m.includes('a=lena') && m.includes('as the backup'))), mails().slice(-2));
   r = await call('vadim', 'GET', '/coach-journal?athleteId=lena'); ok('the backup reads it too', r.status === 200 && r.body.health[0].includes('insulin') && r.body.test.backup, r.body.health);
   r = await call('vadim', 'GET', `/coach-overview?date=${today}`); ok('and has it in Needs you', r.body.needs.journal.some((x: any) => x.athlete.id === 'lena'));
   r = await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'talked' }); r = await call('lena', 'GET', `/app/journal?date=${today}`); ok('"We talked" opens it', r.body.state === 'on' && !(await sql`SELECT 1 FROM journal_alerts WHERE athlete_id = 'lena' AND handled_at IS NULL`).length, r.body.state);
-  await step('ira', 'try'); r = await begin('ira', { goal: 'stay', diabetes: true }); ok('diabetes without insulin or pills starts at once', r.body.state === 'on', r.body.state);
+  r = await begin('ira', { goal: 'stay', diabetes: true }); ok('diabetes without insulin or pills starts at once', r.body.state === 'on', r.body.state);
 
   // Reading, limits, and who sees what.
   const gwrite = async (who: string, body: string) => { const e = await call(who, 'POST', '/app/journal/entries', { clientId: `client-${++n}-abc`, date: today, body, seconds: 5, timeZone: 'America/New_York' }); return e.body.status === 'pending' ? call(who, 'POST', '/app/journal/think', { id: e.body.id }) : e; };
-  const privateBefore = (await call('vadim', 'GET', '/coach-companion')).body.ai.monthSpentUsd;
+  const privateBefore = (await call('vadim', 'GET', '/coach-companion')).body.ai.spending.spentUsd;
   r = await gwrite('anna', 'two eggs'); ok('an entry is read', r.body.status === 'done', r.body);
   ok('both see it, others do not', (await call('olga', 'GET', '/coach-journal?athleteId=anna')).body.days[0].entries.length === 1 && (await call('vadim', 'GET', '/coach-journal?athleteId=anna')).status === 200 && (await call('pat', 'GET', '/coach-journal?athleteId=anna')).status === 403 && (await call('lena', 'GET', '/coach-journal?athleteId=anna')).status === 403);
-  r = await page(); ok("the test's money is counted apart", r.body.limits.spentUsd > 0 && r.body.testers.find((x: any) => x.id === 'anna').costUsd > 0 && (await call('vadim', 'GET', '/coach-companion')).body.ai.monthSpentUsd === privateBefore, r.body.limits);
+  r = await page(); ok("the test's money is counted apart", r.body.spending.spentUsd > 0 && r.body.spending.perDayUsd > 0 && r.body.testers.find((x: any) => x.id === 'anna').costUsd > 0 && (await call('vadim', 'GET', '/coach-companion')).body.ai.spending.spentUsd === privateBefore, r.body.limits);
   ok('no email or phone on the page', !/example\.test/.test(JSON.stringify(r.body)));
   await limits({ personLimitUsd: 0.01 }); let count = asked.length; r = await gwrite('anna', 'toast'); ok('at the limit per person: saved, Claude not asked', r.body.status === 'failed' && asked.length === count);
   ok('someone else goes on', (await gwrite('ira', 'rice')).body.status === 'done');
   await limits({ personLimitUsd: 8, monthLimitUsd: 0.05 }); count = asked.length; await gwrite('ira', 'rice'); ok('at the limit for the test nobody asks Claude', asked.length === count);
-  await limits({ monthLimitUsd: 75, places: 3 }); await step('vera', 'try'); ok('no card once the places are full', (await offer('vera')) === null);
-  r = await limits({ places: 2.5 }); ok('places are whole', r.status === 400); await limits({ places: 30 });
+  await limits({ monthLimitUsd: 75 });
 
   // Goals and weight.
   r = await call('anna', 'POST', '/app/journal/choice', { date: today, goal: 'gain' }); ok('they change the goal themselves', r.body.test.goal === 'gain');
@@ -458,12 +478,22 @@ try {
   r = await call('lena', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); await begin('lena', { goal: 'stay' }); ok('starting over does not switch it on either', (await call('lena', 'GET', `/app/journal?date=${today}`)).body.assistantOff === true);
   await call('olga', 'POST', '/coach-journal/action', { athleteId: 'lena', action: 'resume' }); claudeSays = entry({}); ok('a coach does', (await gwrite('lena', 'суп')).body.status === 'done');
 
-  // One email at 80%.
+  // The two versions, there and back.
+  r = await give('ira', 'coaching'); ok('1:1 coaching needs a coach', r.status === 400);
+  r = await give('ira', 'coaching', { coachId: 'olga' }); ok('from Food Assistant to 1:1: a new OK first, also for a coach who read it before', r.body.state === 'start' && (await call('olga', 'GET', '/coach-journal?athleteId=ira')).status === 403 && (await call('ira', 'GET', `/app/journal?date=${today}`)).body.kept === true, r.body);
+  r = await call('ira', 'POST', '/app/journal/start', START); ok('then only that coach reads it, with the old entries', r.body.state === 'on' && !r.body.test && (await call('olga', 'GET', '/coach-journal?athleteId=ira')).body.days.length > 0 && (await call('vadim', 'GET', '/coach-journal?athleteId=ira')).status === 403, r.body.state);
+  await whole(false); await whole(true); ok('the challenge switch leaves 1:1 alone', (await call('vadim', 'GET', '/coach-companion')).body.people.find((x: any) => x.id === 'ira').food === 'coaching' && (await page()).body.challenges[0].coaching === 1);
+  await give('anna', 'off'); await give('anna', 'assistant'); ok('off and on again: the same readers, so their OK still counts', (await call('anna', 'GET', `/app/journal?date=${today}`)).body.state === 'on');
+  await limits({ until: later(1) }); ok('after the last day it cannot be turned on', (await give('vera', 'off')).status === 200 && (await give('vera', 'assistant')).status === 400); await limits({ until: later(-30) });
+
+  // Emails before the money runs out.
   const mailer = (await import('nodemailer')).default, sentMails: any[] = [], real = mailer.createTransport; mailer.createTransport = (() => ({ sendMail: async (m: any) => { sentMails.push(m); } })) as never;
   Object.assign(process.env, { SMTP_USER: 'x', SMTP_PASS: 'x' }); const { warnOfLimit } = await import('../fitness/food-test');
   await warnOfLimit(); ok('no warning while there is plenty', !sentMails.length);
-  const spentNow = (await page()).body.limits.spentUsd; await limits({ monthLimitUsd: Math.round(spentNow * 110) / 100 }); await warnOfLimit(); await warnOfLimit();
+  const spentNow = (await page()).body.spending.spentUsd; await limits({ monthLimitUsd: Math.round(spentNow * 110) / 100 }); await warnOfLimit(); await warnOfLimit();
   ok('one email to both at 80%', sentMails.length === 2 && sentMails.map((m) => m.to).sort().join() === 'olga@example.test,vadim@example.test', sentMails);
+  sentMails.length = 0; await limits({ monthLimitUsd: 0.01 }); await warnOfLimit(); await warnOfLimit(); ok('and one when it is reached, with a limit that would do', sentMails.length === 2 && /\$25 would be enough/.test(sentMails[0].text) && /limit is reached/.test(sentMails[0].subject), sentMails);
+  sentMails.length = 0; await limits({ monthLimitUsd: 75, personLimitUsd: 0.05 }); const heavy = (await sql`SELECT count(*)::int AS n FROM (SELECT 1 FROM ai_runs WHERE test AND at >= date_trunc('month', now()) GROUP BY athlete_id HAVING sum(cost_usd) >= 0.04) x`)[0]!.n; await warnOfLimit(); await warnOfLimit(); ok('and one about each person close to the limit per person', heavy > 0 && sentMails.length === heavy * 2 && !/@|Group/.test(sentMails[0].text), [heavy, sentMails]); await limits({ personLimitUsd: 8 });
   delete process.env.SMTP_USER; delete process.env.SMTP_PASS; mailer.createTransport = real; await limits({ monthLimitUsd: 75 });
 
   r = await call('anna', 'POST', '/app/journal/erase', { date: today, confirm: 'DELETE' }); const [gone] = await sql`SELECT * FROM companion_settings WHERE athlete_id = 'anna'`;
