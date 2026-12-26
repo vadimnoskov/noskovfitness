@@ -79,6 +79,15 @@
     "icon": "./assets/images/icon.png",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "noskov",
+    "extra": {
+      "eas": {
+        "projectId": "f93a138e-09c1-48c1-9f18-77b1fc4cfb71"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f93a138e-09c1-48c1-9f18-77b1fc4cfb71"
     }
   }
 }
