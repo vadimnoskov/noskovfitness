@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Ready for the first iPhone build (decision 0064)
+
+- The app can be built for TestFlight. Installed on an iPhone it talks to app.noskovfitness.com, like the web version.
+- The workout clocks beep on an iPhone too, over your own music and with the ring switch on silent. Before, the phone app only vibrated.
+- Changed screens reach installed apps over the air, without a new build. Profile shows, at the bottom, when the version you have was published.
+
 ### Food Assistant: one choice per person, one Food page (decision 0063)
 
 - Console: each person has one Food choice in Members: Off, Food Assistant or 1:1 coaching. It decides whether the Food tab is in their app. It works for everyone, also for people who had the other version before.

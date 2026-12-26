@@ -12,6 +12,7 @@ import { ThemeProvider, useTheme, fonts } from '@/lib/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { flush } from '@/lib/outbox';
 import { useWebUpdates } from '@/lib/web-update';
+import { useAppUpdates } from '@/lib/app-update';
 import { Loading } from '@/components/ui';
 import { LangProvider, useI18n } from '@/lib/i18n';
 
@@ -28,6 +29,7 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   useWebUpdates();
+  useAppUpdates(segments[0]);
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg); }, [c.bg]);
   useEffect(() => {
     if (!ready) return;

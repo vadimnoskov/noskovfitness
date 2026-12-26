@@ -69,6 +69,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0061](0061-workout-clock-v4.md) | Workout clock v4: ready from the first second, no pause, one demo card, the clip inside the page | 2026-12-25 |
 | [0062](0062-heavy-day-timer-and-log.md) | Heavy days: a rest clock, every set recorded, one number is enough | 2026-12-25 |
 | [0063](0063-food-assistant-one-choice.md) | Food Assistant: one Food choice per person, whole challenges, AI money forecast | 2026-12-25 |
+| [0064](0064-iphone-builds-and-over-the-air-updates.md) | iPhone builds through Expo, screens updated over the air, web stays | 2026-12-25 |
 
 ## Template
 

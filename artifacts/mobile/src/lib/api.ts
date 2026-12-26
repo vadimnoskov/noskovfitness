@@ -8,12 +8,15 @@ import type { AppFoodTestStart, AppFoodTestStep, AppWeekAnswer, AppCoachThread, 
 
 /**
  * Where the API is. The web build is served from the same site as the API, so it uses the page's own address. On a
- * phone (Expo Go), EXPO_PUBLIC_API_URL, or the Replit dev domain the dev server was started with.
+ * phone: EXPO_PUBLIC_API_URL if set, the live site in an installed app (TestFlight, App Store), or in Expo Go the
+ * Replit dev domain the dev server was started with.
  */
+const LIVE = 'https://app.noskovfitness.com';
 export function apiBase(): string {
   const explicit = process.env.EXPO_PUBLIC_API_URL;
   if (explicit) return explicit.replace(/\/+$/, '');
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
+  if (!__DEV__) return LIVE;
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   return domain ? `https://${domain}` : '';
 }
