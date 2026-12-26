@@ -41,4 +41,6 @@ export interface AppJournal {
   balance: AppBalance | null;
   test: AppFoodTest | null;
   week: AppWeek | null;
+  /** Not agreed yet, but something was written before: the new readers will see it */
+  kept?: boolean;
 }

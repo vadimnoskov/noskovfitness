@@ -27,7 +27,8 @@ export async function run(now = new Date()): Promise<{ emails: number }> {
   if (!on.length) return { emails: 0 };
   if (emailEnabled()) for (const a of await sql`SELECT id FROM journal_alerts WHERE emailed_at IS NULL AND handled_at IS NULL AND created_at > now() - interval '3 days'`) await emailAlert(a.id as string);
   for (const e of await sql`SELECT id FROM journal_entries WHERE status IN ('pending', 'failed') AND tries < 3 AND at < now() - interval '2 minutes' AND at > now() - interval '7 days' ORDER BY at LIMIT 10`) await read(e.id as string);
-  if (on.some((s) => s.test)) { await warnOfLimit(now); await makeWeeks(on, now); }
+  await warnOfLimit(now);
+  if (on.some((s) => s.test)) await makeWeeks(on, now);
   if (!emailEnabled() && process.env.NODE_ENV === 'production') return { emails: 0 };
   let emails = 0;
   for (const s of on) {

@@ -8,7 +8,7 @@ import { Avatar, Button, Card, H2, Screen, Seg, Small } from '@/components/ui';
 import { AppIconTile } from '@/components/app-icon-tile';
 import { canAddIcon } from '@/lib/app-icon';
 import { useEffect, useState } from 'react';
-import { api, localDate } from '@/lib/api';
+import { api } from '@/lib/api';
 import { pickPhoto } from '@/lib/pick-photo';
 import type { PodNotify } from '@workspace/api-zod';
 import { useI18n } from '@/lib/i18n';
@@ -163,7 +163,6 @@ export default function Profile() {
           {row(t('Units'), me?.user.units ?? 'lb')}
           {row(t('History'), '', () => router.push('/history'))}
           {me?.features.journal ? row(t('Food'), t('settings'), () => router.push('/journal-settings')) : null}
-          {me?.features.foodOffer === 'profile' ? row(t('Your personal food assistant'), t('Try it'), () => { void api.journalTest({ date: localDate(), action: 'try' }).then(refresh).then(() => router.push('/journal')).catch(() => refresh()); }) : null}
         </View>
       </Card>
 

@@ -4,21 +4,20 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
-- **Food members (decisions 0057 and 0060)**, after the PR is published, in this order:
-  - Console → Food members: choose Olga (reads everything, talks with people) and Vadim (backup), Save the limits. Both need an email in Members.
-  - With Olga: open each pattern, change the texts where needed, and switch on the ones she likes. While none are on, "Your week" comes without a suggestion. Try it with "Write it now" in your own journal.
-  - Try it as one person first: "Show the card to one person", then start in the app as them.
-  - Switch "New people can join" on, then post the message in the WhatsApp group.
-  - By January 31: talk with the people who want to go on and set "Free until" in their journal → Settings.
+- **Food Assistant (decision 0063)**, after the PR is published:
+  - Console → Food → Settings: choose Olga (talks with people) and Vadim (backup). Both need an email in Members.
+  - Members → your test account → Workouts and Food → Food Assistant. The Food tab is in that app at once.
+  - Food → Suggestions: read the patterns, change what you like, switch on the ones you approve.
+  - When you are happy with it: Food → Settings → Give Food Assistant to everyone in the January challenge.
 
 - **Your balance (decision 0056)**, after the PR is published:
   - Open Food in the app and agree once more (the first screen now names the weight). Olga's client does the same if they already started.
-  - As Olga: Food journal → the client → Settings → Goal band on the graph.
+  - As Olga: Food → the client → Settings → Goal band on the graph.
 - **Food journal Beta (decision 0055)**, after the PR is published:
   - Get a free USDA key at fdc.nal.usda.gov/api-key-signup and add it to Replit Secrets as `USDA_API_KEY`. Without it all estimates are Claude's own guess.
-  - In the Claude console, check the monthly spending limit covers it (the app stops itself at $75 a month; change that in Console → Food journal).
+  - In the Claude console, check the monthly spending limit covers it (the app stops itself at $75 a month; change that in Console → Food → Settings).
   - Check that Olga has her email in Members: her safety alerts go there.
-  - Members → the client → Food journal and workouts: choose Olga, then switch it on. Do it for yourself and for Olga's client, nobody in the January challenge.
+  - Members → the client → Workouts and Food: 1:1 coaching, choose Olga. Do it for yourself and for Olga's client, nobody in the January challenge.
   - Add the food journal, and that Claude by Anthropic reads it, to the website's privacy page before anyone beyond the test group gets it.
   - After about a month: pricing, features, and Opus or Sonnet.
 
@@ -59,7 +58,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 ## Later / ideas
 
 - **Your balance:** the goal band from the questionnaire, moving to "stay" at the goal weight; a way for the client to change the health answers later (until then the coach sets the graph to "Only you" for a new pregnancy).
-- **Food journal:** after the WhatsApp group's test (decision 0057), decide on a paid self-running version for everyone; health answers people can change later; lock-screen reminders with the store app; a private store for photos before many clients.
+- **Food:** after the January challenge, choose a price for Food Assistant, then let the purchase turn it on by itself (decision 0063); health answers people can change later; lock-screen reminders with the store app; a private store for photos before many clients.
 
 - Show a movement's instructions in the phone app (kept in Console → Movements, not shown yet).
 - The warm-up's double-under practice line never shows (it looks at the wrong field).

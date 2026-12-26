@@ -19,7 +19,6 @@ import { noteFor } from './notes';
 import { currentPause } from './pause';
 import { membershipOf } from './billing';
 import { featuresOf } from './companion';
-import { offerSafely } from './food-test';
 import { programOfAthlete, GROUP_ID } from './data';
 import * as challenge from './challenge';
 
@@ -278,9 +277,9 @@ export async function me(user: accounts.User): Promise<AppMe> {
   const people = (await accounts.listAthletes()).filter((a) => visible.has(a.id))
     .map((a) => ({ id: a.id, name: a.name, programId: programOf.get(a.id) ?? mine }));
   const logFor = [...people.filter((p) => p.id === user.id), ...people.filter((p) => p.id !== user.id)];
-  const [answers, features, foodOffer] = await Promise.all([intake.answersOf(user.id), featuresOf(user.id), offerSafely(user)]);
+  const [answers, features] = await Promise.all([intake.answersOf(user.id), featuresOf(user.id)]);
   return {
-    features: { ...features, foodOffer },
+    features,
     user: appUser(user), photos: photosEnabled(), needsIntake: !answers && !user.isCoach && features.workouts, noRunning: intake.noRunning(answers),
     pausedUntil: (await currentPause(user.id, new Date().toISOString().slice(0, 10)))?.ends ?? null,
     membership: await membershipOf(user.id),

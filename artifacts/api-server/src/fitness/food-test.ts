@@ -1,44 +1,24 @@
 /**
- * Food for members without a private coach (decision 0057; first for the challenge's WhatsApp group): people join by
- * themselves from a card on Today, answer a few questions and start. This file has who gets the card, the start and its
- * rules, their own switches, and the console page with everything two readers need: who needs them, messages that don't
- * belong here, answers, limits, and the patterns "Your week" looks for (decision 0060).
+ * Food Assistant (decisions 0057, 0060 and 0063): Food for members without a private coach. This file has the start they
+ * do by themselves and its rules, their own switches, the warnings before the AI money runs out, and what the console's
+ * Food page shows about it: who needs someone, messages that don't belong here, answers, limits, whole challenges, and
+ * the patterns "Your week" looks for. Who has it is decided in companion.ts.
  */
 import { sql } from '@workspace/fitness-db';
-import { FIRST_PATTERNS, LOSE_MIN_BMI, LOW_BMI, goalReached, isLow, isMisuse, localClock, mayLose, shownName, toKg, warningDraft, type GoalBand } from '@workspace/fitness-core';
+import { FIRST_PATTERNS, LOSE_MIN_BMI, LOW_BMI, SPENDING_NEAR, goalReached, isLow, isMisuse, localClock, mayLose, shownName, toKg, warningDraft, type GoalBand } from '@workspace/fitness-core';
 import type { AppFoodTest, AppFoodTestStart, AppJournal, CoachFoodTest } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { emailEnabled, sendEmail } from './email';
 import { getClient } from './ai-notes';
 import { logger } from '../lib/logger';
-import { NOT_YET, TEST_CONSENT_VERSION, alertLabel, alertLevel, allSettings, coaches, log, monthSpent, owns, raise, reads, setTestLimits, settingsOf, stateOf, testLimits, type Settings, type TestLimits } from './companion';
+import { NOT_YET, TEST_CONSENT_VERSION, aiSettings, alertLabel, alertLevel, allSettings, coaches, foodChallenges, giveToChallenge, log, owns, raise, reads, setFoodChallenge, setTestLimits, settingsOf, spending, stateOf, testLimits, type Settings, type TestLimits } from './companion';
 import { latestKg, lowWeight, measure } from './balance';
 import { journalDay, view, zone } from './journal';
 import { makeNow } from './food-week';
 
 const DAY = 86400000;
 const nyDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-const taken = async () => (await sql`SELECT count(*)::int AS n FROM companion_settings WHERE test AND companion AND consent_at IS NOT NULL`)[0]!.n as number;
-
-// ---------- the card on Today ----------
-
-/**
- * 'card' on Today; 'profile' after "Not now", so there is a way back; null for everyone else. Only for people who came
- * through the challenge's group link (or whom a coach invited by hand), while it is open and has room. Someone a coach
- * already set up is left alone.
- */
-export async function offerFor(user: { id: string; isCoach: boolean }): Promise<'card' | 'profile' | null> {
-  const [r] = await sql`SELECT EXISTS (SELECT 1 FROM companion_settings WHERE athlete_id = a.id) AS has, o.dismissed_at IS NOT NULL AS dismissed, coalesce(o.invited, false) AS invited,
-      EXISTS (SELECT 1 FROM invites i WHERE i.code = a.offer_code AND i.no_card AND i.challenge_id IS NOT NULL) AS from_group
-    FROM athletes a LEFT JOIN companion_offers o ON o.athlete_id = a.id WHERE a.id = ${user.id}`;
-  if (!r || r.has || !(r.invited || (r.from_group && !user.isCoach))) return null;
-  const l = await testLimits();
-  if (!l.coachId || user.id === l.coachId || !(l.open || r.invited) || nyDay() > l.until || (await taken()) >= l.places) return null;
-  return r.dismissed ? 'profile' : 'card';
-}
-export const offerSafely = (user: { id: string; isCoach: boolean }) => offerFor(user).catch((e) => { logger.error({ err: String(e) }, 'Food offer not readable'); return null; });
-
 // ---------- their side ----------
 
 const readersOf = async (ids: (string | null)[], ru: boolean) => {
@@ -53,25 +33,17 @@ export async function testInfo(s: Settings, ru: boolean): Promise<AppFoodTest> {
   return { readers: await readersOf([s.coachId, s.backupId], ru), goal: s.goalBand, goalWeight: s.goalWeight, avoid: s.health?.allergies ?? '', canLose: canLose(kg, s.heightCm), lowWeight: kg !== null && s.heightCm !== null && isLow(kg, s.heightCm), loseMinBmi: LOSE_MIN_BMI, lowBmi: LOW_BMI, week: s.weekOn, insulin: !!s.health?.insulin };
 }
 
-export async function step(user: User, i: { date: string; action: 'try' | 'not_now' | 'again' | 'pause' | 'resume' }): Promise<AppJournal> {
+export async function step(user: User, i: { date: string; action: 'not_now' | 'again' | 'pause' | 'resume' }): Promise<AppJournal> {
   const day = journalDay(i.date), s = await settingsOf(user.id), state = stateOf(s);
   const wrong = () => new InputError("That isn't open right now. Pull down to refresh.", 403);
-  if (i.action === 'try') {
-    if (s?.test) return view(user, day);
-    if (!(await offerFor(user))) throw wrong();
-    const l = await testLimits();
-    await sql`INSERT INTO companion_settings ${sql({ athlete_id: user.id, companion: true, test: true, coach_id: l.coachId, backup_id: l.backupId === user.id || l.backupId === l.coachId ? null : l.backupId } as never)} ON CONFLICT DO NOTHING`;
-    return view(user, day);
-  }
+  if (!s?.test) throw wrong();
   if (i.action === 'not_now') {
-    // Before they agreed there is nothing of theirs to keep, so the Food tab goes away again.
-    if (s && !(s.test && (state === 'start' || state === 'closed') && !s.consentAt)) throw wrong();
-    if (!s && !(await offerFor(user))) throw wrong();
-    if (s) await sql`DELETE FROM companion_settings WHERE athlete_id = ${user.id} AND test AND consent_at IS NULL`;
+    // The card on Today goes away; the Food tab stays for later. After a health answer that isn't for this version it is Food itself that goes, until a coach turns it on again.
+    if (state === 'closed') { await sql`UPDATE companion_settings SET companion = false WHERE athlete_id = ${user.id}`; await log(user.id, 'client', 'food', { food: 'off' }); }
+    else if (state !== 'start') throw wrong();
     await sql`INSERT INTO companion_offers (athlete_id, dismissed_at) VALUES (${user.id}, now()) ON CONFLICT (athlete_id) DO UPDATE SET dismissed_at = now()`;
     return view(user, day);
   }
-  if (!s?.test) throw wrong();
   if (i.action === 'again') {
     if (state !== 'closed') throw wrong();
     await sql`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${user.id} AND hold = ${NOT_YET}`;
@@ -102,12 +74,7 @@ export async function start(user: User, i: AppFoodTestStart): Promise<AppJournal
   const [a] = await sql`SELECT birth_year FROM athletes WHERE id = ${user.id}`;
   const young = !!a?.birth_year && new Date().getFullYear() - Number(a.birth_year) < 19, insulin = i.diabetes && i.insulin;
   const health = { pregnant: false, eatingDisorder: false, kidney: false, diabetes: i.diabetes, insulin, allergies: (i.allergies ?? '').trim().slice(0, 300) };
-  const { places } = await testLimits();
   await sql.begin(async (tx) => {
-    // Two people can't take the last place together.
-    await tx`SELECT pg_advisory_xact_lock(hashtext('food-test-places'))`;
-    const [n] = await tx`SELECT count(*)::int AS n FROM companion_settings WHERE test AND companion AND consent_at IS NOT NULL AND athlete_id <> ${user.id}`;
-    if ((n!.n as number) >= places) throw new InputError('All places are taken right now. Please ask your coach.', 409);
     await tx`UPDATE companion_settings SET consent_at = now(), consent_version = ${TEST_CONSENT_VERSION}, consent_coach_id = coach_id, consent_backup_id = backup_id, health = ${tx.json(health as never)}, time_zone = ${zone(i.timeZone)},
         goal_band = ${i.goal}, goal_weight = ${goalWeight}, height_cm = ${Math.round(i.heightCm * 10) / 10}, started_on = coalesce(started_on, ${day}), hold = CASE WHEN ${young || insulin} THEN 'start' ELSE hold END WHERE athlete_id = ${user.id}`;
     await tx`INSERT INTO journal_weights (athlete_id, date, value, unit) VALUES (${user.id}, ${day}, ${Math.round(i.weight * 10) / 10}, ${user.units}) ON CONFLICT (athlete_id, date) DO UPDATE SET value = EXCLUDED.value, unit = EXCLUDED.unit`;
@@ -176,26 +143,48 @@ export async function checkGoal(s: Settings, ru: boolean, units: string) {
 
 // ---------- before the money runs out ----------
 
-/** One email to both readers when 80% of the month is used, and again if the limit was raised and that one gets close too. */
-export async function warnOfLimit(now = new Date()): Promise<boolean> {
-  const l = await testLimits();
-  if (!l.coachId || l.monthLimitUsd <= 0 || !emailEnabled()) return false;
-  const spent = await monthSpent(true);
-  if (spent < l.monthLimitUsd * 0.8) return false;
-  const mark = `${now.toISOString().slice(0, 7)}:${l.monthLimitUsd}`;
-  const [mine] = await sql`INSERT INTO app_meta (key, value) VALUES ('food_test_warned', ${mark}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value WHERE app_meta.value <> EXCLUDED.value RETURNING 1`;
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const consoleFood = () => `${(process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/$/, '')}/coach/food`;
+/** Said once per month, limit and step: also with two servers, and again when the limit was raised and that one gets close too. */
+async function once(key: string, mark: string, to: string[], subject: string, text: string): Promise<boolean> {
+  if (!to.length) return false;
+  const [mine] = await sql`INSERT INTO app_meta (key, value) VALUES (${key}, ${mark}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value WHERE app_meta.value <> EXCLUDED.value RETURNING 1`;
   if (!mine) return false;
-  const to = await sql`SELECT email FROM athletes WHERE id IN ${sql([l.coachId, l.backupId].filter((x): x is string => !!x))} AND email IS NOT NULL`;
-  const sent = await Promise.allSettled(to.map((t) => sendEmail(t.email as string, 'Food members: 80% of the AI limit is used', `The food assistant for members has used $${spent.toFixed(2)} of $${l.monthLimitUsd} this month.
-
-Nothing has stopped. At the limit people can still write and safety messages still work, but the assistant stops answering until next month or until you raise the limit:
-${(process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/$/, '')}/coach/food-members
-
-Noskov Fitness`)));
+  const sent = await Promise.allSettled(to.map((t) => sendEmail(t, subject, `${text}\n\nNoskov Fitness`)));
   if (sent.some((r) => r.status === 'fulfilled')) return true;
-  await sql`DELETE FROM app_meta WHERE key = 'food_test_warned' AND value = ${mark}`;
-  logger.warn('food members limit email not sent; will try again');
+  await sql`DELETE FROM app_meta WHERE key = ${key} AND value = ${mark}`;
+  logger.warn({ key }, 'food limit email not sent; will try again');
   return false;
+}
+
+/**
+ * Emails before a limit stops anyone: when it will be reached within a week at this pace, at 80%, and when it is
+ * reached. For Food Assistant to its two readers, for 1:1 coaching to the head coaches. Someone close to the limit per
+ * person is named too, by first name.
+ */
+export async function warnOfLimit(now = new Date()): Promise<number> {
+  if (!emailEnabled()) return 0;
+  const l = await testLimits(), month = now.toISOString().slice(0, 7);
+  const mails = async (ids: (string | null)[]) => { const list = ids.filter((x): x is string => !!x); return (list.length ? await sql`SELECT email FROM athletes WHERE id IN ${sql(list)} AND email IS NOT NULL` : []).map((r) => r.email as string); };
+  const heads = (await sql`SELECT id FROM athletes WHERE is_coach`).map((r) => r.id as string);
+  let n = 0;
+  for (const [what, test, limit, to] of [['Food Assistant', true, l.monthLimitUsd, [l.coachId, l.backupId]], ['1:1 coaching', false, (await aiSettings()).monthLimitUsd, heads]] as const) {
+    if (limit <= 0 || (test && !l.coachId)) continue;
+    const x = await spending(test, limit, now);
+    if (x.level === 'ok' || x.spentUsd <= 0) continue;
+    const day = x.reachedOn ? new Date(`${x.reachedOn}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : null;
+    const subject = x.level === 'reached' ? `${what}: the AI limit is reached` : x.level === 'near' ? `${what}: 80% of the AI limit is used` : `${what}: the AI limit will be reached around ${day}`;
+    const lines = [`${what} has used ${usd(x.spentUsd)} of $${limit} this month, about ${usd(x.perDayUsd)} a day.`,
+      x.level === 'reached' ? 'People can still write and safety messages still work, but the assistant does not answer until next month or until you raise the limit.'
+        : `Nothing has stopped. ${day ? `At this pace the limit is reached around ${day}, and then the assistant stops answering.` : 'At this pace it lasts until the end of the month.'}`,
+      ...(x.suggestedUsd ? [`$${x.suggestedUsd} would be enough for this month at this pace. You can raise it here, in Settings:`] : ['You can change the limit here, in Settings:'])];
+    if (await once(`food_warned_${test ? 'assistant' : 'coaching'}`, `${month}:${limit}:${x.level}`, await mails([...to]), subject, `${lines[0]}\n\n${lines[1]}\n\n${lines[2]}\n${consoleFood()}`)) n++;
+  }
+  if (l.coachId && l.personLimitUsd > 0) for (const p of await sql`SELECT a.id, a.name, sum(r.cost_usd)::float8 AS usd FROM ai_runs r JOIN athletes a ON a.id = r.athlete_id WHERE r.test AND r.at >= date_trunc('month', now()) GROUP BY a.id HAVING sum(r.cost_usd) >= ${l.personLimitUsd * SPENDING_NEAR}`) {
+    const name = String(p.name).split(' ')[0]!;
+    if (await once(`food_warned_person:${p.id}`, `${month}:${l.personLimitUsd}`, await mails([l.coachId, l.backupId]), `Food Assistant: ${name} is close to the limit per person`, `${name} writes a lot and has used ${usd(p.usd as number)} of the $${l.personLimitUsd} for one person this month. At the limit the assistant stops answering ${name} until next month.\n\nYou can raise the limit per person here, in Settings:\n${consoleFood()}`)) n++;
+  }
+  return n;
 }
 
 // ---------- the console page ----------
@@ -220,18 +209,22 @@ async function patterns() {
 
 /** Head coaches see the page. Names with what someone wrote or how they are doing are only for the two readers they agreed to. */
 export async function page(user: User): Promise<CoachFoodTest> {
-  const [limits, spent, list, all, team] = await Promise.all([testLimits(), monthSpent(true), patterns(), allSettings(), coaches()]);
+  await giveToChallenge();
+  const [limits, list, all, team] = await Promise.all([testLimits(), patterns(), allSettings(), coaches()]);
   if (!user.isCoach && user.id !== limits.coachId && user.id !== limits.backupId && !all.some((s) => s.test && owns(user, s))) throw new InputError('This page is for the two people who read these journals.', 403);
   const rows = all.filter((s) => s.test && s.companion && (reads(user, s) || (owns(user, s) && !s.consentAt))), ids = rows.map((s) => s.athleteId), none = !ids.length;
-  const [names, days, weighs, costs, alerts, weeks, invited, others] = await Promise.all([
+  const [names, days, weighs, costs, alerts, weeks, spent, on, challenges] = await Promise.all([
     none ? [] : sql`SELECT id, name, language FROM athletes WHERE id IN ${sql(ids)}`,
     none ? [] : sql`SELECT athlete_id, count(DISTINCT date) FILTER (WHERE complete)::int AS full_days, max(at) FILTER (WHERE kind = 'entry') AS last FROM journal_entries WHERE athlete_id IN ${sql(ids)} GROUP BY athlete_id`,
     none ? [] : sql`SELECT athlete_id, count(*)::int AS n FROM journal_weights WHERE athlete_id IN ${sql(ids)} GROUP BY athlete_id`,
     none ? [] : sql`SELECT athlete_id, sum(cost_usd)::float8 AS total, coalesce(sum(cost_usd) FILTER (WHERE at >= date_trunc('month', now())), 0)::float8 AS month FROM ai_runs WHERE test AND athlete_id IN ${sql(ids)} GROUP BY athlete_id`,
     none ? [] : sql`SELECT id, athlete_id, kind, detail, created_at, (SELECT count(*)::int FROM journal_events v WHERE v.athlete_id = journal_alerts.athlete_id AND v.type = 'warned') AS warnings FROM journal_alerts WHERE athlete_id IN ${sql(ids)} AND handled_at IS NULL ORDER BY created_at`,
     none ? [] : sql`SELECT id, athlete_id, week::text AS week, idea, idea_reply, blocker, blocker_at FROM journal_weeks WHERE athlete_id IN ${sql(ids)} AND blocker IS NOT NULL ORDER BY blocker_at DESC LIMIT 200`,
-    sql`SELECT a.id, a.name FROM companion_offers o JOIN athletes a ON a.id = o.athlete_id WHERE o.invited AND NOT EXISTS (SELECT 1 FROM companion_settings s WHERE s.athlete_id = a.id) ORDER BY a.name`,
-    sql`SELECT a.id, a.name FROM athletes a WHERE NOT EXISTS (SELECT 1 FROM companion_settings s WHERE s.athlete_id = a.id) AND NOT EXISTS (SELECT 1 FROM companion_offers o WHERE o.athlete_id = a.id AND o.invited) ORDER BY a.name`,
+    spending(true, limits.monthLimitUsd),
+    foodChallenges(),
+    sql`SELECT c.id::text AS id, c.name, c.ends::text AS ends, count(m.athlete_id)::int AS people, count(m.athlete_id) FILTER (WHERE s.companion AND s.test)::int AS assistant, count(m.athlete_id) FILTER (WHERE s.companion AND s.test AND s.consent_at IS NOT NULL)::int AS started,
+        count(m.athlete_id) FILTER (WHERE s.companion AND NOT s.test)::int AS coaching, count(m.athlete_id) FILTER (WHERE NOT s.companion AND s.coach_id IS NOT NULL)::int AS turned_off
+      FROM challenges c LEFT JOIN challenge_members m ON m.challenge_id = c.id LEFT JOIN companion_settings s ON s.athlete_id = m.athlete_id WHERE c.ends >= ${nyDay()} GROUP BY c.id ORDER BY c.starts, c.name`,
   ]);
   const of = <T extends Record<string, any>>(xs: Iterable<T>, id: string) => [...xs].filter((x) => x.athlete_id === id), name = new Map([...names].map((r) => [r.id as string, r.name as string]));
   const rank = { waiting: 0, on: 1, paused: 2, start: 3, closed: 4, ended: 5, off: 6 };
@@ -247,14 +240,13 @@ export async function page(user: User): Promise<CoachFoodTest> {
   }));
   return {
     canChange: user.isCoach, aiOn: !!getClient(), emailOn: emailEnabled(), coaches: team,
-    limits: { ...limits, spentUsd: Math.round(spent * 100) / 100, taken: await taken() },
+    limits, spending: spent,
+    challenges: challenges.map((c) => ({ id: c.id as string, name: c.name as string, ends: c.ends as string, on: on.includes(c.id as string), people: c.people as number, assistant: c.assistant as number, started: c.started as number, coaching: c.coaching as number, turnedOff: c.turned_off as number })),
     testers: testers.sort((a, b) => b.alerts.length - a.alerts.length || rank[a.state] - rank[b.state] || a.name.localeCompare(b.name)),
     answers: weeks.map((w) => ({ id: w.id as string, athleteId: w.athlete_id as string, name: name.get(w.athlete_id as string) ?? '', week: w.week as string, text: w.blocker as string, at: new Date(w.blocker_at as string).toISOString() })),
     patterns: list,
     flags: [...alerts].filter((a) => isMisuse(a.kind) && rows.some((s) => s.athleteId === a.athlete_id && reads(user, s))).reverse().map((a) => { const who = [...names].find((x) => x.id === a.athlete_id), ru = who?.language === 'ru';
       return { id: a.id as string, athleteId: a.athlete_id as string, name: (who?.name as string | undefined) ?? '', label: alertLabel(a.kind as string), text: (a.detail as string | null) ?? null, createdAt: new Date(a.created_at as string).toISOString(), warnings: a.warnings as number, draft: warningDraft(shownName(who?.name, ru), ru ? 'ru' : 'en') }; }),
-    invited: invited.map((r) => ({ id: r.id as string, name: r.name as string })),
-    others: user.isCoach ? others.map((r) => ({ id: r.id as string, name: r.name as string })) : [],
   };
 }
 
@@ -265,13 +257,22 @@ export async function changeLimits(user: User, i: Partial<TestLimits>): Promise<
   head(user);
   const now = await testLimits(), next = { ...now, ...i }, team = await coaches();
   const between = (v: number, lo: number, hi: number, what: string) => { if (!(v >= lo && v <= hi)) throw new InputError(`${what}: use a number from ${lo} to ${hi}.`); };
-  between(next.monthLimitUsd, 0, 5000, 'The limit for everyone together'); between(next.personLimitUsd, 0, 200, 'The limit per person'); between(next.places, 0, 1000, 'Places');
-  if (!Number.isInteger(next.places)) throw new InputError('Places: use a whole number.');
+  between(next.monthLimitUsd, 0, 5000, 'The limit for everyone together'); between(next.personLimitUsd, 0, 200, 'The limit per person');
   if (i.until !== undefined && !isDate(i.until)) throw new InputError('Choose a valid date.');
   for (const id of [i.coachId, i.backupId]) if (id && !team.some((c) => c.id === id)) throw new InputError('Choose someone who coaches.');
   if (next.coachId && next.coachId === next.backupId) throw new InputError('Choose two different people.');
-  if (i.open && !next.coachId) throw new InputError('First choose who talks with people when something is open.');
   await setTestLimits(i);
+  return page(user);
+}
+
+/** Everyone in the challenge at once, and whoever joins later. */
+export async function changeChallenge(user: User, i: { challengeId: string; on: boolean }): Promise<CoachFoodTest> {
+  head(user);
+  if (!(await sql`SELECT 1 FROM challenges WHERE id::text = ${i.challengeId} AND ends >= ${nyDay()}`).length) throw new InputError('That challenge is over or not there any more.', 404);
+  const l = await testLimits();
+  if (i.on && !l.coachId) throw new InputError('First choose who talks with people when something is open.');
+  if (i.on && nyDay() > l.until) throw new InputError('The "Free until" date has passed. Choose a later one first.');
+  await setFoodChallenge(i.challengeId, i.on);
   return page(user);
 }
 
@@ -318,17 +319,9 @@ export async function changeIdea(user: User, i: { id?: string; patternId?: strin
   return page(user);
 }
 
-/** One person: a last day of their own, their goal, or an invitation by hand. */
-export async function changePerson(user: User, i: { athleteId: string; until?: string | null; goal?: GoalBand; invite?: boolean; week?: boolean }): Promise<CoachFoodTest> {
+/** One person: a last day of their own, their goal, or "Your week" right now. */
+export async function changePerson(user: User, i: { athleteId: string; until?: string | null; goal?: GoalBand; week?: boolean }): Promise<CoachFoodTest> {
   const s = await settingsOf(i.athleteId);
-  if (i.invite !== undefined) {
-    head(user);
-    if (s) throw new InputError('This person already has Food settings.');
-    if (!(await testLimits()).coachId) throw new InputError('First choose who talks with people when something is open.');
-    if (!(await sql`SELECT 1 FROM athletes WHERE id = ${i.athleteId}`).length) throw new InputError('Unknown person.', 404);
-    await sql`INSERT INTO companion_offers (athlete_id, invited) VALUES (${i.athleteId}, ${i.invite}) ON CONFLICT (athlete_id) DO UPDATE SET invited = EXCLUDED.invited, dismissed_at = NULL`;
-    return page(user);
-  }
   if (!s?.test || !owns(user, s)) throw new InputError('Only the two people who read this journal can change it.', 403);
   if (i.week) await makeNow(s);
   if (i.until !== undefined) {

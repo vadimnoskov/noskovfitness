@@ -1,5 +1,5 @@
 /**
- * "Your week" (decision 0057), for the WhatsApp group's version of Food: every Monday, what went well, what stands out
+ * "Your week" (decision 0057), for Food Assistant: every Monday, what went well, what stands out
  * why it matters and two ideas to choose from (decision 0060). Claude reads the seven days before, writes the first two and
  * picks a pattern and its ideas by number from the list a coach switched on, so nothing a coach hasn't read can be
  * suggested. Their answers are for both readers.

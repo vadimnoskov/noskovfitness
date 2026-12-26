@@ -7,12 +7,10 @@
  */
 
 export interface CoachFoodTestLimitsInput {
-  open?: boolean;
   coachId?: string;
   /** @nullable */
   backupId?: string | null;
   monthLimitUsd?: number;
   personLimitUsd?: number;
-  places?: number;
   until?: string;
 }
