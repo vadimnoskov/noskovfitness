@@ -32,7 +32,7 @@ export default function Nearby() {
   const asked = d.request;
 
   return (
-    <Screen onRefresh={load} refreshing={false}>
+    <Screen onRefresh={load}>
       <P>{t('Find a small pod of people who live near you, so you can cheer each other on, and meet up if you like.')}</P>
 
       <Card>

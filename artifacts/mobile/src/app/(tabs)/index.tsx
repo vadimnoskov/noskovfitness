@@ -105,7 +105,7 @@ function Today() {
   const name = me?.user.name.split(' ')[0] ?? '';
 
   return (
-    <Screen refreshing={loading} onRefresh={load}>
+    <Screen busy={loading && !cached(`today:${date}`)} onRefresh={load}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{longDate(date, locale)}</Small>

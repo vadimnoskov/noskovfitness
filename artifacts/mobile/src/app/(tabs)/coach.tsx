@@ -44,7 +44,7 @@ export default function Coach() {
   };
 
   return (
-    <Screen refreshing={loading} onRefresh={load}>
+    <Screen busy={loading && !data} onRefresh={load}>
       <View>
         <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.ink }}>{t('Ask Coach')}</Text>
         <Small style={{ fontSize: 14 }}>{t('Olga or Vadim answer, usually within a few hours.')}</Small>

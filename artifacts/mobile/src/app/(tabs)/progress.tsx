@@ -47,7 +47,7 @@ export default function Progress() {
   );
 
   return (
-    <Screen refreshing={loading} onRefresh={load}>
+    <Screen busy={loading && !p} onRefresh={load}>
       <H1>{t('Progress')}</H1>
       {error ? <ErrorNote message={error} onRetry={load} /> : null}
       {p ? (
