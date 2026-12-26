@@ -10,7 +10,6 @@ export type AppFoodTestStepAction = typeof AppFoodTestStepAction[keyof typeof Ap
 
 
 export const AppFoodTestStepAction = {
-  try: 'try',
   not_now: 'not_now',
   again: 'again',
   pause: 'pause',

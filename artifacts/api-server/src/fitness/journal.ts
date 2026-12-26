@@ -68,7 +68,9 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
   const day = journalDay(date), s = await settingsOf(user.id), state = stateOf(s);
   const empty: AppJournal = { state, date: day, coachName: await firstName(s?.coachId ?? null, user.language === 'ru'), days: [], entries: [], day: null, wrapped: false, usual: [], notes: [],
     weight: { on: false, unit: user.units, value: null, lastDate: null, lastValue: null, change: null, changeDays: null }, numbers: { shown: false, calories: false, canChoose: false, choice: false, firstWeek: true },
-    checkIns: { offered: false, on: false, hour: 19 }, quiet: false, assistantOff: s?.hold === SWITCHED_OFF, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null, test: s?.test ? await testInfo(s, user.language === 'ru') : null, week: null };
+    checkIns: { offered: false, on: false, hour: 19 }, quiet: false, assistantOff: s?.hold === SWITCHED_OFF, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null, test: s?.test ? await testInfo(s, user.language === 'ru') : null, week: null,
+    // Moved to other readers with something already written: the start screen says that they can read that too.
+    kept: state === 'start' && (!s!.consentAt || s!.consentCoachId !== s!.coachId || (s!.test && s!.consentBackupId !== s!.backupId)) && !!(await sql`SELECT 1 FROM journal_entries WHERE athlete_id = ${user.id} LIMIT 1`).length };
   if (!s || state !== 'on') return empty;
   if (opened) await log(user.id, 'client', 'opened', { date: day });
   const [entries, counts, usual, notes, weights, thinks, balance, week] = await Promise.all([
@@ -291,7 +293,7 @@ export async function erase(user: User, date: string, confirm: string): Promise<
     await tx`UPDATE companion_settings SET consent_at = NULL, consent_version = NULL, consent_coach_id = NULL, health = NULL, started_on = NULL,
       -- Starting over doesn't bring back an assistant that a coach switched off.
       hold = CASE WHEN hold = ${SWITCHED_OFF} THEN hold END, numbers_choice = false WHERE athlete_id = ${user.id}`;
-    // In the WhatsApp group's version they set these themselves, so they go too.
+    // In Food Assistant they set these themselves, so they go too.
     await tx`UPDATE companion_settings SET consent_backup_id = NULL, goal_band = NULL, goal_weight = NULL, height_cm = NULL, paused_at = NULL WHERE athlete_id = ${user.id} AND test`;
   });
   await log(user.id, 'client', 'erased');

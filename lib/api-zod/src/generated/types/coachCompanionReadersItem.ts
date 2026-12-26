@@ -6,7 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CoachFoodTestInvitedItem = {
+export type CoachCompanionReadersItem = {
   id: string;
   name: string;
 };

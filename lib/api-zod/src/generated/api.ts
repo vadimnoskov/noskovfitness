@@ -581,7 +581,7 @@ export const GetAppMeResponse = zod.object({
   "features": zod.object({
   "journal": zod.boolean(),
   "workouts": zod.boolean(),
-  "foodOffer": zod.union([zod.literal('card'),zod.literal('profile'),zod.literal(null)]).nullable().describe('The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile')
+  "foodOffer": zod.union([zod.literal('card'),zod.literal(null)]).nullable().describe('The card on Today that says Food Assistant is there')
 }).describe('What this person\'s coach switched on (decision 0055). Without any settings: workouts, no journal.'),
   "user": zod.object({
   "id": zod.string(),
@@ -3418,7 +3418,7 @@ export const GetAppJournalResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -3429,7 +3429,8 @@ export const GetAppJournalResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -3580,7 +3581,7 @@ export const StartAppJournalResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -3591,7 +3592,8 @@ export const StartAppJournalResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -3893,7 +3895,7 @@ export const WrapAppJournalDayResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -3904,7 +3906,8 @@ export const WrapAppJournalDayResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -4049,7 +4052,7 @@ export const SetAppJournalWeightResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4060,7 +4063,8 @@ export const SetAppJournalWeightResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -4211,7 +4215,7 @@ export const SetAppJournalChoiceResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4222,7 +4226,8 @@ export const SetAppJournalChoiceResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -4369,7 +4374,7 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4380,7 +4385,8 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -4538,7 +4544,7 @@ export const EraseAppJournalResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4549,16 +4555,17 @@ export const EraseAppJournalResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
 /**
- * @summary The food assistant for the WhatsApp group: try it, not now, answer again, pause, resume
+ * @summary Food Assistant: not now, answer again, pause, resume
  */
 export const StepAppFoodTestBody = zod.object({
   "date": zod.string(),
-  "action": zod.enum(['try', 'not_now', 'again', 'pause', 'resume'])
+  "action": zod.enum(['not_now', 'again', 'pause', 'resume'])
 })
 
 export const StepAppFoodTestResponse = zod.object({
@@ -4694,7 +4701,7 @@ export const StepAppFoodTestResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4705,7 +4712,8 @@ export const StepAppFoodTestResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -4861,7 +4869,7 @@ export const StartAppFoodTestResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -4872,7 +4880,8 @@ export const StartAppFoodTestResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
@@ -5021,7 +5030,7 @@ export const AnswerAppWeekResponse = zod.object({
   "lowBmi": zod.number(),
   "week": zod.boolean().describe('Their switch for Your week'),
   "insulin": zod.boolean().describe('Diabetes with insulin or pills: the talk comes first')
-}).describe('Only for the version for the WhatsApp group (decision 0057)'),zod.null()]),
+}).describe('Only for Food Assistant (decision 0057)'),zod.null()]),
   "week": zod.union([zod.object({
   "id": zod.string(),
   "week": zod.string().describe('Its Monday'),
@@ -5032,12 +5041,13 @@ export const AnswerAppWeekResponse = zod.object({
   "ideaReply": zod.string().nullable().describe('yes (the first one), second, or no (neither)'),
   "blocker": zod.string().nullable().describe('What got in their way'),
   "support": zod.string().nullable().describe('A fixed safety message')
-}),zod.null()])
+}),zod.null()]),
+  "kept": zod.boolean().optional().describe('Not agreed yet, but something was written before: the new readers will see it')
 })
 
 
 /**
- * @summary Console: the food test for the WhatsApp group
+ * @summary Console: Food Assistant
  */
 export const GetCoachFoodTestResponse = zod.object({
   "canChange": zod.boolean(),
@@ -5049,16 +5059,32 @@ export const GetCoachFoodTestResponse = zod.object({
   "hasEmail": zod.boolean()
 })),
   "limits": zod.object({
-  "open": zod.boolean().describe('New people get the card on Today'),
   "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
   "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
   "monthLimitUsd": zod.number(),
   "personLimitUsd": zod.number(),
-  "places": zod.int(),
-  "until": zod.string(),
-  "spentUsd": zod.number(),
-  "taken": zod.int()
+  "until": zod.string()
 }),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -5116,28 +5142,18 @@ export const GetCoachFoodTestResponse = zod.object({
   "createdAt": zod.string(),
   "warnings": zod.int().describe('Warnings sent to them so far'),
   "draft": zod.string().describe('A warning in their language, to read and change')
-})).describe('Messages that don\'t belong here, not looked at yet'),
-  "invited": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-})),
-  "others": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-}))
+})).describe('Messages that don\'t belong here, not looked at yet')
 })
 
 
 /**
- * @summary Console: limits, places, dates and who reads it
+ * @summary Console: limits, dates and who reads it
  */
 export const SetCoachFoodTestBody = zod.object({
-  "open": zod.boolean().optional(),
   "coachId": zod.string().optional(),
   "backupId": zod.string().nullish(),
   "monthLimitUsd": zod.number().optional(),
   "personLimitUsd": zod.number().optional(),
-  "places": zod.int().optional(),
   "until": zod.string().optional()
 })
 
@@ -5151,16 +5167,32 @@ export const SetCoachFoodTestResponse = zod.object({
   "hasEmail": zod.boolean()
 })),
   "limits": zod.object({
-  "open": zod.boolean().describe('New people get the card on Today'),
   "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
   "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
   "monthLimitUsd": zod.number(),
   "personLimitUsd": zod.number(),
-  "places": zod.int(),
-  "until": zod.string(),
-  "spentUsd": zod.number(),
-  "taken": zod.int()
+  "until": zod.string()
 }),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -5218,15 +5250,112 @@ export const SetCoachFoodTestResponse = zod.object({
   "createdAt": zod.string(),
   "warnings": zod.int().describe('Warnings sent to them so far'),
   "draft": zod.string().describe('A warning in their language, to read and change')
-})).describe('Messages that don\'t belong here, not looked at yet'),
-  "invited": zod.array(zod.object({
+})).describe('Messages that don\'t belong here, not looked at yet')
+})
+
+
+/**
+ * @summary Console: Food Assistant for everyone in a challenge, or not
+ */
+export const SetCoachFoodChallengeBody = zod.object({
+  "challengeId": zod.string(),
+  "on": zod.boolean()
+})
+
+export const SetCoachFoodChallengeResponse = zod.object({
+  "canChange": zod.boolean(),
+  "aiOn": zod.boolean(),
+  "emailOn": zod.boolean(),
+  "coaches": zod.array(zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "hasEmail": zod.boolean()
 })),
-  "others": zod.array(zod.object({
+  "limits": zod.object({
+  "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
+  "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
+  "monthLimitUsd": zod.number(),
+  "personLimitUsd": zod.number(),
+  "until": zod.string()
+}),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
   "id": zod.string(),
-  "name": zod.string()
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
+  "testers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "canRead": zod.boolean(),
+  "hold": zod.boolean(),
+  "alerts": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "level": zod.enum(['urgent', 'high', 'watch']),
+  "createdAt": zod.string()
+})),
+  "days": zod.int(),
+  "fullDays": zod.int(),
+  "weighIns": zod.int(),
+  "lastEntry": zod.string().nullable(),
+  "goal": zod.union([zod.literal('lose'),zod.literal('stay'),zod.literal('gain'),zod.literal(null)]).nullable(),
+  "lowWeight": zod.boolean().describe('Weight is low for the height'),
+  "graph": zod.union([zod.literal('gathering'),zod.literal('pattern'),zod.literal('early'),zod.literal('ready'),zod.literal('fading'),zod.literal('resting'),zod.literal(null)]).nullable(),
+  "costUsd": zod.number(),
+  "monthCostUsd": zod.number(),
+  "until": zod.string(),
+  "ownUntil": zod.boolean().describe('A coach set the last day for this person')
+})),
+  "answers": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "week": zod.string(),
+  "text": zod.string(),
+  "at": zod.string()
+})),
+  "patterns": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sees": zod.string().describe('For the assistant, English only'),
+  "whyEn": zod.string(),
+  "whyRu": zod.string(),
+  "active": zod.boolean(),
+  "shown": zod.int(),
+  "ideas": zod.array(zod.object({
+  "id": zod.string(),
+  "en": zod.string(),
+  "ru": zod.string(),
+  "shown": zod.int(),
+  "accepted": zod.int()
 }))
+})).describe('What Your week looks for, most important first'),
+  "flags": zod.array(zod.object({
+  "id": zod.string(),
+  "athleteId": zod.string(),
+  "name": zod.string(),
+  "label": zod.string(),
+  "text": zod.string().nullable().describe('What they wrote'),
+  "createdAt": zod.string(),
+  "warnings": zod.int().describe('Warnings sent to them so far'),
+  "draft": zod.string().describe('A warning in their language, to read and change')
+})).describe('Messages that don\'t belong here, not looked at yet')
 })
 
 
@@ -5252,16 +5381,32 @@ export const SetCoachFoodIdeaResponse = zod.object({
   "hasEmail": zod.boolean()
 })),
   "limits": zod.object({
-  "open": zod.boolean().describe('New people get the card on Today'),
   "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
   "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
   "monthLimitUsd": zod.number(),
   "personLimitUsd": zod.number(),
-  "places": zod.int(),
-  "until": zod.string(),
-  "spentUsd": zod.number(),
-  "taken": zod.int()
+  "until": zod.string()
 }),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -5319,15 +5464,7 @@ export const SetCoachFoodIdeaResponse = zod.object({
   "createdAt": zod.string(),
   "warnings": zod.int().describe('Warnings sent to them so far'),
   "draft": zod.string().describe('A warning in their language, to read and change')
-})).describe('Messages that don\'t belong here, not looked at yet'),
-  "invited": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-})),
-  "others": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-}))
+})).describe('Messages that don\'t belong here, not looked at yet')
 })
 
 
@@ -5355,16 +5492,32 @@ export const SetCoachFoodPatternResponse = zod.object({
   "hasEmail": zod.boolean()
 })),
   "limits": zod.object({
-  "open": zod.boolean().describe('New people get the card on Today'),
   "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
   "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
   "monthLimitUsd": zod.number(),
   "personLimitUsd": zod.number(),
-  "places": zod.int(),
-  "until": zod.string(),
-  "spentUsd": zod.number(),
-  "taken": zod.int()
+  "until": zod.string()
 }),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -5422,26 +5575,17 @@ export const SetCoachFoodPatternResponse = zod.object({
   "createdAt": zod.string(),
   "warnings": zod.int().describe('Warnings sent to them so far'),
   "draft": zod.string().describe('A warning in their language, to read and change')
-})).describe('Messages that don\'t belong here, not looked at yet'),
-  "invited": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-})),
-  "others": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-}))
+})).describe('Messages that don\'t belong here, not looked at yet')
 })
 
 
 /**
- * @summary Console: one person of the test
+ * @summary Console: one person with Food Assistant
  */
 export const SetCoachFoodTesterBody = zod.object({
   "athleteId": zod.string(),
   "until": zod.string().nullish().describe('null = the date for everyone'),
   "goal": zod.enum(['lose', 'stay', 'gain']).optional(),
-  "invite": zod.boolean().optional(),
   "week": zod.boolean().optional().describe('Write Your week now, from the last seven days')
 })
 
@@ -5455,16 +5599,32 @@ export const SetCoachFoodTesterResponse = zod.object({
   "hasEmail": zod.boolean()
 })),
   "limits": zod.object({
-  "open": zod.boolean().describe('New people get the card on Today'),
   "coachId": zod.string().nullable().describe('Reads everything and talks with people'),
   "backupId": zod.string().nullable().describe('Reads everything and gets a copy of alerts'),
   "monthLimitUsd": zod.number(),
   "personLimitUsd": zod.number(),
-  "places": zod.int(),
-  "until": zod.string(),
-  "spentUsd": zod.number(),
-  "taken": zod.int()
+  "until": zod.string()
 }),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "ends": zod.string(),
+  "on": zod.boolean().describe('Everyone in it gets Food Assistant'),
+  "people": zod.int(),
+  "assistant": zod.int(),
+  "started": zod.int().describe('Of those, how many agreed and started'),
+  "coaching": zod.int(),
+  "turnedOff": zod.int()
+})).describe('Challenges that are not over'),
   "testers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -5522,15 +5682,7 @@ export const SetCoachFoodTesterResponse = zod.object({
   "createdAt": zod.string(),
   "warnings": zod.int().describe('Warnings sent to them so far'),
   "draft": zod.string().describe('A warning in their language, to read and change')
-})).describe('Messages that don\'t belong here, not looked at yet'),
-  "invited": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-})),
-  "others": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string()
-}))
+})).describe('Messages that don\'t belong here, not looked at yet')
 })
 
 
@@ -5551,6 +5703,7 @@ export const GetCoachCompanionResponse = zod.object({
   "alerts": zod.int().describe('Open safety alerts (only counted for their designated coach)'),
   "startedOn": zod.string().nullable(),
   "hold": zod.boolean(),
+  "spentUsd": zod.number().describe('AI cost this month so far'),
   "settings": zod.object({
   "companion": zod.boolean(),
   "workouts": zod.boolean(),
@@ -5610,16 +5763,22 @@ export const GetCoachCompanionResponse = zod.object({
   "photoMb": zod.number()
 })
 })),
-  "others": zod.array(zod.object({
+  "people": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "food": zod.enum(['off', 'assistant', 'coaching']),
+  "state": zod.enum(['off', 'start', 'waiting', 'on', 'closed', 'paused', 'ended']),
+  "workouts": zod.boolean()
+})).describe('Everyone you may set up, with their one Food choice'),
+  "readers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string()
-})),
+})).describe('Who reads the journals of Food Assistant'),
   "coaches": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "hasEmail": zod.boolean()
 })),
-  "testers": zod.array(zod.string()).describe('People in the food test for the WhatsApp group, which has its own page'),
   "canSetUp": zod.boolean(),
   "days": zod.int(),
   "ai": zod.object({
@@ -5629,7 +5788,15 @@ export const GetCoachCompanionResponse = zod.object({
   "name": zod.string()
 })),
   "monthLimitUsd": zod.number(),
-  "monthSpentUsd": zod.number(),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
   "aiOn": zod.boolean(),
   "foodDataOn": zod.boolean(),
   "emailOn": zod.boolean()
@@ -5657,7 +5824,7 @@ export const GetCoachCompanionResponse = zod.object({
  */
 export const SetCoachCompanionBody = zod.object({
   "athleteId": zod.string(),
-  "companion": zod.boolean().optional(),
+  "food": zod.enum(['off', 'assistant', 'coaching']).optional(),
   "workouts": zod.boolean().optional(),
   "coachId": zod.string().optional(),
   "weight": zod.boolean().optional(),
@@ -5681,6 +5848,7 @@ export const SetCoachCompanionResponse = zod.object({
   "alerts": zod.int().describe('Open safety alerts (only counted for their designated coach)'),
   "startedOn": zod.string().nullable(),
   "hold": zod.boolean(),
+  "spentUsd": zod.number().describe('AI cost this month so far'),
   "settings": zod.object({
   "companion": zod.boolean(),
   "workouts": zod.boolean(),
@@ -5757,7 +5925,15 @@ export const SetCompanionModelResponse = zod.object({
   "name": zod.string()
 })),
   "monthLimitUsd": zod.number(),
-  "monthSpentUsd": zod.number(),
+  "spending": zod.object({
+  "spentUsd": zod.number(),
+  "limitUsd": zod.number(),
+  "perDayUsd": zod.number(),
+  "monthEndUsd": zod.number(),
+  "reachedOn": zod.string().nullable().describe('The day the limit is reached, if that is still this month'),
+  "level": zod.enum(['ok', 'soon', 'near', 'reached']).describe('soon = within a week at this pace, near = 80% used'),
+  "suggestedUsd": zod.number().nullable().describe('A limit that would last the month; null while this one does')
+}).describe('This month\'s AI money and where it is heading at the pace of the last seven days'),
   "aiOn": zod.boolean(),
   "foodDataOn": zod.boolean(),
   "emailOn": zod.boolean()

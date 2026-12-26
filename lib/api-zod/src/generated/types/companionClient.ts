@@ -22,6 +22,8 @@ export interface CompanionClient {
   /** @nullable */
   startedOn: string | null;
   hold: boolean;
+  /** AI cost this month so far */
+  spentUsd: number;
   settings: CompanionSettings;
   usage: CompanionUsage;
 }

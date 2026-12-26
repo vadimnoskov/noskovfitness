@@ -9,7 +9,7 @@ import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetCoachOverview, getGetCoachOverviewQueryKey, useGetPeople, getGetPeopleQueryKey, usePeopleAction, useSetAthletePassword, useSetMemberZip, useSetMemberPark, getGetMeQueryKey,
-  type CoachOverview,
+  type CoachCompanion, type CoachOverview,
 } from '@workspace/api-client-react';
 import { localToday, useMe } from '@/lib/session';
 import { showPhone } from '@workspace/fitness-core';
@@ -19,7 +19,7 @@ import { AnswersCard } from './FirstRun';
 import { EmailCard, InvitesDrawer } from './Invites';
 import { MemberDetailsCard } from './Details';
 import { MembershipCard } from './Billing';
-import { CompanionCard } from './CompanionCard';
+import { FOOD, FoodChoice, STATE, useCompanion } from './CompanionCard';
 
 type Member = CoachOverview['members'][number];
 type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
@@ -55,6 +55,11 @@ function MembershipCell({ m }: { m: Member }) {
   const when = b.detail.split(',')[0]!.replace(/\.$/, '').replace(' You cancelled; you keep access until then', '');
   return <span><span className={attention(m) ? 'pill p-or' : 'pill p-te'}>{cancelling(m) ? 'Cancelled' : b.trialing ? 'Trial' : 'Paying'} · {price}</span>{when ? <span className="note"> {when}</span> : null}</span>;
 }
+/** Which version of Food they have, and whether they started. */
+function FoodCell({ p }: { p?: CoachCompanion['people'][number] }) {
+  if (!p || p.food === 'off') return <span className="note">–</span>;
+  return <><span className={`pill ${p.food === 'assistant' ? 'p-te' : ''}`}>{FOOD[p.food]}</span>{p.state === 'on' ? null : <div className="note">{STATE[p.state]}</div>}</>;
+}
 const niceShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const errText = (e: unknown, fallback: string) => (e as { data?: { error?: string } } | null)?.data?.error ?? fallback;
 
@@ -62,6 +67,7 @@ export default function Members() {
   const date = localToday();
   const q = useGetCoachOverview({ date }, { query: { queryKey: getGetCoachOverviewQueryKey({ date }) } });
   const d = q.data as CoachOverview | undefined;
+  const { d: food } = useCompanion();
   const sp = new URLSearchParams(useSearch());
   const [, navigate] = useLocation();
   const [filter, setFilter] = useState<Filter>('Everyone');
@@ -88,7 +94,7 @@ export default function Members() {
           <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
           <div className="card scroll">
             <table className="t">
-              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>ZIP</th><th>Last trained</th><th>Membership</th><th>Sign-in</th></tr></thead>
+              <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>ZIP</th><th>Last trained</th><th>Membership</th><th>Food</th><th>Sign-in</th></tr></thead>
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
@@ -99,23 +105,24 @@ export default function Members() {
                     <td>{m.zip ? <span title={m.area || undefined}>{m.zip}</span> : <span className="note">–</span>}</td>
                     <td>{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
                     <td><MembershipCell m={m} /></td>
+                    <td><FoodCell p={food?.people.find((p) => p.id === m.id)} /></td>
                     <td>{m.email ? 'Email' : m.hasPassword ? 'Password' : <span className="pill p-or">Not yet</span>}</td>
                   </tr>
                 ))}
-                {!list.length ? <tr><td colSpan={8} className="note">No one here.</td></tr> : null}
+                {!list.length ? <tr><td colSpan={9} className="note">No one here.</td></tr> : null}
               </tbody>
             </table>
           </div>
         </>
       )}
-      {person ? <PersonPanel m={person} onClose={() => navigate('/members')} /> : null}
+      {person ? <PersonPanel key={person.id} m={person} food={sp.get('food')} onClose={() => navigate('/members')} /> : null}
       {inviting ? <InvitesDrawer onClose={() => setInviting(false)} /> : null}
       {adding ? <AddMember onClose={() => setAdding(false)} onAdded={(id) => { setAdding(false); navigate(`/members?m=${id}`); }} /> : null}
     </div>
   );
 }
 
-function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
+function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onClose: () => void }) {
   const qc = useQueryClient();
   const me = useMe();
   const people = useGetPeople({ query: { queryKey: getGetPeopleQueryKey() } });
@@ -161,7 +168,7 @@ function PersonPanel({ m, onClose }: { m: Member; onClose: () => void }) {
       <ZipCard key={`zip-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} zip={m.zip ?? null} area={m.area ?? ''} />
       <ParkCard key={`park-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} on={!!m.sundayPark} />
       <MembershipCard key={`ms-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} label={m.membership} />
-      <CompanionCard key={`fj-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} />
+      <FoodChoice key={`fj-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} start={food} />
       <MemberDetailsCard key={`det-${m.id}`} athleteId={m.id} name={m.name.split(' ')[0]!} />
       <AnswersCard a={m.intake} name={m.name.split(' ')[0]!} />
       <div className="card">

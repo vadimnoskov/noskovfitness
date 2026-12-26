@@ -7,8 +7,6 @@
  */
 
 export type CoachFoodTestLimits = {
-  /** New people get the card on Today */
-  open: boolean;
   /**
      * Reads everything and talks with people
      * @nullable
@@ -21,8 +19,5 @@ export type CoachFoodTestLimits = {
   backupId: string | null;
   monthLimitUsd: number;
   personLimitUsd: number;
-  places: number;
   until: string;
-  spentUsd: number;
-  taken: number;
 };

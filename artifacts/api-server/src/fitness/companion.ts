@@ -4,12 +4,12 @@
  * - No row in companion_settings = the app exactly as before: workouts on, no Journal. Nothing here touches anyone else.
  * - Only the designated coach reads a journal, and only after the client agreed to that coach by name. A head coach can
  *   set the switches and see usage and cost for everyone, never the words, photos, numbers or alerts of a journal.
- * - The version for the challenge's WhatsApp group (decision 0057, `test`) has two readers, the coach and the backup, both
- *   agreed to by name, and its own spending limit. Its rules are in food-test.ts.
+ * - Everyone has one Food choice (decision 0063): off, Food Assistant (`test`) or 1:1 coaching. Food Assistant has two
+ *   readers, the coach and the backup, both agreed to by name, and its own spending limit. Its rules are in food-test.ts.
  * - All of this is checked here, on the server, not on the screens.
  */
 import { sql } from '@workspace/fitness-db';
-import { CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, type GoalBand, type MisuseKind, type NumbersSetting, type SafetyKind, type SafetyLevel } from '@workspace/fitness-core';
+import { CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, spendingAhead, type GoalBand, type MisuseKind, type NumbersSetting, type SafetyKind, type SafetyLevel, type SpendingLevel } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { coachesAthlete } from './data';
@@ -29,13 +29,13 @@ export interface Settings {
   checkIns: boolean; checkInHour: number; checkInsChoice: boolean; goal: string | null; goalWeight: number | null; guidance: string | null; timeZone: string;
   graph: 'client' | 'coach'; goalBand: GoalBand | null; graphColors: 'green' | 'cream';
   consentAt: string | null; consentVersion: number | null; consentCoachId: string | null; health: Health | null; startedOn: string | null; hold: string | null;
-  /** The WhatsApp group's version: the second reader, the last free day (their own or everyone's), height, and their own pause. */
+  /** Food Assistant: the second reader, the last free day (their own or everyone's), height, and their own pause. */
   test: boolean; backupId: string | null; consentBackupId: string | null; freeUntil: string | null; endsOn: string | null; heightCm: number | null; weekOn: boolean; paused: boolean;
 }
 export interface Health { pregnant: boolean; eatingDisorder: boolean; diabetes: boolean; kidney: boolean; allergies: string; insulin?: boolean }
-/** Only the WhatsApp group's version can be closed (a health answer that isn't for this version), paused by the person, or ended. */
+/** Only Food Assistant can be closed (a health answer that isn't for this version), paused by the person, or ended. */
 export type State = 'off' | 'start' | 'waiting' | 'on' | 'closed' | 'paused' | 'ended';
-/** The hold of someone whose health answer isn't for the WhatsApp group's version. Which answer it was is not kept. */
+/** The hold of someone whose health answer isn't for Food Assistant. Which answer it was is not kept. */
 export const NOT_YET = 'not_yet';
 export const DEFAULT_TEST_UNTIL = '2027-01-31';
 
@@ -60,7 +60,8 @@ export const allSettings = async () => (await sql`SELECT ${COLS} FROM companion_
 export function stateOf(s: Settings | null, now = new Date()): State {
   if (!s?.companion || !s.coachId) return 'off';
   if (s.test) {
-    if (s.endsOn && localClock(now, s.timeZone).date > s.endsOn) return 'ended';
+    // Someone who never started has nothing to come back to, so for them it is simply gone.
+    if (s.endsOn && localClock(now, s.timeZone).date > s.endsOn) return s.startedOn ? 'ended' : 'off';
     if (s.hold === NOT_YET) return 'closed';
     if (!s.consentAt || s.consentCoachId !== s.coachId || s.consentBackupId !== s.backupId || (s.consentVersion ?? 0) < TEST_CONSENT_VERSION) return 'start';
     return s.hold === 'start' ? 'waiting' : s.paused ? 'paused' : 'on';
@@ -68,17 +69,55 @@ export function stateOf(s: Settings | null, now = new Date()): State {
   if (!s.consentAt || s.consentCoachId !== s.coachId || (s.consentVersion ?? 0) < CONSENT_VERSION) return 'start';
   return s.hold === 'start' ? 'waiting' : 'on';
 }
-/** The two switches the phone needs. Never fails the sign-in: without the tables, everyone has the app as before. */
-export async function featuresOf(athleteId: string): Promise<{ journal: boolean; workouts: boolean }> {
-  const s = await settingsOf(athleteId).catch((e) => { logger.error({ err: String(e) }, 'Companion settings not readable'); return null; });
-  return { journal: stateOf(s) !== 'off', workouts: s?.workouts ?? true };
+/** What the phone needs to know. Never fails the sign-in: without the tables, everyone has the app as before. */
+export async function featuresOf(athleteId: string): Promise<{ journal: boolean; workouts: boolean; foodOffer: 'card' | null }> {
+  const s = await settingsOf(athleteId).then(async (x) => (neverChosen(x) && (await giveToChallenge(athleteId)) ? settingsOf(athleteId) : x)).catch((e) => { logger.error({ err: String(e) }, 'Companion settings not readable'); return null; });
+  const state = stateOf(s);
+  return { journal: state !== 'off', workouts: s?.workouts ?? true, foodOffer: s?.test && state === 'start' && !(await cardClosed(athleteId)) ? 'card' : null };
 }
+/** The card on Today that says Food Assistant is there. "Not now" closes the card; the Food tab stays. */
+const cardClosed = async (athleteId: string) => !!(await sql`SELECT 1 FROM companion_offers WHERE athlete_id = ${athleteId} AND dismissed_at IS NOT NULL`).length;
+
+// ---------- a whole challenge at once ----------
+
+/** No coach ever chose anything about Food for them. Someone turned off keeps their coach, so a challenge doesn't turn them on again. */
+export const neverChosen = (s: Settings | null) => !s || (!s.companion && !s.coachId);
+const nyDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+export async function foodChallenges(): Promise<string[]> {
+  return ((await sql`SELECT value FROM app_meta WHERE key = 'food_challenges'`)[0]?.value as string | undefined)?.split(',').filter(Boolean) ?? [];
+}
+/** Gives Food Assistant to everyone in the challenges that have it, or to one of them who just joined. Nothing is collected or spent until they agree. */
+export async function giveToChallenge(athleteId?: string): Promise<number> {
+  const ids = await foodChallenges();
+  if (!ids.length) return 0;
+  const l = await testLimits();
+  if (!l.coachId || nyDay() > l.until) return 0;
+  const given = await sql`INSERT INTO companion_settings (athlete_id, companion, test, coach_id, backup_id)
+    SELECT DISTINCT a.id, true, true, ${l.coachId}, CASE WHEN a.id = ${l.backupId} THEN NULL ELSE ${l.backupId} END
+      FROM challenge_members m JOIN challenges c ON c.id = m.challenge_id JOIN athletes a ON a.id = m.athlete_id
+      WHERE c.id::text IN ${sql(ids)} AND c.ends >= ${nyDay()} AND NOT a.is_coach AND a.id <> ${l.coachId} ${athleteId ? sql`AND a.id = ${athleteId}` : sql``}
+    ON CONFLICT (athlete_id) DO UPDATE SET companion = true, test = true, coach_id = EXCLUDED.coach_id, backup_id = EXCLUDED.backup_id, updated_at = now() WHERE NOT companion_settings.companion AND companion_settings.coach_id IS NULL
+    RETURNING athlete_id`;
+  for (const g of given) await log(g.athlete_id as string, 'system', 'food', { food: 'assistant', challenge: true });
+  return given.length;
+}
+/** On: everyone in it has Food Assistant, and whoever joins later. Off: it goes away again for those who have not started; whoever started goes on. */
+export async function setFoodChallenge(challengeId: string, on: boolean) {
+  const ids = (await foodChallenges()).filter((x) => x !== challengeId);
+  await sql`INSERT INTO app_meta (key, value) VALUES ('food_challenges', ${[...ids, ...(on ? [challengeId] : [])].join(',')}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  if (on) { await giveToChallenge(); return; }
+  const back = await sql`UPDATE companion_settings s SET companion = false, test = false, coach_id = NULL, backup_id = NULL, updated_at = now()
+    WHERE s.test AND s.companion AND s.started_on IS NULL AND EXISTS (SELECT 1 FROM challenge_members m WHERE m.athlete_id = s.athlete_id AND m.challenge_id::text = ${challengeId})
+      AND NOT EXISTS (SELECT 1 FROM companion_offers o WHERE o.athlete_id = s.athlete_id AND o.invited) ${ids.length ? sql`AND NOT EXISTS (SELECT 1 FROM challenge_members m WHERE m.athlete_id = s.athlete_id AND m.challenge_id::text IN ${sql(ids)})` : sql``} RETURNING athlete_id`;
+  for (const b of back) await log(b.athlete_id as string, 'system', 'food', { food: 'off', challenge: true });
+}
+
 /** People whose coach turned the workouts off. */
 export async function withoutWorkouts(): Promise<Set<string>> {
   return new Set((await sql`SELECT athlete_id FROM companion_settings WHERE NOT workouts`.catch(() => [])).map((r) => r.athlete_id as string));
 }
 
-/** The designated coach the client agreed to: the only person who may read the journal. In the WhatsApp group's version also the backup, agreed to as well. */
+/** The designated coach the client agreed to: the only person who may read the journal. In Food Assistant also the backup, agreed to as well. */
 export const reads = (coach: { id: string }, s: Settings | null) => !!s && ((s.coachId === coach.id && s.consentCoachId === coach.id) || (s.test && s.backupId === coach.id && s.consentBackupId === coach.id));
 /** Whose client this is, agreed or not yet: they write the goal and the notes. */
 export const owns = (user: { id: string }, s: Settings | null) => !!s && (s.coachId === user.id || (s.test && s.backupId === user.id));
@@ -95,8 +134,12 @@ export async function log(athleteId: string, actor: 'client' | 'coach' | 'compan
 
 // ---------- the coach's switches ----------
 
+/** The one Food choice of a person. */
+export type Food = 'off' | 'assistant' | 'coaching';
+export const foodOf = (s: Settings | null): Food => (!s?.companion ? 'off' : s.test ? 'assistant' : 'coaching');
+
 export interface SettingsInput {
-  athleteId: string; companion?: boolean; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showCalories?: boolean; checkIns?: boolean; checkInHour?: number;
+  athleteId: string; food?: Food; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showCalories?: boolean; checkIns?: boolean; checkInHour?: number;
   goal?: string | null; goalWeight?: number | null; guidance?: string | null; graph?: 'client' | 'coach'; goalBand?: GoalBand | null;
 }
 /** Everyone who can be someone's designated coach: the head coaches and whoever coaches a program. */
@@ -108,7 +151,9 @@ export async function coaches(): Promise<{ id: string; name: string; hasEmail: b
 export async function change(user: User, i: SettingsInput): Promise<void> {
   const before = await settingsOf(i.athleteId);
   const mine = owns(user, before);
-  if (before?.test && i.coachId !== undefined && i.coachId !== before.coachId) throw new InputError('This person has the version of Food for members, which has its own two readers.');
+  if (i.food === 'assistant') return giveAssistant(user, i.athleteId, before);
+  const toCoaching = i.food === 'coaching' && (!before?.companion || before.test);
+  if (before?.test && !toCoaching && i.coachId !== undefined && i.coachId !== before.coachId) throw new InputError('This person has Food Assistant, which has its own two readers.');
   if (!mine && !(await coachesAthlete(user, i.athleteId))) throw new InputError('You can only change people you coach.', 403);
   if (!(await sql`SELECT 1 FROM athletes WHERE id = ${i.athleteId}`).length) throw new InputError('Unknown person.', 404);
   if (i.coachId !== undefined) {
@@ -116,25 +161,53 @@ export async function change(user: User, i: SettingsInput): Promise<void> {
     if (i.coachId === i.athleteId) throw new InputError("Someone can't be their own coach here. Choose another coach.");
     if (!(await coaches()).some((c) => c.id === i.coachId)) throw new InputError('Choose someone who coaches.');
   }
-  const coachId = i.coachId ?? before?.coachId ?? null;
-  if (i.companion && !coachId) throw new InputError('Choose their coach first: only that coach reads the journal.');
+  const coachId = i.coachId ?? (toCoaching && before?.test ? null : before?.coachId) ?? null;
+  if (i.food === 'coaching' && !coachId) throw new InputError('Choose their coach first: only that coach reads the journal.');
   // What the coach writes about someone is the designated coach's, like the journal itself.
   if ((i.goal !== undefined || i.goalWeight !== undefined || i.guidance !== undefined || i.goalBand !== undefined) && !(coachId === user.id || mine)) throw new InputError('Only their own coach writes the goal and the notes for the Companion.', 403);
   if (i.checkInHour !== undefined && !(Number.isInteger(i.checkInHour) && i.checkInHour >= 17 && i.checkInHour <= 21)) throw new InputError('Choose an hour from 5 PM to 9 PM.');
   if (i.goalWeight != null && !(i.goalWeight >= 50 && i.goalWeight <= 700)) throw new InputError('Check the goal weight.');
   const text = (v: string | null | undefined, max: number) => (v === undefined ? undefined : v?.trim().slice(0, max) || null);
   const set: Record<string, unknown> = {
-    companion: i.companion, workouts: i.workouts, coach_id: i.coachId, weight: i.weight, numbers: i.numbers, show_calories: i.showCalories, check_ins: i.checkIns, check_in_hour: i.checkInHour,
+    companion: i.food === undefined ? undefined : i.food !== 'off', workouts: i.workouts, coach_id: i.coachId, weight: i.weight, numbers: i.numbers, show_calories: i.showCalories, check_ins: i.checkIns, check_in_hour: i.checkInHour,
     goal: text(i.goal, 500), goal_weight: i.goalWeight, guidance: text(i.guidance, 1500), graph: i.graph, goal_band: i.goalBand,
   };
   for (const k of Object.keys(set)) if (set[k] === undefined) delete set[k];
   // A different coach starts without the last coach's private notes.
   if (before && i.coachId !== undefined && i.coachId !== before.coachId) Object.assign(set, { goal: null, guidance: null, goal_band: null, ...(set.goal_band !== undefined ? { goal_band: set.goal_band } : {}), ...(set.goal !== undefined ? { goal: set.goal } : {}), ...(set.guidance !== undefined ? { guidance: set.guidance } : {}) });
+  // From Food Assistant to a coach of their own: other people will read it, so everything waits for a new OK.
+  if (toCoaching && before?.test) Object.assign(set, otherReaders(before), { test: false, backup_id: null, goal: set.goal ?? null, guidance: set.guidance ?? null });
   if (!Object.keys(set).length) return;
-  await sql`INSERT INTO companion_settings ${sql({ athlete_id: i.athleteId, ...set } as never)} ON CONFLICT (athlete_id) DO UPDATE SET ${sql(set as never)}, updated_at = now()`;
+  await put(i.athleteId, set);
   // The log says which settings changed; the goal and the notes themselves stay out of it.
   const shown = Object.fromEntries(Object.entries(set).map(([k, v]) => [k, ['goal', 'guidance', 'goal_weight', 'goal_band'].includes(k) ? 'changed' : v]));
   await log(i.athleteId, 'coach', 'settings', { by: user.id, ...shown });
+}
+
+const put = (athleteId: string, set: Record<string, unknown>) => sql`INSERT INTO companion_settings ${sql({ athlete_id: athleteId, ...set } as never)} ON CONFLICT (athlete_id) DO UPDATE SET ${sql(set as never)}, updated_at = now()`;
+/**
+ * Moving between Food Assistant and 1:1 coaching. What was written stays, but the old OK and everything the last coach
+ * wrote about them is gone, so the new readers see nothing until the person agrees. A safety hold, or an assistant that
+ * a coach switched off, stays as it is.
+ */
+const otherReaders = (s: Settings) => ({ consent_at: null, consent_version: null, consent_coach_id: null, consent_backup_id: null, goal: null, guidance: null, goal_band: null, goal_weight: null, paused_at: null, hold: s.hold === 'start' || s.hold === NOT_YET ? null : s.hold });
+
+/** Food Assistant for one person, by hand: the Food tab is there at once, with the card on Today. */
+async function giveAssistant(user: User, athleteId: string, before: Settings | null): Promise<void> {
+  const l = await testLimits();
+  if (!user.isCoach && user.id !== l.coachId && user.id !== l.backupId) throw new InputError('Only the people who run Food Assistant can turn it on.', 403);
+  if (!(await sql`SELECT 1 FROM athletes WHERE id = ${athleteId}`).length) throw new InputError('Unknown person.', 404);
+  if (before?.companion && before.test) return;
+  if (!l.coachId) throw new InputError('First choose who talks with people: Food, Settings.');
+  if (athleteId === l.coachId) throw new InputError("Someone can't read and answer their own journal. Choose 1:1 coaching with another coach.");
+  if (nyDay() > (before?.test && before.freeUntil ? before.freeUntil : l.until)) throw new InputError('Food Assistant ended on the "Free until" date. Choose a later one first: Food, Settings.');
+  const readers = { coach_id: l.coachId, backup_id: l.backupId === athleteId || l.backupId === l.coachId ? null : l.backupId };
+  // Turned off and on again: their OK still counts, as long as the same people read it.
+  const set = before?.test ? { companion: true, ...readers, paused_at: null, hold: before.hold === NOT_YET ? null : before.hold }
+    : { companion: true, test: true, ...readers, ...(before ? { ...otherReaders(before), numbers: 'client', numbers_choice: false, show_calories: false, weight: true, graph: 'client' } : {}) };
+  await put(athleteId, set);
+  await sql`INSERT INTO companion_offers (athlete_id, invited) VALUES (${athleteId}, true) ON CONFLICT (athlete_id) DO UPDATE SET invited = true, dismissed_at = NULL`;
+  await log(athleteId, 'coach', 'food', { by: user.id, food: 'assistant' });
 }
 
 // ---------- model and spending limit ----------
@@ -153,26 +226,32 @@ export async function setAi(user: User, i: { model?: string; monthLimitUsd?: num
   if (i.model !== undefined) await put('companion_model', i.model);
   if (i.monthLimitUsd !== undefined) await put('companion_month_limit', String(i.monthLimitUsd));
 }
-/** Private clients and the WhatsApp group are counted apart: neither can use up the other's limit. */
+/** 1:1 coaching and Food Assistant are counted apart: neither can use up the other's limit. */
 export const monthSpent = async (test = false) => Number((await sql`SELECT coalesce(sum(cost_usd), 0)::float8 AS usd FROM ai_runs WHERE test = ${test} AND at >= date_trunc('month', now())`)[0]!.usd);
 
-// ---------- the WhatsApp group's version: limits, changed in the console at any time ----------
+/** Spent, and where it is heading, for 1:1 coaching or for Food Assistant. */
+export async function spending(test: boolean, limitUsd: number, now = new Date()): Promise<{ spentUsd: number; limitUsd: number; perDayUsd: number; monthEndUsd: number; reachedOn: string | null; level: SpendingLevel; suggestedUsd: number | null }> {
+  const [r] = await sql`SELECT coalesce(sum(cost_usd) FILTER (WHERE at >= date_trunc('month', now())), 0)::float8 AS spent, coalesce(sum(cost_usd) FILTER (WHERE at > now() - interval '7 days'), 0)::float8 AS week, min(at) AS first FROM ai_runs WHERE test = ${test}`;
+  const x = spendingAhead({ spent: r!.spent as number, limit: limitUsd, lastWeek: r!.week as number, firstAt: r!.first ? new Date(r!.first as string) : null, now }), cents = (n: number) => Math.round(n * 100) / 100;
+  return { spentUsd: cents(r!.spent as number), limitUsd, perDayUsd: cents(x.perDay), monthEndUsd: cents(x.monthEnd), reachedOn: x.reachedAt?.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) ?? null, level: x.level, suggestedUsd: x.suggested };
+}
 
-export interface TestLimits { open: boolean; coachId: string | null; backupId: string | null; monthLimitUsd: number; personLimitUsd: number; places: number; until: string }
-const TEST_KEYS = { open: 'food_test_open', coachId: 'food_test_coach', backupId: 'food_test_backup', monthLimitUsd: 'food_test_month_limit', personLimitUsd: 'food_test_person_limit', places: 'food_test_places', until: 'food_test_until' } as const;
+// ---------- Food Assistant: limits, changed in the console at any time ----------
+
+export interface TestLimits { coachId: string | null; backupId: string | null; monthLimitUsd: number; personLimitUsd: number; until: string }
+const TEST_KEYS = { coachId: 'food_test_coach', backupId: 'food_test_backup', monthLimitUsd: 'food_test_month_limit', personLimitUsd: 'food_test_person_limit', until: 'food_test_until' } as const;
 export async function testLimits(): Promise<TestLimits> {
   const rows = await sql`SELECT key, value FROM app_meta WHERE key IN ${sql(Object.values(TEST_KEYS))}`;
   const v = new Map(rows.map((r) => [r.key as string, r.value as string]));
   const n = (k: keyof typeof TEST_KEYS, d: number) => { const x = v.get(TEST_KEYS[k]); return x !== undefined && x !== '' && Number.isFinite(Number(x)) ? Number(x) : d; };
   // Someone who no longer coaches can't be a reader.
   const team = new Set((v.get(TEST_KEYS.coachId) || v.get(TEST_KEYS.backupId) ? await coaches() : []).map((c) => c.id)), who = (k: 'coachId' | 'backupId') => { const id = v.get(TEST_KEYS[k]); return id && team.has(id) ? id : null; };
-  // Closed until a coach opens it: publishing alone shows the card to nobody.
-  return { open: v.get(TEST_KEYS.open) === 'yes' && !!who('coachId'), coachId: who('coachId'), backupId: who('backupId'), monthLimitUsd: n('monthLimitUsd', 75), personLimitUsd: n('personLimitUsd', 8), places: n('places', 30), until: v.get(TEST_KEYS.until) ?? DEFAULT_TEST_UNTIL };
+  return { coachId: who('coachId'), backupId: who('backupId'), monthLimitUsd: n('monthLimitUsd', 75), personLimitUsd: n('personLimitUsd', 8), until: v.get(TEST_KEYS.until) ?? DEFAULT_TEST_UNTIL };
 }
 export async function setTestLimits(i: Partial<TestLimits>) {
   for (const [k, key] of Object.entries(TEST_KEYS) as [keyof TestLimits, string][]) {
     const x = i[k];
-    if (x !== undefined) await sql`INSERT INTO app_meta (key, value) VALUES (${key}, ${x === true ? 'yes' : x === false ? 'no' : String(x ?? '')}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+    if (x !== undefined) await sql`INSERT INTO app_meta (key, value) VALUES (${key}, ${String(x ?? '')}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
   }
 }
 

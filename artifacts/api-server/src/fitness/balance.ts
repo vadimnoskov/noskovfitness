@@ -31,7 +31,7 @@ const never = (s: Settings) => (s.health?.pregnant ? 'pregnant' : s.health?.eati
 const openAlerts = async (id: string) => (await sql`SELECT kind FROM journal_alerts WHERE athlete_id = ${id} AND handled_at IS NULL`).map((r) => r.kind as string).filter((k) => !isMisuse(k));
 /** By the middle of the last three weigh-ins. Null before the first one. */
 export const latestKg = async (id: string) => weightNow((await sql`SELECT value::float8 AS value, unit FROM (SELECT * FROM journal_weights WHERE athlete_id = ${id} ORDER BY date DESC LIMIT 3) w ORDER BY date`).map((w) => toKg(w.value as number, w.unit as string)));
-/** Low for the height (decision 0057). Only the WhatsApp group's version asks for the height. */
+/** Low for the height (decision 0057). Only Food Assistant asks for the height. */
 export async function lowWeight(s: Settings): Promise<boolean> {
   const kg = s.heightCm ? await latestKg(s.athleteId) : null;
   return kg !== null && isLow(kg, s.heightCm!);

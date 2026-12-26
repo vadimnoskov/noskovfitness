@@ -7,7 +7,7 @@
  */
 
 /**
- * The food test for the WhatsApp group: the card on Today, or after Not now a line in Profile
+ * The card on Today that says Food Assistant is there
  * @nullable
  */
 export type AppMeFeaturesFoodOffer = typeof AppMeFeaturesFoodOffer[keyof typeof AppMeFeaturesFoodOffer] | null;
@@ -15,5 +15,4 @@ export type AppMeFeaturesFoodOffer = typeof AppMeFeaturesFoodOffer[keyof typeof 
 
 export const AppMeFeaturesFoodOffer = {
   card: 'card',
-  profile: 'profile',
 } as const;

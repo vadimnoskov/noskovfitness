@@ -45,7 +45,7 @@ import * as journal from '../fitness/journal';
 import * as journalCoach from '../fitness/journal-coach';
 import * as foodTest from '../fitness/food-test';
 import * as journalTick from '../fitness/journal-tick';
-import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodIdeaBody, SetCoachFoodPatternBody, SetCoachFoodPatternResponse, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
+import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodChallengeBody, SetCoachFoodChallengeResponse, SetCoachFoodIdeaBody, SetCoachFoodPatternBody, SetCoachFoodPatternResponse, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
 // Phone app errors in the person's language (decision 0038): any { error } sent on /fitness/app/*.
@@ -1091,7 +1091,7 @@ router.post('/fitness/app/journal/erase', wrap(async (req, res) => {
   if (!p.success) throw new logging.InputError('Type DELETE to confirm.');
   return EraseAppJournalResponse.parse(await journal.erase(userOf(res)!, p.data.date, p.data.confirm));
 }));
-// The food assistant for the WhatsApp group (decision 0057).
+// Food Assistant (decisions 0057 and 0063).
 router.post('/fitness/app/journal/test', wrap(async (req, res) => {
   const p = StepAppFoodTestBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError(bad);
@@ -1118,6 +1118,11 @@ router.post('/fitness/coach-food-test/limits', wrap(async (req, res) => {
   const user = await coaching(res), p = SetCoachFoodTestBody.safeParse(req.body);
   if (!p.success) throw new logging.InputError('Check the numbers.');
   return SetCoachFoodTestResponse.parse(await foodTest.changeLimits(user, p.data));
+}));
+router.post('/fitness/coach-food-test/challenge', wrap(async (req, res) => {
+  const user = await coaching(res), p = SetCoachFoodChallengeBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError(bad);
+  return SetCoachFoodChallengeResponse.parse(await foodTest.changeChallenge(user, p.data));
 }));
 router.post('/fitness/coach-food-test/idea', wrap(async (req, res) => {
   const user = await coaching(res), p = SetCoachFoodIdeaBody.safeParse(req.body);

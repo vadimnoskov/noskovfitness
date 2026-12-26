@@ -8,11 +8,11 @@
 import type { CoachFoodFlag } from './coachFoodFlag';
 import type { CoachFoodPattern } from './coachFoodPattern';
 import type { CoachFoodTestAnswersItem } from './coachFoodTestAnswersItem';
+import type { CoachFoodTestChallengesItem } from './coachFoodTestChallengesItem';
 import type { CoachFoodTestCoachesItem } from './coachFoodTestCoachesItem';
-import type { CoachFoodTestInvitedItem } from './coachFoodTestInvitedItem';
 import type { CoachFoodTestLimits } from './coachFoodTestLimits';
-import type { CoachFoodTestOthersItem } from './coachFoodTestOthersItem';
 import type { CoachFoodTestTestersItem } from './coachFoodTestTestersItem';
+import type { FoodSpending } from './foodSpending';
 
 export interface CoachFoodTest {
   canChange: boolean;
@@ -20,12 +20,13 @@ export interface CoachFoodTest {
   emailOn: boolean;
   coaches: CoachFoodTestCoachesItem[];
   limits: CoachFoodTestLimits;
+  spending: FoodSpending;
+  /** Challenges that are not over */
+  challenges: CoachFoodTestChallengesItem[];
   testers: CoachFoodTestTestersItem[];
   answers: CoachFoodTestAnswersItem[];
   /** What Your week looks for, most important first */
   patterns: CoachFoodPattern[];
   /** Messages that don't belong here, not looked at yet */
   flags: CoachFoodFlag[];
-  invited: CoachFoodTestInvitedItem[];
-  others: CoachFoodTestOthersItem[];
 }

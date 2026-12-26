@@ -49,3 +49,4 @@ export { tr as toRussian, trTitle as toRussianTitle, trLine as toRussianLine, la
 export * from './nutrition/journal';
 export * from './nutrition/balance';
 export * from './nutrition/food-test';
+export * from './nutrition/spending';

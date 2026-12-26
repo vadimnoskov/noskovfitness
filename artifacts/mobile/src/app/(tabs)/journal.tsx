@@ -101,6 +101,10 @@ function Journal() {
       </View>
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
 
+      {data?.state === 'start' && data.kept ? (
+        <Card tone="teal"><H2>{t('What you wrote is still here')}</H2>
+          <P>{data.test ? t('Your journal is now read by {readers}. After you agree below, they can also read what you wrote before.', { readers: readers(data.test.readers) }) : t('Your journal now goes to {coach}. After you agree below, {coach} can also read what you wrote before.', { coach: data.coachName })}</P></Card>
+      ) : null}
       {data?.test && data.state === 'start' ? <GroupStart coach={data.coachName} test={data.test} onDone={keep} /> : data?.test && data.state !== 'on' ? <GroupState data={data} onChange={keep} /> : null}
       {data?.state === 'start' && !data.test ? <JournalStart coach={data.coachName} again={data.agreedBefore} date={today} onDone={keep} /> : null}
       {data?.state === 'waiting' && !data.test ? (

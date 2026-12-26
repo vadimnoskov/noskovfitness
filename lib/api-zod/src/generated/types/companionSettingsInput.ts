@@ -5,13 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CompanionSettingsInputFood } from './companionSettingsInputFood';
 import type { CompanionSettingsInputGoalBand } from './companionSettingsInputGoalBand';
 import type { CompanionSettingsInputGraph } from './companionSettingsInputGraph';
 import type { CompanionSettingsInputNumbers } from './companionSettingsInputNumbers';
 
 export interface CompanionSettingsInput {
   athleteId: string;
-  companion?: boolean;
+  food?: CompanionSettingsInputFood;
   workouts?: boolean;
   coachId?: string;
   weight?: boolean;
