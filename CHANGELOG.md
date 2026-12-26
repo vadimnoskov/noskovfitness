@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Fixes from the first day on an iPhone
+
+- Switching tabs no longer pushes the page down and slides it back up. The spinner at the top shows only when you pull down.
+- The back arrow no longer says "(tabs)".
+- The clock and battery are dark on light pages, also when the phone itself is in dark mode.
+- Pages with a back arrow no longer start with a large empty gap.
+
 ### Security and speed check (decision 0066)
 
 - The app is smaller: it carried 30 font files it never used (about 3 MB). Data from the server is compressed.
