@@ -4,6 +4,7 @@
  * Food page shows about it: who needs someone, messages that don't belong here, answers, limits, whole challenges, and
  * the patterns "Your week" looks for. Who has it is decided in companion.ts.
  */
+import { consoleUrl } from './console-url';
 import { sql } from '@workspace/fitness-db';
 import { FIRST_PATTERNS, LOSE_MIN_BMI, LOW_BMI, SPENDING_NEAR, goalReached, isLow, isMisuse, localClock, mayLose, shownName, toKg, warningDraft, type GoalBand } from '@workspace/fitness-core';
 import type { AppFoodTest, AppFoodTestStart, AppJournal, CoachFoodTest } from '@workspace/api-zod';
@@ -149,7 +150,7 @@ export async function checkGoal(s: Settings, ru: boolean, units: string) {
 // ---------- before the money runs out ----------
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
-const consoleFood = () => `${(process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/$/, '')}/coach/food`;
+const consoleFood = () => `${consoleUrl()}/food`;
 /** Said once per month, limit and step: also with two servers, and again when the limit was raised and that one gets close too. */
 async function once(key: string, mark: string, to: string[], subject: string, text: string): Promise<boolean> {
   if (!to.length) return false;

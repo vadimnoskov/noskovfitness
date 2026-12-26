@@ -85,6 +85,9 @@ function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** The console's own address, coach.noskovfitness.com (decision 0067): the same site, opening on the console. */
+const CONSOLE_SITE = window.location.hostname.startsWith('coach.');
+
 /** Planning screens are for the coach only (for now). */
 function CoachOnly({ children, any }: { children: ReactNode; any?: boolean }) {
   const me = useMe();
@@ -110,7 +113,7 @@ function Router() {
   return (
     <RoutedErrorBoundary>
       <Switch>
-        <Route path="/"><Redirect to="/today" replace /></Route>
+        <Route path="/"><Redirect to={CONSOLE_SITE ? '/coach' : '/today'} replace /></Route>
         <Route path="/today" component={Today} />
         <Route path="/history" component={History} />
         <Route path="/workout/:id" component={WorkoutPage} />
