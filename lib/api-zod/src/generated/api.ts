@@ -3709,7 +3709,9 @@ export const ChangeAppJournalEntryBody = zod.object({
   "id": zod.string(),
   "action": zod.enum(['answer', 'skip', 'edit', 'rate', 'delete']),
   "text": zod.string().optional(),
-  "rating": zod.int().optional()
+  "rating": zod.int().optional(),
+  "keepPhotos": zod.array(zod.int()).optional().describe('With edit: which of its photos stay, by position (0 is the first). Left out, all stay'),
+  "addPhotos": zod.array(zod.string()).optional().describe('With edit: new JPEGs, base64, put after the ones that stay')
 })
 
 export const ChangeAppJournalEntryResponse = zod.object({

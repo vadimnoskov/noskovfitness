@@ -12,4 +12,8 @@ export interface AppJournalEntryChange {
   action: AppJournalEntryChangeAction;
   text?: string;
   rating?: number;
+  /** With edit: which of its photos stay, by position (0 is the first). Left out, all stay */
+  keepPhotos?: number[];
+  /** With edit: new JPEGs, base64, put after the ones that stay */
+  addPhotos?: string[];
 }

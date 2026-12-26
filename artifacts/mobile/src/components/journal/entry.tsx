@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native';
 import type { AppJournalEntry, AppJournalEntryChange, JournalNumbers } from '@workspace/api-zod';
 import { api } from '@/lib/api';
-import { cached, remember } from '@/lib/live';
+import { cached, forget, remember } from '@/lib/live';
 import { fonts, useTheme } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
-import { Button, Card, P, Small } from '@/components/ui';
+import { Button, Card, ErrorNote, P, Small } from '@/components/ui';
+import { MAX_PHOTOS, PhotoTiles, usePhotoDrafts } from '@/components/journal/photos';
 
 export function Link({ title, onPress, tone }: { title: string; onPress: () => void; tone?: 'mute' | 'danger' }) {
   const { c } = useTheme();
@@ -36,10 +37,44 @@ export function useNumbersLine() {
   };
 }
 
+const photoKey = (id: string, n: number) => `journal-photo:${id}:${n}`;
+
+/** "Fix it": the words, and the photos to take out or add. */
+function Fix({ e, onSave, onClose }: { e: AppJournalEntry; onSave: (i: { text: string; keepPhotos?: number[]; addPhotos?: string[] }) => Promise<void>; onClose: () => void }) {
+  const { t } = useI18n();
+  const [text, setText] = useState(e.body);
+  const [keep, setKeep] = useState(() => Array.from({ length: e.photos }, (_, n) => n));
+  const drafts = usePhotoDrafts();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const count = keep.length + drafts.photos.length;
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const add = await drafts.ready(), touched = add.length > 0 || keep.length < e.photos;
+      await onSave({ text, ...(touched ? { keepPhotos: keep, addPhotos: add } : {}) });
+    } catch (x) { setError((x as Error).message); setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <PhotoTiles opening={drafts.opening} disabled={busy} items={[
+        ...keep.map((n) => ({ key: `k${n}`, uri: cached<string>(photoKey(e.id, n)) ?? null, onRemove: () => setKeep((now) => now.filter((x) => x !== n)) })),
+        ...drafts.photos.map((p) => ({ key: p.uri, uri: p.uri, onRemove: () => drafts.remove(p) }))]} />
+      <TextBox value={text} onChange={setText} label={t('What you had')} autoFocus={!e.photos} />
+      <Button title={count ? t('Add a photo') : t('Photo')} kind="quiet" disabled={busy || drafts.opening || count >= MAX_PHOTOS} onPress={() => { setError(null); drafts.pick(MAX_PHOTOS - count).catch((x: Error) => setError(x.message)); }} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={drafts.opening || (!text.trim() && !count)} onPress={() => void save()} />
+        <Button title={t('Cancel')} kind="quiet" style={{ flex: 1 }} disabled={busy} onPress={onClose} />
+      </View>
+      {error ? <ErrorNote message={error} /> : null}
+    </View>
+  );
+}
+
 function Photo({ id, n, of }: { id: string; n: number; of: number }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  const key = `journal-photo:${id}:${n}`;
+  const key = photoKey(id, n);
   const [uri, setUri] = useState<string | null>(() => cached<string>(key) ?? null);
   useEffect(() => { if (!uri) api.journalPhoto(id, n).then((r) => setUri(remember(key, r.photo))).catch(() => undefined); }, [id, n, key, uri]);
   // One is wide; several stand in twos, and an odd last one is wide again.
@@ -53,12 +88,23 @@ export function EntryCard({ e, coach, thinking, onChange, onRetry }: { e: AppJou
   const { t, locale } = useI18n();
   const line = useNumbersLine()(e.numbers);
   const [answer, setAnswer] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  // Goes up when the photos were changed, so the pictures are drawn anew.
+  const [photoSet, setPhotoSet] = useState(0);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const act = async (i: Omit<AppJournalEntryChange, 'id'>) => {
     setBusy(true);
-    try { await onChange({ id: e.id, ...i }); setEditing(null); setAnswer(''); setRemoving(false); } catch { /* the screen shows it */ } finally { setBusy(false); }
+    try { await onChange({ id: e.id, ...i }); setAnswer(''); setRemoving(false); } catch { /* the screen shows it */ } finally { setBusy(false); }
+  };
+  const fix = async ({ text, keepPhotos, addPhotos }: { text: string; keepPhotos?: number[]; addPhotos?: string[] }) => {
+    await onChange({ id: e.id, action: 'edit', text, ...(keepPhotos ? { keepPhotos, addPhotos } : {}) });
+    if (keepPhotos) {
+      const now = [...keepPhotos.map((n) => cached<string>(photoKey(e.id, n))), ...(addPhotos ?? []).map((p) => `data:image/jpeg;base64,${p}`)];
+      for (let n = 0; n < MAX_PHOTOS; n++) { const uri = now[n]; if (uri) remember(photoKey(e.id, n), uri); else forget(photoKey(e.id, n)); }
+      setPhotoSet((v) => v + 1);
+    }
+    setEditing(false);
   };
   const asks = !!e.question && e.answer === null;
   return (
@@ -67,16 +113,8 @@ export function EntryCard({ e, coach, thinking, onChange, onRetry }: { e: AppJou
         <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: c.ink }}>{e.title ?? (e.photos && !e.body ? t('Photo') : '')}</Text>
         <Small>{new Date(e.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</Small>
       </View>
-      {e.photos ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{Array.from({ length: e.photos }, (_, n) => <Photo key={n} id={e.id} n={n} of={e.photos} />)}</View> : null}
-      {editing === null ? (e.body && e.body !== e.title ? <P selectable>{e.body}</P> : null) : (
-        <View style={{ gap: 8 }}>
-          <TextBox value={editing} onChange={setEditing} label={t('What you had')} autoFocus />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!editing.trim() && !e.photos} onPress={() => void act({ action: 'edit', text: editing })} />
-            <Button title={t('Cancel')} kind="quiet" style={{ flex: 1 }} onPress={() => setEditing(null)} />
-          </View>
-        </View>
-      )}
+      {e.photos && !editing ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{Array.from({ length: e.photos }, (_, n) => <Photo key={`${photoSet}-${n}`} id={e.id} n={n} of={e.photos} />)}</View> : null}
+      {editing ? <Fix e={e} onSave={fix} onClose={() => setEditing(false)} /> : e.body && e.body !== e.title ? <P selectable>{e.body}</P> : null}
       {thinking ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ActivityIndicator color={c.teal} /><Small>{t('Saved. Reading it...')}</Small></View>
       ) : null}
@@ -116,10 +154,10 @@ export function EntryCard({ e, coach, thinking, onChange, onRetry }: { e: AppJou
           <Small style={{ fontFamily: fonts.bold }}>{coach}</Small><P>{e.coachNote}</P>
         </View>
       ) : null}
-      {editing === null ? (
+      {!editing ? (
         <View style={{ flexDirection: 'row' }}>
           {removing ? (<><Link title={t('Delete it')} tone="danger" onPress={() => void act({ action: 'delete' })} /><Link title={t('Keep it')} tone="mute" onPress={() => setRemoving(false)} /></>)
-            : (<><Link title={e.foods.length ? t('Fix it') : t('Edit')} onPress={() => setEditing(e.body)} /><Link title={t('Delete')} tone="mute" onPress={() => setRemoving(true)} /></>)}
+            : (<><Link title={e.foods.length ? t('Fix it') : t('Edit')} onPress={() => setEditing(true)} /><Link title={t('Delete')} tone="mute" onPress={() => setRemoving(true)} /></>)}
         </View>
       ) : null}
     </Card>

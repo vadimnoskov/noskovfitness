@@ -1,7 +1,7 @@
 import { useI18n } from '@/lib/i18n';
 /** Small building blocks in the brand style: screen, card, headings, buttons, chips, inputs. */
-import { useContext, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, RefreshControl } from 'react-native';
+import { useContext, useState, type ReactNode, type Ref } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance, RefreshControl } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '@/lib/theme';
@@ -9,8 +9,9 @@ import { fonts, useTheme } from '@/lib/theme';
 /**
  * A scrolling page. The pull-down spinner shows only when the person pulls: on an iPhone it pushes the whole page down, so
  * the quiet reload on every tab switch must not start it. `busy` = nothing to show yet, a small spinner under the title.
+ * `tapsWork`: with the keyboard open, a button works on the first tap (otherwise that tap only closes the keyboard).
  */
-export function Screen({ children, busy, onRefresh }: { children: ReactNode; busy?: boolean; onRefresh?: () => void | Promise<void> }) {
+export function Screen({ children, busy, onRefresh, scroll, tapsWork }: { children: ReactNode; busy?: boolean; onRefresh?: () => void | Promise<void>; scroll?: Ref<ScrollViewInstance>; tapsWork?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   // A page with a header bar already starts below the clock and the battery.
@@ -18,7 +19,7 @@ export function Screen({ children, busy, onRefresh }: { children: ReactNode; bus
   const [pulled, setPulled] = useState(false);
   const pull = async () => { setPulled(true); try { await onRefresh?.(); } finally { setPulled(false); } };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingTop: top + 12, paddingBottom: 40, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+    <ScrollView ref={scroll} keyboardShouldPersistTaps={tapsWork ? 'handled' : undefined} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingTop: top + 12, paddingBottom: 40, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}
       refreshControl={onRefresh ? <RefreshControl refreshing={pulled} onRefresh={() => void pull()} tintColor={c.mute} /> : undefined}>
       {children}
       {busy && !pulled ? <ActivityIndicator color={c.teal} style={{ marginTop: 24 }} /> : null}

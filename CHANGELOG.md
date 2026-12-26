@@ -6,6 +6,14 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food photos on the iPhone (app version 1.0.1, needs a new build)
+
+- The Photo button asks first: Take Photo or Photo Library. Also for pod and profile photos.
+- A picked photo shows at once, with its small version made in the background. Before, an iPhone turned every photo into a full-size JPEG first, which took seconds.
+- After saving, Food scrolls to the new entry. Save works on the first tap with the keyboard open.
+- "Fix it" can take photos out and add new ones, and the entry is read again with them.
+- The weight box is empty until you type. The last weight is written under it.
+
 ### Fixes from the first day on an iPhone
 
 - Switching tabs no longer pushes the page down and slides it back up. The spinner at the top shows only when you pull down.
