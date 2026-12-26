@@ -228,6 +228,8 @@ What it's for: the weeks ahead. It is in the console (Programming → Program) a
 
 **Whole challenges.** Food, Settings, "Give Food Assistant to everyone in ..." gives everyone in the challenge the Food tab and a card on Today, also people who join later. "Not now" closes the card, the tab stays. It starts switched off. Coaches, 1:1 clients and people you turned off are left alone. Switched off again, it disappears for people who have not started; whoever started goes on. There is no limit on how many people have it.
 
+**Adults only (decision 0065).** Food Assistant is for people 18 and older. When we don't have a birth date, the app asks before anything else; a no is all that is kept. Members shows "Under 18". If it was a wrong answer, turn Food Assistant on again and the app asks once more. If the birth date says under 18, it can't be turned on. 1:1 coaching stays possible, with a talk first for anyone who may be under 19.
+
 **AI money.** The page shows what is spent this month and where it is heading at the pace of the last seven days. Emails go out when a limit will be reached within a week, at 80%, and when it is reached: for Food Assistant to its two readers, for 1:1 coaching to the head coaches. Someone at 80% of the limit per person gets their own warning. Months are counted in UTC.
 
 Opening someone with 1:1 coaching shows each day with every estimate, alerts, what you sent, the call sheet, the weight trend and the full log. An alert must be closed with a note before the Companion starts again.

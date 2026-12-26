@@ -30,7 +30,7 @@ function status(t: Tester): [string, string] {
   if (t.alerts.length || t.hold) return t.state === 'closed' ? ['Health answer: not in this version', ''] : [t.hold ? 'Paused, please contact' : 'Please contact', 'p-or'];
   const q = quietDays(t);
   if (t.state === 'on') return q >= 3 ? [t.lastEntry ? `Quiet for ${q} days` : 'Nothing written yet', ''] : ['On', 'p-te'];
-  return [t.state === 'start' ? 'Waiting for their start' : STATE[t.state], ''];
+  return [t.state === 'start' ? (t.days ? 'Started, needs their OK again' : 'Waiting for their start') : STATE[t.state], ''];
 }
 
 export default function Food() {
@@ -113,7 +113,7 @@ function People({ d, t, onDays }: { d: CoachCompanion; t?: CoachFoodTest; onDays
       </div>
       <div className="row sp">
         <div className="tabs" role="group" aria-label="Which version">{FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>)}</div>
-        <select className="in" style={{ width: 'auto' }} aria-label="Turn Food on for someone" value="" onChange={(e) => navigate(`/members?m=${e.target.value}&food=${show === 'coaching' ? 'coaching' : 'assistant'}`)}><option value="">+ Turn on for someone</option>{d.people.filter((p) => p.food === 'off').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <select className="in" style={{ width: 'auto' }} aria-label="Turn Food on for someone" value="" onChange={(e) => navigate(`/members?m=${e.target.value}&food=${show === 'coaching' ? 'coaching' : 'assistant'}`)}><option value="">+ Turn on for someone</option>{d.people.filter((p) => p.food === 'off' && (show === 'coaching' || p.under18 !== 'known')).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       </div>
       <div className="card scroll">
         {list.length ? (
@@ -186,7 +186,7 @@ function Settings({ d, t, done }: { d: CoachCompanion; t: CoachFoodTest; done: D
         <b>Whole challenges</b>
         {t.challenges.map((c) => (
           <Switch key={c.id} label={`Give Food Assistant to everyone in ${c.name}`} on={c.on} disabled={!t.canChange || whole.isPending || (!c.on && !l.coachId)} onChange={(on) => turn(c, on)}
-            note={c.on ? `${c.assistant} of ${c.people} have it, ${c.started} started.${c.coaching ? ` ${c.coaching} with 1:1 coaching.` : ''}${c.turnedOff ? ` Turned off for ${c.turnedOff}.` : ''} Whoever joins later gets it too.` : `${c.people} ${c.people === 1 ? 'person' : 'people'} now, and whoever joins later. They get the Food tab and a card on Today at once; each one agrees and answers the questions first.`} />
+            note={c.on ? `${c.assistant} of ${c.people} have it, ${c.started} started.${c.coaching ? ` ${c.coaching} with 1:1 coaching.` : ''}${c.turnedOff ? ` Turned off for ${c.turnedOff}.` : ''}${c.under18 ? ` ${c.under18} under 18, without it.` : ''} Whoever joins later gets it too.` : `${c.people} ${c.people === 1 ? 'person' : 'people'} now, and whoever joins later. They get the Food tab and a card on Today at once; each one agrees and answers the questions first.${c.under18 ? ` Not for the ${c.under18} under 18.` : ''}`} />
         ))}
         {!t.challenges.length ? <div className="note">No challenge is running or coming up.</div> : null}
         <form style={{ display: 'contents' }} onSubmit={(e) => { e.preventDefault(); put({ monthLimitUsd: Number(f.monthLimitUsd), personLimitUsd: Number(f.personLimitUsd), until: f.until }); }}>

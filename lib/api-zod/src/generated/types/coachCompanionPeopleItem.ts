@@ -7,6 +7,7 @@
  */
 import type { CoachCompanionPeopleItemFood } from './coachCompanionPeopleItemFood';
 import type { CoachCompanionPeopleItemState } from './coachCompanionPeopleItemState';
+import type { CoachCompanionPeopleItemUnder18 } from './coachCompanionPeopleItemUnder18';
 
 export type CoachCompanionPeopleItem = {
   id: string;
@@ -14,4 +15,9 @@ export type CoachCompanionPeopleItem = {
   food: CoachCompanionPeopleItemFood;
   state: CoachCompanionPeopleItemState;
   workouts: boolean;
+  /**
+     * known = from the birth date, no Food Assistant; said = their own answer, a coach can let them answer again
+     * @nullable
+     */
+  under18: CoachCompanionPeopleItemUnder18;
 };

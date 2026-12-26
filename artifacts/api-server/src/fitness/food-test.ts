@@ -12,7 +12,7 @@ import { InputError } from './logging';
 import { emailEnabled, sendEmail } from './email';
 import { getClient } from './ai-notes';
 import { logger } from '../lib/logger';
-import { NOT_YET, TEST_CONSENT_VERSION, aiSettings, alertLabel, alertLevel, allSettings, coaches, foodChallenges, giveToChallenge, log, owns, raise, reads, setFoodChallenge, setTestLimits, settingsOf, spending, stateOf, testLimits, type Settings, type TestLimits } from './companion';
+import { GROWN, NOT_YET, TEST_CONSENT_VERSION, aiSettings, alertLabel, alertLevel, allSettings, coaches, foodChallenges, giveToChallenge, log, onlyAge, owns, raise, reads, setFoodChallenge, setTestLimits, settingsOf, spending, stateOf, testLimits, type Settings, type TestLimits } from './companion';
 import { latestKg, lowWeight, measure } from './balance';
 import { journalDay, view, zone } from './journal';
 import { makeNow } from './food-week';
@@ -30,10 +30,10 @@ const canLose = (kg: number | null, cm: number | null) => kg === null || cm === 
 /** What only this version of the Food tab shows. */
 export async function testInfo(s: Settings, ru: boolean): Promise<AppFoodTest> {
   const kg = await latestKg(s.athleteId);
-  return { readers: await readersOf([s.coachId, s.backupId], ru), goal: s.goalBand, goalWeight: s.goalWeight, avoid: s.health?.allergies ?? '', canLose: canLose(kg, s.heightCm), lowWeight: kg !== null && s.heightCm !== null && isLow(kg, s.heightCm), loseMinBmi: LOSE_MIN_BMI, lowBmi: LOW_BMI, week: s.weekOn, insulin: !!s.health?.insulin };
+  return { readers: await readersOf([s.coachId, s.backupId], ru), goal: s.goalBand, goalWeight: s.goalWeight, avoid: s.health?.allergies ?? '', canLose: canLose(kg, s.heightCm), lowWeight: kg !== null && s.heightCm !== null && isLow(kg, s.heightCm), loseMinBmi: LOSE_MIN_BMI, lowBmi: LOW_BMI, week: s.weekOn, insulin: !!s.health?.insulin, askAge: s.adult === null, onlyAge: onlyAge(s), under18: s.adult === false };
 }
 
-export async function step(user: User, i: { date: string; action: 'not_now' | 'again' | 'pause' | 'resume' }): Promise<AppJournal> {
+export async function step(user: User, i: { date: string; action: 'not_now' | 'again' | 'pause' | 'resume' | 'adult' | 'under18' }): Promise<AppJournal> {
   const day = journalDay(i.date), s = await settingsOf(user.id), state = stateOf(s);
   const wrong = () => new InputError("That isn't open right now. Pull down to refresh.", 403);
   if (!s?.test) throw wrong();
@@ -46,7 +46,12 @@ export async function step(user: User, i: { date: string; action: 'not_now' | 'a
   }
   if (i.action === 'again') {
     if (state !== 'closed') throw wrong();
-    await sql`UPDATE companion_settings SET hold = NULL WHERE athlete_id = ${user.id} AND hold = ${NOT_YET}`;
+    await sql`UPDATE companion_settings SET hold = CASE WHEN hold = ${NOT_YET} THEN NULL ELSE hold END, adult = CASE WHEN adult THEN true END WHERE athlete_id = ${user.id}`;
+  } else if (i.action === 'adult' || i.action === 'under18') {
+    // "Are you 18 or older?" comes before everything else, so a no leaves nothing behind but the no.
+    if (state !== 'start' || s.adult !== null) throw wrong();
+    await sql`UPDATE companion_settings SET adult = ${i.action === 'adult'} WHERE athlete_id = ${user.id}`;
+    await log(user.id, 'client', i.action);
   } else {
     if (state !== (i.action === 'pause' ? 'on' : 'paused')) throw wrong();
     await sql`UPDATE companion_settings SET paused_at = ${i.action === 'pause' ? sql`now()` : null} WHERE athlete_id = ${user.id}`;
@@ -59,6 +64,7 @@ export async function start(user: User, i: AppFoodTestStart): Promise<AppJournal
   const day = journalDay(i.date), s = await settingsOf(user.id), state = stateOf(s);
   if (!s?.test || state === 'off' || state === 'ended') throw new InputError("Your journal isn't open right now. Pull down to refresh.", 403);
   if (state !== 'start') return view(user, day);
+  if (s.adult === null) throw new InputError('First tell us if you are 18 or older. Pull down to refresh.');
   if (!i.agree) throw new InputError('Tick the box to start.');
   // Not for this version. Which answer it was is not written down, and neither are height and weight.
   if (i.pregnant || i.eatingDisorder || i.kidney) {
@@ -71,18 +77,17 @@ export async function start(user: User, i: AppFoodTestStart): Promise<AppJournal
   if (!(i.weight >= lo! && i.weight <= hi!)) throw new InputError('Check your weight.');
   if (i.goal === 'lose' && !mayLose(toKg(i.weight, user.units), i.heightCm)) throw new InputError('Your weight is already low for your height, so please choose another goal.');
   const goalWeight = checkGoalWeight(i.goal, i.goalWeight ?? null, i.weight, i.heightCm, user.units);
-  const [a] = await sql`SELECT birth_year FROM athletes WHERE id = ${user.id}`;
-  const young = !!a?.birth_year && new Date().getFullYear() - Number(a.birth_year) < 19, insulin = i.diabetes && i.insulin;
+  const insulin = i.diabetes && i.insulin;
   const health = { pregnant: false, eatingDisorder: false, kidney: false, diabetes: i.diabetes, insulin, allergies: (i.allergies ?? '').trim().slice(0, 300) };
   await sql.begin(async (tx) => {
     await tx`UPDATE companion_settings SET consent_at = now(), consent_version = ${TEST_CONSENT_VERSION}, consent_coach_id = coach_id, consent_backup_id = backup_id, health = ${tx.json(health as never)}, time_zone = ${zone(i.timeZone)},
-        goal_band = ${i.goal}, goal_weight = ${goalWeight}, height_cm = ${Math.round(i.heightCm * 10) / 10}, started_on = coalesce(started_on, ${day}), hold = CASE WHEN ${young || insulin} THEN 'start' ELSE hold END WHERE athlete_id = ${user.id}`;
+        goal_band = ${i.goal}, goal_weight = ${goalWeight}, height_cm = ${Math.round(i.heightCm * 10) / 10}, started_on = coalesce(started_on, ${day}), hold = CASE WHEN ${insulin} THEN 'start' ELSE hold END WHERE athlete_id = ${user.id}`;
     await tx`INSERT INTO journal_weights (athlete_id, date, value, unit) VALUES (${user.id}, ${day}, ${Math.round(i.weight * 10) / 10}, ${user.units}) ON CONFLICT (athlete_id, date) DO UPDATE SET value = EXCLUDED.value, unit = EXCLUDED.unit`;
   });
   await log(user.id, 'client', 'agreed', { version: TEST_CONSENT_VERSION, coach: s.coachId, backup: s.backupId });
   // The start screen already told them how this goal works at a low weight.
   if (i.goal === 'lose' && isLow(toKg(i.weight, user.units), i.heightCm)) await log(user.id, 'system', 'low_weight');
-  if (young || insulin) await raise(user.id, 'start', { detail: insulin ? 'Diabetes, and takes insulin or pills or is not sure. The doctor should know they are starting.' : 'Under 19' });
+  if (insulin) await raise(user.id, 'start', { detail: 'Diabetes, and takes insulin or pills or is not sure. The doctor should know they are starting.' });
   return view(user, day);
 }
 
@@ -212,7 +217,7 @@ export async function page(user: User): Promise<CoachFoodTest> {
   await giveToChallenge();
   const [limits, list, all, team] = await Promise.all([testLimits(), patterns(), allSettings(), coaches()]);
   if (!user.isCoach && user.id !== limits.coachId && user.id !== limits.backupId && !all.some((s) => s.test && owns(user, s))) throw new InputError('This page is for the two people who read these journals.', 403);
-  const rows = all.filter((s) => s.test && s.companion && (reads(user, s) || (owns(user, s) && !s.consentAt))), ids = rows.map((s) => s.athleteId), none = !ids.length;
+  const rows = all.filter((s) => s.test && s.companion && s.adult !== false && (reads(user, s) || (owns(user, s) && !s.consentAt))), ids = rows.map((s) => s.athleteId), none = !ids.length;
   const [names, days, weighs, costs, alerts, weeks, spent, on, challenges] = await Promise.all([
     none ? [] : sql`SELECT id, name, language FROM athletes WHERE id IN ${sql(ids)}`,
     none ? [] : sql`SELECT athlete_id, count(DISTINCT date) FILTER (WHERE complete)::int AS full_days, max(at) FILTER (WHERE kind = 'entry') AS last FROM journal_entries WHERE athlete_id IN ${sql(ids)} GROUP BY athlete_id`,
@@ -222,9 +227,10 @@ export async function page(user: User): Promise<CoachFoodTest> {
     none ? [] : sql`SELECT id, athlete_id, week::text AS week, idea, idea_reply, blocker, blocker_at FROM journal_weeks WHERE athlete_id IN ${sql(ids)} AND blocker IS NOT NULL ORDER BY blocker_at DESC LIMIT 200`,
     spending(true, limits.monthLimitUsd),
     foodChallenges(),
-    sql`SELECT c.id::text AS id, c.name, c.ends::text AS ends, count(m.athlete_id)::int AS people, count(m.athlete_id) FILTER (WHERE s.companion AND s.test)::int AS assistant, count(m.athlete_id) FILTER (WHERE s.companion AND s.test AND s.consent_at IS NOT NULL)::int AS started,
-        count(m.athlete_id) FILTER (WHERE s.companion AND NOT s.test)::int AS coaching, count(m.athlete_id) FILTER (WHERE NOT s.companion AND s.coach_id IS NOT NULL)::int AS turned_off
-      FROM challenges c LEFT JOIN challenge_members m ON m.challenge_id = c.id LEFT JOIN companion_settings s ON s.athlete_id = m.athlete_id WHERE c.ends >= ${nyDay()} GROUP BY c.id ORDER BY c.starts, c.name`,
+    sql`SELECT c.id::text AS id, c.name, c.ends::text AS ends, count(m.athlete_id)::int AS people, count(m.athlete_id) FILTER (WHERE s.companion AND s.test AND NOT m.minor)::int AS assistant, count(m.athlete_id) FILTER (WHERE s.companion AND s.test AND NOT m.minor AND s.consent_at IS NOT NULL)::int AS started,
+        count(m.athlete_id) FILTER (WHERE s.companion AND NOT s.test)::int AS coaching, count(m.athlete_id) FILTER (WHERE NOT s.companion AND s.coach_id IS NOT NULL AND NOT m.minor)::int AS turned_off,
+        count(m.athlete_id) FILTER (WHERE m.minor AND NOT (coalesce(s.companion, false) AND NOT s.test))::int AS under18
+      FROM challenges c LEFT JOIN (SELECT x.challenge_id, x.athlete_id, NOT coalesce(${GROWN}, y.adult, true) AS minor FROM challenge_members x JOIN athletes a ON a.id = x.athlete_id LEFT JOIN companion_settings y ON y.athlete_id = x.athlete_id) m ON m.challenge_id = c.id LEFT JOIN companion_settings s ON s.athlete_id = m.athlete_id WHERE c.ends >= ${nyDay()} GROUP BY c.id ORDER BY c.starts, c.name`,
   ]);
   const of = <T extends Record<string, any>>(xs: Iterable<T>, id: string) => [...xs].filter((x) => x.athlete_id === id), name = new Map([...names].map((r) => [r.id as string, r.name as string]));
   const rank = { waiting: 0, on: 1, paused: 2, start: 3, closed: 4, ended: 5, off: 6 };
@@ -241,7 +247,7 @@ export async function page(user: User): Promise<CoachFoodTest> {
   return {
     canChange: user.isCoach, aiOn: !!getClient(), emailOn: emailEnabled(), coaches: team,
     limits, spending: spent,
-    challenges: challenges.map((c) => ({ id: c.id as string, name: c.name as string, ends: c.ends as string, on: on.includes(c.id as string), people: c.people as number, assistant: c.assistant as number, started: c.started as number, coaching: c.coaching as number, turnedOff: c.turned_off as number })),
+    challenges: challenges.map((c) => ({ id: c.id as string, name: c.name as string, ends: c.ends as string, on: on.includes(c.id as string), people: c.people as number, assistant: c.assistant as number, started: c.started as number, coaching: c.coaching as number, turnedOff: c.turned_off as number, under18: c.under18 as number })),
     testers: testers.sort((a, b) => b.alerts.length - a.alerts.length || rank[a.state] - rank[b.state] || a.name.localeCompare(b.name)),
     answers: weeks.map((w) => ({ id: w.id as string, athleteId: w.athlete_id as string, name: name.get(w.athlete_id as string) ?? '', week: w.week as string, text: w.blocker as string, at: new Date(w.blocker_at as string).toISOString() })),
     patterns: list,

@@ -13,7 +13,7 @@ import { emailEnabled } from './email';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
 import { foodDataOn } from './food-data';
-import { aiSettings, alertLabel, alertLevel, allSettings, coaches, foodOf, giveToChallenge, limitReached, log, modelNames, mustRead, owns, reads, spending, stateOf, testLimits, MODELS, type Health, type Settings } from './companion';
+import { GROWN, aiSettings, alertLabel, alertLevel, allSettings, coaches, foodOf, giveToChallenge, limitReached, log, modelNames, mustRead, owns, reads, spending, stateOf, testLimits, MODELS, type Health, type Settings } from './companion';
 import { readWith, read, sheet, type Food, type Reading, type Sheet } from './journal-ai';
 import { noteOut, replyShown } from './journal';
 import { ideasOf } from './food-week';
@@ -88,7 +88,7 @@ export async function dashboard(user: User, asked = 30): Promise<CoachCompanion>
   await giveToChallenge();
   const [visible, all, team, ai, l] = await Promise.all([visibleAthleteIds(user), allSettings(), coaches(), aiState(), testLimits()]);
   const rows = all.filter((s) => !s.test).filter((s) => s.coachId === user.id || (visible.has(s.athleteId) && s.athleteId !== user.id) || (user.isCoach && s.athleteId === user.id)), ids = rows.map((s) => s.athleteId);
-  const people = await sql`SELECT id, name FROM athletes ORDER BY name`;
+  const people = await sql`SELECT id, name, ${GROWN} AS grown FROM athletes ORDER BY name`;
   const n = new Map(people.map((p) => [p.id as string, p.name as string]));
   const from = back(nyDay(), days - 1), since = new Date(Date.parse(`${from}T05:00:00Z`));
   const runs = ids.length ? await sql`SELECT purpose, model, cost_usd::float8 AS cost, (at AT TIME ZONE 'America/New_York')::date::text AS day FROM ai_runs WHERE athlete_id IN ${sql(ids)} AND at >= ${since}` : [];
@@ -98,7 +98,8 @@ export async function dashboard(user: User, asked = 30): Promise<CoachCompanion>
     people: people.filter((p) => visible.has(p.id as string) || user.id === p.id || all.some((s) => s.athleteId === p.id && owns(user, s))).map((p) => {
       const s = all.find((x) => x.athleteId === p.id) ?? null, state = stateOf(s);
       // That someone waits for a talk, or that a health answer closed it, is only for the people who read their journal.
-      return { id: p.id as string, name: p.name as string, food: foodOf(s), workouts: s?.workouts ?? true, state: s?.test && !owns(user, s) ? (state === 'waiting' ? 'on' as const : state === 'closed' ? 'start' as const : state) : state };
+      return { id: p.id as string, name: p.name as string, food: foodOf(s), workouts: s?.workouts ?? true, state: s?.test && !owns(user, s) ? (state === 'waiting' ? 'on' as const : state === 'closed' ? 'start' as const : state) : state,
+        under18: p.grown === false ? 'known' as const : p.grown === null && s?.adult === false ? 'said' as const : null };
     }),
     readers: [l.coachId, l.backupId].filter((x): x is string => !!x).map((id) => ({ id, name: n.get(id) ?? '' })), coaches: team, canSetUp: user.isCoach, days, ai,
     daily: Array.from({ length: days }, (_, i) => back(nyDay(), days - 1 - i)).map((date) => ({ date, entries: (entries.find((e) => e.day === date)?.n as number | undefined) ?? 0, costUsd: cents(runs.filter((r) => r.day === date).reduce((a, r) => a + (r.cost as number), 0)) })),
@@ -137,6 +138,8 @@ function said(type: string, d: Record<string, any>): string {
     case 'outcome': return `Said how it went: ${String(d.answer).replace('_', ' ')}`;
     case 'food': return d.food === 'off' ? 'Turned Food off' : d.challenge ? 'Got Food Assistant with the challenge' : 'Food Assistant turned on';
     case 'not_yet': return 'Gave a health answer that is not for this version';
+    case 'adult': return 'Said they are 18 or older';
+    case 'under18': return 'Said they are under 18';
     case 'paused': return 'Paused the food assistant';
     case 'unpaused': return 'Started the food assistant again';
     case 'goal': return `${d.by ? 'Changed their goal' : 'Chose a goal'}: ${{ lose: 'lose body fat slowly', stay: 'stay', gain: 'gain slowly' }[String(d.goal)] ?? d.goal}`;

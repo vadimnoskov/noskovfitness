@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Food Assistant is for adults (decision 0065)
+
+- Before Food Assistant starts, the app asks "Are you 18 or older?", in English and Russian. Only people who open Food Assistant see it, and only when we don't have their birth date. People who already started answer it once and go on where they were.
+- Under 18 there is no Food Assistant, also when the whole challenge has it. The workouts stay the same.
+- Console: Members shows "Under 18", and Food Assistant can't be turned on for someone whose birth date says so. After a wrong answer a coach can turn it on again, and the app asks once more.
+
 ### Food Assistant: one choice per person, one Food page (decision 0063)
 
 - Console: each person has one Food choice in Members: Off, Food Assistant or 1:1 coaching. It decides whether the Food tab is in their app. It works for everyone, also for people who had the other version before.

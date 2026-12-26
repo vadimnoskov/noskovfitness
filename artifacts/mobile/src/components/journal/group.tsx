@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { AppFoodTest, AppJournal, AppWeek } from '@workspace/api-zod';
+import type { AppFoodTest, AppFoodTestStep, AppJournal, AppWeek } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -27,7 +27,7 @@ function useStep() {
   const { refresh } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const step = async (action: 'not_now' | 'again' | 'pause' | 'resume', then?: (j: AppJournal) => void) => {
+  const step = async (action: AppFoodTestStep['action'], then?: (j: AppJournal) => void) => {
     setBusy(action); setError(null);
     try { const j = await api.journalTest({ date: localDate(), action }); then?.(j); if (action === 'not_now') await refresh(); return true; }
     catch (e) { setError((e as Error).message); return false; } finally { setBusy(null); }
@@ -94,6 +94,23 @@ const HEALTH = [
 ] as const;
 type Key = (typeof HEALTH)[number]['key'];
 export const num = (s: string) => (s.trim() ? Number(s.replace(',', '.')) : NaN);
+
+/** Before anything else, and only when the birth date doesn't already say it (decision 0065). */
+export function AgeQuestion({ onlyAge, onDone }: { onlyAge: boolean; onDone: (j: AppJournal) => void }) {
+  const { t } = useI18n();
+  const { step, busy, error } = useStep();
+  return (
+    <Card>
+      <H2>{t('Are you 18 or older?')}</H2>
+      <P>{onlyAge ? t('One question before you go on: Food Assistant is for adults. Everything you wrote is still here.') : t('Food Assistant is for adults, so we ask this first.')}</P>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button title={t('Yes')} kind="quiet" style={{ flex: 1 }} busy={busy === 'adult'} disabled={!!busy} onPress={() => void step('adult', onDone)} />
+        <Button title={t('No')} kind="quiet" style={{ flex: 1 }} busy={busy === 'under18'} disabled={!!busy} onPress={() => void step('under18', onDone)} />
+      </View>
+      {error ? <ErrorNote message={error} /> : null}
+    </Card>
+  );
+}
 
 export function GroupStart({ coach, test, onDone }: { coach: string; test: AppFoodTest; onDone: (j: AppJournal) => void }) {
   const { me } = useAuth();
@@ -180,8 +197,8 @@ export function GroupState({ data, onChange }: { data: AppJournal; onChange: (j:
   );
   if (data.state === 'closed') return (
     <Card>
-      <H2>{t('This version is not for you yet')}</H2>
-      <P>{t('Here it matters that a person who knows you is close by. Talk to your doctor, and ask {coach} about private coaching. The challenge and the workouts stay.', { coach })}</P>
+      <H2>{data.test?.under18 ? t('Food Assistant is for adults 18 and older') : t('This version is not for you yet')}</H2>
+      <P>{data.test?.under18 ? `${t('Your workouts stay the same.')}${data.agreedBefore ? ` ${t('What you wrote is kept.')}` : ''}` : t('Here it matters that a person who knows you is close by. Talk to your doctor, and ask {coach} about private coaching. The challenge and the workouts stay.', { coach })}</P>
       <Button title={t('Got it')} busy={busy === 'not_now'} disabled={!!busy} onPress={() => void step('not_now')} />
       <Link title={t('I answered by mistake')} tone="mute" onPress={() => void step('again', onChange)} />
       {error ? <ErrorNote message={error} /> : null}

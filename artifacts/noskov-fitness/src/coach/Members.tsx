@@ -57,7 +57,7 @@ function MembershipCell({ m }: { m: Member }) {
 }
 /** Which version of Food they have, and whether they started. */
 function FoodCell({ p }: { p?: CoachCompanion['people'][number] }) {
-  if (!p || p.food === 'off') return <span className="note">–</span>;
+  if (!p || p.food === 'off') return <span className="note">{p?.under18 ? 'Under 18' : '–'}</span>;
   return <><span className={`pill ${p.food === 'assistant' ? 'p-te' : ''}`}>{FOOD[p.food]}</span>{p.state === 'on' ? null : <div className="note">{STATE[p.state]}</div>}</>;
 }
 const niceShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });

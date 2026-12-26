@@ -531,6 +531,8 @@ export const companionSettings = pgTable('companion_settings', {
   freeUntil: date('free_until', { mode: 'string' }),
   /** For the goal "Lose body fat slowly", which means eating about even when weight is low for the height. */
   heightCm: numeric('height_cm'),
+  /** Their answer to "Are you 18 or older?" (decision 0065). Only asked in Food Assistant, when the birth date doesn't already say it. */
+  adult: boolean('adult'),
   weekOn: boolean('week_on').notNull().default(true), pausedAt: timestamp('paused_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`),

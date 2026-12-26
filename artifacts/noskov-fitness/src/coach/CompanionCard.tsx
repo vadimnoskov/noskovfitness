@@ -61,9 +61,10 @@ export function FoodChoice({ athleteId, name, start, inJournal }: { athleteId: s
       <Switch label="Workouts" note={p.workouts ? 'The Today and Progress tabs.' : 'Today and Progress are hidden. Results are kept and come back when you turn this on.'} on={p.workouts} disabled={busy} onChange={(workouts) => set({ workouts }, workouts ? 'Workouts are on.' : 'Workouts are off.')} />
       <fieldset className="fj-set"><legend>Food</legend>
         {option('off', 'No Food tab. What was written is kept.')}
-        {option('assistant', readers ? `The app answers by itself. ${readers} ${d.readers.length > 1 ? 'read' : 'reads'} everything and step${d.readers.length > 1 ? '' : 's'} in when needed.` : 'The app answers by itself.', !readers || self || !runs)}
+        {option('assistant', readers ? `The app answers by itself. ${readers} ${d.readers.length > 1 ? 'read' : 'reads'} everything and step${d.readers.length > 1 ? '' : 's'} in when needed.${p.under18 ? ' Only for adults.' : ''}` : 'The app answers by itself.', !readers || self || !runs || p.under18 === 'known')}
         {option('coaching', 'One coach leads. Only that coach reads the journal.')}
       </fieldset>
+      {p.under18 ? <div className="note"><span className="pill p-or">Under 18</span> {p.under18 === 'known' ? `${name}'s birth date says so. Food Assistant is for adults 18 and older.` : `${name} answered that they are under 18. If that was a mistake, turn on Food Assistant again and the app asks once more.`}</div> : null}
       {!d.readers.length ? <div className="note">Before Food Assistant can be turned on, choose who talks with people: <Link href="/food?tab=settings">Food, Settings</Link>.</div>
         : self ? <div className="note">{name} is the one who reads everything in Food Assistant, so for {name} it can only be 1:1 coaching with another coach.</div> : null}
       {food === 'coaching' ? (
