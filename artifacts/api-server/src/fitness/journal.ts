@@ -8,7 +8,7 @@ import { SWITCHED_OFF, addNutrition, foodNutrition, losingTooFast, lowIntake, nu
 import type { AppJournal, AppJournalEntry, AppJournalNote, AppJournalStart, JournalNumbers, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
-import { MAX_PHOTOS, PHOTO_COUNT, photoAt } from './journal-photos';
+import { MAX_PHOTOS, PHOTO_COUNT, photoAt, photosOf, setPhotos } from './journal-photos';
 import { jpegFrom, plainJpeg } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { forClient } from './balance';
@@ -115,6 +115,13 @@ export async function start(user: User, i: AppJournalStart): Promise<AppJournal>
 }
 export const zone = (z: string | undefined): string => { try { if (z) { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z.slice(0, 60); } } catch { /* unknown zone */ } return 'America/New_York'; };
 
+/** Photos as the phone sent them, checked and without location and camera details (base64). */
+function plainPhotos(sent: string[]): string[] {
+  const photos = sent.slice(0, MAX_PHOTOS + 1).map(jpegFrom).filter((b) => b !== null);
+  if (sent.length > MAX_PHOTOS) throw new InputError(`Up to ${MAX_PHOTOS} photos in one entry.`);
+  if (photos.length < sent.length) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+  return photos.map((p) => plainJpeg(p).toString('base64'));
+}
 
 export async function add(user: User, i: { clientId: string; date: string; body: string; photo?: string; photos?: string[]; usualId?: string; seconds?: number; timeZone?: string }): Promise<AppJournalEntry> {
   const s = await active(user), day = journalDay(i.date), body = i.body.trim().slice(0, 2000);
@@ -122,9 +129,7 @@ export async function add(user: User, i: { clientId: string; date: string; body:
   if (i.timeZone && i.timeZone !== s.timeZone) await sql`UPDATE companion_settings SET time_zone = ${zone(i.timeZone)} WHERE athlete_id = ${user.id}`;
   const usual = i.usualId && UUID.test(i.usualId) ? (await sql`SELECT * FROM journal_foods WHERE id = ${i.usualId} AND athlete_id = ${user.id}`)[0] : undefined;
   // `photo` is how the app sent it before there could be several.
-  const sent = i.photos ?? (i.photo ? [i.photo] : []), photos = sent.map(jpegFrom).filter((b) => b !== null);
-  if (sent.length > MAX_PHOTOS) throw new InputError(`Up to ${MAX_PHOTOS} photos in one entry.`);
-  if (photos.length < sent.length) throw new InputError('That photo could not be read. Try another one (JPEG, up to 3 MB).');
+  const photos = plainPhotos(i.photos ?? (i.photo ? [i.photo] : []));
   if (!body && !photos.length && !usual) throw new InputError('Write what you had, or add a photo.');
   const [n] = await sql`SELECT count(*)::int AS n FROM journal_entries WHERE athlete_id = ${user.id} AND date = ${day}`;
   if ((n!.n as number) >= 60) throw new InputError("That's a lot for one day. Add the rest to one of the entries.");
@@ -134,11 +139,7 @@ export async function add(user: User, i: { clientId: string; date: string; body:
     const [e] = await tx`INSERT INTO journal_entries (athlete_id, client_id, date, body, mode, seconds, status, title, is_food, foods, nutrition)
       VALUES (${user.id}, ${i.clientId}, ${day}, ${usual ? body || (usual.name as string) : body}, ${mode}, ${seconds}, ${usual ? 'done' : s.hold ? 'saved' : 'pending'}, ${usual ? (usual.name as string) : null}, ${!!usual}, ${tx.json(foods as never)}, ${usual ? tx.json(addNutrition(foods.map(foodNutrition)) as never) : null})
       ON CONFLICT (athlete_id, client_id) DO NOTHING RETURNING id`;
-    if (e) for (const [n, p] of photos.entries()) {
-      const b = plainJpeg(p), data = b.toString('base64');
-      if (n === 0) await tx`INSERT INTO journal_photos (entry_id, data, bytes) VALUES (${e.id}, ${data}, ${b.length})`;
-      else await tx`INSERT INTO journal_more_photos (entry_id, position, data, bytes) VALUES (${e.id}, ${n}, ${data}, ${b.length})`;
-    }
+    if (e && photos.length) await setPhotos(tx as never, e.id as string, photos);
     return e?.id as string | undefined;
   });
   if (made) {
@@ -157,7 +158,7 @@ export async function think(user: User, id: string): Promise<AppJournalEntry> {
   return entryOut(e, seenBy((await settingsOf(user.id))!, e.day as string));
 }
 
-export async function change(user: User, i: { id: string; action: 'answer' | 'skip' | 'edit' | 'rate' | 'delete'; text?: string; rating?: number }): Promise<AppJournalEntry | null> {
+export async function change(user: User, i: { id: string; action: 'answer' | 'skip' | 'edit' | 'rate' | 'delete'; text?: string; rating?: number; keepPhotos?: number[]; addPhotos?: string[] }): Promise<AppJournalEntry | null> {
   const s = await active(user), e = await mine(user, i.id), text = (i.text ?? '').trim().slice(0, 2000);
   const again = s.hold ? 'saved' : 'pending';
   switch (i.action) {
@@ -168,13 +169,21 @@ export async function change(user: User, i: { id: string; action: 'answer' | 'sk
       await safetyFirst(s, i.id, text, user.language);
       break;
     case 'skip': await sql`UPDATE journal_entries SET answer = '' WHERE id = ${i.id}`; await log(user.id, 'client', 'skipped'); break;
-    case 'edit':
-      if (!text && !e.photos) throw new InputError('Write something first.');
+    case 'edit': {
+      // Only an entry has photos, and an app from before this sends neither list: then the photos stay as they are.
+      const touched = e.kind === 'entry' && !!(i.keepPhotos || i.addPhotos?.length), had = touched ? await photosOf(i.id) : [];
+      const keep = new Set(i.keepPhotos ?? had.keys()), photos = [...had.filter((_, n) => keep.has(n)), ...plainPhotos(touched ? i.addPhotos ?? [] : [])];
+      if (photos.length > MAX_PHOTOS) throw new InputError(`Up to ${MAX_PHOTOS} photos in one entry.`);
+      if (!text && !(touched ? photos.length : e.photos)) throw new InputError('Write what you had, or add a photo.');
       // Read again from scratch; what was understood stays on screen until then.
-      await sql`UPDATE journal_entries SET body = ${text}, answer = NULL, question = NULL, reply = NULL, rating = NULL, status = ${again} WHERE id = ${i.id}`;
+      await sql.begin(async (tx) => {
+        if (touched) await setPhotos(tx as never, i.id, photos);
+        await tx`UPDATE journal_entries SET body = ${text}, answer = NULL, question = NULL, reply = NULL, rating = NULL, status = ${again} WHERE id = ${i.id}`;
+      });
       await log(user.id, 'client', 'corrected');
       if (text) await safetyFirst(s, i.id, text, user.language);
       break;
+    }
     case 'rate': {
       const r = i.rating === 1 ? 1 : i.rating === -1 ? -1 : null;
       await sql`UPDATE journal_entries SET rating = ${r} WHERE id = ${i.id}`;

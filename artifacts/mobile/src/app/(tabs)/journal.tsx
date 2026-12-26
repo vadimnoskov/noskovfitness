@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import type { AppJournal, AppJournalEntry, AppJournalEntryChange, AppJournalNote } from '@workspace/api-zod';
 import { api, localDate } from '@/lib/api';
@@ -7,10 +7,10 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { cached, remember, useLive } from '@/lib/live';
 import { newClientId } from '@/lib/outbox';
-import { pickPhotos, type PickedPhoto } from '@/lib/pick-photo';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
+import { MAX_PHOTOS, PhotoTiles, usePhotoDrafts } from '@/components/journal/photos';
 import { BalanceCard } from '@/components/journal/balance';
 import { AgeQuestion, GroupStart, GroupState, WeekCard, useReaders } from '@/components/journal/group';
 import { Check, JournalStart, timeZone } from '@/components/journal/start';
@@ -76,11 +76,19 @@ function Journal() {
     }
   }, [data, think]);
 
-  const run = async (f: () => Promise<AppJournal>) => { setError(null); try { keep(await f()); } catch (e) { setError((e as Error).message); throw e; } };
+  const run = async (f: () => Promise<AppJournal>) => { setError(null); Keyboard.dismiss(); try { keep(await f()); } catch (e) { setError((e as Error).message); throw e; } };
   const change = async (i: AppJournalEntryChange) => {
-    setError(null);
-    try { await api.journalChange(i); await load(); } catch (e) { setError((e as Error).message); throw e; }
+    setError(null); Keyboard.dismiss();
+    try {
+      // Corrected, maybe only in its photos: read it again even when the words are the same.
+      if (i.action === 'edit') for (const key of tried.current) if (key.startsWith(`${i.id}:`)) tried.current.delete(key);
+      await api.journalChange(i); await load();
+    } catch (e) { setError((e as Error).message); throw e; }
   };
+  // After saving, go along to the new entry. For a moment longer too, because the cards above it can still change height.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const landed = useRef<{ id: string; until: number } | null>(null);
+  const follow = (id: string, y: number) => { if (landed.current?.id === id && Date.now() < landed.current.until) scroll.current?.scrollTo({ y: Math.max(0, y - 70), animated: true }); };
   const line = useNumbersLine()(data?.day ?? null);
   const name = me?.user.name ?? '';
   // The strip stays on the last seven days while you look around in it, with the newest counts.
@@ -89,7 +97,7 @@ function Journal() {
   const go = (d: string) => { setDate(d); setData(cached<AppJournal>(`journal:${d}`) ?? null); };
 
   return (
-    <Screen busy={loading && !cached(`journal:${date}`)} onRefresh={load}>
+    <Screen busy={loading && !cached(`journal:${date}`)} onRefresh={load} scroll={scroll} tapsWork>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })}</Small>
@@ -119,11 +127,13 @@ function Journal() {
           {data.assistantOff ? <Card tone="teal"><P>{t('The assistant is switched off for now. You can keep writing, and everything is saved. If you want to talk about it, write to {coach}.', { coach: data.coachName })}</P></Card>
             : data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
           {data.notes.map((n) => <CoachNote key={n.id} n={n} group={!!data.test} coach={data.coachName} onAnswer={(a) => run(() => api.journalNote({ date, id: n.id, ...a }))} />)}
-          <Composer key={date} date={date} usual={data.usual} onSaved={(e) => { setData((d) => (d && !d.entries.some((x) => x.id === e.id) ? { ...d, entries: [...d.entries, e] } : d)); void load(); }} />
+          <Composer key={date} date={date} usual={data.usual} onSaved={(e) => { landed.current = { id: e.id, until: Date.now() + 1500 }; setData((d) => (d && !d.entries.some((x) => x.id === e.id) ? { ...d, entries: [...d.entries, e] } : d)); void load(); }} />
           {data.entries.some((e) => e.kind === 'entry') ? <Everything key={`e${date}`} data={data} today={date === today} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} /> : null}
           {data.balance && date === today ? <BalanceCard b={data.balance} coach={data.coachName} own={!!data.test} onOpen={() => router.push('/balance')} /> : null}
           {[...data.entries].filter((e) => e.kind === 'entry').reverse().map((e) => (
-            <EntryCard key={e.id} e={e} coach={data.coachName} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
+            <View key={e.id} onLayout={(l) => follow(e.id, l.nativeEvent.layout.y)}>
+              <EntryCard e={e} coach={data.coachName} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
+            </View>
           ))}
           {!data.entries.length ? <Small style={{ textAlign: 'center' }}>{date === today ? t('Nothing written today yet. One line is enough.') : t('Nothing written on this day.')}</Small> : null}
           {line ? <Card><H2>{t('The day so far')}</H2><P>{line}</P><Small>{t("An estimate from what you wrote, so it's a range.")}</Small></Card> : null}
@@ -162,13 +172,11 @@ function Days({ days, date, today, onPick }: { days: AppJournal['days']; date: s
   );
 }
 
-const MAX_PHOTOS = 6;
-
 function Composer({ date, usual, onSaved }: { date: string; usual: AppJournal['usual']; onSaved: (e: AppJournalEntry) => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
   const [text, setText] = useState('');
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const drafts = usePhotoDrafts(), { photos } = drafts;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same id until it is saved, so a second tap after a lost connection can't save it twice.
@@ -177,38 +185,27 @@ function Composer({ date, usual, onSaved }: { date: string; usual: AppJournal['u
   const start = () => { began.current ??= Date.now(); };
   const save = async (usualId?: string) => {
     if (busy) return;
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); Keyboard.dismiss();
     try {
+      const small = usualId ? [] : await drafts.ready();
       const e = await api.journalAdd({ clientId: usualId ? newClientId() : id.current, date, body: usualId ? '' : text.trim(), timeZone: timeZone(),
-        ...(usualId ? { usualId } : { ...(photos.length ? { photos: photos.map((p) => p.base64) } : {}), ...(began.current ? { seconds: (Date.now() - began.current) / 1000 } : {}) }) });
-      if (!usualId) { setText(''); setPhotos([]); id.current = newClientId(); began.current = null; }
+        ...(usualId ? { usualId } : { ...(small.length ? { photos: small } : {}), ...(began.current ? { seconds: (Date.now() - began.current) / 1000 } : {}) }) });
+      if (!usualId) { setText(''); drafts.clear(); id.current = newClientId(); began.current = null; }
       onSaved(e);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const pick = async () => {
     start(); setError(null);
-    try { const more = await pickPhotos({ max: 1000, compress: 0.7, limit: MAX_PHOTOS - photos.length }); setPhotos((now) => [...now, ...more].slice(0, MAX_PHOTOS)); } catch (e) { setError((e as Error).message); }
+    try { await drafts.pick(MAX_PHOTOS - photos.length); } catch (e) { setError((e as Error).message); }
   };
   return (
     <Card>
       <H2>{t('What did you have?')}</H2>
       <TextBox value={text} onChange={(v) => { start(); setText(v); }} label={t('What did you have?')} placeholder={t('For example: two eggs, toast with butter, coffee')} />
-      {photos.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {photos.map((p, n) => (
-            <View key={p.uri}>
-              <Image source={{ uri: p.uri }} accessibilityLabel={t('Photo {n} of {of}', { n: n + 1, of: photos.length })} style={{ width: 88, height: 88, borderRadius: 12, backgroundColor: c.sand }} />
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Remove photo {n}', { n: n + 1 })} disabled={busy} hitSlop={8} onPress={() => setPhotos((now) => now.filter((x) => x !== p))}
-                style={{ position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.65)' }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#FFFFFF' }}>×</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <PhotoTiles opening={drafts.opening} disabled={busy} items={photos.map((p) => ({ key: p.uri, uri: p.uri, onRemove: () => drafts.remove(p) }))} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title={photos.length ? t('Add a photo') : t('Photo')} kind="quiet" style={{ flex: 1 }} disabled={busy || photos.length >= MAX_PHOTOS} onPress={() => void pick()} />
-        <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!text.trim() && !photos.length} onPress={() => void save()} />
+        <Button title={photos.length ? t('Add a photo') : t('Photo')} kind="quiet" style={{ flex: 1 }} disabled={busy || drafts.opening || photos.length >= MAX_PHOTOS} onPress={() => void pick()} />
+        <Button title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={drafts.opening || (!text.trim() && !photos.length)} onPress={() => void save()} />
       </View>
       <Small>{photos.length ? t('Up to {n} photos of the same meal go into one entry.', { n: MAX_PHOTOS }) : t('Or tap the microphone on your keyboard and say it. A photo of the label works for packaged food.')}</Small>
       {usual.length ? (
@@ -318,13 +315,14 @@ function Weight({ data, onSave }: { data: AppJournal; onSave: (value: number | n
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}><H2>{t('Weight')}</H2></View>
-        <TextInput value={text} onChangeText={setText} keyboardType="decimal-pad" inputMode="decimal" maxLength={6} accessibilityLabel={t('Weight in {unit}', { unit: w.unit })} placeholder={w.lastValue === null ? '' : String(w.lastValue)} placeholderTextColor={c.mute}
+        <TextInput value={text} onChangeText={setText} keyboardType="decimal-pad" inputMode="decimal" maxLength={6} accessibilityLabel={t('Weight in {unit}', { unit: w.unit })} 
           style={{ width: 92, textAlign: 'right', fontFamily: fonts.bold, fontSize: 18, color: c.ink, backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.line, borderRadius: 12, minHeight: 48, paddingHorizontal: 12 }} />
         <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: c.mute }}>{w.unit}</Text>
         <Button title={t('Save')} kind="quiet" busy={busy} disabled={!ok || same} onPress={() => void save(value)} />
       </View>
+      {w.value === null && w.lastDate ? <Small>{t('Last time: {value} {unit}, {date}.', { value: w.lastValue ?? '', unit: w.unit, date: new Date(`${w.lastDate}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) })}</Small> : null}
       {w.change !== null && w.changeDays !== null ? <Small style={{ fontSize: 14 }}>{Math.abs(w.change) < 0.5 ? t('Steady over the last {days} days.', { days: w.changeDays }) : t('Trend over the last {days} days: {change} {unit}.', { days: w.changeDays, change: `${w.change > 0 ? '+' : '−'}${Math.abs(w.change)}`, unit: w.unit })}</Small>
-        : <Small>{w.lastDate && w.lastDate !== data.date ? t('Last time: {value} {unit}, {date}.', { value: w.lastValue ?? '', unit: w.unit, date: new Date(`${w.lastDate}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) }) : data.balance ? '' : t('Only if you want to. One morning means little, the trend shows after about two weeks.')}</Small>}
+        : !w.lastDate && !data.balance ? <Small>{t('Only if you want to. One morning means little, the trend shows after about two weeks.')}</Small> : null}
       {data.balance && data.balance.state !== 'resting' ? <Small>{t('Each weigh-in adds color to your balance. Three or more mornings a week is great.')}</Small> : null}
       {w.value !== null ? <Link title={t('Remove this weight')} tone="mute" onPress={() => void save(null)} /> : null}
     </Card>

@@ -18,7 +18,7 @@ import { sql } from '@workspace/fitness-db';
 import { addAvoided, addNutrition, asksSomething, costOf, energyQuestion, foodNutrition, isMisuse, misuseMessage, numbersFor, QUESTION_ABOUT, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type MisuseKind, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
-import { photosOf } from './journal-photos';
+import { photoMark, photosOf } from './journal-photos';
 import { aiSettings, limitReached, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { lookUp } from './food-data';
 import * as intake from './intake';
@@ -237,10 +237,11 @@ async function readAndKeep(entryId: string): Promise<void> {
   if (!(await mayAsk(s))) { await sql`UPDATE journal_entries SET status = 'failed' WHERE id = ${entryId}`; return; }
   await sql`UPDATE journal_entries SET tries = tries + 1 WHERE id = ${entryId}`;
   const { model } = await aiSettings();
+  const mark = (await sql`SELECT ${photoMark(entryId)} AS mark`)[0]!.mark as string;
   const input = { id: entryId, date: e.day as string, at: e.at as string, body: e.body as string, question: e.question as string | null, answer: (e.answer as string | null) || null, photos: await photosOf(entryId), kind: e.kind as string };
   const { reading: r, problem } = await readWith(model, 'entry', s, input);
   // Corrected, answered or deleted while Claude was reading: this reading is of the old text, so it is dropped.
-  const same = sql`id = ${entryId} AND body = ${input.body} AND coalesce(answer, '') = ${input.answer ?? ''}`;
+  const same = sql`id = ${entryId} AND body = ${input.body} AND coalesce(answer, '') = ${input.answer ?? ''} AND ${photoMark(entryId)} = ${mark}`;
   if (!r) {
     await sql`UPDATE journal_entries SET status = 'failed' WHERE ${same}`; await log(id, 'companion', 'not_read', { problem });
     // The third time Claude won't read it, a person looks.
