@@ -3,14 +3,17 @@
     "name": "Noskov Fitness",
     "slug": "noskov-fitness",
     "scheme": "noskovfitness",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F7F4EF",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.noskovfitness.app",
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.noskovfitness.app",
@@ -31,12 +34,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-font",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pick a photo for your profile picture or to share with your pod.",
+          "photosPermission": "Pick photos for your profile, your pod or your food journal.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -53,12 +61,24 @@
             "backgroundColor": "#0B0B0B"
           }
         }
+      ],
+      "expo-updates",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": false,
       "baseUrl": "/app"
     },
-    "icon": "./assets/images/icon.png"
+    "icon": "./assets/images/icon.png",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

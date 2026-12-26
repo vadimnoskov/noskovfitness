@@ -3,11 +3,11 @@
  * SMTP_USER (the Workspace account), SMTP_PASS (its app password), MAIL_FROM (optional, e.g.
  * "Noskov Fitness <hello@noskovfitness.com>", an alias of that account). Without them, development logs the email.
  */
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { logger } from '../lib/logger';
 
 const env = process.env;
-let transport: nodemailer.Transporter | null = null;
+let transport: Transporter | null = null;
 
 export const emailEnabled = () => !!(env.SMTP_USER && env.SMTP_PASS);
 

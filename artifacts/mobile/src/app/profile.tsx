@@ -14,12 +14,14 @@ import type { PodNotify } from '@workspace/api-zod';
 import { useI18n } from '@/lib/i18n';
 import { InviteCard } from '@/components/invite-card';
 import { DetailsCard } from '@/components/details-card';
+import { updatePublishedAt } from '@/lib/app-update';
 import { ParkCard } from '@/components/park-card';
 import { useClockStyle, type ClockStyle } from '@/lib/clock-style';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
 
 /** Profile and settings, laid out like the prototype: who you are, display, program, account. */
 export default function Profile() {
+  const published = updatePublishedAt(); // which over-the-air version this phone runs
   const { me, signOut, refresh } = useAuth();
   const { c, mode, setMode } = useTheme();
   const [clockStyle, setClockStyle] = useClockStyle();
@@ -179,7 +181,7 @@ export default function Profile() {
           <Small style={{ textDecorationLine: 'underline' }}>{t('Delete my account')}</Small>
         </Pressable>
       )}
-      <Small style={{ textAlign: 'center' }}>Noskov Fitness {Constants.expoConfig?.version ?? ''} · {t('family alpha')}</Small>
+      <Small style={{ textAlign: 'center' }}>Noskov Fitness {Constants.expoConfig?.version ?? ''} · {t('family alpha')}{published ? ` · ${published.toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}</Small>
     </Screen>
   );
 }

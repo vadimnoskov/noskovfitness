@@ -6,6 +6,19 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Security and speed check (decision 0066)
+
+- The app is smaller: it carried 30 font files it never used (about 3 MB). Data from the server is compressed.
+- One person's wrong passwords or codes can no longer lock other people out for 15 minutes.
+- Profile, pod and challenge photos are stored without the place where they were taken.
+- Email package updated for known security problems. Ask Coach takes up to 30 questions a day per person.
+
+### Ready for the first iPhone build (decision 0064)
+
+- The app can be built for TestFlight. Installed on an iPhone it talks to app.noskovfitness.com, like the web version.
+- The workout clocks beep on an iPhone too, over your own music and with the ring switch on silent. Before, the phone app only vibrated.
+- Changed screens reach installed apps over the air, without a new build. Profile shows, at the bottom, when the version you have was published.
+
 ### Food Assistant is for adults (decision 0065)
 
 - Before Food Assistant starts, the app asks "Are you 18 or older?", in English and Russian. Only people who open Food Assistant see it, and only when we don't have their birth date. People who already started answer it once and go on where they were.

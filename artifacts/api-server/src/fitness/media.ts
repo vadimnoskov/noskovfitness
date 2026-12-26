@@ -19,17 +19,17 @@ export const mediaUrl = (key: string | null | undefined) => (key && env.MEDIA_BA
 const s3 = () => (client ??= new S3Client({ region: 'auto', endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: { accessKeyId: env.R2_ACCESS_KEY_ID!, secretAccessKey: env.R2_SECRET_ACCESS_KEY! } }));
 
-/** Stores a JPEG under `key` (e.g. pods/<uuid>.jpg). */
+/** Stores a JPEG under `key` (e.g. pods/<uuid>.jpg), without the location and camera details a phone writes into it. */
 export async function putJpeg(key: string, bytes: Buffer): Promise<void> {
-  const bucket = r2();
+  const bucket = r2(), photo = plainJpeg(bytes);
   if (bucket) {
-    await s3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
+    await s3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: photo, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
     return;
   }
   if (env.MEDIA_LOCAL_DIR) {
     const file = path.join(env.MEDIA_LOCAL_DIR, key);
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, bytes);
+    writeFileSync(file, photo);
     return;
   }
   throw new Error('No media storage configured.');
@@ -53,4 +53,18 @@ export async function removeMedia(keys: string[]): Promise<void> {
 export function jpegFrom(base64: string): Buffer | null {
   const b = Buffer.from(base64.replace(/^data:image\/jpeg;base64,/, ''), 'base64');
   return b.length > 100 && b.length <= 3 * 1024 * 1024 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? b : null;
+}
+
+/** Without the location, camera and time details phones write into a photo: drops the APP1–15 and comment parts of a JPEG. */
+export function plainJpeg(b: Buffer): Buffer {
+  const keep: Buffer[] = [b.subarray(0, 2)];
+  let i = 2;
+  while (i + 4 <= b.length && b[i] === 0xff) {
+    const m = b[i + 1]!, len = b.readUInt16BE(i + 2);
+    if (m === 0xda) break;
+    if (!((m >= 0xe1 && m <= 0xef) || m === 0xfe)) keep.push(b.subarray(i, i + 2 + len));
+    i += 2 + len;
+  }
+  keep.push(b.subarray(Math.min(i, b.length)));
+  return Buffer.concat(keep);
 }
