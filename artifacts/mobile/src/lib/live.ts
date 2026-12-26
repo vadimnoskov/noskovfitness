@@ -39,4 +39,5 @@ export function useLive(load: () => void | Promise<void>, everyMs = EVERY_MS) {
 const cache = new Map<string, unknown>();
 export const cached = <T,>(key: string): T | undefined => cache.get(key) as T | undefined;
 export const remember = <T,>(key: string, value: T): T => { cache.set(key, value); return value; };
+export const forget = (key: string) => { cache.delete(key); };
 export const forgetAll = () => cache.clear();

@@ -3,7 +3,7 @@
     "name": "Noskov Fitness",
     "slug": "noskov-fitness",
     "scheme": "noskovfitness",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F7F4EF",
@@ -45,7 +45,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Pick photos for your profile, your pod or your food journal.",
-          "cameraPermission": false,
+          "cameraPermission": "Take photos for your profile, your pod or your food journal.",
           "microphonePermission": false
         }
       ],

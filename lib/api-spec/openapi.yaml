@@ -2436,6 +2436,8 @@ components:
         action: { type: string, enum: [answer, skip, edit, rate, delete] }
         text: { type: string }
         rating: { type: integer }
+        keepPhotos: { type: array, items: { type: integer }, description: "With edit: which of its photos stay, by position (0 is the first). Left out, all stay" }
+        addPhotos: { type: array, items: { type: string }, description: "With edit: new JPEGs, base64, put after the ones that stay" }
     AppJournalEntryChanged:
       type: object
       required: [entry]

@@ -168,6 +168,19 @@ try {
   ok('by the coach too, and by nobody else', (await call('olga', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 200 && (await call('masha', 'GET', `/coach-journal/photo?id=${many}&n=3`)).status === 403 && (await call('masha', 'GET', `/app/journal/photo?id=${many}&n=3`)).status === 404);
   ok('at most six', (await write('', { photos: Array(7).fill(jpeg.toString('base64')) })).status === 400);
   ok('one unreadable photo saves nothing', (await write('', { photos: [jpeg.toString('base64'), 'nope'] })).status === 400);
+  // "Fix it" can take photos out and put new ones in.
+  const fix = (o: object) => call('nina', 'POST', '/app/journal/entry', { id: many, action: 'edit', text: 'lunch', ...o });
+  const tagged = Buffer.concat([jpeg.subarray(0, -2), Buffer.from('NEW-PHOTO'), jpeg.subarray(-2)]).toString('base64');
+  r = await fix({}); ok('an edit from an older app keeps all photos', r.body.entry.photos === 4 && r.body.entry.status === 'pending', r.body);
+  r = await fix({ keepPhotos: [3, 1], addPhotos: [tagged] }); const third = await call('nina', 'GET', `/app/journal/photo?id=${many}&n=2`), first = await call('nina', 'GET', `/app/journal/photo?id=${many}&n=0`);
+  ok('photos can be taken out and added', r.body.entry.photos === 3 && Buffer.from(third.body.photo.split(',')[1], 'base64').includes('NEW-PHOTO') && !Buffer.from(third.body.photo.split(',')[1], 'base64').includes('GPS-SECRET') && first.body.photo.length > 600_000, r.body);
+  await call('nina', 'POST', '/app/journal/think', { id: many }); ok('and it is read again with the new ones', asked.at(-1)!.images === 3, asked.at(-1)!.images);
+  ok('still at most six', (await fix({ addPhotos: Array(4).fill(tagged) })).status === 400);
+  ok('an unreadable new photo changes nothing', (await fix({ keepPhotos: [], addPhotos: ['nope'] })).status === 400 && (await sql`SELECT 1 FROM journal_more_photos WHERE entry_id = ${many}`).length === 2);
+  ok('nobody else can', (await call('masha', 'POST', '/app/journal/entry', { id: many, action: 'edit', text: 'x', keepPhotos: [] })).status >= 400);
+  ok('no words and no photos is not an entry', (await fix({ text: '', keepPhotos: [] })).status === 400);
+  r = await fix({ keepPhotos: [] }); ok('all photos can go when there are words', r.body.entry.photos === 0, r.body);
+  await fix({ addPhotos: [tagged, tagged] });
   await call('nina', 'POST', '/app/journal/entry', { id: many, action: 'delete' }); ok('deleting the entry deletes them all', !(await sql`SELECT 1 FROM journal_more_photos`).length);
 
   // Entries read without their words are read again, once.
