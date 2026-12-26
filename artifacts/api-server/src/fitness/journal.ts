@@ -9,7 +9,7 @@ import type { AppJournal, AppJournalEntry, AppJournalNote, AppJournalStart, Jour
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { MAX_PHOTOS, PHOTO_COUNT, photoAt } from './journal-photos';
-import { jpegFrom } from './media';
+import { jpegFrom, plainJpeg } from './media';
 import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { forClient } from './balance';
 import { mayAsk, mayReply, read, safetyFirst, type Food } from './journal-ai';
@@ -115,19 +115,6 @@ export async function start(user: User, i: AppJournalStart): Promise<AppJournal>
 }
 export const zone = (z: string | undefined): string => { try { if (z) { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z.slice(0, 60); } } catch { /* unknown zone */ } return 'America/New_York'; };
 
-/** Without the location, camera and time details phones write into a photo: drops the APP1–15 and comment parts of a JPEG. */
-export function plainJpeg(b: Buffer): Buffer {
-  const keep: Buffer[] = [b.subarray(0, 2)];
-  let i = 2;
-  while (i + 4 <= b.length && b[i] === 0xff) {
-    const m = b[i + 1]!, len = b.readUInt16BE(i + 2);
-    if (m === 0xda) break;
-    if (!((m >= 0xe1 && m <= 0xef) || m === 0xfe)) keep.push(b.subarray(i, i + 2 + len));
-    i += 2 + len;
-  }
-  keep.push(b.subarray(Math.min(i, b.length)));
-  return Buffer.concat(keep);
-}
 
 export async function add(user: User, i: { clientId: string; date: string; body: string; photo?: string; photos?: string[]; usualId?: string; seconds?: number; timeZone?: string }): Promise<AppJournalEntry> {
   const s = await active(user), day = journalDay(i.date), body = i.body.trim().slice(0, 2000);

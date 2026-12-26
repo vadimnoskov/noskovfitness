@@ -82,14 +82,13 @@ export async function requestCode(input: { email: string; invite?: string }) {
 /** Step 2: check the code; sign in, or (new, with an invite) create the account. */
 export async function verifyCode(input: { email: string; code: string; invite?: string; name?: string; sex?: string; phone?: string; language?: 'en' | 'ru' }) {
   const email = clean(input.email);
-  const [row] = await sql`SELECT id, code_hash, tries FROM login_codes WHERE email = ${email} AND expires_at > now() ORDER BY created_at DESC LIMIT 1`;
+  const [row] = await sql`SELECT id, code_hash FROM login_codes WHERE email = ${email} AND expires_at > now() ORDER BY created_at DESC LIMIT 1`;
   if (!row) throw new InputError('That code has expired. Ask for a new one.');
-  if ((row.tries as number) >= MAX_TRIES) throw new InputError('Too many tries. Ask for a new code.', 429);
+  // The try is counted before the code is compared, so guesses sent at the same moment can't get past the limit.
+  const [counted] = await sql`UPDATE login_codes SET tries = tries + 1 WHERE id = ${row.id} AND tries < ${MAX_TRIES} RETURNING id`;
+  if (!counted) throw new InputError('Too many tries. Ask for a new code.', 429);
   const want = Buffer.from(row.code_hash as string, 'hex'), got = Buffer.from(hash(email, (input.code ?? '').replace(/\D/g, '')), 'hex');
-  if (!timingSafeEqual(want, got)) {
-    await sql`UPDATE login_codes SET tries = tries + 1 WHERE id = ${row.id}`;
-    throw new InputError("That code didn't match. Check the latest email and try again.");
-  }
+  if (!timingSafeEqual(want, got)) throw new InputError("That code didn't match. Check the latest email and try again.");
   let user = await athleteByEmail(email);
   let created = false;
   if (!user) {

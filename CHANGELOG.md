@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Security and speed check (decision 0065)
+
+- The app is smaller: it carried 30 font files it never used (about 3 MB). Data from the server is compressed.
+- One person's wrong passwords or codes can no longer lock other people out for 15 minutes.
+- Profile, pod and challenge photos are stored without the place where they were taken.
+- Email package updated for known security problems. Ask Coach takes up to 30 questions a day per person.
+
 ### Ready for the first iPhone build (decision 0064)
 
 - The app can be built for TestFlight. Installed on an iPhone it talks to app.noskovfitness.com, like the web version.

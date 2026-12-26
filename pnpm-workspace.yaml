@@ -169,3 +169,6 @@ overrides:
   esbuild: "0.28.2"
   # orval pins js-yaml to an exact version older than the CVE fix (>=4.3.2)
   js-yaml: '4.3.2'
+  # known problems fixed in these (build tools only, not in the app)
+  "cross-spawn@^7": "^7.1.1"
+  "semver@^6": "^6.3.2"

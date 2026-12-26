@@ -58,6 +58,7 @@ const ERRORS: Record<string, string> = {
   'That code has expired. Ask for a new one.': 'Срок кода истёк. Запроси новый.',
   'Too many codes. Wait a little and try again.': 'Слишком много кодов. Подожди немного и попробуй снова.',
   'Too many tries. Ask for a new code.': 'Слишком много попыток. Запроси новый код.',
+  'That is a lot of questions for one day. Your coach will answer these first.': 'На сегодня вопросов уже много. Сначала тренер ответит на эти.',
   "We don't have that email yet. If you were invited, open the invite link first; or ask Olga or Vadim to add your email.":
     'Такой почты у нас пока нет. Если тебя пригласили, сначала открой ссылку-приглашение или попроси Ольгу или Вадима добавить твою почту.',
   'Invite not found.': 'Приглашение не найдено.',
