@@ -873,6 +873,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NameSaved" }
+  /fitness/coach-app-use:
+    get:
+      operationId: getCoachAppUse
+      tags: [fitness]
+      summary: "Who gets into the app, how, and who seems stuck (decision 0075); head coaches only"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachAppUse" }
+        "403": { description: Head coaches only }
   /fitness/app/activity:
     post:
       operationId: sendAppActivity
@@ -3830,6 +3842,49 @@ components:
       properties:
         athleteId: { type: string }
         action: { type: string, enum: [write, discard] }
+    CoachAppUse:
+      type: object
+      required: [since, members, lost]
+      properties:
+        since: { type: [string, "null"], description: "When recording began; null = nothing recorded yet" }
+        members: { type: array, items: { $ref: "#/components/schemas/CoachAppUseMember" } }
+        lost:
+          type: array
+          description: Browsers where someone asked for a code in the last two weeks and nobody signed in
+          items:
+            type: object
+            required: [at, device, browser, icon, signup]
+            properties:
+              at: { type: string }
+              device: { type: [string, "null"] }
+              browser: { type: [string, "null"] }
+              icon: { type: boolean }
+              signup: { type: boolean, description: "On the join page (a new person), not the sign-in page" }
+    CoachAppUseMember:
+      type: object
+      required: [id, name, phone, joinedAt, lastOpened, visits, device, browser, way, iconOffer, signedInAgain, failed, workouts, stuck]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: [string, "null"] }
+        joinedAt: { type: [string, "null"] }
+        lastOpened: { type: [string, "null"] }
+        visits: { type: integer }
+        device: { type: [string, "null"] }
+        browser: { type: [string, "null"] }
+        way: { type: [string, "null"], enum: [app, icon, browser, null], description: "The installed app, the Home Screen icon, or only the browser" }
+        iconOffer: { type: [string, "null"], enum: [open, not now, null], description: "Their last answer to the Home Screen icon offer" }
+        signedInAgain: { type: integer, description: "Sign-ins after the first, last two weeks" }
+        failed: { type: integer, description: "Failed tries to sign in, last two weeks" }
+        workouts: { type: integer }
+        stuck:
+          oneOf:
+            - type: object
+              required: [kind, text]
+              properties:
+                kind: { type: string, enum: [trouble, gone, quiet] }
+                text: { type: string }
+            - type: "null"
     CoachOverview:
       type: object
       required: [members, needs]

@@ -67,6 +67,7 @@ import type {
   AppWorkout,
   AthleteVersionInput,
   CheckInInput,
+  CoachAppUse,
   CoachChallenge,
   CoachChallengeActionInput,
   CoachChallengeActionResult,
@@ -5797,6 +5798,107 @@ export const useSetAppName = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSetAppNameMutationOptions(options), queryClient);
     }
+
+export const getGetCoachAppUseUrl = () => {
+
+
+
+
+  return `/api/fitness/coach-app-use`
+}
+
+/**
+ * @summary Who gets into the app, how, and who seems stuck (decision 0075); head coaches only
+ */
+export const getCoachAppUse = async ( options?: Parameters<typeof customFetch>[1]): Promise<CoachAppUse> => {
+
+  return customFetch<CoachAppUse>(getGetCoachAppUseUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoachAppUseQueryKey = () => {
+    return [
+    `/api/fitness/coach-app-use`
+    ] as const;
+    }
+
+
+export const getGetCoachAppUseQueryOptions = <TData = Awaited<ReturnType<typeof getCoachAppUse>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoachAppUseQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoachAppUse>>> = ({ signal }) => getCoachAppUse({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoachAppUseQueryResult = NonNullable<Awaited<ReturnType<typeof getCoachAppUse>>>
+export type GetCoachAppUseQueryError = ErrorType<void>
+
+
+export function useGetCoachAppUse<TData = Awaited<ReturnType<typeof getCoachAppUse>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachAppUse>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachAppUse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachAppUse<TData = Awaited<ReturnType<typeof getCoachAppUse>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoachAppUse>>,
+          TError,
+          Awaited<ReturnType<typeof getCoachAppUse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoachAppUse<TData = Awaited<ReturnType<typeof getCoachAppUse>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Who gets into the app, how, and who seems stuck (decision 0075); head coaches only
+ */
+
+export function useGetCoachAppUse<TData = Awaited<ReturnType<typeof getCoachAppUse>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoachAppUse>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoachAppUseQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSendAppActivityUrl = () => {
 

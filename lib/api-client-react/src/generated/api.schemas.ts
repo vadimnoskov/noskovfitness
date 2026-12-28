@@ -2892,6 +2892,99 @@ export interface CoachDraftInput {
   action: CoachDraftInputAction;
 }
 
+export type CoachAppUseLostItem = {
+  at: string;
+  /** @nullable */
+  device: string | null;
+  /** @nullable */
+  browser: string | null;
+  icon: boolean;
+  /** On the join page (a new person), not the sign-in page */
+  signup: boolean;
+};
+
+/**
+ * The installed app, the Home Screen icon, or only the browser
+ * @nullable
+ */
+export type CoachAppUseMemberWay = typeof CoachAppUseMemberWay[keyof typeof CoachAppUseMemberWay] | null;
+
+
+export const CoachAppUseMemberWay = {
+  app: 'app',
+  icon: 'icon',
+  browser: 'browser',
+} as const;
+
+/**
+ * Their last answer to the Home Screen icon offer
+ * @nullable
+ */
+export type CoachAppUseMemberIconOffer = typeof CoachAppUseMemberIconOffer[keyof typeof CoachAppUseMemberIconOffer] | null;
+
+
+export const CoachAppUseMemberIconOffer = {
+  open: 'open',
+  not_now: 'not now',
+} as const;
+
+export type CoachAppUseMemberStuckKind = typeof CoachAppUseMemberStuckKind[keyof typeof CoachAppUseMemberStuckKind];
+
+
+export const CoachAppUseMemberStuckKind = {
+  trouble: 'trouble',
+  gone: 'gone',
+  quiet: 'quiet',
+} as const;
+
+export type CoachAppUseMemberStuck = {
+  kind: CoachAppUseMemberStuckKind;
+  text: string;
+} | null;
+
+export interface CoachAppUseMember {
+  id: string;
+  name: string;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  joinedAt: string | null;
+  /** @nullable */
+  lastOpened: string | null;
+  visits: number;
+  /** @nullable */
+  device: string | null;
+  /** @nullable */
+  browser: string | null;
+  /**
+     * The installed app, the Home Screen icon, or only the browser
+     * @nullable
+     */
+  way: CoachAppUseMemberWay;
+  /**
+     * Their last answer to the Home Screen icon offer
+     * @nullable
+     */
+  iconOffer: CoachAppUseMemberIconOffer;
+  /** Sign-ins after the first, last two weeks */
+  signedInAgain: number;
+  /** Failed tries to sign in, last two weeks */
+  failed: number;
+  workouts: number;
+  stuck: CoachAppUseMemberStuck;
+}
+
+export interface CoachAppUse {
+  /**
+     * When recording began; null = nothing recorded yet
+     * @nullable
+     */
+  since: string | null;
+  members: CoachAppUseMember[];
+  /** Browsers where someone asked for a code in the last two weeks and nobody signed in */
+  lost: CoachAppUseLostItem[];
+}
+
 export type CoachOverviewMembersItemSourceKind = typeof CoachOverviewMembersItemSourceKind[keyof typeof CoachOverviewMembersItemSourceKind];
 
 
