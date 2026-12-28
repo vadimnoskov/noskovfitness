@@ -1,0 +1,21 @@
+{
+  "name": "Noskov Fitness Coach",
+  "short_name": "NF Coach",
+  "start_url": "/coach",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EF",
+  "theme_color": "#2F5D62",
+  "icons": [
+    {
+      "src": "/coach-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/coach-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

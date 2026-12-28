@@ -65,7 +65,7 @@ export default function BenchmarksScreen() {
         : !rows.length ? <p className="sub">{done ? 'Nobody here has done one of these yet. Untick "Only ones someone has done" to see them all.' : 'No benchmarks match.'}</p>
         : (
           <div className="card scroll">
-            <table className="t bm-t">
+            <table className="t bm-t cards">
               <thead><tr><th>Benchmark</th><th>Retest</th>{d.athletes.map((a) => <th key={a.id}>{a.name}</th>)}</tr></thead>
               <tbody>{rows.map((w) => <Row key={w.id} w={w} d={d} />)}</tbody>
             </table>
@@ -86,14 +86,14 @@ function Row({ w, d }: { w: BenchmarkRow; d: BenchmarksData }) {
         <Link href={`/workout/${w.id}`}><b>{w.benchmark.label ?? w.name}</b></Link>
         <div className="note" title={lines.join('\n')}>{lines[0]} {lines.slice(1, 4).join(' · ')}{lines.length > 4 ? ' …' : ''}</div>
       </td>
-      <td>{left < 0 ? <span className="pill p-or">Due</span> : <span className="note">in {left} d</span>}</td>
+      <td className="end">{left < 0 ? <span className="pill p-or">Due</span> : <span className="note">in {left} d</span>}</td>
       {d.athletes.map((a) => {
         const mine = res.filter((r) => r.athleteId === a.id);
-        if (!mine.length) return <td key={a.id} className="note">–</td>;
+        if (!mine.length) return <td key={a.id} className="note wide-only">–</td>;
         const best = bestOf(mine, w.score_type)!;
         const latest = mine[0]!;
         return (
-          <td key={a.id}>
+          <td key={a.id} data-l={a.name}>
             <b>{scoreText(best)}</b>{best.rx ? '' : <span className="note"> scaled</span>}
             <div className="note">{when(d.today, best.date)}{mine.length > 1 ? ` · ${mine.length}×` : ''}</div>
             {latest !== best ? <div className="note">latest {scoreText(latest)}{latest.rx ? '' : ' scaled'} · {when(d.today, latest.date)}</div> : null}

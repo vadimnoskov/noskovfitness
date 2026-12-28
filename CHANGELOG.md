@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### The console on a phone (decision 0068)
+
+- The menu is a slim bar with a menu button. Waiting messages show there.
+- Members, Movements, Benchmarks, Challenges, Food and Workouts fit without scrolling sideways. Calendar is a list of days.
+- Program starts at today. Tap a card to read, swap or move it.
+- Add the console to the Home Screen and it opens like an app, "NF Coach".
+
 ### The console at its own address (decision 0067)
 
 - coach.noskovfitness.com opens the console. Emails to coaches link there once `COACH_APP_URL` is set. The old addresses still work.
