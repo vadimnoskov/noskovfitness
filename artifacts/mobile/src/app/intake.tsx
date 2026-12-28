@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { AppIntake, IntakeQuestion } from '@workspace/api-zod';
+import { track } from '@/lib/activity';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -40,6 +41,11 @@ export default function Intake() {
     }).catch((e) => setError((e as Error).message));
   }, []);
 
+  // The question on screen, never the answer (decision 0074).
+  const at = data ? STEPS[step]! : null;
+  const [form] = useState(first ? 'first questions' : 'questions again');
+  useEffect(() => { if (at) track('form', { form, step: at }); }, [at, form]);
+
   if (!data) return error ? <Screen><ErrorNote message={error} /></Screen> : <Loading />;
   const key = STEPS[step]!;
   const q = data.questions[key] as IntakeQuestion;
@@ -60,6 +66,7 @@ export default function Intake() {
     setBusy(true); setError(null);
     try {
       await api.saveIntake(skip ? { skip: true } : { equipment: pick.equipment, days: pick.days[0] ? Number(pick.days[0]) : null, goals: pick.goals, careful: pick.careful, note });
+      track('form', { form, step: skip ? 'skipped' : 'done' });
       await refresh();
       if (first) router.replace('/'); else router.back();
     } catch (e) { setError((e as Error).message); setBusy(false); }

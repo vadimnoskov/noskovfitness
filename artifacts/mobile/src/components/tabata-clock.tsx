@@ -53,7 +53,7 @@ export function tabataAt(plan: Interval[], elapsed: number): { i: number; left: 
  * a lower one when rest starts. Shows Round n/8, the movement, and what comes next. Several Tabatas get a minute's
  * rest between them. At the end, Finish opens the log for the one score, as before.
  */
-export function TabataClock({ sets, movements, demos, screenOn, onFinish }: { sets: number; movements: string[]; demos?: AppDemo[]; screenOn: boolean; onFinish: () => void }) {
+export function TabataClock({ sets, movements, demos, screenOn, onStart, onFinish }: { sets: number; movements: string[]; demos?: AppDemo[]; screenOn: boolean; onStart: () => void; onFinish: () => void }) {
   const { c } = useTheme();
   const { t: tx } = useI18n();
   const [plan] = useState(() => tabataPlan(sets));
@@ -96,7 +96,7 @@ export function TabataClock({ sets, movements, demos, screenOn, onFinish }: { se
 
   const toggle = () => {
     if (running) { setBase(elapsed); setStartedAt(null); return; }
-    unlockSound();
+    unlockSound(); onStart();
     setStartedAt(Date.now());
   };
   const reset = () => { setBase(0); setStartedAt(null); lastBeep.current = ''; };

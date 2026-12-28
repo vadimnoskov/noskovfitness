@@ -2338,6 +2338,66 @@ export interface AppUser {
   language?: AppLanguage;
 }
 
+export type ActivityInputPlatform = typeof ActivityInputPlatform[keyof typeof ActivityInputPlatform];
+
+
+export const ActivityInputPlatform = {
+  web: 'web',
+  ios: 'ios',
+  android: 'android',
+} as const;
+
+export type ActivityEventDetail = { [key: string]: unknown };
+
+export interface ActivityEvent {
+  /** @maxLength 40 */
+  id: string;
+  /** Milliseconds since 1970, by the phone's clock */
+  at: number;
+  /** @maxLength 30 */
+  name: string;
+  /** @maxLength 200 */
+  screen: string;
+  ms?: number;
+  detail?: ActivityEventDetail;
+}
+
+export interface ActivityInput {
+  /**
+     * @minLength 8
+     * @maxLength 40
+     * @pattern ^[A-Za-z0-9_-]+$
+     */
+  visitor: string;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     * @pattern ^[A-Za-z0-9_-]+$
+     */
+  visit: string;
+  platform: ActivityInputPlatform;
+  fromIcon?: boolean;
+  /** @maxLength 20 */
+  device?: string;
+  /** @maxLength 30 */
+  browser?: string;
+  /** @maxLength 5 */
+  language?: string;
+  /**
+     * @minimum -900
+     * @maximum 900
+     */
+  utcOffset?: number;
+  /** @maxLength 20 */
+  invite?: string;
+  /** @maxItems 60 */
+  events: ActivityEvent[];
+}
+
+export interface ActivitySaved {
+  ok: boolean;
+}
+
 export interface NameInput {
   firstName: string;
   lastName: string;

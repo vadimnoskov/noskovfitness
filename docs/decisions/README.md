@@ -79,6 +79,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0071](0071-second-head-coach.md) | More than one head coach | 2026-12-27 |
 | [0072](0072-last-names.md) | Last names | 2026-12-27 |
 | [0073](0073-where-members-came-from.md) | Where members came from | 2026-12-27 |
+| [0074](0074-app-activity.md) | App activity | 2026-12-28 |
 
 ## Template
 

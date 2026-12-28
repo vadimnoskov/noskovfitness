@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { api } from '@/lib/api';
+import { forgetVisitor } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
@@ -19,7 +20,7 @@ export default function DeleteAccount() {
   const subscribed = me?.membership.state === 'subscribed' || me?.membership.state === 'past_due';
   const go = async () => {
     setBusy(true); setError(null);
-    try { await api.deleteAccount(confirm); await signOut(); router.replace('/login'); }
+    try { await api.deleteAccount(confirm); forgetVisitor(); await signOut(); router.replace('/login'); }
     catch (e) { setError((e as Error).message); setBusy(false); }
   };
   return (

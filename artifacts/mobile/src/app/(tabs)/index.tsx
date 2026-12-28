@@ -11,6 +11,7 @@ import { FoodOfferCard } from '@/components/journal/group';
 import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppPlanned, AppToday } from '@workspace/api-zod';
+import { trackOnce } from '@/lib/activity';
 import { api, dateWithYear, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flush, pending } from '@/lib/outbox';
@@ -268,6 +269,7 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
   // Opens on the indoor version for people who said they can't run (first-run answers).
   const [indoor, setIndoor] = useState(indoorFirst);
   const v = indoor && w.indoor ? w.indoor : null;
+  useEffect(() => { trackOnce('workout_seen', { workout: w.workoutId, day: when }); }, [w.workoutId, when]);
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const s = w.stimulus;
   const sm = w.summary;

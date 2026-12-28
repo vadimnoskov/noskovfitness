@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { cardAction, useCardShown } from '@/lib/activity';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
@@ -13,6 +14,9 @@ export function InviteCard({ onDone }: { onDone?: () => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
+  // On Profile it is always there; on Today it is a card people can close.
+  const card = onDone ? 'invite' : 'invite in profile';
+  useCardShown(card, true);
   const [toPod, setToPod] = useState(false);
   return (
     <View style={{ backgroundColor: c.accentSoft, borderRadius: 20, padding: 18, gap: 10 }}>
@@ -25,8 +29,8 @@ export function InviteCard({ onDone }: { onDone?: () => void }) {
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.accentSoftInk }}>{t('Also add them to my Pod')}</Text>
       </Pressable>
-      <Button title={t('Invite a friend')} onPress={() => { onDone?.(); router.push(`/invite?pod=${toPod ? 1 : 0}`); }} />
-      {onDone ? <Button kind="quiet" title={t('Later')} onPress={onDone} /> : null}
+      <Button title={t('Invite a friend')} onPress={() => { cardAction(card, 'open'); onDone?.(); router.push(`/invite?pod=${toPod ? 1 : 0}`); }} />
+      {onDone ? <Button kind="quiet" title={t('Later')} onPress={() => { cardAction(card, 'later'); onDone(); }} /> : null}
     </View>
   );
 }

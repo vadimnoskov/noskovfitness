@@ -873,6 +873,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NameSaved" }
+  /fitness/app/activity:
+    post:
+      operationId: sendAppActivity
+      tags: [app]
+      summary: "How the app is used (decision 0074): works signed in or out; what may be stored is a fixed list"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityInput" }
+      responses:
+        "200":
+          description: Received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActivitySaved" }
+        "400": { description: Not readable }
+        "429": { description: Too much at once }
   /fitness/app/nearby-pods:
     get:
       operationId: getAppNearbyPods
@@ -3401,6 +3419,38 @@ components:
       type: string
       enum: [en, ru]
       description: "The app's language (decision 0038). Movement names and workout lines stay English."
+    ActivityInput:
+      type: object
+      required: [visitor, visit, platform, events]
+      properties:
+        visitor: { type: string, minLength: 8, maxLength: 40, pattern: "^[A-Za-z0-9_-]+$" }
+        visit: { type: string, minLength: 8, maxLength: 40, pattern: "^[A-Za-z0-9_-]+$" }
+        platform: { type: string, enum: [web, ios, android] }
+        fromIcon: { type: boolean }
+        device: { type: string, maxLength: 20 }
+        browser: { type: string, maxLength: 30 }
+        language: { type: string, maxLength: 5 }
+        utcOffset: { type: integer, minimum: -900, maximum: 900 }
+        invite: { type: string, maxLength: 20 }
+        events:
+          type: array
+          maxItems: 60
+          items: { $ref: "#/components/schemas/ActivityEvent" }
+    ActivityEvent:
+      type: object
+      required: [id, at, name, screen]
+      properties:
+        id: { type: string, maxLength: 40 }
+        at: { type: number, description: "Milliseconds since 1970, by the phone's clock" }
+        name: { type: string, maxLength: 30 }
+        screen: { type: string, maxLength: 200 }
+        ms: { type: number }
+        detail: { type: object, additionalProperties: true }
+    ActivitySaved:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
     NameInput:
       type: object
       required: [firstName, lastName]

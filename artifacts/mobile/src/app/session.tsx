@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import type { AppDemo, LiftSet } from '@workspace/api-zod';
 import { useScreenOn } from '@/lib/keep-awake';
 import { useClockStyle } from '@/lib/clock-style';
+import { track } from '@/lib/activity';
 import { logTarget, setLogTarget } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, ErrorNote, Screen, Small } from '@/components/ui';
@@ -85,6 +86,19 @@ export default function Session() {
   const box = useRef({ w: 0, h: 0 });
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Opened, started, each round, finished or left (decision 0074).
+  const workout = t?.workoutId ?? '';
+  const did = useRef({ started: false, finished: false, rounds: 0 });
+  const started = () => { if (!did.current.started) { did.current.started = true; track('clock_start', { workout }); } };
+  const finished = (early: boolean) => { did.current.finished = true; track('clock_finish', { workout, early, rounds: did.current.rounds }); };
+  const kind = t?.log.lift ? 'lifting' : t && tabataSets(t.lines[0], 1) !== null ? 'tabata' : 'clock';
+  useEffect(() => {
+    if (!workout) return;
+    track('workout_open', { workout, day: t?.date, indoor: !!t?.indoor, kind });
+    const d = did.current;
+    return () => { if (d.started && !d.finished) track('clock_left', { workout, rounds: d.rounds }); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const running = startedAt !== null;
   const elapsed = base + (running ? (Date.now() - startedAt) / 1000 : 0);
   const down = t?.countdownMin ? t.countdownMin * 60 : null;
@@ -100,7 +114,7 @@ export default function Session() {
   // 10, 9, ... 3 (beep), 2 (beep), 1 (beep), Go (long beep) and the clock starts.
   useEffect(() => {
     if (lead === null) return;
-    if (lead === 0) { beep('go'); setStartedAt(Date.now()); setLead(null); return; }
+    if (lead === 0) { beep('go'); started(); setStartedAt(Date.now()); setLead(null); return; }
     if (lead <= 3) beep('tick');
     const id = setTimeout(() => setLead((n) => (n === null ? null : n - 1)), 1000);
     return () => clearTimeout(id);
@@ -111,8 +125,8 @@ export default function Session() {
 
   if (t.log.lift) {
     // A heavy day has no clock to beat: sets and rests instead.
-    const finishLift = (r: { loads: number[]; sets: LiftSet[] }) => { setLogTarget({ ...t, prefill: r }); router.replace('/log'); };
-    return <><Stack.Screen options={{ title: t.title || (t.lines[0] ?? '').replace(/:$/, '') }} /><LiftClock t={t} plan={t.log.lift} screenOn={screenOn} onFinish={finishLift} /></>;
+    const finishLift = (r: { loads: number[]; sets: LiftSet[] }) => { finished(false); setLogTarget({ ...t, prefill: r }); router.replace('/log'); };
+    return <><Stack.Screen options={{ title: t.title || (t.lines[0] ?? '').replace(/:$/, '') }} /><LiftClock t={t} plan={t.log.lift} screenOn={screenOn} onStart={started} onFinish={finishLift} /></>;
   }
   const [head, ...rest] = t.lines;
   const headIsTitle = !!head && /:$/.test(head.trim());
@@ -121,8 +135,8 @@ export default function Session() {
   const tabata = tabataSets(head, moves.length);
   if (tabata !== null) {
     // A Tabata gets its own interval clock; the score is logged once at the end, as for any workout.
-    const finishTabata = () => { setLogTarget({ ...t, prefill: {} }); router.replace('/log'); };
-    return <><Stack.Screen options={{ title: t.title }} /><TabataClock sets={tabata} movements={moves} demos={clockStyle === 'simple' ? undefined : t.demos} screenOn={screenOn} onFinish={finishTabata} /></>;
+    const finishTabata = () => { finished(false); setLogTarget({ ...t, prefill: {} }); router.replace('/log'); };
+    return <><Stack.Screen options={{ title: t.title }} /><TabataClock sets={tabata} movements={moves} demos={clockStyle === 'simple' ? undefined : t.demos} screenOn={screenOn} onStart={started} onFinish={finishTabata} /></>;
   }
   const total = down === null ? roundsIn(head) : null;
   const scheme = schemeIn(head);
@@ -154,6 +168,7 @@ export default function Session() {
   // A double tap on Start clock must not cancel the countdown it just started.
   const cancelStart = () => { if (lead !== null && lead < LEAD_SEC) setLead(null); };
   const finish = () => {
+    finished(!ended);
     const sec = Math.round(down !== null ? Math.min(elapsed, down) : elapsed);
     const notes = splitNotes(ends, tx('Round times:'), scheme);
     setLogTarget({ ...t, prefill: { timeSec: sec || undefined, rounds: rounds || undefined, notes: notes || undefined } });
@@ -170,6 +185,8 @@ export default function Session() {
     const now = Math.round(elapsed);
     const split = now - (ends[ends.length - 1] ?? 0);
     setEnds((e) => [...e, now]);
+    did.current.rounds = rounds + 1;
+    track('clock_round', { workout, round: rounds + 1 });
     setBurst((b) => ({ n: b.n + 1, big: true }));
     if (lastRound) {
       // The whole workout is done: stop the clock and celebrate; the button turns into Finish and log.
@@ -338,6 +355,11 @@ function DemoCard({ demo, onOpen }: { demo: AppDemo; onOpen: (d: AppDemo) => voi
  */
 function ClockVideo({ demo, time, badge, onClose }: { demo: AppDemo; time: string; badge: string | null; onClose: () => void }) {
   const { t } = useI18n();
+  useEffect(() => {
+    const at = Date.now();
+    track('demo_open', { movement: demo.name, from: 'clock' });
+    return () => track('demo_close', { movement: demo.name }, Date.now() - at);
+  }, [demo.name]);
   const player = useVideoPlayer(demo.video, (p) => { p.loop = true; p.muted = true; });
   useEffect(() => {
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') player.play(); });

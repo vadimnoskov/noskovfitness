@@ -4,6 +4,12 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **App activity (decision 0074)**, before January 3:
+  - Merge the website's privacy page first, then publish the app.
+  - Tell members in one line, for example in Olga's note for the week on Today (the privacy page promises to tell them).
+  - Before the App Store listing: its privacy answers must include product interaction and other diagnostic data.
+  - Then comment on the plan for the feedback questions and the dashboard; neither is built.
+
 - **Food Assistant (decision 0063)**, after the PR is published:
   - Console → Food → Settings: choose Olga (talks with people) and Vadim (backup). Both need an email in Members.
   - Members → your test account → Workouts and Food → Food Assistant. The Food tab is in that app at once.
