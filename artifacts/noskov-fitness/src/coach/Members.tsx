@@ -24,19 +24,23 @@ import { FOOD, FoodChoice, STATE, useCompanion } from './CompanionCard';
 type Member = CoachOverview['members'][number];
 type Archived = { id: string; name: string; email: string | null; phone: string | null; archivedAt: string; lastTrained: string | null; results: number; paymentDue: boolean };
 type People = { archived?: Archived[]; programs: { id: string; name: string; track: string; family?: boolean; members: { id: string; track: string | null; birthYear?: number | null }[] }[] };
-const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet', 'Archived'] as const;
+const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Website', 'Friends', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet', 'Archived'] as const;
 type Filter = (typeof FILTERS)[number];
 /** Can open the app: a password (first name + password) or an email for codes. */
 const canSignIn = (m: Member) => m.hasPassword || !!m.email;
 const paying = (m: Member) => m.billing.state === 'subscribed' || m.billing.state === 'past_due';
 const cancelling = (m: Member) => m.billing.state === 'subscribed' && m.billing.detail.includes('cancelled');
 const attention = (m: Member) => m.billing.state === 'past_due' || m.billing.state === 'ended' || cancelling(m);
+/** How they came in, in a person's panel. */
+const CAME: Record<string, string> = { group: 'came through the WhatsApp group link', website: 'came from the website' };
 const matches = (m: Member, f: Filter) => {
   switch (f) {
     case 'Everyone': return true;
     case 'Paying': return paying(m);
     case 'Free days': return m.billing.state === 'free' || m.billing.trialing;
-    case 'WhatsApp group': return !!m.groupLink;
+    case 'WhatsApp group': return m.source?.kind === 'group';
+    case 'Website': return m.source?.kind === 'website';
+    case 'Friends': return m.source?.kind === 'friend';
     case 'Needs attention': return attention(m);
     case 'Archived': return false; // their own list, below
     case 'No sign-in yet': return !canSignIn(m);
@@ -79,19 +83,20 @@ export default function Members() {
   const [inviting, setInviting] = useState(false);
   const open = sp.get('m');
   const list = (d?.members ?? []).filter((m) => matches(m, filter));
-  const payingNow = (d?.members ?? []).filter((m) => m.billing.monthlyCents > 0);
+  // The totals count the people the filter shows.
+  const payingNow = list.filter((m) => m.billing.monthlyCents > 0);
   const mrr = payingNow.reduce((n, m) => n + m.billing.monthlyCents, 0);
-  const onFree = (d?.members ?? []).filter((m) => m.billing.state === 'free' || m.billing.trialing).length;
+  const onFree = list.filter((m) => m.billing.state === 'free' || m.billing.trialing).length;
+  const trainedWeek = list.filter((m) => m.daysSince !== null && m.daysSince < 7).length;
   const person = d?.members.find((m) => m.id === open);
   const gone = person ? undefined : archived.find((a) => a.id === open);
-  const trainedWeek = d ? d.members.filter((m) => m.daysSince !== null && m.daysSince < 7).length : 0;
   return (
     <div className="x" style={{ display: 'contents' }}>
       <div className="row sp"><h1>Members</h1><div className="row"><button className="b g" type="button" onClick={() => setInviting(true)}>Invite links</button><button className="b" type="button" onClick={() => setAdding(true)}>Add member</button></div></div>
       {!d ? <p className="sub">{q.isError ? "Couldn't load members." : 'Loading…'}</p> : (
         <>
           <div className="kpi">
-            <div><b>{d.members.length}</b><span className="sub">people</span></div>
+            <div><b>{filter === 'Archived' ? archived.length : list.length}</b><span className="sub">{filter === 'Everyone' ? 'people' : filter === 'Archived' ? 'archived' : `${filter} · of ${d.members.length}`}</span></div>
             <div><b>{payingNow.length}</b><span className="sub">paying · {dollars(mrr)} a month</span></div>
             <div><b>{onFree}</b><span className="sub">in their free days</span></div>
             <div><b>{trainedWeek}</b><span className="sub">logged in the last 7 days</span></div>
@@ -103,7 +108,7 @@ export default function Members() {
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
-                    <td><b>{m.name}</b>{m.isCoach ? <span className="note"> · coach</span> : null}{m.groupLink ? <div className="note">WhatsApp group</div> : null}</td>
+                    <td><b>{m.name}</b>{m.isCoach ? <span className="note"> · coach</span> : null}{m.source ? <div className="note">{m.source.label}</div> : null}</td>
                     <td className="wide-only">{m.programName}</td>
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
                     <td data-l="Pod">{m.pod ?? <span className="note">none</span>}</td>
@@ -150,7 +155,7 @@ function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onC
   return (
     <Drawer title={m.name} onClose={onClose}>
       <div className="sub">{m.programName === m.track ? m.programName : `${m.programName} · ${m.track}`} · {m.pod ? `pod: ${m.pod}` : 'no pod'} · last trained {lastTrained(m.daysSince).toLowerCase()}{m.pausedUntil ? ` · paused until ${niceShort(m.pausedUntil)}` : ''}</div>
-      {m.phone || m.groupLink ? <div className="sub">{m.phone ? <>Phone: <a href={`tel:${m.phone}`}>{showPhone(m.phone)}</a></> : 'No phone yet'}{m.groupLink ? ' · came through the WhatsApp group link' : ''}</div> : null}
+      {m.phone || m.source ? <div className="sub">{m.phone ? <>Phone: <a href={`tel:${m.phone}`}>{showPhone(m.phone)}</a></> : 'No phone yet'}{m.source ? ` · ${CAME[m.source.kind] ?? m.source.label}` : ''}</div> : null}
       {msg ? <div className="okbox" role="status">{msg}</div> : null}
       <NameCard key={`name-${m.name}`} id={m.id} name={m.name} />
       <div className="card">

@@ -141,7 +141,8 @@ async function join(email: string, input: { invite?: string; name?: string; sex?
   const invite = await inviteOf(input.invite);
   if (!usable(invite)) throw new InputError('That invite link has expired. Ask the person who sent it for a new one.');
   const name = (input.name ?? '').trim().replace(/\s+/g, ' ');
-  if (name.length < 2 || name.length > 60) throw new InputError('Enter your name.');
+  // First and last name are both required (decision 0072); an older app has one field, where both can be typed.
+  if (!/^\S*\p{L}\S* .*\p{L}/u.test(name) || name.length > 60) throw new InputError('Enter your first and last name.');
   const phone = cleanPhone(input.phone ?? '');
   if (!phone) throw new InputError('Enter your mobile phone number, like 561-555-0123. Outside the US, start with + and the country code.');
   const sex = input.sex === 'male' ? 'male' : 'female';

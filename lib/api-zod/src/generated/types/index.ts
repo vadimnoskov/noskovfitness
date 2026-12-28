@@ -278,6 +278,8 @@ export * from './coachOverview';
 export * from './coachOverviewMembersItem';
 export * from './coachOverviewMembersItemBilling';
 export * from './coachOverviewMembersItemBillingState';
+export * from './coachOverviewMembersItemSource';
+export * from './coachOverviewMembersItemSourceKind';
 export * from './coachOverviewNeeds';
 export * from './coachOverviewNeedsJournalItem';
 export * from './coachOverviewNeedsJournalItemAthlete';

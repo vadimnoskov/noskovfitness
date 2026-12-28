@@ -2293,7 +2293,10 @@ export const GetCoachOverviewResponse = zod.object({
   "area": zod.string().optional().describe('Town for the ZIP, like "Boca Raton, FL"; empty when unknown.'),
   "sundayPark": zod.boolean().optional().describe('Comes to the Sunday park workouts: sees the challenge program\'s Sunday workout (decision 0047)'),
   "phone": zod.string().nullish().describe('Mobile phone from sign-up (decision 0048).'),
-  "groupLink": zod.boolean().optional().describe('Came through the no-card WhatsApp group link (decision 0048).'),
+  "source": zod.union([zod.object({
+  "kind": zod.enum(['group', 'website', 'friend', 'link']),
+  "label": zod.string()
+}),zod.null()]).optional().describe('The link they joined with (decision 0073); null when a coach added them.'),
   "billing": zod.object({
   "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
   "detail": zod.string().describe('e.g. Free until January 15, then $19 a month.'),

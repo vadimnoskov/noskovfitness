@@ -3811,7 +3811,15 @@ components:
               area: { type: string, description: "Town for the ZIP, like \"Boca Raton, FL\"; empty when unknown." }
               sundayPark: { type: boolean, description: "Comes to the Sunday park workouts: sees the challenge program's Sunday workout (decision 0047)" }
               phone: { type: [string, "null"], description: "Mobile phone from sign-up (decision 0048)." }
-              groupLink: { type: boolean, description: "Came through the no-card WhatsApp group link (decision 0048)." }
+              source:
+                description: "The link they joined with (decision 0073); null when a coach added them."
+                oneOf:
+                  - type: object
+                    required: [kind, label]
+                    properties:
+                      kind: { type: string, enum: [group, website, friend, link] }
+                      label: { type: string }
+                  - { type: "null" }
               billing:
                 type: object
                 required: [state, detail, monthlyCents, trialing, daysLeft]
