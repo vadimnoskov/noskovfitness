@@ -49,7 +49,15 @@
 .cx .legacy{background:var(--card);border-radius:18px;padding:8px 18px 24px;color-scheme:inherit}
 .cx .legacy main{padding:0;max-width:none}
 .cx .legacy-note{font-size:13px;color:var(--mute)}
-@media(max-width:860px){.cx{grid-template-columns:minmax(0,1fr)}.cx .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px}.cx .side h4,.cx .side .who,.cx .side .foot p{display:none}.cx .side .brand{width:100%}}
+.cx .mbar{display:none}
+@media(max-width:860px){.cx{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.cx .mbar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:12;background:#2F5D62;color:#F7F4EF;padding:max(4px,env(safe-area-inset-top)) 12px 4px 4px;min-height:52px}
+.cx .mbar button{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;font-size:22px;border-radius:10px;cursor:pointer}.cx .mbar :is(button,a):focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.cx .mbar .brand{font:700 19px/44px 'Playfair Display',serif;color:inherit;text-decoration:none;margin-right:auto}
+.cx .mbar .n{min-width:44px;height:32px;border-radius:999px;background:var(--or);color:#1A1A1A;font-weight:700;font-size:14px;display:grid;place-items:center;text-decoration:none}
+.cx .side{display:none}
+.cx .side.open{display:flex;position:fixed;inset:calc(52px + max(0px,env(safe-area-inset-top) - 4px)) 0 0;height:auto;z-index:11;padding:8px 12px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.cx .side .brand,.cx .side .who{display:none}.cx .side a{min-height:44px;font-size:16px}.cx .side .foot{margin-top:12px}.cx .side .foot a{min-height:44px;font-size:14px}}
 /* Program (decision 0053): the board, the day panel, the balance. Modality, reps and load colors mean the same everywhere. */
 .cx .pg-st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .cx .pg-st.approved{color:var(--teal)}.cx-night .pg-st.approved{color:#8CC3BE}
@@ -302,3 +310,32 @@
 .cx .fj-meter{height:10px;border-radius:999px;background:var(--line);overflow:hidden}.cx .fj-meter i{display:block;height:100%;border-radius:999px;background:var(--teal)}
 .cx .fj-ul{margin:4px 0 0;padding-left:20px}
 .cx details>summary{cursor:pointer}
+/* Phone (decision 0068): tables with .cards become one card per row (.end = top right, data-l = the column's name). */
+.cx .phone-only,.cx .pb-earlier{display:none}.cx .cal-step{display:contents}
+@media(max-width:640px){
+.cx .wide-only,.cx table.cards td.wide-only{display:none}.cx .phone-only{display:inline}
+.cx>main{padding:16px 14px calc(48px + env(safe-area-inset-bottom));gap:14px}
+.cx .card{padding:14px}.cx .legacy{padding:4px 12px 20px}
+.cx .b{min-height:44px}.cx .b.sm{min-height:40px}.cx .pb-seg button{min-height:38px}
+.cx .kpi{grid-template-columns:1fr 1fr;gap:8px}.cx .kpi div{padding:10px 12px;border-radius:12px}.cx .kpi b{font-size:22px}.cx .kpi .sub{font-size:13px}
+.cx .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.cx .tabs button{flex:none;min-height:40px}
+.cx-drawer>div,.cx-drawer>div.wide{width:100%;padding:0 14px calc(24px + env(safe-area-inset-bottom))}
+.cx .cx-drawer .dh,.cx-drawer .dh{position:sticky;top:0;z-index:6;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 0 10px}
+.cx .pb-foot{bottom:0;margin-bottom:0}
+.cx table.cards{display:block;min-width:0}.cx table.cards thead{display:none}.cx table.cards tbody{display:block}
+.cx table.cards tr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cx table.cards tr:first-child{padding-top:0}.cx table.cards tr:last-child{border:0;padding-bottom:0}
+.cx table.cards td{display:block;padding:0;border:0;order:2;font-size:13px;min-width:0}
+.cx table.cards td:first-child{order:0;flex:1 1 55%;font-size:15px}.cx table.cards td.end{order:1;margin-left:auto}
+.cx table.cards td[data-l]::before{content:attr(data-l) ' ';color:var(--mute)}
+.cx table.mv-t td:first-child{flex:0 0 52px}.cx table.mv-t td:nth-child(2){order:0;flex:1 1 40%;font-size:15px}
+.cx .pb-strip{display:flex;overflow-x:auto}.cx .pb-strip>*{flex:0 0 138px}
+.cx .pb-wk.now .pb-cell.past{display:none}.cx .pb-earlier{display:block;border:0;background:none;color:var(--mute);font:600 14px 'DM Sans',system-ui,sans-serif;text-decoration:underline;min-height:44px;padding:0;text-align:left;cursor:pointer}
+.cx .pb-cell.past .pb-ch,.cx .pb-cell.past .pb-hm,.cx .pb-cell.past .pb-add{display:none}
+.cx .lb-row,.cx .lb-split.open .lb-row{grid-template-columns:30px 100px minmax(0,1fr)}.cx .lb-row>:nth-child(n+4),.cx .lb-split.open .lb-row>:nth-child(n+4){display:none}
+.cx .cal-step{display:flex;align-items:center;gap:6px}
+.cx .pg-week{grid-template-columns:minmax(0,1fr);overflow:visible}
+.cx .cal-month{grid-template-columns:minmax(0,1fr)}.cx .cal-hd,.cx .cal-cell.out{display:none}
+.cx .cal-cell{min-height:48px;display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:2px 10px;font-size:14px;padding:8px 12px}.cx .cal-cell.empty{min-height:40px}
+.cx .cal-w{grid-column:2;grid-row:auto}.cx .cal-logged{grid-column:3;grid-row:1;margin:0}
+}

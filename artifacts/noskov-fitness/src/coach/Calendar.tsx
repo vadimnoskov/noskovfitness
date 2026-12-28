@@ -41,7 +41,8 @@ export default function CalendarScreen() {
   const [, navigate] = useLocation();
   const today = localToday();
   const anchor = isDate(sp.get('d')) ? sp.get('d')! : today;
-  const view: View = sp.get('view') === 'week' ? 'week' : 'month';
+  // A phone opens on the week; a month there is a list of days.
+  const view: View = sp.get('view') === 'week' || (!sp.get('view') && window.matchMedia('(max-width: 640px)').matches) ? 'week' : 'month';
   const track: Track = sp.get('track') === 'Minimal Equipment' ? 'Minimal Equipment' : 'Family';
   const { family, home } = usePrograms();
   const program = track === 'Family' ? family : home;
@@ -72,9 +73,11 @@ export default function CalendarScreen() {
         <div className="tabs" role="group" aria-label="Track">{TRACKS.map((t) => <button key={t} type="button" aria-pressed={track === t} onClick={() => go({ track: t })}>{t}</button>)}</div>
         <div className="row">
           <div className="tabs" role="group" aria-label="Show">{(['month', 'week'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go({ view: v })}>{v === 'month' ? 'Month' : 'Week'}</button>)}</div>
-          <button className="b g sm" type="button" onClick={() => step(-1)} aria-label="Earlier">←</button>
-          <b style={{ minWidth: 150, textAlign: 'center' }}>{label}</b>
-          <button className="b g sm" type="button" onClick={() => step(1)} aria-label="Later">→</button>
+          <div className="cal-step">
+            <button className="b g sm" type="button" onClick={() => step(-1)} aria-label="Earlier">←</button>
+            <b style={{ minWidth: 150, textAlign: 'center' }}>{label}</b>
+            <button className="b g sm" type="button" onClick={() => step(1)} aria-label="Later">→</button>
+          </div>
           {!inRange(today) ? <button className="b g sm" type="button" onClick={() => go({ d: today })}>Today</button> : null}
         </div>
       </div>
@@ -130,7 +133,7 @@ function MonthCell({ date, day, out, today, onOpen }: { date: string; day?: Day;
   const allProposed = parts.length > 0 && parts.every((p) => p.planStatus === 'proposed');
   return (
     <button type="button" role="gridcell" className={`cal-cell${out ? ' out' : ''}${today ? ' today' : ''}${allProposed ? ' proposed' : ''}${parts.length ? '' : ' empty'}`} onClick={onOpen} aria-label={`${niceDate(date)}: ${parts.length ? parts.map(partTitle).join(' and ') : 'rest'}`}>
-      <span className="cal-n">{Number(date.slice(8))}</span>
+      <span className="cal-n"><span className="phone-only">{new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' })} </span>{Number(date.slice(8))}</span>
       {parts.map((p) => <span key={p.workoutId} className="cal-w">{isBench(p) ? <span className="pg-bm">★ </span> : null}{partTitle(p)}</span>)}
       {logged ? <span className="cal-logged">{logged} logged</span> : allProposed ? <span className="cal-logged">Proposed</span> : null}
     </button>

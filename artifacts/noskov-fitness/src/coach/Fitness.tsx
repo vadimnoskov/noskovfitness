@@ -107,15 +107,15 @@ function Overview({ person, self, onTab }: { person: Person & { program?: string
         <section className="card">
           <h2>Repeated workouts</h2>
           <p className="note">Same workout and loads, done for time more than once: the change in time is the change in power.</p>
-          <table className="t">
+          <table className="t cards">
             <thead><tr><th>Workout</th><th>Times</th><th>First</th><th>Best</th><th>Latest</th><th>Latest vs first</th></tr></thead>
             <tbody>{p.repeats.slice(0, 8).map((r) => (
               <tr key={`${r.workoutId}${r.first.date}`}>
-                <td><Link href={`/workout/${r.workoutId}`}>{r.name}</Link>{r.rx ? '' : <span className="note"> scaled</span>}</td><td>{r.times}</td>
-                <td>{mmss(r.first.sec)} <span className="note">{r.first.date.slice(0, 7)}</span></td>
-                <td>{mmss(r.best.sec)} <span className="note">{r.best.date.slice(0, 7)}</span></td>
-                <td>{mmss(r.last.sec)} <span className="note">{r.last.date.slice(0, 7)}</span></td>
-                <td><b className={r.lastVsFirst >= 0 ? 'fx-up' : 'fx-down'}>{r.lastVsFirst > 0 ? '+' : ''}{r.lastVsFirst}%</b></td>
+                <td><Link href={`/workout/${r.workoutId}`}>{r.name}</Link>{r.rx ? '' : <span className="note"> scaled</span>}</td><td data-l="Times">{r.times}</td>
+                <td data-l="First">{mmss(r.first.sec)} <span className="note">{r.first.date.slice(0, 7)}</span></td>
+                <td data-l="Best">{mmss(r.best.sec)} <span className="note">{r.best.date.slice(0, 7)}</span></td>
+                <td data-l="Latest">{mmss(r.last.sec)} <span className="note">{r.last.date.slice(0, 7)}</span></td>
+                <td className="end"><b className={r.lastVsFirst >= 0 ? 'fx-up' : 'fx-down'}>{r.lastVsFirst > 0 ? '+' : ''}{r.lastVsFirst}%</b></td>
               </tr>
             ))}</tbody>
           </table>

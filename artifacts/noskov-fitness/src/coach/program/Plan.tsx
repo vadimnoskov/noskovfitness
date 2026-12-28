@@ -20,6 +20,8 @@ export function Plan({ main, home, show, from, to, weeks, today, full, min, boar
   const [muscles, setMuscles] = useState(() => stored('cx.pb.muscles'));
   const [drag, setDrag] = useState<{ id: string; program: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  // On a phone the days are one long list, so this week starts at today.
+  const [earlier, setEarlier] = useState(false);
   const [replan, setReplan] = useState(false);
   const fullDays = live(full.days), homeDays = live(min?.days);
   const program = show === 'home' && home ? home : main, days = show === 'home' && home ? homeDays : fullDays;
@@ -55,7 +57,7 @@ export function Plan({ main, home, show, from, to, weeks, today, full, min, boar
       {show === 'home' ? <p className="note">The home track: each day is the family's workout with light dumbbells, a jump rope and running. A day you change here is marked "yours" and no longer follows the family's.</p>
         : follows ? <p className="note">This program fills Monday to Friday from {home?.name ?? 'Minimal Equipment'} by itself. Add a Sunday park workout on the Sunday.</p>
         : <FitStrip items={items} targets={board.policy.targets} onOpen={onBalance} />}
-      <p className="note pb-help">{show === 'home' || follows ? '' : 'Teal bars are this plan, orange lines are your targets. '}Drag a card to move it; on another card the two trade days.{muscles ? ' Muscle bars, left to right: legs, hips and back, pressing, pulling, midline. Amber is high volume, red is heavy.' : ''}</p>
+      <p className="note pb-help">{show === 'home' || follows ? '' : 'Teal bars are this plan, orange lines are your targets. '}<span className="wide-only">Drag a card to move it; on another card the two trade days.</span><span className="phone-only">Tap a card to read, swap or move it.</span>{muscles ? ' Muscle bars, left to right: legs, hips and back, pressing, pulling, midline. Amber is high volume, red is heavy.' : ''}</p>
       <div className="scroll">
         <div className="pb-board" aria-busy={act.pending}>
           <div className="pb-wk h" aria-hidden="true"><span />{DOW.map((d) => <span key={d}>{d}</span>)}</div>
@@ -63,10 +65,11 @@ export function Plan({ main, home, show, from, to, weeks, today, full, min, boar
             const c = weekOf(items, mon), r = board.policy.rules;
             const mark = (ok: boolean, t: string) => <span className={ok ? '' : 'no'}>{ok ? '✓' : '✕'} {t}</span>;
             return (
-              <div className="pb-wk" key={mon}>
+              <div className={`pb-wk${mon < today && addDays(mon, 7) > today && !earlier ? ' now' : ''}`} key={mon}>
                 <div className="pb-wl"><b>{shortDay(mon)}</b>{show === 'home' || follows || !c.workouts ? null : <>
                   {r.heavyPerWeek ? mark(c.heavy >= r.heavyPerWeek, 'heavy') : null}{r.cardioPerWeek ? mark(c.cardio >= r.cardioPerWeek, 'cardio') : null}{mark(c.skill > 0, 'skill')}
                   <span>{c.benchmarks ? `★ ${c.benchmarks}` : 'no ★'}</span></>}</div>
+                {mon < today && addDays(mon, 7) > today ? <button type="button" className="pb-earlier" aria-expanded={earlier} onClick={() => setEarlier(!earlier)}>{earlier ? 'Hide earlier days' : 'Show earlier days this week'}</button> : null}
                 {DOW.map((dow, i) => {
                   const date = addDays(mon, i), here = days.filter((d) => d.date === date);
                   return (

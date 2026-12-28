@@ -117,7 +117,7 @@ function People({ d, t, onDays }: { d: CoachCompanion; t?: CoachFoodTest; onDays
       </div>
       <div className="card scroll">
         {list.length ? (
-          <table className="t">
+          <table className="t cards">
             <thead><tr><th>Name</th>{more ? null : <th>Version</th>}<th>Status</th>{more ? null : <th>Read by</th>}<th>Full days</th>{more ? <><th>Weigh-ins</th><th>Goal</th><th>Graph</th><th>Free until</th></> : null}<th>Last entry</th><th>AI this month</th><th /></tr></thead>
             <tbody>{[...list].sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name)).map((p) => {
               const x = p.food === 'assistant' ? t?.testers.find((y) => y.id === p.id) : undefined, c = p.food === 'coaching' ? d.clients.find((y) => y.id === p.id) : undefined;
@@ -125,11 +125,11 @@ function People({ d, t, onDays }: { d: CoachCompanion; t?: CoachFoodTest; onDays
               return (
                 <tr key={p.id}>
                   <td><b>{p.name}</b>{p.workouts ? null : <div className="note">workouts off</div>}{x?.lowWeight ? <div className="note" style={{ color: 'inherit', fontWeight: 700 }}>Low weight, talk with them</div> : null}</td>
-                  {more ? null : <td><span className={`pill ${p.food === 'assistant' ? 'p-te' : ''}`}>{FOOD[p.food]}</span></td>}<td><span className={`pill ${tone}`}>{label}</span></td>
-                  {more ? null : <td>{p.food === 'assistant' ? firstNames(d.readers.filter((r) => r.id !== p.id)) : c?.coachName ? `Only ${c.coachName.split(' ')[0]}` : '–'}</td>}
-                  <td>{x?.days ? `${x.fullDays} of ${x.days}` : c?.usage.possibleDays ? `${c.usage.completeDays} of ${c.usage.possibleDays}` : '–'}</td>
-                  {more ? <><td>{x?.days ? x.weighIns : '–'}</td><td>{x?.goal ? GOAL[x.goal] : '–'}</td><td>{x?.graph ? GRAPH[x.graph] : '–'}</td><td>{x ? shortDay(x.until) : '–'}{x?.ownUntil ? <div className="note">set for them</div> : null}</td></> : null}
-                  <td>{last ? since(last) : '–'}</td><td>{cost ? usd(cost) : '–'}</td>
+                  {more ? null : <td><span className={`pill ${p.food === 'assistant' ? 'p-te' : ''}`}>{FOOD[p.food]}</span></td>}<td className="end"><span className={`pill ${tone}`}>{label}</span></td>
+                  {more ? null : <td data-l="Read by">{p.food === 'assistant' ? firstNames(d.readers.filter((r) => r.id !== p.id)) : c?.coachName ? `Only ${c.coachName.split(' ')[0]}` : '–'}</td>}
+                  <td data-l="Full days">{x?.days ? `${x.fullDays} of ${x.days}` : c?.usage.possibleDays ? `${c.usage.completeDays} of ${c.usage.possibleDays}` : '–'}</td>
+                  {more ? <><td data-l="Weigh-ins">{x?.days ? x.weighIns : '–'}</td><td data-l="Goal">{x?.goal ? GOAL[x.goal] : '–'}</td><td data-l="Graph">{x?.graph ? GRAPH[x.graph] : '–'}</td><td data-l="Free until">{x ? shortDay(x.until) : '–'}{x?.ownUntil ? <div className="note">set for them</div> : null}</td></> : null}
+                  <td data-l="Last entry">{last ? since(last) : '–'}</td><td data-l="AI this month">{cost ? usd(cost) : '–'}</td>
                   <td><span className="row" style={{ flexWrap: 'nowrap' }}>{x?.canRead || c?.mine ? <Link className="b g sm" href={`/food?a=${p.id}`}>{p.state === 'waiting' ? 'Answers' : 'Journal'}</Link> : null}<Link className="b g sm" href={`/members?m=${p.id}&food=change`} aria-label={`Change what ${p.name} has`}>Change</Link></span></td>
                 </tr>
               );
