@@ -28,7 +28,7 @@ const PURPOSE: Record<string, string> = { entry: 'Reading entries', sheet: 'Call
 
 /** Settings as this coach may see them: the goal and the notes belong to the designated coach. */
 const settingsOut = (s: Settings, user: User) => { const own = owns(user, s); return {
-  companion: s.companion, workouts: s.workouts, coachId: s.coachId, weight: s.weight, numbers: s.numbers, showCalories: s.showCalories, checkIns: s.checkIns, checkInHour: s.checkInHour,
+  companion: s.companion, workouts: s.workouts, coachId: s.coachId, weight: s.weight, numbers: s.numbers, showMacros: s.coachNumbers.macros, showCalories: s.coachNumbers.calories, showFiber: s.coachNumbers.fiber, checkIns: s.checkIns, checkInHour: s.checkInHour,
   goal: own ? s.goal : null, goalWeight: own ? s.goalWeight : null, guidance: own ? s.guidance : null, graph: s.graph, goalBand: own ? s.goalBand : null }; };
 
 /** How one client uses it and what it costs, from the log. Counts only: this is what a head coach sees for everyone. */
@@ -131,7 +131,8 @@ function said(type: string, d: Record<string, any>): string {
     case 'wrapped': return `Evening wrap-up${d.complete ? ', day complete' : ''}`;
     case 'weighed': return 'Added a weight';
     case 'weight_removed': return 'Removed a weight';
-    case 'numbers': return `Turned protein and fiber ${on(d.on)}`;
+    case 'numbers': return 'on' in d ? `Turned protein and fiber ${on(d.on)}` : Object.entries(d).map(([k, v], i) => `${i ? '' : 'Turned '}${k} ${on(v)}`).join(', ');
+    case 'macros_in': return `Chose macros in ${d.in}`;
     case 'evening_email': return `Turned the evening email ${on(d.on)}`;
     case 'graph_colors': return `Chose the ${d.colors === 'cream' ? 'cream' : 'green'} middle for the graph`;
     case 'note_answered': return `Answered what you sent: ${d.answer}`;

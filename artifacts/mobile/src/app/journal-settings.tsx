@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { forgetAll, useLive } from '@/lib/live';
 import { GoalChoice, GoalWeight, GroupState, PauseButton, num } from '@/components/journal/group';
 import { BalanceColors } from '@/components/journal/balance';
+import { GoodToKnow, NumbersCard } from '@/components/journal/numbers';
 import { Button, Card, ErrorNote, Field, H2, Loading, P, Screen, Seg, Small } from '@/components/ui';
 
 /** The client's own choices for the Food journal: numbers, the evening email, and deleting all of it. */
@@ -17,6 +18,7 @@ export default function JournalSettings() {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(false);
   const [goalWeight, setGoalWeight] = useState(''), [avoid, setAvoid] = useState('');
   const savedWeight = data?.test?.goalWeight ?? null, savedAvoid = data?.test?.avoid ?? '';
   useEffect(() => setGoalWeight(savedWeight === null ? '' : String(savedWeight)), [savedWeight, data?.test?.goal]);
@@ -26,7 +28,11 @@ export default function JournalSettings() {
   const save = async (f: () => Promise<AppJournal>) => { setError(null); setBusy(true); try { setData(await f()); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
   if (me && !me.features.journal) return <Redirect href="/" />;
   if (!data) return error ? <Screen><ErrorNote message={error} onRetry={() => void load()} /></Screen> : <Loading />;
-  const n = data.numbers, date = localDate(), yesNo = [{ value: 'on', label: t('On') }, { value: 'off', label: t('Off') }];
+  const date = localDate(), yesNo = [{ value: 'on', label: t('On') }, { value: 'off', label: t('Off') }];
+  const pickNumbers = (i: Parameters<Parameters<typeof NumbersCard>[0]['onChange']>[0]) => {
+    const first = !data.numbers.noted && (i.macros || i.calories || i.fiber);
+    void save(async () => { const j = await api.journalChoice({ date, ...i }); if (first) setNote(true); return j; });
+  };
   const hour = new Date(2026, 0, 1, data.checkIns.hour).toLocaleTimeString(undefined, { hour: 'numeric' });
   return (
     <Screen>
@@ -51,12 +57,8 @@ export default function JournalSettings() {
               {avoid.trim() !== savedAvoid ? <Button title={t('Save')} kind="quiet" busy={busy} onPress={() => void save(() => api.journalChoice({ date, avoid }))} /> : null}
             </Card>
           ) : null}
-          <Card>
-            <H2>{t('Protein and fiber')}</H2>
-            <P>{t('Show an estimate of protein and fiber under what you write. Never a target.')}</P>
-            {n.canChoose ? <Seg<string> label={t('Protein and fiber')} value={n.choice ? 'on' : 'off'} options={yesNo} onChange={(v) => void save(() => api.journalChoice({ date, numbers: v === 'on' }))} />
-              : <Small>{n.firstWeek ? t('The first week has no numbers on purpose. After that you can choose.') : t('{coach} keeps this setting for you. Ask if you want it changed.', { coach: data.coachName })}</Small>}
-          </Card>
+          <NumbersCard data={data} onChange={pickNumbers} />
+          {note ? <GoodToKnow onClose={() => setNote(false)} /> : null}
           {data.balance ? (
             <Card>
               <H2>{t('Colors of your balance')}</H2>

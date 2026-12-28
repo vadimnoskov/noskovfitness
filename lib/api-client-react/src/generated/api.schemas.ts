@@ -16,6 +16,8 @@ export interface JournalRange {
 export interface JournalNumbers {
   kcal: JournalRange | null;
   protein: JournalRange | null;
+  carbs: JournalRange | null;
+  fat: JournalRange | null;
   fiber: JournalRange | null;
 }
 
@@ -156,11 +158,33 @@ export type AppJournalWeight = {
   changeDays: number | null;
 };
 
+export type AppJournalNumbersMacrosIn = typeof AppJournalNumbersMacrosIn[keyof typeof AppJournalNumbersMacrosIn];
+
+
+export const AppJournalNumbersMacrosIn = {
+  grams: 'grams',
+  percent: 'percent',
+} as const;
+
+/**
+ * What they see now. When canChoose, these are their own switches.
+ */
 export type AppJournalNumbers = {
-  shown: boolean;
+  /** Protein, carbs and fat */
+  macros: boolean;
   calories: boolean;
+  fiber: boolean;
   canChoose: boolean;
+  /** false when their weight is low for their height */
+  offerCalories: boolean;
+  macrosIn: AppJournalNumbersMacrosIn;
+  /** They have seen the note that these are estimates */
+  noted: boolean;
+  /** For older versions of the app: macros or fiber */
+  shown: boolean;
+  /** For older versions of the app */
   choice: boolean;
+  /** For older versions of the app: always false */
   firstWeek: boolean;
 };
 
@@ -386,6 +410,7 @@ export interface AppJournal {
   usual: AppJournalUsualItem[];
   notes: AppJournalNote[];
   weight: AppJournalWeight;
+  /** What they see now. When canChoose, these are their own switches. */
   numbers: AppJournalNumbers;
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */
@@ -545,6 +570,14 @@ export interface AppJournalWeightInput {
   value: number | null;
 }
 
+export type AppJournalChoiceInputMacrosIn = typeof AppJournalChoiceInputMacrosIn[keyof typeof AppJournalChoiceInputMacrosIn];
+
+
+export const AppJournalChoiceInputMacrosIn = {
+  grams: 'grams',
+  percent: 'percent',
+} as const;
+
 export type AppJournalChoiceInputGraphColors = typeof AppJournalChoiceInputGraphColors[keyof typeof AppJournalChoiceInputGraphColors];
 
 
@@ -564,7 +597,12 @@ export const AppJournalChoiceInputGoal = {
 
 export interface AppJournalChoiceInput {
   date: string;
+  /** From older versions of the app: macros and fiber together */
   numbers?: boolean;
+  macros?: boolean;
+  calories?: boolean;
+  fiber?: boolean;
+  macrosIn?: AppJournalChoiceInputMacrosIn;
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
   goal?: AppJournalChoiceInputGoal;
@@ -608,6 +646,9 @@ export interface AppJournalErase {
   confirm: string;
 }
 
+/**
+ * The client chooses, none, or what the coach ticks
+ */
 export type CompanionSettingsNumbers = typeof CompanionSettingsNumbers[keyof typeof CompanionSettingsNumbers];
 
 
@@ -646,8 +687,11 @@ export interface CompanionSettings {
   /** @nullable */
   coachId: string | null;
   weight: boolean;
+  /** The client chooses, none, or what the coach ticks */
   numbers: CompanionSettingsNumbers;
+  showMacros: boolean;
   showCalories: boolean;
+  showFiber: boolean;
   checkIns: boolean;
   checkInHour: number;
   /**
@@ -674,6 +718,9 @@ export const CompanionSettingsInputFood = {
   coaching: 'coaching',
 } as const;
 
+/**
+ * The client chooses, none, or what the coach ticks
+ */
 export type CompanionSettingsInputNumbers = typeof CompanionSettingsInputNumbers[keyof typeof CompanionSettingsInputNumbers];
 
 
@@ -709,8 +756,11 @@ export interface CompanionSettingsInput {
   workouts?: boolean;
   coachId?: string;
   weight?: boolean;
+  /** The client chooses, none, or what the coach ticks */
   numbers?: CompanionSettingsInputNumbers;
+  showMacros?: boolean;
   showCalories?: boolean;
+  showFiber?: boolean;
   checkIns?: boolean;
   checkInHour?: number;
   /** @nullable */

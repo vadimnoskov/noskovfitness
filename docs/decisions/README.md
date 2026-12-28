@@ -74,6 +74,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0066](0066-security-and-speed-check.md) | Security and speed check before the first iPhone build | 2026-12-25 |
 | [0067](0067-console-at-its-own-address.md) | The console at coach.noskovfitness.com | 2026-12-26 |
 | [0068](0068-console-on-a-phone.md) | The console on a phone | 2026-12-27 |
+| [0069](0069-macros-calories-fiber.md) | Macros, calories and fiber in Food, for who wants them | 2026-12-27 |
 
 ## Template
 

@@ -118,7 +118,7 @@ try {
   ok('read by Claude', r.body.status === 'done' && r.body.title === 'Eggs' && r.body.foods[0].includes('boiled eggs'), r.body);
   ok('the words they wrote reach Claude', asked.at(-1)!.text.includes('<entry>\ntwo boiled eggs\n</entry>'), asked.at(-1)!.text);
   ok('no remark about their food, whatever Claude writes', r.body.reply === null && (await sql`SELECT count(*)::int AS n FROM journal_entries WHERE reply IS NOT NULL`)[0]!.n === 0, r.body);
-  ok('no numbers in the first week', r.body.numbers === null && !JSON.stringify(r.body).includes('kcal":{'), r.body);
+  ok('a 1:1 client starts without numbers', r.body.numbers === null && !JSON.stringify(r.body).includes('kcal":{'), r.body);
   ok('default model is Opus 5.6', asked.at(-1)!.model === 'claude-opus-5-6');
   ok('nothing that names the client goes to Claude', !/nina|client@|example\.test|Nina/i.test(asked.at(-1)!.text.replace(/The client/g, '')), asked.at(-1)!.text);
   ok("the coach's notes and allergies reach Claude", asked.at(-1)!.text.includes('SECRET-GUIDANCE') && asked.at(-1)!.text.includes('peanuts'));
@@ -221,12 +221,29 @@ try {
   await call('olga', 'POST', '/coach-companion/model', { monthLimitUsd: 0 }); const spent = asked.length; r = await write('apple'); ok('at the spending limit Claude is not asked, the entry stays', asked.length === spent && r.body.status === 'failed' && r.body.body === 'apple', r.body);
   await call('olga', 'POST', '/coach-companion/model', { monthLimitUsd: 75, model: 'claude-opus-5-6' });
 
-  // Numbers after the first week.
-  r = await call('nina', 'POST', '/app/journal/choice', { date: today, numbers: true }); ok('no choosing numbers in the first week', r.status === 403);
+  // Numbers (decision 0069): none at first, then what the coach ticks, or the client's own switches.
+  const my = (who: string, x: Record<string, unknown>) => call(who, 'POST', '/app/journal/choice', { date: today, ...x });
+  const has3 = (n: any) => ['kcal', 'protein', 'carbs', 'fat', 'fiber'].filter((k) => n?.[k]).join();
+  r = await my('nina', { macros: true }); ok('the client cannot switch them on while the coach decides', r.status === 403);
   await sql`UPDATE companion_settings SET started_on = ${later(10)} WHERE athlete_id = 'nina'`;
-  r = await call('nina', 'POST', '/app/journal/choice', { date: today, numbers: true }); ok('after it: protein and fiber, never calories', r.body.day.protein.low > 0 && r.body.day.kcal === null && r.body.entries.every((e: any) => !e.numbers?.kcal), r.body.day);
-  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', showCalories: true }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('calories only when the coach shows them', r.body.day.kcal?.low > 0);
-  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', showCalories: false, numbers: 'off' }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('the coach can turn numbers off', r.body.day === null && !r.body.numbers.canChoose);
+  r = await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', numbers: 'on', showCalories: true, showFiber: true }); ok('the console gets back what was ticked', r.body.settings.numbers === 'on' && !r.body.settings.showMacros && r.body.settings.showCalories && r.body.settings.showFiber, r.body.settings);
+  r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('the client sees only what the coach ticked', has3(r.body.day) === 'kcal,fiber' && r.body.entries.every((e: any) => !e.numbers?.protein) && !r.body.numbers.canChoose, r.body.day);
+  r = await my('nina', { macrosIn: 'percent' }); ok('grams or percent is theirs, whoever decides', r.body.numbers.macrosIn === 'percent' && !r.body.numbers.canChoose);
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', numbers: 'client' }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('the client chooses: all off at first', r.body.day === null && r.body.numbers.canChoose && r.body.numbers.offerCalories && !r.body.numbers.noted, r.body.numbers);
+  r = await my('nina', { macros: true }); ok('macros come together, nothing else', has3(r.body.day) === 'protein,carbs,fat' && r.body.numbers.noted && r.body.numbers.macros && !r.body.numbers.fiber, r.body.numbers);
+  r = await my('nina', { calories: true, macros: false }); ok('one by one', has3(r.body.day) === 'kcal');
+  r = await my('nina', { calories: false, numbers: true }); ok('an older app: one switch for macros and fiber', has3(r.body.day) === 'protein,carbs,fat,fiber' && r.body.numbers.choice && r.body.numbers.shown);
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', numbers: 'off' }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('the coach can turn numbers off', r.body.day === null && !r.body.numbers.canChoose);
+  // Saved before decision 0069: everyone goes on seeing what they saw.
+  const before68 = async (numbers: string, choice: boolean, calories: boolean) => { await sql`UPDATE companion_settings SET numbers = ${numbers}, numbers_choice = ${choice}, show_calories = ${calories}, show_macros = NULL, show_fiber = false, my_macros = NULL, my_calories = false, my_fiber = false WHERE athlete_id = 'nina'`; return has3((await call('nina', 'GET', `/app/journal?date=${today}`)).body.day); };
+  ok('earlier: shown, with calories', (await before68('on', false, true)) === 'kcal,protein,carbs,fat,fiber');
+  ok('earlier: hidden, with calories', (await before68('off', false, true)) === 'kcal');
+  ok('earlier: their own yes', (await before68('client', true, false)) === 'protein,carbs,fat,fiber');
+  ok('earlier: their own no', (await before68('client', false, false)) === '');
+  ok('earlier: their own yes, with calories from the coach', (await before68('client', true, true)) === 'kcal,protein,carbs,fat,fiber');
+  r = await my('nina', { fiber: false }); ok('changing one keeps the others', has3(r.body.day) === 'kcal,protein,carbs,fat', r.body.day);
+  await before68('on', false, true); await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', showFiber: false }); r = await call('nina', 'GET', `/app/journal?date=${today}`); ok('also from the console', has3(r.body.day) === 'kcal,protein,carbs,fat', r.body.day);
+  await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'nina', weight: true }); ok('another setting leaves them alone', has3((await call('nina', 'GET', `/app/journal?date=${today}`)).body.day) === 'kcal,protein,carbs,fat');
 
   // Weight.
   r = await call('nina', 'POST', '/app/journal/weight', { date: today, value: 151.4 }); ok('weight is saved', r.body.weight.value === 151.4);
@@ -328,12 +345,12 @@ try {
   r = await limits({ coachId: 'olga', backupId: 'vadim', until: later(-30) }); ok('starting limits: $75, $8 a person, no limit on places', r.body.limits.monthLimitUsd === 75 && r.body.limits.personLimitUsd === 8 && !('places' in r.body.limits) && r.body.challenges[0].people === 4 && r.body.challenges[0].on === false, r.body);
   ok('and still nobody has it', !(await has('anna')) && (await call('anna', 'POST', '/app/journal/test', { date: today, action: 'try' })).status === 400);
   // One person by hand, also someone who had 1:1 coaching before (the fault that made decision 0063 necessary).
-  r = await give('masha', 'coaching', { coachId: 'olga' }); await call('masha', 'POST', '/app/journal/start', START); await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'masha', guidance: 'PRIVATE', numbers: 'on', showCalories: true }); await call('masha', 'POST', '/app/journal/entries', { clientId: 'client-masha', date: today, body: 'tea' });
+  r = await give('masha', 'coaching', { coachId: 'olga' }); await call('masha', 'POST', '/app/journal/start', START); await call('olga', 'POST', '/coach-companion/settings', { athleteId: 'masha', guidance: 'PRIVATE', numbers: 'on', showMacros: true, showCalories: true }); await call('masha', 'POST', '/app/journal/entries', { clientId: 'client-masha', date: today, body: 'tea' });
   await give('masha', 'off'); ok('turned off: the tab is gone', !(await has('masha')) && (await sql`SELECT 1 FROM journal_entries WHERE athlete_id = 'masha'`).length === 1);
   r = await give('masha', 'assistant'); ok('Food Assistant for someone who had 1:1 coaching: tab and card at once', r.status === 200 && (await has('masha')) && (await offer('masha')) === 'card' && !(await has('anna')), r.body);
   r = await call('masha', 'GET', `/app/journal?date=${today}`); ok('they agree again, and hear that the old entries go along', r.body.state === 'start' && r.body.kept === true && r.body.test.readers.join() === 'Olga,Vadim' && !r.body.entries.length, r.body);
   ok('until then neither reader sees anything', (await call('vadim', 'GET', '/coach-journal?athleteId=masha')).status === 403 && (await call('olga', 'GET', '/coach-journal?athleteId=masha')).status === 403);
-  const [mashaRow] = await sql`SELECT guidance, numbers, show_calories, consent_at FROM companion_settings WHERE athlete_id = 'masha'`; ok("the last coach's private notes and number switches are gone", mashaRow!.guidance === null && mashaRow!.numbers === 'client' && !mashaRow!.show_calories && mashaRow!.consent_at === null, mashaRow);
+  const [mashaRow] = await sql`SELECT guidance, numbers, show_macros, show_calories, consent_at FROM companion_settings WHERE athlete_id = 'masha'`; ok("the last coach's private notes and number switches are gone", mashaRow!.guidance === null && mashaRow!.numbers === 'client' && !mashaRow!.show_calories && !mashaRow!.show_macros && mashaRow!.consent_at === null, mashaRow);
   ok('not now closes the card, the tab stays', (await step('masha', 'not_now')).status === 200 && (await offer('masha')) === null && (await has('masha')));
   ok('nobody reads their own journal', (await give('olga', 'assistant')).status === 400);
   r = await call('olga', 'GET', '/coach-companion'); ok('one list with the one choice of everyone', r.body.people.find((x: any) => x.id === 'masha').food === 'assistant' && r.body.people.find((x: any) => x.id === 'anna').food === 'off' && r.body.readers.length === 2, r.body.people);
@@ -419,10 +436,12 @@ try {
   // Goals and weight.
   r = await call('anna', 'POST', '/app/journal/choice', { date: today, goal: 'gain' }); ok('they change the goal themselves', r.body.test.goal === 'gain');
   r = await call('vadim', 'POST', '/coach-food-test/person', { athleteId: 'anna', goal: 'lose' }); ok('and both coaches can', r.body.testers.find((x: any) => x.id === 'anna').goal === 'lose', r.body);
+  r = await my('anna', { calories: true, fiber: true }); ok('Food Assistant: their own switches from the first day', r.body.numbers.calories && r.body.numbers.fiber && !r.body.numbers.macros && r.body.numbers.offerCalories, r.body.numbers);
   await call('anna', 'POST', '/app/journal/weight', { date: later(1), value: 113 }); r = await call('anna', 'GET', `/app/journal?date=${today}`); ok('one low number does not change the goal', r.body.test.goal === 'lose', r.body.test);
   await call('anna', 'POST', '/app/journal/weight', { date: today, value: 112 }); r = await call('anna', 'GET', `/app/journal?date=${today}`);
   const lowNotes = (j: any) => j.notes.filter((x: any) => x.body.includes('no need to eat less')).length;
   ok('low for the height: the goal stays, with a word on how it works now', r.body.test.goal === 'lose' && r.body.test.canLose && r.body.test.lowWeight && lowNotes(r.body) === 1, [r.body.test, r.body.notes]);
+  ok('and no calories, not even switched on before; the rest stays', !r.body.numbers.calories && !r.body.numbers.offerCalories && r.body.numbers.fiber && !r.body.day?.kcal && (await my('anna', { calories: true })).status === 403, r.body.numbers);
   ok('Olga sees it on the page', (await page()).body.testers.find((x: any) => x.id === 'anna').lowWeight === true);
   r = await call('olga', 'GET', '/coach-journal?athleteId=anna'); ok('and on the graph the goal is eating about even', JSON.stringify(r.body).includes('"band":{"low":-0.14,"high":0.14}'), r.body.balance);
   await call('anna', 'POST', '/app/journal/weight', { date: today, value: 111 }); r = await call('anna', 'GET', `/app/journal?date=${today}`); ok('said once', lowNotes(r.body) === 1);

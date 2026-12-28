@@ -6,6 +6,15 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Macros, calories and fiber in Food (decision 0069)
+
+- Food settings has three switches: Macros (protein, carbs, fat), Calories and Fiber. All are off at first. Macros show in grams or in percent of the calories.
+- Each entry shows the numbers you turned on, and the day's total is at the top. It says "so far" until everything is in. Weighed food shows one number, a guess shows a range.
+- The first time, a short note says that these are estimates and that nobody needs them to start.
+- 1:1 coaching: the coach chooses None, what to show, or lets the client choose. New clients start with None.
+- Everyone who saw numbers before still sees them, now with carbs and fat next to protein.
+- The app doesn't offer calories to someone in Food Assistant whose weight is low for their height.
+
 ### The console on a phone (decision 0068)
 
 - The menu is a slim bar with a menu button. Waiting messages show there.
