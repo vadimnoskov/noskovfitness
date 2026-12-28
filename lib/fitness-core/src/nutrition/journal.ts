@@ -66,22 +66,24 @@ export function pickFood<T extends { name: string; per100: Per100 }>(query: stri
 
 // ---------- what the client sees ----------
 
-/** The coach's setting for protein and fiber: the client decides after the first week, or always off, or always on. */
+/** Who decides about the numbers (decision 0069): nobody sees any, the client chooses, or the coach ticks them. */
 export type NumbersSetting = 'client' | 'off' | 'on';
-export interface NumbersFacts { numbers: NumbersSetting; showCalories: boolean; choice: boolean; startedOn: string | null; hold: boolean }
-export const FIRST_WEEK_DAYS = 7;
+/** Three separate switches; macros are protein, carbs and fat together. */
+export interface NumbersPick { macros: boolean; calories: boolean; fiber: boolean }
+export const NO_NUMBERS: NumbersPick = { macros: false, calories: false, fiber: false };
+/** `coach` is what the coach ticked, `own` what the client switched on: only one of them counts at a time. */
+export interface NumbersFacts { numbers: NumbersSetting; coach: NumbersPick; own: NumbersPick; hold: boolean; lowWeight: boolean }
 const dayMs = 86400000;
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / dayMs);
 
 /**
- * Protein and fiber: none in the first week, then the client's choice, unless the coach fixed it. Calories: never,
- * unless the coach turned them on for this person. A safety hold hides every number.
+ * Which numbers this person sees now. A safety hold hides every one. Someone whose weight is low for their height isn't
+ * offered calories and doesn't see them by their own choice; macros and fiber stay.
  */
-export function numbersFor(f: NumbersFacts, today: string): { shown: boolean; calories: boolean; canChoose: boolean; firstWeek: boolean } {
-  const firstWeek = !f.startedOn || daysBetween(f.startedOn, today) < FIRST_WEEK_DAYS;
-  if (f.hold) return { shown: false, calories: false, canChoose: false, firstWeek };
-  const shown = f.numbers === 'on' || (f.numbers === 'client' && !firstWeek && f.choice);
-  return { shown, calories: f.showCalories, canChoose: f.numbers === 'client' && !firstWeek, firstWeek };
+export function numbersFor(f: NumbersFacts): NumbersPick & { canChoose: boolean; offerCalories: boolean } {
+  if (f.hold || f.numbers === 'off') return { ...NO_NUMBERS, canChoose: false, offerCalories: false };
+  if (f.numbers === 'on') return { ...f.coach, canChoose: false, offerCalories: false };
+  return { ...f.own, calories: f.own.calories && !f.lowWeight, canChoose: true, offerCalories: !f.lowWeight };
 }
 
 // ---------- safety ----------

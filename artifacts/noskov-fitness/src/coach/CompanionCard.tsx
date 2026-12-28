@@ -11,7 +11,7 @@ import { localToday, useMe } from '@/lib/session';
 
 /** "Olga and Vadim" */
 export const firstNames = (list: { name: string }[]) => list.map((x) => x.name.split(' ')[0]).join(' and ');
-const NEW: CompanionSettings = { companion: false, workouts: true, coachId: null, weight: true, numbers: 'client', showCalories: false, checkIns: true, checkInHour: 19, goal: null, goalWeight: null, guidance: null, graph: 'client', goalBand: null };
+const NEW: CompanionSettings = { companion: false, workouts: true, coachId: null, weight: true, numbers: 'off', showMacros: false, showCalories: false, showFiber: false, checkIns: true, checkInHour: 19, goal: null, goalWeight: null, guidance: null, graph: 'client', goalBand: null };
 export const errText = (e: unknown, fallback: string) => (e as { data?: { error?: string } } | null)?.data?.error ?? fallback;
 export const useCompanion = (days = 30) => { const q = useGetCoachCompanion({ days }, { query: { queryKey: getGetCoachCompanionQueryKey({ days }) } }); return { ...q, d: q.data as CoachCompanion | undefined }; };
 /** Everything that shows these settings loads again. */
@@ -102,17 +102,26 @@ export function CompanionCard({ athleteId, name }: { athleteId: string; name: st
   const set = (i: Omit<CompanionSettingsInput, 'athleteId'>) => { setSaved(false); save.mutate({ data: { athleteId, ...i } }, { onSuccess: () => { setSaved(true); refresh(); } }); };
   const team = d.coaches.filter((c) => c.id !== athleteId), coach = team.find((c) => c.id === s.coachId);
   const changed = goal !== (s.goal ?? '') || guidance !== (s.guidance ?? '') || goalWeight !== (s.goalWeight ? String(s.goalWeight) : '');
+  const numbers = (value: CompanionSettings['numbers'], label: string, note: string) => (
+    <label className="fj-sw"><input type="radio" name={`numbers-${athleteId}`} value={value} checked={s.numbers === value} disabled={busy} onChange={() => set({ numbers: value })} /><span><b>{label}</b><span className="note">{note}</span></span></label>
+  );
+  const tick = (key: 'showMacros' | 'showCalories' | 'showFiber', label: string) => (
+    <label className="fj-sw"><input type="checkbox" checked={s[key]} disabled={busy} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span></label>
+  );
   return (
     <div className="card">
       <h2>Journal settings</h2>
       {s.companion ? (
         <>
           <Switch label="Weight" note="One short number field in the journal. The balance graph needs it." on={s.weight} disabled={busy} onChange={(weight) => set({ weight })} />
-          <label className="f">Protein and fiber estimates for {name}
-            <select className="in" value={s.numbers} disabled={busy} onChange={(e) => set({ numbers: e.target.value as CompanionSettings['numbers'] })}>
-              <option value="client">Hidden the first week, then {name} chooses</option><option value="off">Always hidden</option><option value="on">Shown</option>
-            </select>
-          </label>
+          <fieldset className="fj-set"><legend>Numbers {name} sees</legend>
+            <span className="note">You always see all of them. They are estimates.</span>
+            {numbers('off', 'None', 'Best for the first weeks. This is how every client starts.')}
+            {numbers('on', 'I choose', `${name} sees only what you tick.`)}
+            {s.numbers === 'on' ? <div className="fj-ticks">{tick('showMacros', 'Macros: protein, carbs, fat')}{tick('showCalories', 'Calories')}{tick('showFiber', 'Fiber')}
+              {s.showMacros || s.showCalories || s.showFiber ? null : <span className="note">Nothing is ticked, so {name} sees no numbers yet.</span>}</div> : null}
+            {numbers('client', `${name} chooses`, `${name} gets the switches in Food settings, all off at first.`)}
+          </fieldset>
           <label className="f">Who sees the balance graph
             <select className="in" value={s.graph} disabled={busy} onChange={(e) => set({ graph: e.target.value as CompanionSettings['graph'] })}>
               <option value="client">{name}: grey at first, colors when ready</option><option value="coach">Only {coach && !mine ? coach.name.split(' ')[0] : 'you'}</option>
@@ -126,7 +135,6 @@ export function CompanionCard({ athleteId, name }: { athleteId: string; name: st
               </select>
             </label>
           ) : null}
-          <Switch label="Show calories to the client" note="Rarely a good idea: they are estimates, and people fix on them. You always see them." on={s.showCalories} disabled={busy} onChange={(showCalories) => set({ showCalories })} />
           <div className="row">
             <Switch label="Evening email" note="Only on days with nothing written. Stops after three without an answer." on={s.checkIns} disabled={busy} onChange={(checkIns) => set({ checkIns })} />
             {s.checkIns ? <select className="in" style={{ width: 110 }} aria-label="Hour of the evening email" value={s.checkInHour} disabled={busy} onChange={(e) => set({ checkInHour: Number(e.target.value) })}>{[17, 18, 19, 20, 21].map((h) => <option key={h} value={h}>{h - 12} PM</option>)}</select> : null}

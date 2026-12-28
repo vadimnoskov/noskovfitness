@@ -11,7 +11,7 @@
  */
 import { consoleUrl } from './console-url';
 import { sql } from '@workspace/fitness-db';
-import { CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, spendingAhead, type GoalBand, type MisuseKind, type NumbersSetting, type SafetyKind, type SafetyLevel, type SpendingLevel } from '@workspace/fitness-core';
+import { NO_NUMBERS, CLAUDE_PRICES, MISUSE_LABEL, SAFETY_LABEL, SAFETY_LEVEL, SWITCHED_OFF, emailsAbout, holdsCompanion, isMisuse, localClock, spendingAhead, type GoalBand, type MisuseKind, type NumbersPick, type NumbersSetting, type SafetyKind, type SafetyLevel, type SpendingLevel } from '@workspace/fitness-core';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { coachesAthlete } from './data';
@@ -27,7 +27,9 @@ export const MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6'];
 export const DEFAULT_MONTH_LIMIT = 75;
 
 export interface Settings {
-  athleteId: string; companion: boolean; workouts: boolean; coachId: string | null; weight: boolean; numbers: NumbersSetting; numbersChoice: boolean; showCalories: boolean;
+  athleteId: string; companion: boolean; workouts: boolean; coachId: string | null; weight: boolean; numbers: NumbersSetting;
+  /** What the coach ticked, what the person switched on, grams or percent, and whether they have read that these are estimates. */
+  coachNumbers: NumbersPick; ownNumbers: NumbersPick; macrosIn: 'grams' | 'percent'; numbersNoted: boolean;
   checkIns: boolean; checkInHour: number; checkInsChoice: boolean; goal: string | null; goalWeight: number | null; guidance: string | null; timeZone: string;
   graph: 'client' | 'coach'; goalBand: GoalBand | null; graphColors: 'green' | 'cream';
   consentAt: string | null; consentVersion: number | null; consentCoachId: string | null; health: Health | null; startedOn: string | null; hold: string | null;
@@ -48,15 +50,33 @@ export const DEFAULT_TEST_UNTIL = '2027-01-31';
 export const GROWN = sql`CASE WHEN birth_date IS NOT NULL THEN birth_date <= (now() AT TIME ZONE 'America/New_York')::date - interval '18 years'
   WHEN extract(year FROM now() AT TIME ZONE 'America/New_York') - birth_year > 18 THEN true WHEN extract(year FROM now() AT TIME ZONE 'America/New_York') - birth_year < 18 THEN false END`;
 
+/**
+ * The numbers as saved, or, for someone last saved before decision 0069, what they saw then: 'on' and their own yes stood
+ * for protein (now macros) and fiber, and calories were a separate switch of the coach.
+ */
+function numbersOf(r: Record<string, any>): Pick<Settings, 'numbers' | 'coachNumbers' | 'ownNumbers'> {
+  const old = r.show_macros === null, calories = !!r.show_calories, on = r.numbers === 'on';
+  return {
+    numbers: old && r.numbers === 'off' && calories ? 'on' : r.numbers,
+    coachNumbers: old ? { macros: on, calories, fiber: on } : { macros: !!r.show_macros, calories, fiber: !!r.show_fiber },
+    ownNumbers: r.my_macros === null ? { macros: !!r.numbers_choice, calories: old && r.numbers === 'client' && calories, fiber: !!r.numbers_choice } : { macros: !!r.my_macros, calories: !!r.my_calories, fiber: !!r.my_fiber },
+  };
+}
+/** All of it is saved together, so that nothing is read the older way afterwards. */
+export const numbersCols = (n: Pick<Settings, 'numbers' | 'coachNumbers' | 'ownNumbers'>) => ({
+  numbers: n.numbers, show_macros: n.coachNumbers.macros, show_calories: n.coachNumbers.calories, show_fiber: n.coachNumbers.fiber,
+  my_macros: n.ownNumbers.macros, my_calories: n.ownNumbers.calories, my_fiber: n.ownNumbers.fiber, numbers_choice: n.ownNumbers.macros || n.ownNumbers.fiber,
+});
+
 const toSettings = (r: Record<string, any>): Settings => ({
-  athleteId: r.athlete_id, companion: r.companion, workouts: r.workouts, coachId: r.coach_id ?? null, weight: r.weight, numbers: r.numbers, numbersChoice: r.numbers_choice, showCalories: r.show_calories,
+  athleteId: r.athlete_id, companion: r.companion, workouts: r.workouts, coachId: r.coach_id ?? null, weight: r.weight, ...numbersOf(r), macrosIn: r.macros_in, numbersNoted: r.numbers_noted,
   checkIns: r.check_ins, checkInHour: r.check_in_hour, checkInsChoice: r.check_ins_choice, goal: r.goal ?? null, goalWeight: r.goal_weight ?? null, guidance: r.guidance ?? null, timeZone: r.time_zone,
   graph: r.graph, goalBand: r.goal_band ?? null, graphColors: r.graph_colors,
   consentAt: r.consent_at ? new Date(r.consent_at).toISOString() : null, consentVersion: r.consent_version ?? null, consentCoachId: r.consent_coach_id ?? null, health: r.health ?? null, startedOn: r.started_on ?? null, hold: r.hold ?? null,
   test: r.test, backupId: r.backup_id ?? null, consentBackupId: r.consent_backup_id ?? null, freeUntil: r.free_until ?? null, endsOn: r.ends_on ?? null, heightCm: r.height_cm ?? null, weekOn: r.week_on, paused: !!r.paused_at,
   adult: r.grown ?? r.adult ?? null, ageKnown: r.grown !== null,
 });
-const COLS = sql`athlete_id, companion, workouts, coach_id, weight, numbers, numbers_choice, show_calories, check_ins, check_in_hour, check_ins_choice, goal, goal_weight::float8 AS goal_weight, guidance,
+const COLS = sql`athlete_id, companion, workouts, coach_id, weight, numbers, numbers_choice, show_macros, show_calories, show_fiber, my_macros, my_calories, my_fiber, macros_in, numbers_noted, check_ins, check_in_hour, check_ins_choice, goal, goal_weight::float8 AS goal_weight, guidance,
   graph, goal_band, graph_colors, time_zone, consent_at, consent_version, consent_coach_id, health, started_on::text AS started_on, hold,
   test, backup_id, consent_backup_id, free_until::text AS free_until, height_cm::float8 AS height_cm, week_on, paused_at, adult, (SELECT ${GROWN} FROM athletes WHERE athletes.id = companion_settings.athlete_id) AS grown,
   CASE WHEN test THEN coalesce(free_until::text, (SELECT value FROM app_meta WHERE key = 'food_test_until'), ${DEFAULT_TEST_UNTIL}) END AS ends_on`;
@@ -156,7 +176,7 @@ export type Food = 'off' | 'assistant' | 'coaching';
 export const foodOf = (s: Settings | null): Food => (!s?.companion || (s.test && s.adult === false) ? 'off' : s.test ? 'assistant' : 'coaching');
 
 export interface SettingsInput {
-  athleteId: string; food?: Food; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showCalories?: boolean; checkIns?: boolean; checkInHour?: number;
+  athleteId: string; food?: Food; workouts?: boolean; coachId?: string; weight?: boolean; numbers?: NumbersSetting; showMacros?: boolean; showCalories?: boolean; showFiber?: boolean; checkIns?: boolean; checkInHour?: number;
   goal?: string | null; goalWeight?: number | null; guidance?: string | null; graph?: 'client' | 'coach'; goalBand?: GoalBand | null;
 }
 /** Everyone who can be someone's designated coach: the head coaches and whoever coaches a program. */
@@ -186,10 +206,16 @@ export async function change(user: User, i: SettingsInput): Promise<void> {
   if (i.goalWeight != null && !(i.goalWeight >= 50 && i.goalWeight <= 700)) throw new InputError('Check the goal weight.');
   const text = (v: string | null | undefined, max: number) => (v === undefined ? undefined : v?.trim().slice(0, max) || null);
   const set: Record<string, unknown> = {
-    companion: i.food === undefined ? undefined : i.food !== 'off', workouts: i.workouts, coach_id: i.coachId, weight: i.weight, numbers: i.numbers, show_calories: i.showCalories, check_ins: i.checkIns, check_in_hour: i.checkInHour,
+    companion: i.food === undefined ? undefined : i.food !== 'off', workouts: i.workouts, coach_id: i.coachId, weight: i.weight, check_ins: i.checkIns, check_in_hour: i.checkInHour,
     goal: text(i.goal, 500), goal_weight: i.goalWeight, guidance: text(i.guidance, 1500), graph: i.graph, goal_band: i.goalBand,
   };
   for (const k of Object.keys(set)) if (set[k] === undefined) delete set[k];
+  // A 1:1 client starts without numbers: writing things down comes first.
+  const fresh = toCoaching && (!before || before.test || !before.startedOn);
+  if (fresh || [i.numbers, i.showMacros, i.showCalories, i.showFiber].some((v) => v !== undefined)) {
+    const now = fresh || !before ? { numbers: 'off' as const, coachNumbers: NO_NUMBERS, ownNumbers: NO_NUMBERS } : before, c = now.coachNumbers;
+    Object.assign(set, numbersCols({ numbers: i.numbers ?? now.numbers, ownNumbers: now.ownNumbers, coachNumbers: { macros: i.showMacros ?? c.macros, calories: i.showCalories ?? c.calories, fiber: i.showFiber ?? c.fiber } }), fresh ? { macros_in: 'grams', numbers_noted: false } : {});
+  }
   // A different coach starts without the last coach's private notes.
   if (before && i.coachId !== undefined && i.coachId !== before.coachId) Object.assign(set, { goal: null, guidance: null, goal_band: null, ...(set.goal_band !== undefined ? { goal_band: set.goal_band } : {}), ...(set.goal !== undefined ? { goal: set.goal } : {}), ...(set.guidance !== undefined ? { guidance: set.guidance } : {}) });
   // From Food Assistant to a coach of their own: other people will read it, so everything waits for a new OK.
@@ -223,7 +249,7 @@ async function giveAssistant(user: User, athleteId: string, before: Settings | n
   const readers = { coach_id: l.coachId, backup_id: l.backupId === athleteId || l.backupId === l.coachId ? null : l.backupId };
   // Turned off and on again: their OK still counts, as long as the same people read it.
   const set = before?.test ? { companion: true, ...readers, paused_at: null, hold: before.hold === NOT_YET ? null : before.hold }
-    : { companion: true, test: true, ...readers, ...(before ? { ...otherReaders(before), numbers: 'client', numbers_choice: false, show_calories: false, weight: true, graph: 'client' } : {}) };
+    : { companion: true, test: true, ...readers, ...(before ? { ...otherReaders(before), ...numbersCols({ numbers: 'client', coachNumbers: NO_NUMBERS, ownNumbers: NO_NUMBERS }), macros_in: 'grams', numbers_noted: false, weight: true, graph: 'client' } : {}) };
   // After "No, I'm under 18" they are asked again.
   await put(athleteId, before?.adult === false ? { ...set, adult: null } : set);
   await sql`INSERT INTO companion_offers (athlete_id, invited) VALUES (${athleteId}, true) ON CONFLICT (athlete_id) DO UPDATE SET invited = true, dismissed_at = NULL`;

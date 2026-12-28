@@ -2215,11 +2215,13 @@ components:
       properties: { low: { type: number }, high: { type: number } }
     JournalNumbers:
       type: object
-      required: [kcal, protein, fiber]
+      required: [kcal, protein, carbs, fat, fiber]
       description: "Ranges the client may see now; null = not shown to them"
       properties:
         kcal: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
         protein: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
+        carbs: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
+        fat: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
         fiber: { oneOf: [{ $ref: "#/components/schemas/JournalRange" }, { type: "null" }] }
     JournalWrap:
       type: object
@@ -2288,13 +2290,19 @@ components:
             changeDays: { type: [integer, "null"] }
         numbers:
           type: object
-          required: [shown, calories, canChoose, choice, firstWeek]
+          description: "What they see now. When canChoose, these are their own switches."
+          required: [macros, calories, fiber, canChoose, offerCalories, macrosIn, noted, shown, choice, firstWeek]
           properties:
-            shown: { type: boolean }
+            macros: { type: boolean, description: "Protein, carbs and fat" }
             calories: { type: boolean }
+            fiber: { type: boolean }
             canChoose: { type: boolean }
-            choice: { type: boolean }
-            firstWeek: { type: boolean }
+            offerCalories: { type: boolean, description: "false when their weight is low for their height" }
+            macrosIn: { type: string, enum: [grams, percent] }
+            noted: { type: boolean, description: "They have seen the note that these are estimates" }
+            shown: { type: boolean, description: "For older versions of the app: macros or fiber" }
+            choice: { type: boolean, description: "For older versions of the app" }
+            firstWeek: { type: boolean, description: "For older versions of the app: always false" }
         checkIns:
           type: object
           required: [offered, "on", hour]
@@ -2458,7 +2466,7 @@ components:
     AppJournalChoiceInput:
       type: object
       required: [date]
-      properties: { date: { type: string }, numbers: { type: boolean }, checkIns: { type: boolean }, graphColors: { type: string, enum: [green, cream] }, goal: { type: string, enum: [lose, stay, gain] }, goalWeight: { type: [number, "null"] }, avoid: { type: string }, week: { type: boolean } }
+      properties: { date: { type: string }, numbers: { type: boolean, description: "From older versions of the app: macros and fiber together" }, macros: { type: boolean }, calories: { type: boolean }, fiber: { type: boolean }, macrosIn: { type: string, enum: [grams, percent] }, checkIns: { type: boolean }, graphColors: { type: string, enum: [green, cream] }, goal: { type: string, enum: [lose, stay, gain] }, goalWeight: { type: [number, "null"] }, avoid: { type: string }, week: { type: boolean } }
     AppJournalNoteAnswer:
       type: object
       required: [date, id]
@@ -2477,14 +2485,16 @@ components:
       properties: { date: { type: string }, confirm: { type: string } }
     CompanionSettings:
       type: object
-      required: [companion, workouts, coachId, weight, numbers, showCalories, checkIns, checkInHour, goal, goalWeight, guidance, graph, goalBand]
+      required: [companion, workouts, coachId, weight, numbers, showMacros, showCalories, showFiber, checkIns, checkInHour, goal, goalWeight, guidance, graph, goalBand]
       properties:
         companion: { type: boolean }
         workouts: { type: boolean }
         coachId: { type: [string, "null"] }
         weight: { type: boolean }
-        numbers: { type: string, enum: [client, "off", "on"] }
+        numbers: { type: string, enum: [client, "off", "on"], description: "The client chooses, none, or what the coach ticks" }
+        showMacros: { type: boolean }
         showCalories: { type: boolean }
+        showFiber: { type: boolean }
         checkIns: { type: boolean }
         checkInHour: { type: integer }
         goal: { type: [string, "null"], description: "Only for the designated coach; null for others" }
@@ -2501,8 +2511,10 @@ components:
         workouts: { type: boolean }
         coachId: { type: string }
         weight: { type: boolean }
-        numbers: { type: string, enum: [client, "off", "on"] }
+        numbers: { type: string, enum: [client, "off", "on"], description: "The client chooses, none, or what the coach ticks" }
+        showMacros: { type: boolean }
         showCalories: { type: boolean }
+        showFiber: { type: boolean }
         checkIns: { type: boolean }
         checkInHour: { type: integer }
         goal: { type: [string, "null"] }

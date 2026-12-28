@@ -4,14 +4,14 @@
  * or is lost with, the Companion.
  */
 import { sql } from '@workspace/fitness-db';
-import { SWITCHED_OFF, addNutrition, foodNutrition, losingTooFast, lowIntake, numbersFor, roundNutrition, scanSafety, shownName, weightTrend, type GoalBand, type Nutrition, type SafetyKind } from '@workspace/fitness-core';
+import { NO_NUMBERS, SWITCHED_OFF, addNutrition, foodNutrition, losingTooFast, lowIntake, roundNutrition, scanSafety, shownName, weightTrend, type GoalBand, type NumbersPick, type Nutrition, type SafetyKind } from '@workspace/fitness-core';
 import type { AppJournal, AppJournalEntry, AppJournalNote, AppJournalStart, JournalNumbers, JournalWrap } from '@workspace/api-zod';
 import type { User } from './accounts';
 import { InputError } from './logging';
 import { MAX_PHOTOS, PHOTO_COUNT, photoAt, photosOf, setPhotos } from './journal-photos';
 import { jpegFrom, plainJpeg } from './media';
-import { CONSENT_VERSION, log, raise, settingsOf, stateOf, type Settings } from './companion';
-import { forClient } from './balance';
+import { CONSENT_VERSION, log, numbersCols, raise, settingsOf, stateOf, type Settings } from './companion';
+import { forClient, numbersSeen } from './balance';
 import { mayAsk, mayReply, read, safetyFirst, type Food } from './journal-ai';
 import { checkGoal, chooseGoal, setAvoid, testInfo } from './food-test';
 import { answerWeek, weekFor } from './food-week';
@@ -33,19 +33,18 @@ async function active(user: User): Promise<Settings> {
   if (!s || stateOf(s) !== 'on') throw new InputError("Your journal isn't open right now. Pull down to refresh.", 403);
   return s;
 }
-const seenBy = (s: Settings, today: string) => numbersFor({ numbers: s.numbers, showCalories: s.showCalories, choice: s.numbersChoice, startedOn: s.startedOn, hold: !!s.hold }, today);
 
 /** Only what this client may see now; the rest never leaves the server. */
-export function numbersIn(n: Nutrition | null, seen: { shown: boolean; calories: boolean }): JournalNumbers | null {
-  if (!n || (!seen.shown && !seen.calories)) return null;
+export function numbersIn(n: Nutrition | null, seen: NumbersPick): JournalNumbers | null {
+  if (!n || (!seen.macros && !seen.calories && !seen.fiber)) return null;
   const r = roundNutrition(n);
-  return { kcal: seen.calories ? r.kcal : null, protein: seen.shown ? r.protein : null, fiber: seen.shown ? r.fiber : null };
+  return { kcal: seen.calories ? r.kcal : null, protein: seen.macros ? r.protein : null, carbs: seen.macros ? r.carbs : null, fat: seen.macros ? r.fat : null, fiber: seen.fiber ? r.fiber : null };
 }
 /** What was found in an entry whose message is one of our fixed ones: someone who needs a person, or a message that doesn't belong here. */
 const SUPPORT = new Set(['self_harm', 'emergency', 'eating_disorder', 'restriction', 'medical', 'distress', 'off_topic', 'rude', 'inappropriate']);
 /** Remarks about food that were saved before decision 0059 stay in the database, but nobody is shown them. */
 export const replyShown = (e: Record<string, any>): string | null => ((e.safety && SUPPORT.has(e.safety)) || mayReply({ isFood: !!e.is_food, body: e.body }) ? e.reply ?? null : null);
-const entryOut = (e: Record<string, any>, seen: { shown: boolean; calories: boolean }): AppJournalEntry => ({
+const entryOut = (e: Record<string, any>, seen: NumbersPick): AppJournalEntry => ({
   id: e.id, kind: e.kind, at: new Date(e.at).toISOString(), date: e.day, body: e.body, photos: (e.photos as number) ?? 0, status: e.status,
   title: e.title ?? null, foods: ((e.foods as Food[] | null) ?? []).map((f) => (f.amount && !f.name.toLowerCase().includes(f.amount.toLowerCase()) ? `${f.name}, ${f.amount}` : f.name)),
   reply: replyShown(e), question: e.question ?? null, answer: e.answer ?? null, rating: e.rating ?? null, numbers: numbersIn(e.nutrition ?? null, seen), support: !!e.safety && SUPPORT.has(e.safety) && !!e.reply,
@@ -67,13 +66,13 @@ export const noteOut = (n: Record<string, any>): AppJournalNote => ({
 export async function view(user: User, date: string, opened = false): Promise<AppJournal> {
   const day = journalDay(date), s = await settingsOf(user.id), state = stateOf(s);
   const empty: AppJournal = { state, date: day, coachName: await firstName(s?.coachId ?? null, user.language === 'ru'), days: [], entries: [], day: null, wrapped: false, usual: [], notes: [],
-    weight: { on: false, unit: user.units, value: null, lastDate: null, lastValue: null, change: null, changeDays: null }, numbers: { shown: false, calories: false, canChoose: false, choice: false, firstWeek: true },
+    weight: { on: false, unit: user.units, value: null, lastDate: null, lastValue: null, change: null, changeDays: null }, numbers: { ...NO_NUMBERS, shown: false, canChoose: false, offerCalories: false, macrosIn: 'grams', noted: false, choice: false, firstWeek: false },
     checkIns: { offered: false, on: false, hour: 19 }, quiet: false, assistantOff: s?.hold === SWITCHED_OFF, agreedBefore: !!s?.consentAt && s.consentCoachId === s.coachId, balance: null, test: s?.test ? await testInfo(s, user.language === 'ru') : null, week: null,
     // Moved to other readers with something already written: the start screen says that they can read that too.
     kept: state === 'start' && (!s!.consentAt || s!.consentCoachId !== s!.coachId || (s!.test && s!.consentBackupId !== s!.backupId)) && !!(await sql`SELECT 1 FROM journal_entries WHERE athlete_id = ${user.id} LIMIT 1`).length };
   if (!s || state !== 'on') return empty;
   if (opened) await log(user.id, 'client', 'opened', { date: day });
-  const [entries, counts, usual, notes, weights, thinks, balance, week] = await Promise.all([
+  const [entries, counts, usual, notes, weights, thinks, balance, week, seen] = await Promise.all([
     sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.athlete_id = ${user.id} AND e.date = ${day} ORDER BY e.at`,
     sql`SELECT date::text AS date, count(*)::int AS n FROM journal_entries WHERE athlete_id = ${user.id} AND kind = 'entry' AND date BETWEEN ${plus(day, -6)} AND ${plus(day, 6)} GROUP BY date`,
     sql`SELECT id, name FROM journal_foods WHERE athlete_id = ${user.id} AND uses >= 2 ORDER BY uses DESC, last_used DESC LIMIT 8`,
@@ -82,8 +81,9 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
     mayAsk(s),
     forClient(s),
     weekFor(s),
+    numbersSeen(s),
   ]);
-  const seen = seenBy(s, day), n = new Map(counts.map((c) => [c.date as string, c.n as number]));
+  const n = new Map(counts.map((c) => [c.date as string, c.n as number]));
   const parts = entries.map((e) => e.nutrition as Nutrition | null).filter((x): x is Nutrition => !!x);
   const ws = weights.map((w) => ({ date: w.date as string, value: w.value as number })), last = ws.at(-1), trend = s.hold ? null : weightTrend(ws, day);
   return {
@@ -92,7 +92,8 @@ export async function view(user: User, date: string, opened = false): Promise<Ap
     entries: entries.map((e) => entryOut(e, seen)), day: numbersIn(addNutrition(parts), seen), wrapped: entries.some((e) => e.kind === 'wrap'),
     usual: usual.map((u) => ({ id: u.id as string, name: u.name as string })), notes: notes.map(noteOut),
     weight: { on: s.weight, unit: user.units, value: ws.find((w) => w.date === day)?.value ?? null, lastDate: last?.date ?? null, lastValue: last?.value ?? null, change: trend?.change ?? null, changeDays: trend?.days ?? null },
-    numbers: { ...seen, choice: s.numbersChoice }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks, balance, week,
+    // shown, choice and firstWeek are for phones with an older version of the app.
+    numbers: { ...seen, macrosIn: s.macrosIn, noted: s.numbersNoted, shown: seen.macros || seen.fiber, choice: s.ownNumbers.macros || s.ownNumbers.fiber, firstWeek: false }, checkIns: { offered: s.checkIns && !s.hold, on: s.checkInsChoice, hour: s.checkInHour }, quiet: !!s.hold || !thinks, balance, week,
   };
 }
 
@@ -148,14 +149,14 @@ export async function add(user: User, i: { clientId: string; date: string; body:
     if (body) await safetyFirst(s, made, body, user.language);
   }
   const [e] = await sql`SELECT ${ENTRY} FROM journal_entries e WHERE e.athlete_id = ${user.id} AND e.client_id = ${i.clientId}`;
-  return entryOut(e!, seenBy(await settingsOf(user.id) ?? s, day));
+  return entryOut(e!, await numbersSeen(await settingsOf(user.id) ?? s));
 }
 
 export async function think(user: User, id: string): Promise<AppJournalEntry> {
   await active(user); await mine(user, id);
   await read(id);
   const e = await mine(user, id);
-  return entryOut(e, seenBy((await settingsOf(user.id))!, e.day as string));
+  return entryOut(e, await numbersSeen((await settingsOf(user.id))!));
 }
 
 export async function change(user: User, i: { id: string; action: 'answer' | 'skip' | 'edit' | 'rate' | 'delete'; text?: string; rating?: number; keepPhotos?: number[]; addPhotos?: string[] }): Promise<AppJournalEntry | null> {
@@ -193,7 +194,7 @@ export async function change(user: User, i: { id: string; action: 'answer' | 'sk
     case 'delete': await sql`DELETE FROM journal_entries WHERE id = ${i.id}`; await log(user.id, 'client', 'deleted'); return null;
   }
   const now = await mine(user, i.id);
-  return entryOut(now, seenBy((await settingsOf(user.id))!, now.day as string));
+  return entryOut(now, await numbersSeen((await settingsOf(user.id))!));
 }
 
 export async function wrap(user: User, i: { clientId: string; date: string; wrap: JournalWrap; body: string; complete: boolean }): Promise<AppJournal> {
@@ -234,12 +235,19 @@ export async function weigh(user: User, i: { date: string; value: number | null 
   return view(user, day);
 }
 
-export async function choose(user: User, i: { date: string; numbers?: boolean; checkIns?: boolean; graphColors?: 'green' | 'cream'; goal?: GoalBand; goalWeight?: number | null; avoid?: string; week?: boolean }): Promise<AppJournal> {
+export async function choose(user: User, i: { date: string; numbers?: boolean; macros?: boolean; calories?: boolean; fiber?: boolean; macrosIn?: 'grams' | 'percent'; checkIns?: boolean; graphColors?: 'green' | 'cream'; goal?: GoalBand; goalWeight?: number | null; avoid?: string; week?: boolean }): Promise<AppJournal> {
   const s = await active(user), day = journalDay(i.date);
-  if (i.numbers !== undefined) {
-    if (!seenBy(s, day).canChoose) throw new InputError('Your coach keeps this setting for now.', 403);
-    await sql`UPDATE companion_settings SET numbers_choice = ${i.numbers} WHERE athlete_id = ${user.id}`;
-    await log(user.id, 'client', 'numbers', { on: i.numbers });
+  // `numbers` comes from phones with an older version of the app: one switch for protein and fiber.
+  const picked = Object.entries({ macros: i.macros ?? i.numbers, calories: i.calories, fiber: i.fiber ?? i.numbers }).filter(([, v]) => v !== undefined);
+  if (picked.length) {
+    const seen = await numbersSeen(s), pick = Object.fromEntries(picked) as Partial<NumbersPick>;
+    if (!seen.canChoose || (pick.calories && !seen.offerCalories)) throw new InputError('Your coach keeps this setting for now.', 403);
+    await sql`UPDATE companion_settings SET ${sql({ ...numbersCols({ ...s, ownNumbers: { ...s.ownNumbers, ...pick } }), ...(Object.values(pick).some(Boolean) ? { numbers_noted: true } : {}) } as never)} WHERE athlete_id = ${user.id}`;
+    await log(user.id, 'client', 'numbers', pick);
+  }
+  if (i.macrosIn !== undefined) {
+    await sql`UPDATE companion_settings SET macros_in = ${i.macrosIn} WHERE athlete_id = ${user.id}`;
+    await log(user.id, 'client', 'macros_in', { in: i.macrosIn });
   }
   if (i.checkIns !== undefined) {
     await sql`UPDATE companion_settings SET check_ins_choice = ${i.checkIns} WHERE athlete_id = ${user.id}`;
@@ -288,7 +296,7 @@ export async function erase(user: User, date: string, confirm: string): Promise<
     for (const t of ['journal_entries', 'journal_foods', 'journal_weights', 'journal_notes', 'journal_sheets', 'journal_alerts', 'journal_events', 'journal_weeks']) await tx`DELETE FROM ${tx(t)} WHERE athlete_id = ${user.id}`;
     await tx`UPDATE companion_settings SET consent_at = NULL, consent_version = NULL, consent_coach_id = NULL, health = NULL, started_on = NULL,
       -- Starting over doesn't bring back an assistant that a coach switched off.
-      hold = CASE WHEN hold = ${SWITCHED_OFF} THEN hold END, numbers_choice = false WHERE athlete_id = ${user.id}`;
+      hold = CASE WHEN hold = ${SWITCHED_OFF} THEN hold END, numbers_choice = false, my_macros = false, my_calories = false, my_fiber = false, macros_in = 'grams', numbers_noted = false WHERE athlete_id = ${user.id}`;
     // In Food Assistant they set these themselves, so they go too.
     await tx`UPDATE companion_settings SET consent_backup_id = NULL, goal_band = NULL, goal_weight = NULL, height_cm = NULL, paused_at = NULL WHERE athlete_id = ${user.id} AND test`;
   });

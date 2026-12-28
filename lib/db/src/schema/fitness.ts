@@ -507,9 +507,16 @@ export const companionSettings = pgTable('companion_settings', {
   /** The designated coach: the only person who reads this journal and gets its alerts. */
   coachId: text('coach_id').references(() => athletes.id, { onDelete: 'set null' }),
   weight: boolean('weight').notNull().default(true),
-  /** Protein and fiber: 'client' = none in the first week, then their choice; 'off'; 'on'. Calories are separate and off. */
+  /**
+   * Which numbers the client sees (decision 0069): 'client' = their choice (my_*), 'off' = none, 'on' = what the coach
+   * ticked (show_*). show_macros and my_macros stay null until saved for the first time under these rules; until then
+   * companion.ts reads the older meaning, in which numbers_choice and 'on' stood for protein and fiber together.
+   */
   numbers: text('numbers').notNull().default('client'), numbersChoice: boolean('numbers_choice').notNull().default(false),
-  showCalories: boolean('show_calories').notNull().default(false),
+  showMacros: boolean('show_macros'), showCalories: boolean('show_calories').notNull().default(false), showFiber: boolean('show_fiber').notNull().default(false),
+  myMacros: boolean('my_macros'), myCalories: boolean('my_calories').notNull().default(false), myFiber: boolean('my_fiber').notNull().default(false),
+  /** Grams, or percent of the calories (macros only), and whether they have read that these are estimates. */
+  macrosIn: text('macros_in').notNull().default('grams'), numbersNoted: boolean('numbers_noted').notNull().default(false),
   checkIns: boolean('check_ins').notNull().default(true), checkInHour: integer('check_in_hour').notNull().default(19),
   /** The client's own switch for the evening email. */
   checkInsChoice: boolean('check_ins_choice').notNull().default(true),
@@ -539,7 +546,7 @@ export const companionSettings = pgTable('companion_settings', {
   adult: boolean('adult'),
   weekOn: boolean('week_on').notNull().default(true), pausedAt: timestamp('paused_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`),
+}, (t) => [index('companion_settings_coach_idx').on(t.coachId), check('companion_settings_numbers_check', sql`${t.numbers} IN ('client','off','on')`), check('companion_settings_macros_in_check', sql`${t.macrosIn} IN ('grams','percent')`),
   check('companion_settings_graph_check', sql`${t.graph} IN ('client','coach')`), check('companion_settings_goal_band_check', sql`${t.goalBand} IN ('lose','stay','gain')`), check('companion_settings_graph_colors_check', sql`${t.graphColors} IN ('green','cream')`)]);
 
 /** One line in the journal: something eaten, a note, or the evening wrap-up. */

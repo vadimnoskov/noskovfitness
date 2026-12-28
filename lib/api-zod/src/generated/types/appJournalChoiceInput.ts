@@ -7,10 +7,16 @@
  */
 import type { AppJournalChoiceInputGoal } from './appJournalChoiceInputGoal';
 import type { AppJournalChoiceInputGraphColors } from './appJournalChoiceInputGraphColors';
+import type { AppJournalChoiceInputMacrosIn } from './appJournalChoiceInputMacrosIn';
 
 export interface AppJournalChoiceInput {
   date: string;
+  /** From older versions of the app: macros and fiber together */
   numbers?: boolean;
+  macros?: boolean;
+  calories?: boolean;
+  fiber?: boolean;
+  macrosIn?: AppJournalChoiceInputMacrosIn;
   checkIns?: boolean;
   graphColors?: AppJournalChoiceInputGraphColors;
   goal?: AppJournalChoiceInputGoal;
