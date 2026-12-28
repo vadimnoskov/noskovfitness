@@ -251,6 +251,8 @@ Opening someone with 1:1 coaching shows each day with every estimate, alerts, wh
 
 ### 4.3 Settings
 
+**App use** (console, Data): who opened the app and when, from the Home Screen icon or only the browser, and who may need a hand signing in. Head coaches only. It knows visits from the day recording began (decisions 0074 and 0075).
+
 **How far ahead people can look** (console Settings, and on Program): how many days after today each program shows in the app, moving one day every day. A challenge starts at 7 days; the others show this week and the next two. The server leaves later workouts out; the console always shows the whole plan (decision 0054).
 
 - **Schedule**: training days (default Mon, Tue, Thu, Fri, Sat), default location, the variety window (how many days back the planner looks).

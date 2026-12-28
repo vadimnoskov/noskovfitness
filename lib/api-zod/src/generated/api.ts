@@ -1116,6 +1116,40 @@ export const SetAppNameResponse = zod.object({
 
 
 /**
+ * @summary Who gets into the app, how, and who seems stuck (decision 0075); head coaches only
+ */
+export const GetCoachAppUseResponse = zod.object({
+  "since": zod.string().nullable().describe('When recording began; null = nothing recorded yet'),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string().nullable(),
+  "joinedAt": zod.string().nullable(),
+  "lastOpened": zod.string().nullable(),
+  "visits": zod.int(),
+  "device": zod.string().nullable(),
+  "browser": zod.string().nullable(),
+  "way": zod.union([zod.literal('app'),zod.literal('icon'),zod.literal('browser'),zod.literal(null)]).nullable().describe('The installed app, the Home Screen icon, or only the browser'),
+  "iconOffer": zod.union([zod.literal('open'),zod.literal('not now'),zod.literal(null)]).nullable().describe('Their last answer to the Home Screen icon offer'),
+  "signedInAgain": zod.int().describe('Sign-ins after the first, last two weeks'),
+  "failed": zod.int().describe('Failed tries to sign in, last two weeks'),
+  "workouts": zod.int(),
+  "stuck": zod.union([zod.object({
+  "kind": zod.enum(['trouble', 'gone', 'quiet']),
+  "text": zod.string()
+}),zod.null()])
+})),
+  "lost": zod.array(zod.object({
+  "at": zod.string(),
+  "device": zod.string().nullable(),
+  "browser": zod.string().nullable(),
+  "icon": zod.boolean(),
+  "signup": zod.boolean().describe('On the join page (a new person), not the sign-in page')
+})).describe('Browsers where someone asked for a code in the last two weeks and nobody signed in')
+})
+
+
+/**
  * @summary How the app is used (decision 0074): works signed in or out; what may be stored is a fixed list
  */
 export const sendAppActivityBodyVisitorMin = 8;
