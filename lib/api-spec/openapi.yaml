@@ -118,7 +118,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete]
+            enum: [addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete, setHeadCoach]
       requestBody:
         required: true
         content:
@@ -857,6 +857,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LanguageInput" }
+  /fitness/app/name:
+    post:
+      operationId: setAppName
+      tags: [app]
+      summary: "Change your own first and last name (decision 0072)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
   /fitness/app/nearby-pods:
     get:
       operationId: getAppNearbyPods
@@ -3385,6 +3401,17 @@ components:
       type: string
       enum: [en, ru]
       description: "The app's language (decision 0038). Movement names and workout lines stay English."
+    NameInput:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+    NameSaved:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
     LanguageInput:
       type: object
       required: [language]

@@ -23,7 +23,7 @@ import { FOOD, FoodChoice, STATE, useCompanion } from './CompanionCard';
 
 type Member = CoachOverview['members'][number];
 type Archived = { id: string; name: string; email: string | null; phone: string | null; archivedAt: string; lastTrained: string | null; results: number; paymentDue: boolean };
-type People = { archived?: Archived[]; programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
+type People = { archived?: Archived[]; programs: { id: string; name: string; track: string; family?: boolean; members: { id: string; track: string | null; birthYear?: number | null }[] }[] };
 const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet', 'Archived'] as const;
 type Filter = (typeof FILTERS)[number];
 /** Can open the app: a password (first name + password) or an email for codes. */
@@ -132,6 +132,8 @@ function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onC
   const qc = useQueryClient();
   const me = useMe();
   const people = useGetPeople({ query: { queryKey: getGetPeopleQueryKey() } });
+  const inFamily = (people.data as People | undefined)?.programs.find((p) => p.family)?.members.find((x) => x.id === m.id);
+  const adult = !!inFamily?.birthYear && inFamily.birthYear <= new Date().getFullYear() - 18;
   const own = (people.data as People | undefined)?.programs.flatMap((p) => p.members).find((x) => x.id === m.id)?.track ?? '';
   const act = usePeopleAction();
   const pw = useSetAthletePassword();
@@ -150,6 +152,7 @@ function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onC
       <div className="sub">{m.programName === m.track ? m.programName : `${m.programName} · ${m.track}`} · {m.pod ? `pod: ${m.pod}` : 'no pod'} · last trained {lastTrained(m.daysSince).toLowerCase()}{m.pausedUntil ? ` · paused until ${niceShort(m.pausedUntil)}` : ''}</div>
       {m.phone || m.groupLink ? <div className="sub">{m.phone ? <>Phone: <a href={`tel:${m.phone}`}>{showPhone(m.phone)}</a></> : 'No phone yet'}{m.groupLink ? ' · came through the WhatsApp group link' : ''}</div> : null}
       {msg ? <div className="okbox" role="status">{msg}</div> : null}
+      <NameCard key={`name-${m.name}`} id={m.id} name={m.name} />
       <div className="card">
         <h2>Sign-in</h2>
         <div className="note">{m.hasPassword ? 'A password is set. Setting a new one signs them out on their other devices.' : m.email ? 'They sign in with a code sent to their email; a password is optional.' : 'No password or email yet: they cannot sign in to the app.'} Tell them the password in person.</div>
@@ -187,8 +190,49 @@ function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onC
         </div>
         <div className="note">Birth date, units, program and equipment are still on the old <Link href="/athletes">Athletes</Link> page.</div>
       </div>
+      {me?.user.isCoach && inFamily && m.id !== me.user.id && (m.isCoach || adult) ? <HeadCoachCard id={m.id} name={m.name.split(' ')[0]!} on={m.isCoach} /> : null}
       {me?.user.isCoach && !m.isCoach && m.billing.state !== 'family' ? <LeaveCard id={m.id} name={m.name.split(' ')[0]!} onDone={onClose} /> : null}
     </Drawer>
+  );
+}
+
+/** First and last name; the first word is the first name. */
+function NameCard({ id, name }: { id: string; name: string }) {
+  const qc = useQueryClient();
+  const act = usePeopleAction();
+  const [first, setFirst] = useState(name.split(' ')[0]!);
+  const [last, setLast] = useState(name.split(' ').slice(1).join(' '));
+  const next = `${first.trim()} ${last.trim()}`.trim();
+  return (
+    <div className="card">
+      <h2>Name</h2>
+      {name.includes(' ') ? null : <div className="note">No last name yet.</div>}
+      <form className="row" onSubmit={(e) => { e.preventDefault(); act.mutate({ action: 'editAthlete', data: { athleteId: id, firstName: first, lastName: last } }, { onSuccess: () => void qc.invalidateQueries() }); }}>
+        <input className="in" style={{ flex: 1, minWidth: 110 }} value={first} onChange={(e) => setFirst(e.target.value)} required maxLength={40} autoComplete="off" placeholder="First name" aria-label="First name" />
+        <input className="in" style={{ flex: 1, minWidth: 110 }} value={last} onChange={(e) => setLast(e.target.value)} maxLength={40} autoComplete="off" placeholder="Last name" aria-label="Last name" />
+        <button className="b t sm" type="submit" disabled={act.isPending || next === name}>Save name</button>
+      </form>
+      {act.isError ? <div className="warnbox">{errText(act.error, 'Could not save the name.')}</div> : null}
+    </div>
+  );
+}
+
+/** Full access to the console for another adult of the family (decision 0071). */
+function HeadCoachCard({ id, name, on }: { id: string; name: string; on: boolean }) {
+  const qc = useQueryClient();
+  const act = usePeopleAction();
+  const [sure, setSure] = useState(false);
+  const set = () => act.mutate({ action: 'setHeadCoach', data: { athleteId: id, on: on ? 'no' : 'yes' } }, { onSuccess: () => { setSure(false); void qc.invalidateQueries(); } });
+  return (
+    <div className="card">
+      <h2>Head coach</h2>
+      <div className="note">{on ? `${name} is a head coach: the same access as you, to every member, program and setting.` : `${name} sees only the people in the programs ${name} coaches. A head coach has the same access as you: every member, challenge and program, and also passwords, prices, archive and delete.`} Food journals stay with the coach each person agreed to.</div>
+      <div className="row">
+        {sure ? <><button className="b sm" type="button" disabled={act.isPending} onClick={set}>{on ? `Yes, take it back from ${name}` : `Yes, make ${name} a head coach`}</button><button className="b g sm" type="button" onClick={() => setSure(false)}>Cancel</button></>
+          : <button className={`b ${on ? 'g' : 't'} sm`} type="button" onClick={() => setSure(true)}>{on ? 'Take back head coach access' : `Make ${name} a head coach`}</button>}
+      </div>
+      {act.isError ? <div className="warnbox">{errText(act.error, 'Could not save.')}</div> : null}
+    </div>
   );
 }
 
@@ -327,7 +371,8 @@ function AddMember({ onClose, onAdded }: { onClose: () => void; onAdded: (id: st
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const data: Record<string, string> = {};
-    for (const k of ['name', 'sex', 'birthDate', 'units', 'program']) data[k] = String(f.get(k) ?? '');
+    data.name = `${String(f.get('first') ?? '').trim()} ${String(f.get('last') ?? '').trim()}`.trim();
+    for (const k of ['sex', 'birthDate', 'units', 'program']) data[k] = String(f.get(k) ?? '');
     act.mutate({ action: 'addAthlete', data }, {
       onSuccess: (r) => {
         qc.invalidateQueries({ queryKey: getGetCoachOverviewQueryKey({ date: localToday() }) });
@@ -339,8 +384,9 @@ function AddMember({ onClose, onAdded }: { onClose: () => void; onAdded: (id: st
   return (
     <Drawer title="Add member" onClose={onClose}>
       <form className="card" onSubmit={submit}>
-        <label className="f">Name <input className="in" name="name" required placeholder="First and last name" /></label>
-        <div className="note">They sign in with their first name, so it must be different from everyone else's.</div>
+        <label className="f">First name <input className="in" name="first" required maxLength={40} /></label>
+        <label className="f">Last name <input className="in" name="last" required maxLength={40} /></label>
+        <div className="note">With a password they sign in with their first name, or with both names if someone else has the same first name.</div>
         <label className="f">Sex (for Rx loads) <select className="in" name="sex" required defaultValue="female"><option value="female">Female</option><option value="male">Male</option></select></label>
         <label className="f">Birth date <input className="in" type="date" name="birthDate" /></label>
         <label className="f">Units <select className="in" name="units" defaultValue="lb"><option value="lb">lb</option><option value="kg">kg</option></select></label>

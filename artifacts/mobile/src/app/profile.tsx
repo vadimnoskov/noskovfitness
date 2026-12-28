@@ -15,6 +15,7 @@ import { useI18n } from '@/lib/i18n';
 import { InviteCard } from '@/components/invite-card';
 import { DetailsCard } from '@/components/details-card';
 import { updatePublishedAt } from '@/lib/app-update';
+import { NameCard } from '@/components/name-card';
 import { ParkCard } from '@/components/park-card';
 import { useClockStyle, type ClockStyle } from '@/lib/clock-style';
 import { refreshPodUnread, setPodNotify, setShareBests, usePodUnread } from '@/lib/pod-unread';
@@ -74,7 +75,7 @@ export default function Profile() {
         </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, color: c.ink }}>{name}</Text>
-          <Small>{me?.user.isCoach ? t('Coach') : t('Family and staff')}</Small>
+          <Small>{me?.user.isCoach ? t('Coach') : me?.membership.state === 'family' ? t('Family and staff') : t('Member')}</Small>
           {me?.photos ? (
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => void changePhoto()} style={{ minHeight: 32, justifyContent: 'center' }}>
@@ -105,6 +106,8 @@ export default function Profile() {
           <Button kind="quiet" title={t('Show me how')} onPress={() => router.push('/home-icon')} />
         </Card>
       ) : null}
+
+      <NameCard key={name} />
 
       <Card>
         <H2>{t('Language')}</H2>

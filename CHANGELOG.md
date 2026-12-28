@@ -6,6 +6,19 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Last names (decision 0072)
+
+- Sign-up asks for a first and a last name. Whoever signed up with only a first name is asked once on Today, and anyone can change their name in Profile.
+- Members → a person → Name: coaches can add or fix it. Add member has both fields.
+- The challenge board shows the whole name, like the pod already does.
+- Profile said "Family and staff" under every member's name; it now says "Member" for members.
+- Signing in with a first name and password still works after a last name is added. If two people with a password share a first name, they type both names.
+
+### More than one head coach (decision 0071)
+
+- Members → an adult of the family → **Make … a head coach**: the same access as Vadim, so Olga sees every member, also those of the January challenge. It can be taken back.
+- Saving a challenge's program on the old Athletes page can no longer change its track.
+
 ### Archive and delete people
 
 - Members → a person: **Archive** takes someone who stopped paying out of Members, their pod and challenge boards, with their history kept; **Delete for good** is for test accounts (type DELETE). Members → Archived lists the archived, with Bring back (decision 0070).

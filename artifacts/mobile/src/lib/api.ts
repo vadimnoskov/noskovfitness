@@ -76,6 +76,7 @@ export const api = {
   details: () => call<DetailView>('/app/details'),
   setDetails: (levels: Partial<Record<'warmUp' | 'stimulus' | 'plan', DetailLevel | null>> | null) => call<DetailView>('/app/details', { method: 'POST', body: JSON.stringify({ levels }) }),
   setLanguage: (language: 'en' | 'ru') => call<{ language: 'en' | 'ru' }>('/app/language', { method: 'POST', body: JSON.stringify({ language }) }),
+  setName: (firstName: string, lastName: string) => post<{ name: string }>('/app/name', { firstName, lastName }),
   deleteAccount: (confirm: string) => call<{ ok: true }>('/app/delete-account', { method: 'POST', body: JSON.stringify({ confirm }) }),
   saveIntake: (input: IntakeInput) => call<IntakeSaved>('/app/intake', { method: 'POST', body: JSON.stringify(input) }),
   setPhoto: (photo: string | null) => call<{ photo: string | null }>('/app/photo', { method: 'POST', body: JSON.stringify({ photo }) }),

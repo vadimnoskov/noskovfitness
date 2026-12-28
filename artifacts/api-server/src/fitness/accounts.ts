@@ -9,6 +9,7 @@ import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash } from 'no
 import { promisify } from 'node:util';
 import { sql } from '@workspace/fitness-db';
 import type { LoadProfile } from '@workspace/fitness-core';
+import { InputError } from './logging';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: { N: number; r: number; p: number }) => Promise<Buffer>;
 const PARAMS = { N: 16384, r: 8, p: 1 };
@@ -50,9 +51,37 @@ const toUser = (r: Record<string, unknown>): User => ({
   language: r.language === 'ru' ? 'ru' : 'en', ...(r.archived_at ? { archived: true } : {}),
 });
 
+/**
+ * Who a typed name means at sign-in: the full name, or the first name when only one person with a password has it (so
+ * adding someone's last name doesn't change how they sign in). Two people sharing a first name type the full name.
+ */
 export async function findAthleteByName(name: string) {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE lower(name) = lower(${name.trim()}) ORDER BY (archived_at IS NULL) DESC, (password_hash IS NOT NULL) DESC, is_coach DESC LIMIT 1`;
+  const typed = name.trim().replace(/\s+/g, ' ').toLowerCase();
+  const rows = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language, lower(name) = ${typed} AS exact, archived_at IS NULL AS active FROM athletes
+    WHERE lower(name) = ${typed} OR lower(split_part(name, ' ', 1)) = ${typed}
+    ORDER BY exact DESC, active DESC, (password_hash IS NOT NULL) DESC, is_coach DESC`;
+  const byFirst = rows.filter((r) => r.active && (r.password_hash || r.is_coach));
+  // A full name counts only with a way in, so a member called just "Olga" (email sign-in) can't stand before Olga Noskova.
+  const r = rows.find((x) => x.exact && x.password_hash) ?? (byFirst.length === 1 ? byFirst[0] : undefined) ?? rows.find((x) => x.exact);
   return r ? { user: toUser(r), passwordHash: (r.password_hash as string | null) ?? null } : undefined;
+}
+
+const part = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+/** Changes someone's name: first and last, kept as one "First Last". Their own program of one is named after them, so it follows. */
+export async function setName(athleteId: string, firstName: unknown, lastName: unknown): Promise<{ name: string }> {
+  const first = part(firstName), last = part(lastName), name = `${first} ${last}`.trim();
+  if (first.length < 2 || !/\p{L}/u.test(first)) throw new InputError('Enter the first name.');
+  if (last && !/\p{L}/u.test(last)) throw new InputError('Check the last name.');
+  if (name.length > 60) throw new InputError('That name is too long.');
+  const [me] = await sql`SELECT name, password_hash IS NOT NULL AS pw FROM athletes WHERE id = ${athleteId}`;
+  if (!me) throw new InputError('Person not found.', 404);
+  if (me.pw && (await sql`SELECT 1 FROM athletes WHERE id <> ${athleteId} AND password_hash IS NOT NULL AND lower(name) = lower(${name})`).length) throw new InputError('Someone else signs in with that name. Make it a little different.');
+  await sql.begin(async (tx) => {
+    await tx`UPDATE groups g SET name = ${name} WHERE g.name = ${me.name as string} AND g.track NOT IN ('minimal', 'challenge') AND EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.athlete_id = ${athleteId})
+      AND NOT EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.athlete_id <> ${athleteId})`;
+    await tx`UPDATE athletes SET name = ${name} WHERE id = ${athleteId}`;
+  });
+  return { name };
 }
 
 export async function getAthlete(id: string): Promise<User | undefined> {
@@ -61,7 +90,7 @@ export async function getAthlete(id: string): Promise<User | undefined> {
 }
 
 export async function getCoach(): Promise<User | undefined> {
-  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE is_coach ORDER BY id LIMIT 1`;
+  const [r] = await sql`SELECT id, name, sex, units, is_coach, can_log_for_others, password_hash, load_profile AS a_load, photo, language FROM athletes WHERE is_coach ORDER BY (id = 'vadim') DESC, id LIMIT 1`;
   return r ? toUser(r) : undefined;
 }
 

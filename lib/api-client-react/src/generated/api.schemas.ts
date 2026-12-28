@@ -2338,6 +2338,15 @@ export interface AppUser {
   language?: AppLanguage;
 }
 
+export interface NameInput {
+  firstName: string;
+  lastName: string;
+}
+
+export interface NameSaved {
+  name: string;
+}
+
 export interface LanguageInput {
   language: AppLanguage;
 }

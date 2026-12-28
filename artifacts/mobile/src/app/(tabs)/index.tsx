@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useLive, cached, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
+import { LastNameCard } from '@/components/name-card';
 import { InviteCard } from '@/components/invite-card';
 import { IconOfferSheet } from '@/components/icon-offer-sheet';
 import { KeepGoingCard } from '@/components/keep-going-card';
@@ -121,6 +122,7 @@ function Today() {
       <IconOfferSheet />
 
       {date === today ? <KeepGoingCard /> : null}
+      {date === today ? <LastNameCard /> : null}
       {date === today && me?.features.foodOffer === 'card' ? <FoodOfferCard /> : null}
 
       {me?.pausedUntil && date === today ? (
