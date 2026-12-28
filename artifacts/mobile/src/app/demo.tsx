@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { track } from '@/lib/activity';
 import { fonts } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
 
@@ -18,6 +19,12 @@ export default function Demo() {
     player.play();
     return () => sub.remove();
   }, [player]);
+  // How long a demo is watched, by movement (decision 0074).
+  useEffect(() => {
+    const at = Date.now(), movement = name ?? 'Demo';
+    track('demo_open', { movement, from: 'workout' });
+    return () => track('demo_close', { movement }, Date.now() - at);
+  }, [name]);
   const toggle = () => { held.current = !paused; if (paused) player.play(); else player.pause(); setPaused(!paused); };
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>

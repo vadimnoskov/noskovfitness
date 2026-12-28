@@ -74,6 +74,7 @@ On a phone the menu folds into the ☰ button at the top right; your own setting
 | `equipment_profiles` | Locations (gym, home garage) with their equipment and weights. |
 | `measurements` | Bodyweight and the five work-formula heights (and older body measurements), by date. |
 | `athlete_versions`, `coaching_notes`, `plan_edits`, `warm_up_templates` | Per-person versions (the coach's weights and the standard-workout switch), cached AI notes, the coach's plan edits, saved warm-ups. |
+| `app_visits`, `app_events` | How the app is used (decision 0074): one row per visit, one per screen, workout, card or problem. Nothing typed, eaten or weighed. Kept a year; deleted with the account. |
 | `knowledge_state`, `knowledge_events`, `knowledge_questions`, `knowledge_teachings`, `coach_cards` | Chalkboard: the coach's statuses and notes on cards, the change log, questions asked, teachings and the coach's own cards. |
 
 ### 2.3 How changes reach the app

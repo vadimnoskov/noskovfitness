@@ -1,5 +1,6 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { cardAction, useCardShown } from '@/lib/activity';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, P } from '@/components/ui';
 import { AppIconTile } from '@/components/app-icon-tile';
@@ -11,7 +12,11 @@ export function IconOfferSheet() {
   const { c } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
-  const { show, notNow, showMe } = useIconOffer();
+  const offer = useIconOffer();
+  const show = offer.show;
+  useCardShown('app icon', show);
+  const notNow = () => { cardAction('app icon', 'not now'); offer.notNow(); };
+  const showMe = () => { cardAction('app icon', 'open'); offer.showMe(); };
   if (!show) return null;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={notNow}>

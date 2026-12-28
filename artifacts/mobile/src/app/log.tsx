@@ -1,10 +1,11 @@
 import { noteWorkoutLogged } from '@/lib/app-icon';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useScreenOn } from '@/lib/keep-awake';
 import type { AppChallengeLogged, LiftSet, LogResultInput } from '@workspace/api-zod';
 import { ChallengeLogged } from '@/components/challenge';
+import { track } from '@/lib/activity';
 import { logTarget } from '@/lib/log-target';
 import { useAuth } from '@/lib/auth';
 import { newClientId, submit } from '@/lib/outbox';
@@ -95,6 +96,15 @@ export default function Log() {
   const type = t.log.scoreType;
   const cap = t.log.capMin;
 
+  // Opened, saved or left without saving (decision 0074).
+  const logged = useRef(false);
+  const workout = t?.workoutId;
+  useEffect(() => {
+    if (!workout) return;
+    track('log_open', { workout, from: ed ? 'edit' : pre ? 'clock' : 'card', edit: !!ed });
+    return () => { if (!logged.current) track('log_left', { workout }); };
+  }, [workout]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const save = async () => {
     setError(null);
     const timeSec = (num(min) ?? 0) * 60 + (num(sec) ?? 0) || undefined;
@@ -121,6 +131,8 @@ export default function Log() {
       });
       if (own && !ed) void noteWorkoutLogged();
       if (plan) clearDraft(t);
+      logged.current = true;
+      track('log_saved', { workout: t.workoutId, offline: out === 'queued', edit: !!ed });
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }

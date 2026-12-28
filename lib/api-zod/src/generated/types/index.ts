@@ -6,6 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './activityEvent';
+export * from './activityEventDetail';
+export * from './activityInput';
+export * from './activityInputPlatform';
+export * from './activitySaved';
 export * from './appBalance';
 export * from './appBalanceBand';
 export * from './appBalanceColors';

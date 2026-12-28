@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { markJustJoined } from '@/lib/invite-prompt';
 import { saveToken } from '@/lib/storage';
 import { Linking, Platform } from 'react-native';
+import { track } from '@/lib/activity';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -28,6 +29,11 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Which step someone reached (decision 0074), never what they typed.
+  const form = invite ? 'signup' : 'signin';
+  const step = !sent ? 'email' : sent.isNew ? 'name and code' : 'code';
+  useEffect(() => { track('form', { form, step }); }, [form, step]);
+
   const send = async () => {
     setBusy(true); setError(null);
     try { setSent(await api.emailCode({ email: email.trim(), ...(invite ? { invite } : {}) })); setCode(''); }
@@ -37,6 +43,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
     setBusy(true); setError(null);
     try {
       const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: `${first.trim()} ${last.trim()}`, phone: phone.trim(), sex: sex ?? 'female' } : {}) });
+      track('form', { form, step: s.checkoutUrl ? 'to card page' : 'done' });
       // Someone new from an invite link: show "Invite a friend" once after they're in.
       if (invite && sent?.isNew) await markJustJoined().catch(() => undefined);
       // Joined through a challenge: card details on Stripe's page next (free until the challenge's trial date), then

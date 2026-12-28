@@ -3,6 +3,7 @@
  * on the server that would break the app shows up as a type error here.
  */
 import { Platform } from 'react-native';
+import { setSender, track } from './activity';
 import { currentLang } from './i18n';
 import type { AppFoodTestStart, AppFoodTestStep, AppWeekAnswer, AppCoachThread, AppCoachMessage, AppHistory, AppProgress, AppPod, AppPodPost, AppPodCheerState, AppPodComment, AppPodUnread, PodNotify, AppLogResultOutput, AppMe, AppSession, AppToday, AppWorkout, LogResultInput, AppIntake, IntakeInput, IntakeSaved, PauseStatus, PauseInput, EmailCodeInput, EmailCodeSent, EmailLoginInput, InviteInfo, MyInvite, AppMembership, AppNearbyPods, NearbyPodsInput, AppChallengeBoard, DetailLevel, DetailView, AppJournal, AppJournalEntry, AppJournalEntryInput, AppJournalEntryChange, AppJournalEntryChanged, AppJournalStart, AppJournalWrapInput, AppJournalWeightInput, AppJournalChoiceInput, AppJournalNoteAnswer } from '@workspace/api-zod';
 
@@ -30,24 +31,40 @@ let onSignedOut: (() => void) | null = null;
 export const setToken = (t: string | null) => { token = t; };
 export const setSignedOutHandler = (fn: (() => void) | null) => { onSignedOut = fn; };
 
+/** Longer than this and people notice. The food assistant's reading takes long by nature. */
+const SLOW_MS = 4000;
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) };
   if (token) headers.authorization = `Bearer ${token}`;
   // Server messages (errors, coaching text) in the app's language (decision 0038).
   headers['accept-language'] = currentLang();
+  const asked = Date.now();
   let res: Response;
   try {
     res = await fetch(`${apiBase()}/api/fitness${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
   } catch {
+    track('offline', { path }, Date.now() - asked);
     throw new ApiError(currentLang() === 'ru' ? 'Нет связи с Noskov Fitness. Проверь интернет.' : "Can't reach Noskov Fitness. Check your connection.", 0);
   }
   const body = await res.json().catch(() => ({}));
+  if (Date.now() - asked > SLOW_MS && path !== '/app/journal/think') track('slow', { path }, Date.now() - asked);
   if (!res.ok) {
+    track('error', { path, status: res.status });
     if (res.status === 401 && token && path !== '/app/login') onSignedOut?.();
     throw new ApiError((body as { error?: string }).error ?? (currentLang() === 'ru' ? `Что-то пошло не так (${res.status}).` : `Something went wrong (${res.status}).`), res.status);
   }
   return body as T;
 }
+
+// How the app is used (decision 0074). Not through call(): a failure here is nobody's problem and isn't recorded itself.
+setSender(async (body) => {
+  try {
+    const res = await fetch(`${apiBase()}/api/fitness/app/activity`, { method: 'POST', keepalive: true, body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+    return res.ok ? 'ok' : res.status >= 500 ? 'later' : 'drop';
+  } catch { return 'later'; }
+});
 
 const post = <T>(path: string, body: object) => call<T>(path, { method: 'POST', body: JSON.stringify(body) });
 

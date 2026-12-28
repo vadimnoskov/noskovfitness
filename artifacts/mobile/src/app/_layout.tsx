@@ -17,6 +17,7 @@ import { Platform } from 'react-native';
 import { ThemeProvider, useTheme, fonts } from '@/lib/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { flush } from '@/lib/outbox';
+import { useActivity } from '@/lib/activity';
 import { useWebUpdates } from '@/lib/web-update';
 import { useAppUpdates } from '@/lib/app-update';
 import { Loading } from '@/components/ui';
@@ -34,6 +35,7 @@ function Gate() {
   useEffect(() => { if (saved && saved !== lang) setLang(saved); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const segments = useSegments();
   const router = useRouter();
+  useActivity(segments, ready);
   useWebUpdates();
   useAppUpdates(segments[0]);
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg); }, [c.bg]);

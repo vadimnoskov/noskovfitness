@@ -2,6 +2,7 @@
  * Food Assistant (decisions 0057, 0060 and 0063): the card on Today, the start they do by
  * themselves, "Your week", and the screens for when it isn't running. The Food tab itself is the same as for everyone.
  */
+import { cardAction, useCardShown } from '@/lib/activity';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -40,14 +41,15 @@ export function FoodOfferCard() {
   const { t } = useI18n();
   const router = useRouter();
   const { step, busy, error } = useStep();
+  useCardShown('food', true);
   return (
     <Card tone="teal">
       <H2>{t('Your personal food assistant is here')}</H2>
       <P>{t('Tell it what you ate, or send a photo. It keeps the record and shows your balance in colors.')}</P>
       <P>{t('It is new and free while we test it. You find it any time under Food.')}</P>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title={t('Take a look')} style={{ flex: 1 }} disabled={!!busy} onPress={() => router.push('/journal')} />
-        <Button title={t('Not now')} kind="quiet" style={{ flex: 1 }} busy={busy === 'not_now'} disabled={!!busy} onPress={() => void step('not_now')} />
+        <Button title={t('Take a look')} style={{ flex: 1 }} disabled={!!busy} onPress={() => { cardAction('food', 'open'); router.push('/journal'); }} />
+        <Button title={t('Not now')} kind="quiet" style={{ flex: 1 }} busy={busy === 'not_now'} disabled={!!busy} onPress={() => { cardAction('food', 'not now'); void step('not_now'); }} />
       </View>
       {error ? <ErrorNote message={error} /> : null}
     </Card>

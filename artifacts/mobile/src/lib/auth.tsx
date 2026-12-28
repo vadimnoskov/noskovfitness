@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AppMe } from '@workspace/api-zod';
 import { api, ApiError, setSignedOutHandler, setToken } from './api';
+import { endVisit, flushActivity } from './activity';
 import { loadToken, saveToken } from './storage';
 
 type Auth = { ready: boolean; me: AppMe | null; error: string | null; signIn: (name: string, password: string) => Promise<void>; signOut: () => Promise<void>; refresh: () => Promise<void>; signInWithToken: (token: string) => Promise<void> };
@@ -12,7 +13,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<AppMe | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const clear = useCallback(async () => { setToken(null); await saveToken(null); setMe(null); }, []);
+  const clear = useCallback(async () => { setToken(null); await saveToken(null); setMe(null); endVisit(); }, []);
   const refresh = useCallback(async () => {
     try { setMe(await api.me()); setError(null); }
     catch (e) { if (e instanceof ApiError && e.status === 401) await clear(); else setError((e as Error).message); }
@@ -35,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
   // Email-code sign-in returns a token directly.
   const signInWithToken = useCallback(async (token: string) => { setToken(token); await saveToken(token); await refresh(); }, [refresh]);
-  const signOut = useCallback(async () => { await api.logout().catch(() => undefined); await clear(); }, [clear]);
+  const signOut = useCallback(async () => { await flushActivity(); await api.logout().catch(() => undefined); await clear(); }, [clear]);
 
   return <AuthContext.Provider value={{ ready, me, error, signIn, signOut, refresh, signInWithToken }}>{children}</AuthContext.Provider>;
 }

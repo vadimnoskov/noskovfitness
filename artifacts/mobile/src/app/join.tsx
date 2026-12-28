@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { InviteInfo } from '@workspace/api-zod';
+import { cameWithInvite } from '@/lib/activity';
 import { api } from '@/lib/api';
 import { Button, Card, H1, Loading, P, Screen, Small } from '@/components/ui';
 import { EmailSignIn } from '@/components/email-sign-in';
@@ -54,6 +55,7 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!i) { setError(t('This link is missing its invite code.')); return; }
+    cameWithInvite(i);
     api.inviteInfo(i).then(setInfo).catch((e) => setError((e as Error).message));
   }, [i]);
   if (!info && !error) return <Loading />;
