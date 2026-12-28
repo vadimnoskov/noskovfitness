@@ -76,6 +76,8 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0068](0068-console-on-a-phone.md) | The console on a phone | 2026-12-27 |
 | [0069](0069-macros-calories-fiber.md) | Macros, calories and fiber in Food, for who wants them | 2026-12-27 |
 | [0070](0070-archive-and-delete-people.md) | Archive and delete people in the console | 2026-12-27 |
+| [0071](0071-second-head-coach.md) | More than one head coach | 2026-12-27 |
+| [0072](0072-last-names.md) | Last names | 2026-12-27 |
 
 ## Template
 

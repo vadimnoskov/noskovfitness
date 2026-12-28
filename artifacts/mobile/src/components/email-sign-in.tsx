@@ -10,7 +10,7 @@ import { Button, Field, P, Seg, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Email, then a 6-digit code (decision 0033). Someone new (only with an invite) also gives a name, a mobile phone
+ * Email, then a 6-digit code (decision 0033). Someone new (only with an invite) also gives a first and last name, a mobile phone
  * (decision 0048) and which standard weights
  * to show (women's or men's Rx).
  */
@@ -21,7 +21,8 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ isNew: boolean; devCode?: string } | null>(null);
   const [code, setCode] = useState('');
-  const [name, setName] = useState('');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
   const [phone, setPhone] = useState('');
   const [sex, setSex] = useState<'female' | 'male' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const check = async () => {
     setBusy(true); setError(null);
     try {
-      const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: name.trim(), phone: phone.trim(), sex: sex ?? 'female' } : {}) });
+      const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: `${first.trim()} ${last.trim()}`, phone: phone.trim(), sex: sex ?? 'female' } : {}) });
       // Someone new from an invite link: show "Invite a friend" once after they're in.
       if (invite && sent?.isNew) await markJustJoined().catch(() => undefined);
       // Joined through a challenge: card details on Stripe's page next (free until the challenge's trial date), then
@@ -66,14 +67,18 @@ export function EmailSignIn({ invite }: { invite?: string }) {
       </View>
     );
   }
-  const ready = code.replace(/\D/g, '').length === 6 && (!sent.isNew || (name.trim().length >= 2 && phone.replace(/\D/g, '').length >= 8 && !!sex));
+  const ready = code.replace(/\D/g, '').length === 6 && (!sent.isNew || (first.trim().length >= 2 && last.trim().length >= 1 && phone.replace(/\D/g, '').length >= 8 && !!sex));
   return (
     <View style={{ gap: 12 }}>
       <P>{t('We sent a 6-digit code to')} <Text style={{ fontFamily: fonts.bold }}>{email.trim()}</Text>. {t('It works for 10 minutes.')}</P>
       {sent.devCode ? <Small>{t('Test server, email not set up: the code is {code}', { code: sent.devCode })}</Small> : null}
       {sent.isNew ? (
         <>
-          <Field label={t('Your name')} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
+          <Field label={t('First name')} value={first} onChangeText={setFirst} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" maxLength={30} />
+          <View style={{ gap: 6 }}>
+            <Field label={t('Last name')} value={last} onChangeText={setLast} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" maxLength={29} />
+            <Small>{t('Your coaches and your pod see your name.')}</Small>
+          </View>
           <View style={{ gap: 6 }}>
             <Field label={t('Mobile phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="561-555-0123" />
             <Small>{t('So Olga can reach you. Only your coaches see it.')}</Small>

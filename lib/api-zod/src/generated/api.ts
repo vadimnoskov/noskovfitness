@@ -81,7 +81,7 @@ export const GetPeopleResponse = zod.record(zod.string(), zod.unknown())
  * @summary Coach - add or change an athlete, a program or a location
  */
 export const PeopleActionParams = zod.object({
-  "action": zod.enum(['addAthlete', 'editAthlete', 'editProgram', 'saveLocation', 'importHistory', 'scheduleStarter', 'saveScreen', 'clearStarter', 'savePercentiles', 'rateSkill', 'archiveAthlete', 'restoreAthlete', 'deleteAthlete'])
+  "action": zod.enum(['addAthlete', 'editAthlete', 'editProgram', 'saveLocation', 'importHistory', 'scheduleStarter', 'saveScreen', 'clearStarter', 'savePercentiles', 'rateSkill', 'archiveAthlete', 'restoreAthlete', 'deleteAthlete', 'setHeadCoach'])
 })
 
 export const PeopleActionBody = zod.record(zod.string(), zod.union([zod.string(),zod.array(zod.string())]))
@@ -1099,6 +1099,19 @@ export const SetAppLanguageBody = zod.object({
 
 export const SetAppLanguageResponse = zod.object({
   "language": zod.enum(['en', 'ru']).describe('The app\'s language (decision 0038). Movement names and workout lines stay English.')
+})
+
+
+/**
+ * @summary Change your own first and last name (decision 0072)
+ */
+export const SetAppNameBody = zod.object({
+  "firstName": zod.string(),
+  "lastName": zod.string()
+})
+
+export const SetAppNameResponse = zod.object({
+  "name": zod.string()
 })
 
 

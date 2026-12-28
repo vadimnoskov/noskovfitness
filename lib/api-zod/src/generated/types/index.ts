@@ -411,6 +411,8 @@ export * from './memberZipInput';
 export * from './memberZipSaved';
 export * from './myInvite';
 export * from './myInviteChallenge';
+export * from './nameInput';
+export * from './nameSaved';
 export * from './nearbyPodsInput';
 export * from './nearbyPodsInputAction';
 export * from './newWorkoutInput';
