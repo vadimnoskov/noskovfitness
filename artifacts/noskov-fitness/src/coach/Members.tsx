@@ -93,20 +93,20 @@ export default function Members() {
           </div>
           <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
           <div className="card scroll">
-            <table className="t">
+            <table className="t cards">
               <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>ZIP</th><th>Last trained</th><th>Membership</th><th>Food</th><th>Sign-in</th></tr></thead>
               <tbody>
                 {list.map((m) => (
                   <tr key={m.id} className="click" tabIndex={0} onClick={() => navigate(`/members?m=${m.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/members?m=${m.id}`); }}>
                     <td><b>{m.name}</b>{m.isCoach ? <span className="note"> · coach</span> : null}{m.groupLink ? <div className="note">WhatsApp group</div> : null}</td>
-                    <td>{m.programName}</td>
+                    <td className="wide-only">{m.programName}</td>
                     <td>{m.track === 'Minimal Equipment' ? <span className="pill p-te">Minimal Equipment</span> : m.track}</td>
-                    <td>{m.pod ?? <span className="note">none</span>}</td>
-                    <td>{m.zip ? <span title={m.area || undefined}>{m.zip}</span> : <span className="note">–</span>}</td>
-                    <td>{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
+                    <td data-l="Pod">{m.pod ?? <span className="note">none</span>}</td>
+                    <td className="wide-only">{m.zip ? <span title={m.area || undefined}>{m.zip}</span> : <span className="note">–</span>}</td>
+                    <td className="end">{m.pausedUntil ? <span className="pill p-te">Paused until {niceShort(m.pausedUntil)}</span> : m.isCoach || (m.daysSince !== null && m.daysSince < 4) ? lastTrained(m.daysSince) : <span className="pill p-or">{lastTrained(m.daysSince)}</span>}</td>
                     <td><MembershipCell m={m} /></td>
-                    <td><FoodCell p={food?.people.find((p) => p.id === m.id)} /></td>
-                    <td>{m.email ? 'Email' : m.hasPassword ? 'Password' : <span className="pill p-or">Not yet</span>}</td>
+                    <td className="wide-only"><FoodCell p={food?.people.find((p) => p.id === m.id)} /></td>
+                    <td data-l="Sign-in" className={m.email || m.hasPassword ? 'wide-only' : undefined}>{m.email ? 'Email' : m.hasPassword ? 'Password' : <span className="pill p-or">Not yet</span>}</td>
                   </tr>
                 ))}
                 {!list.length ? <tr><td colSpan={9} className="note">No one here.</td></tr> : null}

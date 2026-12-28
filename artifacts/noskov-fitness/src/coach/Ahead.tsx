@@ -52,5 +52,5 @@ export function DaysAheadCard() {
 export function DaysAheadLine({ ids }: { ids: string[] }) {
   const rows = usePrograms().data?.programs.filter((p) => ids.includes(p.id)) ?? [];
   if (!rows.length) return null;
-  return <div className="row note"><span>People see ahead in the app:</span>{rows.map((p) => <label key={p.id} className="row">{rows.length > 1 ? p.name : ''} <AheadSelect p={p} /></label>)}</div>;
+  return <div className="row note wide-only"><span>People see ahead in the app:</span>{rows.map((p) => <label key={p.id} className="row">{rows.length > 1 ? p.name : ''} <AheadSelect p={p} /></label>)}</div>;
 }

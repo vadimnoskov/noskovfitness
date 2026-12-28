@@ -92,16 +92,16 @@ function Overview({ id, onEdit }: { id: string; onEdit: (c: CoachChallenge) => v
         <div className="row sp"><h2>People and counts</h2><button className="b g sm" type="button" onClick={() => setAdding(true)}>Add people</button></div>
         {!c.people.length ? <p className="note">Nobody yet. Share the invite link.</p> : (
           <div className="scroll">
-            <table className="t">
+            <table className="t cards">
               <thead><tr><th>Name</th>{c.weeks.map((w, i) => <th key={w.start}>Week {i + 1}<div className="note">{shortDay(w.start)}</div></th>)}<th>Total</th><th>Extras</th><th>Joined</th><th /></tr></thead>
               <tbody>
                 {c.people.map((p) => (
                   <tr key={p.athleteId}>
                     <td><b>{p.name}</b>{p.count >= c.goal ? <span className="pill p-te" style={{ marginLeft: 6 }}>Finished</span> : null}</td>
-                    {p.weeks.map((n, i) => <td key={i}><span className="ch-dots" aria-label={`${n} of ${c.perWeek}`}>{Array.from({ length: c.perWeek }, (_, k) => <i key={k} className={k < n ? 'on' : ''} />)}</span></td>)}
-                    <td><b>{p.count}</b> / {c.goal}</td>
-                    <td className="note">{p.extras || '–'}</td>
-                    <td className="note">{shortDay(p.joinedAt)} · {p.via === 'group' ? 'WhatsApp group' : p.via === 'friend' ? 'friend' : p.via === 'link' ? 'link' : 'added'}</td>
+                    {p.weeks.map((n, i) => <td key={i} data-l={`Week ${i + 1}`}><span className="ch-dots" aria-label={`${n} of ${c.perWeek}`}>{Array.from({ length: c.perWeek }, (_, k) => <i key={k} className={k < n ? 'on' : ''} />)}</span></td>)}
+                    <td className="end"><b>{p.count}</b> / {c.goal}</td>
+                    <td className="note" data-l="Extras">{p.extras || '–'}</td>
+                    <td className="note" data-l="Joined">{shortDay(p.joinedAt)} · {p.via === 'group' ? 'WhatsApp group' : p.via === 'friend' ? 'friend' : p.via === 'link' ? 'link' : 'added'}</td>
                     <td><button className="b g sm" type="button" onClick={() => { if (window.confirm(`Take ${p.name} out of the challenge? They stay in its pod and program until you move them.`)) void act({ id, action: 'remove', athleteId: p.athleteId }); }}>Remove</button></td>
                   </tr>
                 ))}

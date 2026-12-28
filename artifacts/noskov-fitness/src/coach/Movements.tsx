@@ -98,7 +98,7 @@ export default function MovementsScreen() {
         <ClipGrid clips={clipView.filter((x) => !words || x.title.toLowerCase().includes(words))} head={head} onEdit={(clip) => setClipEdit({ mode: 'edit', clip })} />
       ) : !rows.length ? <p className="sub">No movements here.{head && words ? ' If the app should know it, use "Add a movement".' : ''}</p> : view === 'list' ? (
         <div className="card scroll" style={{ padding: '4px 10px' }}>
-          <table className="t mv-t">
+          <table className="t mv-t cards">
             <thead><tr><th>Clip</th><th>Movement</th><th>Type</th><th>Counted in</th><th>Workouts</th><th>Next in plan</th><th><span className="mv-sr">Edit</span></th></tr></thead>
             <tbody>{rows.slice(0, shown).map((m) => {
               const f = fams.get(m.familyId)!, clip = m.clip ? clips.get(m.clip) : undefined;
@@ -106,8 +106,8 @@ export default function MovementsScreen() {
                 <tr key={m.key}>
                   <td>{clip?.poster ? <img className="mv-thumb" src={clip.poster} alt="" loading="lazy" /> : <span className={`mv-thumb ${clip ? 'has' : 'no'}`}>{clip ? '▶' : 'no clip'}</span>}</td>
                   <td><b>{m.name}</b><div className="note">{[m.key !== f.id && f.name !== m.name ? `Version of ${f.name}` : '', f.own ? 'Added by the coach' : '', f.spellings.length ? `Also reads: ${f.spellings.join(', ')}` : ''].filter(Boolean).join(' · ')}</div></td>
-                  <td>{TYPES[m.modality]}</td><td>{UNITS.find(([k]) => k === m.unit)?.[1]}</td><td>{m.workouts || '–'}</td><td>{m.next ? shortDay(m.next) : '–'}</td>
-                  <td style={{ textAlign: 'right' }}><button className="b g sm" type="button" aria-label={`${head ? 'Edit' : 'Open'} ${m.name}`} onClick={() => { setSaved(null); setEdit(m); }}>{head ? 'Edit' : 'Open'}</button></td>
+                  <td>{TYPES[m.modality]}</td><td>{UNITS.find(([k]) => k === m.unit)?.[1]}</td><td data-l="Workouts">{m.workouts || '–'}</td><td data-l="Next">{m.next ? shortDay(m.next) : '–'}</td>
+                  <td className="end" style={{ textAlign: 'right' }}><button className="b g sm" type="button" aria-label={`${head ? 'Edit' : 'Open'} ${m.name}`} onClick={() => { setSaved(null); setEdit(m); }}>{head ? 'Edit' : 'Open'}</button></td>
                 </tr>
               );
             })}</tbody>
