@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### App use (decision 0075)
+
+- New console page, Data → App use: when each member last opened the app, from the Home Screen icon or only the browser, on which phone, and how often signing in went wrong. People who may need a hand are on top.
+- It also lists phones where someone asked for a code and never got in.
+
 ### How the app is used (decision 0074)
 
 - The app records which screens, workouts, demos and cards people use, how far they get in sign-up, and what goes wrong. It starts on the join page, before someone signs up. Nothing people type, eat or weigh is recorded, and nothing goes to an analytics company.

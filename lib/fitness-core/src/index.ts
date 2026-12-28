@@ -46,6 +46,7 @@ export * from './media/demos';
 export * from './pods/nearby';
 export * from './members/offer';
 export * from './members/activity';
+export * from './members/getting-in';
 export { tr as toRussian, trTitle as toRussianTitle, trLine as toRussianLine, languageOf, ruPlural, SLOW_TEXT_RU } from './i18n/ru';
 export * from './nutrition/journal';
 export * from './nutrition/balance';
