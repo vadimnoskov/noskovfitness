@@ -165,6 +165,7 @@ const EXACT: Record<string, string> = {
   "Your last payment didn't go through. Update your card to keep training.": 'Последний платёж не прошёл. Обнови карту, чтобы продолжать тренировки.',
   'Billing is paused with your membership.': 'Оплата приостановлена вместе с участием.',
   'Subscribe any time; you keep your free days.': 'Подписаться можно в любой момент, бесплатные дни сохранятся.',
+  'Enter your first and last name.': 'Напиши имя и фамилию.',
   'Enter the first name.': 'Напиши имя.',
   'Check the last name.': 'Проверь фамилию.',
   'That name is too long.': 'Имя слишком длинное.',

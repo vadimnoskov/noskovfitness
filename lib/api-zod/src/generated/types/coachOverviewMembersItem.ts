@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CoachOverviewMembersItemBilling } from './coachOverviewMembersItemBilling';
+import type { CoachOverviewMembersItemSource } from './coachOverviewMembersItemSource';
 import type { IntakeSummary } from './intakeSummary';
 
 export type CoachOverviewMembersItem = {
@@ -54,7 +55,7 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   phone?: string | null;
-  /** Came through the no-card WhatsApp group link (decision 0048). */
-  groupLink?: boolean;
+  /** The link they joined with (decision 0073); null when a coach added them. */
+  source?: CoachOverviewMembersItemSource;
   billing: CoachOverviewMembersItemBilling;
 };

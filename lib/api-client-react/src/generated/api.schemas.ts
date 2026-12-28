@@ -2832,6 +2832,24 @@ export interface CoachDraftInput {
   action: CoachDraftInputAction;
 }
 
+export type CoachOverviewMembersItemSourceKind = typeof CoachOverviewMembersItemSourceKind[keyof typeof CoachOverviewMembersItemSourceKind];
+
+
+export const CoachOverviewMembersItemSourceKind = {
+  group: 'group',
+  website: 'website',
+  friend: 'friend',
+  link: 'link',
+} as const;
+
+/**
+ * The link they joined with (decision 0073); null when a coach added them.
+ */
+export type CoachOverviewMembersItemSource = {
+  kind: CoachOverviewMembersItemSourceKind;
+  label: string;
+} | null;
+
 export type CoachOverviewMembersItemBillingState = typeof CoachOverviewMembersItemBillingState[keyof typeof CoachOverviewMembersItemBillingState];
 
 
@@ -2905,8 +2923,8 @@ export type CoachOverviewMembersItem = {
      * @nullable
      */
   phone?: string | null;
-  /** Came through the no-card WhatsApp group link (decision 0048). */
-  groupLink?: boolean;
+  /** The link they joined with (decision 0073); null when a coach added them. */
+  source?: CoachOverviewMembersItemSource;
   billing: CoachOverviewMembersItemBilling;
 };
 

@@ -7,7 +7,7 @@
 ## Decision
 
 - First and last name are asked in two fields and kept as one name, "First Last", in the existing column. The first word is the first name.
-- Sign-up in the app requires both. The server still accepts one name, so phones with an older version can sign up.
+- Sign-up requires both, in the app and on the server (0073).
 - People who gave only a first name are asked once on Today ("Not now" closes it on that phone). Not the family.
 - Coaches see and change names in Members. Members change their own in Profile.
 - The whole name shows in the console, the pod and the challenge board. Greetings, emails and mentions keep to the first name.
