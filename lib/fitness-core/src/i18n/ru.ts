@@ -165,6 +165,8 @@ const EXACT: Record<string, string> = {
   "Your last payment didn't go through. Update your card to keep training.": 'Последний платёж не прошёл. Обнови карту, чтобы продолжать тренировки.',
   'Billing is paused with your membership.': 'Оплата приостановлена вместе с участием.',
   'Subscribe any time; you keep your free days.': 'Подписаться можно в любой момент, бесплатные дни сохранятся.',
+  'Your membership has ended': 'Подписка закончилась',
+  'Your membership has ended. Open the app to join again.': 'Подписка закончилась. Открой приложение, чтобы вернуться.',
   'Free days are over': 'Бесплатные дни закончились',
   'Added by your coach': 'Тебя добавил тренер',
   'You cancelled; you keep access until then.': 'Подписка отменена; доступ сохранится до этой даты.',
@@ -278,6 +280,7 @@ const RULES: Rule[] = [
   [/^Then (.+) unless you cancel\.$/, (p) => `Затем ${tr(p!)}, если не отменить.`],
   [/^No card needed\. To keep training from (\w+ \d+), add a card any time: (.+)\.$/, (d, p) => `Карта не нужна. Чтобы продолжить с ${ruDate(d!)}, добавь карту в любой момент: ${tr(p!)}.`],
   [/^(Ends|Renews) on (.+)\.$/, (w, d) => `${w === 'Ends' ? 'Заканчивается' : 'Продление'} ${ruDate(d!)}.`],
+  [/^Your workouts and results are saved\. Subscribe to pick up where you left off: (.+)\.$/, (p) => `Твои тренировки и результаты сохранены. Подпишись и продолжай с того же места: ${tr(p!)}.`],
   [/^Subscribe to keep training with your pod: (.+)\.$/, (p) => `Подпишись, чтобы продолжать тренироваться со своей командой: ${tr(p!)}.`],
 
   // Nearby pods

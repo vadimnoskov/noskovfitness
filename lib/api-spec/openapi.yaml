@@ -118,7 +118,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill]
+            enum: [addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete]
       requestBody:
         required: true
         content:

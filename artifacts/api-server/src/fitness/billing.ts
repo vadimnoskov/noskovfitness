@@ -20,6 +20,7 @@ import type { User } from './accounts';
 import { InputError } from './logging';
 import { GROUP_ID } from './data';
 import { challengeTrialOf } from './challenge';
+import { restore } from './archive';
 import { logger } from '../lib/logger';
 import { notifyOwner } from './email';
 
@@ -102,7 +103,7 @@ const niceDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day
 /** What someone's membership is now, in words, and whether the app is locked for them. */
 export async function membershipOf(athleteId: string, now = new Date()): Promise<Membership> {
   await ensureStripeMode();
-  const [a] = await sql`SELECT a.is_coach, a.joined_at, i.trial_days, oc.trial_until::text AS offer_until,
+  const [a] = await sql`SELECT a.is_coach, a.joined_at, a.archived_at, i.trial_days, oc.trial_until::text AS offer_until,
       EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID}) AS family
     FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by
       LEFT JOIN invites o ON o.code = a.offer_code LEFT JOIN challenges oc ON oc.id = o.challenge_id WHERE a.id = ${athleteId}`;
@@ -112,14 +113,17 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
   const required = env.BILLING_REQUIRED === '1';
   const base = { daysLeft: null, locked: false, canSubscribe: false, canManage: !!m?.stripe_customer_id && billingEnabled(), price, compNote: m?.comp_note ?? null, monthlyCents: 0, trialing: false };
   if (a?.is_coach || a?.family) return { ...base, state: 'family', label: a?.is_coach ? 'Coach' : 'Family', detail: 'No payment needed.' };
-  if (m?.comped) return { ...base, state: 'comped', label: 'On the house', detail: m.comp_note ? `Comped by your coach: ${m.comp_note}` : 'Comped by your coach. No payment needed.' };
+  // Archived by a coach (decision 0070): closed until they pay again (or a coach brings them back), whatever else they had.
+  if (a?.archived_at && !['trialing', 'active', 'past_due', 'unpaid'].includes(m?.status ?? '')) return { ...base, state: 'ended', label: 'Your membership has ended',
+    detail: `Your workouts and results are saved. Subscribe to pick up where you left off: ${price.replace(/^Founding member, /, '')}.`, locked: true, canSubscribe: billingEnabled() };
+  if (m?.comped && !a?.archived_at) return { ...base, state: 'comped', label: 'On the house', detail: m.comp_note ? `Comped by your coach: ${m.comp_note}` : 'Comped by your coach. No payment needed.' };
   if (m?.status === 'trialing' || m?.status === 'active') {
     const when = m.status === 'trialing' && m.trial_end ? `Free until ${niceDate(m.trial_end)}, then ${price.replace(/^Founding member, /, '')}.` : m.period_end ? `${m.cancel_at_period_end ? 'Ends' : 'Renews'} on ${niceDate(m.period_end)}.` : '';
     const cents = PLANS[(m.plan as Plan) ?? plan]?.cents ?? PLANS[plan].cents;
     return { ...base, state: 'subscribed', label: price, detail: `${when}${m.cancel_at_period_end ? ' You cancelled; you keep access until then.' : ''}`.trim(),
       monthlyCents: m.status === 'active' && !m.cancel_at_period_end ? cents : 0, trialing: m.status === 'trialing' };
   }
-  if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.' };
+  if (m?.status === 'past_due' || m?.status === 'unpaid') return { ...base, state: 'past_due', label: 'Payment problem', detail: 'Your last payment didn\'t go through. Update your card to keep training.', locked: !!a?.archived_at };
   if (m?.status === 'paused') return { ...base, state: 'subscribed', label: price, detail: 'Billing is paused with your membership.' };
   // Came through the no-card group link (decision 0048): free until midnight (New York) when billing would start, then
   // locked until they subscribe, whatever BILLING_REQUIRED says. Never locked while there is no way to pay.
@@ -190,7 +194,8 @@ export async function portal(user: User, base: string): Promise<{ url: string }>
 async function saveSubscription(sub: Stripe.Subscription) {
   const athleteId = sub.metadata?.athleteId
     ?? ((await sql`SELECT athlete_id FROM memberships WHERE stripe_customer_id = ${typeof sub.customer === 'string' ? sub.customer : sub.customer.id}`)[0]?.athlete_id as string | undefined);
-  if (!athleteId) { logger.warn({ sub: sub.id }, 'stripe subscription without an athlete'); return; }
+  // Also when the account was deleted: Stripe still reports the subscription it just ended.
+  if (!athleteId || !(await sql`SELECT 1 FROM athletes WHERE id = ${athleteId}`).length) { logger.warn({ sub: sub.id }, 'stripe subscription without an athlete'); return; }
   const item = sub.items?.data?.[0];
   const periodEnd = item?.current_period_end ?? null;
   const status = sub.pause_collection ? 'paused' : sub.status;
@@ -200,6 +205,8 @@ async function saveSubscription(sub: Stripe.Subscription) {
     ON CONFLICT (athlete_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id, stripe_subscription_id = EXCLUDED.stripe_subscription_id,
       status = EXCLUDED.status, plan = COALESCE(EXCLUDED.plan, memberships.plan), trial_end = EXCLUDED.trial_end, period_end = EXCLUDED.period_end,
       cancel_at_period_end = EXCLUDED.cancel_at_period_end, updated_at = now()`;
+  // Someone archived who pays again is back where they were (decision 0070).
+  if (status === 'active' || status === 'trialing') await restore(athleteId);
 }
 
 /** POST /api/stripe/webhook with the raw body. */
@@ -260,7 +267,7 @@ async function tellOwnerNow(what: string, sub: Stripe.Subscription, lines: (who:
 
 /** A membership pause pauses billing until `resumesOn` (YYYY-MM-DD); null resumes it. Quietly does nothing without a subscription. */
 /** Deleting an account: end any live subscription now (no further charges, no refund of the current month). */
-export async function cancelNow(athleteId: string) {
+export async function cancelNow(athleteId: string, failed = "We couldn't cancel your subscription just now, so nothing was deleted. Try again in a minute.") {
   const [m] = await sql`SELECT stripe_subscription_id, status FROM memberships WHERE athlete_id = ${athleteId}`;
   if (!billingEnabled() || !m?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(m.status as string)) return;
   try {
@@ -268,7 +275,7 @@ export async function cancelNow(athleteId: string) {
   } catch (err) {
     if ((err as { code?: string }).code === 'resource_missing') return;
     logger.error({ err: (err as Error).message }, 'could not cancel subscription before deleting an account');
-    throw new InputError("We couldn't cancel your subscription just now, so nothing was deleted. Try again in a minute.", 502);
+    throw new InputError(failed, 502);
   }
 }
 

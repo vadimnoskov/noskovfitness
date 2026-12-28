@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Archive and delete people
+
+- Members → a person: **Archive** takes someone who stopped paying out of Members, their pod and challenge boards, with their history kept; **Delete for good** is for test accounts (type DELETE). Members → Archived lists the archived, with Bring back (decision 0070).
+- An archived person sees "Your membership has ended" in the app and comes back by subscribing again.
+- After an account is deleted, Stripe's last message about its subscription no longer fails.
+
 ### Macros, calories and fiber in Food (decision 0069)
 
 - Food settings has three switches: Macros (protein, carbs, fat), Calories and Fiber. All are off at first. Macros show in grams or in percent of the calories.

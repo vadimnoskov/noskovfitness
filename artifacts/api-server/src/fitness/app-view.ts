@@ -280,7 +280,7 @@ export async function me(user: accounts.User): Promise<AppMe> {
   const [answers, features] = await Promise.all([intake.answersOf(user.id), featuresOf(user.id)]);
   return {
     features,
-    user: appUser(user), photos: photosEnabled(), needsIntake: !answers && !user.isCoach && features.workouts, noRunning: intake.noRunning(answers),
+    user: appUser(user), photos: photosEnabled(), needsIntake: !user.archived && !answers && !user.isCoach && features.workouts, noRunning: intake.noRunning(answers),
     pausedUntil: (await currentPause(user.id, new Date().toISOString().slice(0, 10)))?.ends ?? null,
     membership: await membershipOf(user.id),
     program: { id: mine, name: programs.find((p) => p.id === mine)?.name ?? mine },

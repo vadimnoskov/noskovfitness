@@ -11,6 +11,7 @@ import { programsFor, GROUP_ID } from './data';
 import { scheduleStarter, saveScreen, clearStarter } from './starter';
 import { savePercentiles } from './levels';
 import { rateSkill } from './skills';
+import { archivedPeople, archiveAthlete, restoreAthlete, deleteAthlete } from './archive';
 
 const IMPLEMENTS = new Set(['bodyweight', 'barbell', 'dumbbell', 'kettlebell', 'medball', 'sandbag', 'plate', 'rings', 'bar', 'parallettes', 'box', 'rope', 'ghd',
   'wall', 'sled', 'rower', 'air-bike', 'bike-erg', 'ski-erg', 'jump-rope', 'none', 'rack', 'bench', 'p-bars']);
@@ -36,7 +37,7 @@ const trainingDays = (v: unknown) => {
 export async function getPeople(user: User) {
   const programs = await programsFor(user);
   const ids = programs.map((p) => p.id);
-  if (!ids.length) return { programs: [], coaches: [] };
+  if (!ids.length) return { programs: [], coaches: [], archived: [] };
   const [groups, members, locations, coaches] = await Promise.all([
     sql`SELECT id, training_days, default_equipment_id, track FROM groups WHERE id IN ${sql(ids)}`,
     sql`SELECT gm.group_id, a.id, a.name, a.sex, a.units, a.birth_year, a.birth_date::text AS birth_date, a.is_coach, a.track, (a.password_hash IS NOT NULL) AS has_password
@@ -47,6 +48,7 @@ export async function getPeople(user: User) {
         WHERE a.is_coach OR a.birth_year <= extract(year FROM current_date)::int - 18 ORDER BY a.is_coach DESC, a.name`,
   ]);
   return {
+    archived: user.isCoach ? await archivedPeople() : [],
     coaches: user.isCoach ? coaches : coaches.filter((c) => c.id === user.id),
     programs: programs.map((p) => {
       const g = groups.find((x) => x.id === p.id)!;
@@ -170,7 +172,7 @@ async function importHistory(user: User, f: Record<string, unknown>) {
   return { ok: true, ...(await importAthleteHistory(id, csv, user.id)) };
 }
 
-export const PEOPLE_ACTIONS = { addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill } as const;
+export const PEOPLE_ACTIONS = { addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete } as const;
 export async function peopleAction(user: User, action: string, f: Record<string, unknown>) {
   const fn = PEOPLE_ACTIONS[action as keyof typeof PEOPLE_ACTIONS];
   if (!fn) throw new InputError('Unknown action.', 404);
