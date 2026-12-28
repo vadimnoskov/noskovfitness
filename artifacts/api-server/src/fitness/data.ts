@@ -11,6 +11,8 @@ export async function allPrograms(): Promise<Program[]> {
   const rows = await sql`SELECT g.id, g.name, g.coach_id,
       coalesce(json_agg(json_build_object('id', a.id, 'name', a.name) ORDER BY a.is_coach DESC, a.birth_year NULLS FIRST, a.name) FILTER (WHERE a.id IS NOT NULL), '[]') AS members
     FROM groups g LEFT JOIN group_members gm ON gm.group_id = g.id LEFT JOIN athletes a ON a.id = gm.athlete_id
+    -- An archived person's own program of one is out of the lists until they come back.
+    WHERE NOT (gm.group_id IS NULL AND EXISTS (SELECT 1 FROM athletes x WHERE x.archived_from->'groups' ? g.id AND x.name = g.name))
     GROUP BY g.id ORDER BY (g.id = ${GROUP_ID}) DESC, g.name`;
   return rows.map((r) => ({ id: r.id as string, name: r.name as string, coachId: (r.coach_id as string | null) ?? null, members: r.members as Program['members'] }));
 }
@@ -44,7 +46,7 @@ export async function programOfAthlete(athleteId: string): Promise<string> {
  * coach; and, for a family member allowed to log for others, the members of their own program (not other clients).
  */
 export async function visibleAthleteIds(user: { id: string; isCoach: boolean; canLogForOthers: boolean }): Promise<Set<string>> {
-  if (user.isCoach) return new Set((await sql`SELECT id FROM athletes`).map((r) => r.id as string));
+  if (user.isCoach) return new Set((await sql`SELECT id FROM athletes WHERE archived_at IS NULL`).map((r) => r.id as string));
   const rows = await sql`SELECT gm.athlete_id FROM group_members gm JOIN groups g ON g.id = gm.group_id
     WHERE g.coach_id = ${user.id}
        OR (${user.canLogForOthers} AND gm.group_id IN (SELECT group_id FROM group_members WHERE athlete_id = ${user.id}))`;

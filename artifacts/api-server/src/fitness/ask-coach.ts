@@ -59,7 +59,7 @@ async function mustCoach(user: User, athleteId: string) {
 export async function inbox(user: User): Promise<CoachInbox> {
   const rows = await sql`SELECT DISTINCT ON (m.athlete_id) m.athlete_id, a.name, m.id, m.from_coach, m.author_id, au.name AS author_name, m.body, m.created_at
     FROM coach_messages m JOIN athletes a ON a.id = m.athlete_id JOIN athletes au ON au.id = m.author_id
-    WHERE m.status = 'sent' ORDER BY m.athlete_id, m.created_at DESC, m.id DESC`;
+    WHERE m.status = 'sent' AND a.archived_at IS NULL ORDER BY m.athlete_id, m.created_at DESC, m.id DESC`;
   const mineOnly = [];
   for (const r of rows) if (await coachesAthlete(user, r.athlete_id as string)) mineOnly.push(r);
   const drafted = await drafts.draftedIds();

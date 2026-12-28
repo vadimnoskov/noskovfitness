@@ -87,6 +87,10 @@ export const athletes = pgTable('athletes', {
   /** The no-card group link they came through (invites.code, decision 0048), and when: free without a card until the challenge's trial date. */
   offerCode: text('offer_code'),
   offerAt: timestamp('offer_at', { withTimezone: true }),
+  /** Archived by a coach (decision 0070): out of programs, pods and challenges, results kept. Null = active. */
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+  /** Where they were when archived, to put them back: { groups[], pods[], challenges[{ id, joinedAt }] }. */
+  archivedFrom: jsonb('archived_from'),
 }, t => [uniqueIndex('athletes_email_idx').on(t.email), check('athletes_sex_check', sql`${t.sex} IN ('male','female')`), check('athletes_units_check', sql`${t.units} IN ('lb','kg')`),
   check('athletes_pod_notify_check', sql`${t.podNotify} IN ('all','mine','none')`), check('athletes_language_check', sql`${t.language} IN ('en','ru')`)]);
 

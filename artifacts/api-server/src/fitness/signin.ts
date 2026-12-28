@@ -17,6 +17,7 @@ import { sendEmail, emailEnabled, notifyOwner } from './email';
 import { podOf } from './pods';
 import { programOfAthlete, GROUP_ID } from './data';
 import * as challenge from './challenge';
+import { rejoinWith } from './archive';
 import { PLANS, currentPlan } from './billing';
 
 const CODE_MINUTES = 10, MAX_TRIES = 5, CODES_PER_HOUR = 5;
@@ -98,8 +99,11 @@ export async function verifyCode(input: { email: string; code: string; invite?: 
     // Someone with an account opening a challenge link joins the challenge (the family program stays theirs).
     const i = await inviteOf(input.invite);
     const c = i && usable(i) ? await challengeOfInvite(i) : undefined;
-    if (c && i!.no_card) await takeOffer(user.id, i!.code);
-    if (c && !(await sql`SELECT 1 FROM challenge_members WHERE challenge_id = ${c.id} AND athlete_id = ${user.id}`).length) {
+    // An archived person stays archived with a link to a challenge they were already in; a new one brings them back into it.
+    const back = c && user.archived ? await rejoinWith(user.id, c.id) : true;
+    if (back) user = (await accounts.getAthlete(user.id))!;
+    if (c && back && i!.no_card) await takeOffer(user.id, i!.code);
+    if (c && back && !(await sql`SELECT 1 FROM challenge_members WHERE challenge_id = ${c.id} AND athlete_id = ${user.id}`).length) {
       await sql.begin((tx) => challenge.enroll(user!.id, c.id, tx as unknown as typeof sql));
     }
   }
