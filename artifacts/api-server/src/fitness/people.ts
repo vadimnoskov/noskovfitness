@@ -6,7 +6,7 @@
 import { sql, savePolicy, importAthleteHistory } from '@workspace/fitness-db';
 import { DEFAULT_POLICY, LOCATION_LIMITS, type EquipmentItem } from '@workspace/fitness-core';
 import { InputError } from './logging';
-import type { User } from './accounts';
+import { setName, type User } from './accounts';
 import { programsFor, GROUP_ID } from './data';
 import { scheduleStarter, saveScreen, clearStarter } from './starter';
 import { savePercentiles } from './levels';
@@ -97,6 +97,7 @@ async function editAthlete(user: User, f: Record<string, unknown>) {
   const [m] = await sql`SELECT group_id FROM group_members WHERE athlete_id = ${id}`;
   if (!m) throw new InputError('Unknown athlete.', 404);
   await mayCoach(user, m.group_id as string);
+  if ('firstName' in f) await setName(id, f.firstName, f.lastName);
   const birthDate = str(f, 'birthDate');
   if (birthDate && !DAY.test(birthDate)) throw new InputError('Enter the birth date as YYYY-MM-DD.');
   const units = str(f, 'units');
@@ -114,6 +115,24 @@ async function editAthlete(user: User, f: Record<string, unknown>) {
   return { ok: true };
 }
 
+/**
+ * Makes someone a head coach, with the same access as the coach doing it, or takes it back (decision 0071). Only an adult
+ * in the family program with a password of their own (without one, the family password would open a head coach's
+ * account), and never yourself, so there is always one left.
+ */
+async function setHeadCoach(user: User, f: Record<string, unknown>) {
+  if (!user.isCoach) throw new InputError('Only a head coach can do this.', 403);
+  const id = str(f, 'athleteId'), on = str(f, 'on') === 'yes';
+  if (id === user.id) throw new InputError("You can't change your own access. Ask the other head coach.");
+  const [a] = await sql`SELECT a.name, a.password_hash IS NOT NULL AS has_password, a.birth_year <= extract(year FROM current_date)::int - 18 AS adult
+    FROM athletes a JOIN group_members gm ON gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID} WHERE a.id = ${id}`;
+  if (!a) throw new InputError('Only someone in the family program can be a head coach.');
+  if (on && !a.adult) throw new InputError('Only an adult can be a head coach.');
+  if (on && !a.has_password) throw new InputError(`Set a password for ${(a.name as string).split(' ')[0]} first.`);
+  await sql`UPDATE athletes SET is_coach = ${on} WHERE id = ${id}`;
+  return { ok: true };
+}
+
 /** A program's name, coach, training days and default location. */
 async function editProgram(user: User, f: Record<string, unknown>) {
   const id = str(f, 'programId');
@@ -128,7 +147,8 @@ async function editProgram(user: User, f: Record<string, unknown>) {
       training_days = coalesce(${days.length ? days : null}, training_days),
       coach_id = coalesce(${coach}, coach_id),
       default_equipment_id = coalesce(${loc || null}, default_equipment_id),
-      track = coalesce(${track}, track)
+      -- A challenge's program keeps its own track, whatever the old Athletes page sends.
+      track = CASE WHEN track = 'challenge' THEN track ELSE coalesce(${track}, track) END
     WHERE id = ${id}`;
   return { ok: true };
 }
@@ -172,7 +192,7 @@ async function importHistory(user: User, f: Record<string, unknown>) {
   return { ok: true, ...(await importAthleteHistory(id, csv, user.id)) };
 }
 
-export const PEOPLE_ACTIONS = { addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete } as const;
+export const PEOPLE_ACTIONS = { addAthlete, editAthlete, editProgram, saveLocation, importHistory, scheduleStarter, saveScreen, clearStarter, savePercentiles, rateSkill, archiveAthlete, restoreAthlete, deleteAthlete, setHeadCoach } as const;
 export async function peopleAction(user: User, action: string, f: Record<string, unknown>) {
   const fn = PEOPLE_ACTIONS[action as keyof typeof PEOPLE_ACTIONS];
   if (!fn) throw new InputError('Unknown action.', 404);

@@ -151,7 +151,7 @@ export async function board(athleteId: string, date = todayIso(), lang: 'en' | '
   const c = (await challengeById(challenge.id))!;
   const people = await sql`SELECT a.id, a.name, a.photo FROM challenge_members m JOIN athletes a ON a.id = m.athlete_id WHERE m.challenge_id = ${c.id}`;
   const counts = await weekCounts(c, people.map((p) => p.id as string));
-  const rows = people.map((p) => ({ athleteId: p.id as string, name: (p.name as string).split(' ')[0]!, photo: mediaUrl(p.photo as string | null), count: counted(c, counts.get(p.id as string)!), me: p.id === athleteId }))
+  const rows = people.map((p) => ({ athleteId: p.id as string, name: p.name as string, photo: mediaUrl(p.photo as string | null), count: counted(c, counts.get(p.id as string)!), me: p.id === athleteId }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return { challenge, board: rows, total: rows.reduce((s, r) => s + r.count, 0) };
 }

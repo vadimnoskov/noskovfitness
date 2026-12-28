@@ -15,7 +15,7 @@ await loadMovementCatalog();
 const rows = await sql`
   SELECT r.performed, (r.score->>'timeSec')::numeric AS sec
   FROM results r JOIN athletes a ON a.id = r.athlete_id
-  WHERE a.is_coach AND r.as_prescribed AND r.completed AND NOT r.uncertain
+  WHERE a.id = 'vadim' AND r.as_prescribed AND r.completed AND NOT r.uncertain
     AND (r.score->>'timeSec')::numeric > 0
     AND r.performed->'structure'->>'kind' IN ('for-time', 'intervals')`;
 await sql.end();

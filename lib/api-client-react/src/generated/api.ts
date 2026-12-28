@@ -183,6 +183,8 @@ import type {
   MemberZipInput,
   MemberZipSaved,
   MyInvite,
+  NameInput,
+  NameSaved,
   NearbyPodsInput,
   NewWorkoutInput,
   ParkInput,
@@ -798,7 +800,7 @@ export function useGetPeople<TData = Awaited<ReturnType<typeof getPeople>>, TErr
 
 
 
-export const getPeopleActionUrl = (action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete',) => {
+export const getPeopleActionUrl = (action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete' | 'setHeadCoach',) => {
 
 
 
@@ -809,7 +811,7 @@ export const getPeopleActionUrl = (action: 'addAthlete' | 'editAthlete' | 'editP
 /**
  * @summary Coach - add or change an athlete, a program or a location
  */
-export const peopleAction = async (action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete',
+export const peopleAction = async (action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete' | 'setHeadCoach',
     fitnessForm: FitnessForm, options?: Parameters<typeof customFetch>[1]): Promise<FitnessPage> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -871,7 +873,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PeopleActionMutationResult = NonNullable<Awaited<ReturnType<typeof peopleAction>>>
     export type PeopleActionMutationBody = BodyType<FitnessForm>
     export type PeopleActionMutationError = ErrorType<unknown>
-    export type PeopleActionMutationVariables = {action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete';data: BodyType<FitnessForm>}
+    export type PeopleActionMutationVariables = {action: 'addAthlete' | 'editAthlete' | 'editProgram' | 'saveLocation' | 'importHistory' | 'scheduleStarter' | 'saveScreen' | 'clearStarter' | 'savePercentiles' | 'rateSkill' | 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete' | 'setHeadCoach';data: BodyType<FitnessForm>}
 
     /**
  * @summary Coach - add or change an athlete, a program or a location
@@ -5704,6 +5706,94 @@ export const useSetAppLanguage = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetAppLanguageMutationOptions(options), queryClient);
+    }
+
+export const getSetAppNameUrl = () => {
+
+
+
+
+  return `/api/fitness/app/name`
+}
+
+/**
+ * @summary Change your own first and last name (decision 0072)
+ */
+export const setAppName = async (nameInput: NameInput, options?: Parameters<typeof customFetch>[1]): Promise<NameSaved> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<NameSaved>(getSetAppNameUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(nameInput)
+  }
+);}
+
+
+
+
+
+export const getSetAppNameMutationKey = () => ['setAppName'] as const;
+
+export const getSetAppNameMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppName>>, TError,SetAppNameMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAppName>>, TError,SetAppNameMutationVariables, TContext> => {
+
+const mutationKey = getSetAppNameMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAppName>>, SetAppNameMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAppName(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAppNameMutationResult = NonNullable<Awaited<ReturnType<typeof setAppName>>>
+    export type SetAppNameMutationBody = BodyType<NameInput>
+    export type SetAppNameMutationError = ErrorType<unknown>
+    export type SetAppNameMutationVariables = {data: BodyType<NameInput>}
+
+    /**
+ * @summary Change your own first and last name (decision 0072)
+ */
+export const useSetAppName = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAppName>>, TError,SetAppNameMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAppName>>,
+        TError,
+        SetAppNameMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAppNameMutationOptions(options), queryClient);
     }
 
 export const getGetAppNearbyPodsUrl = () => {
