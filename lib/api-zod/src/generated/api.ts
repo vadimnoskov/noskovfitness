@@ -3316,6 +3316,14 @@ export const GetAppJournalResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -3336,6 +3344,14 @@ export const GetAppJournalResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -3368,12 +3384,17 @@ export const GetAppJournalResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -3482,6 +3503,14 @@ export const StartAppJournalResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -3502,6 +3531,14 @@ export const StartAppJournalResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -3534,12 +3571,17 @@ export const StartAppJournalResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -3640,6 +3682,14 @@ export const AddAppJournalEntryResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -3683,6 +3733,14 @@ export const ThinkAppJournalEntryResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -3735,6 +3793,14 @@ export const ChangeAppJournalEntryResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -3801,6 +3867,14 @@ export const WrapAppJournalDayResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -3821,6 +3895,14 @@ export const WrapAppJournalDayResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -3853,12 +3935,17 @@ export const WrapAppJournalDayResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -3961,6 +4048,14 @@ export const SetAppJournalWeightResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -3981,6 +4076,14 @@ export const SetAppJournalWeightResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4013,12 +4116,17 @@ export const SetAppJournalWeightResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4087,7 +4195,11 @@ export const SetAppJournalWeightResponse = zod.object({
  */
 export const SetAppJournalChoiceBody = zod.object({
   "date": zod.string(),
-  "numbers": zod.boolean().optional(),
+  "numbers": zod.boolean().optional().describe('From older versions of the app: macros and fiber together'),
+  "macros": zod.boolean().optional(),
+  "calories": zod.boolean().optional(),
+  "fiber": zod.boolean().optional(),
+  "macrosIn": zod.enum(['grams', 'percent']).optional(),
   "checkIns": zod.boolean().optional(),
   "graphColors": zod.enum(['green', 'cream']).optional(),
   "goal": zod.enum(['lose', 'stay', 'gain']).optional(),
@@ -4127,6 +4239,14 @@ export const SetAppJournalChoiceResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4147,6 +4267,14 @@ export const SetAppJournalChoiceResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4179,12 +4307,17 @@ export const SetAppJournalChoiceResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4289,6 +4422,14 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4309,6 +4450,14 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4341,12 +4490,17 @@ export const AnswerAppJournalNoteResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4462,6 +4616,14 @@ export const EraseAppJournalResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4482,6 +4644,14 @@ export const EraseAppJournalResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4514,12 +4684,17 @@ export const EraseAppJournalResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4622,6 +4797,14 @@ export const StepAppFoodTestResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4642,6 +4825,14 @@ export const StepAppFoodTestResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4674,12 +4865,17 @@ export const StepAppFoodTestResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4793,6 +4989,14 @@ export const StartAppFoodTestResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4813,6 +5017,14 @@ export const StartAppFoodTestResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -4845,12 +5057,17 @@ export const StartAppFoodTestResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -4957,6 +5174,14 @@ export const AnswerAppWeekResponse = zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
   "fiber": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
@@ -4977,6 +5202,14 @@ export const AnswerAppWeekResponse = zod.object({
   "high": zod.number()
 }),zod.null()]),
   "protein": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "carbs": zod.union([zod.object({
+  "low": zod.number(),
+  "high": zod.number()
+}),zod.null()]),
+  "fat": zod.union([zod.object({
   "low": zod.number(),
   "high": zod.number()
 }),zod.null()]),
@@ -5009,12 +5242,17 @@ export const AnswerAppWeekResponse = zod.object({
   "changeDays": zod.int().nullable()
 }),
   "numbers": zod.object({
-  "shown": zod.boolean(),
+  "macros": zod.boolean().describe('Protein, carbs and fat'),
   "calories": zod.boolean(),
+  "fiber": zod.boolean(),
   "canChoose": zod.boolean(),
-  "choice": zod.boolean(),
-  "firstWeek": zod.boolean()
-}),
+  "offerCalories": zod.boolean().describe('false when their weight is low for their height'),
+  "macrosIn": zod.enum(['grams', 'percent']),
+  "noted": zod.boolean().describe('They have seen the note that these are estimates'),
+  "shown": zod.boolean().describe('For older versions of the app: macros or fiber'),
+  "choice": zod.boolean().describe('For older versions of the app'),
+  "firstWeek": zod.boolean().describe('For older versions of the app: always false')
+}).describe('What they see now. When canChoose, these are their own switches.'),
   "checkIns": zod.object({
   "offered": zod.boolean(),
   "on": zod.boolean(),
@@ -5747,8 +5985,10 @@ export const GetCoachCompanionResponse = zod.object({
   "workouts": zod.boolean(),
   "coachId": zod.string().nullable(),
   "weight": zod.boolean(),
-  "numbers": zod.enum(['client', 'off', 'on']),
+  "numbers": zod.enum(['client', 'off', 'on']).describe('The client chooses, none, or what the coach ticks'),
+  "showMacros": zod.boolean(),
   "showCalories": zod.boolean(),
+  "showFiber": zod.boolean(),
   "checkIns": zod.boolean(),
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),
@@ -5867,8 +6107,10 @@ export const SetCoachCompanionBody = zod.object({
   "workouts": zod.boolean().optional(),
   "coachId": zod.string().optional(),
   "weight": zod.boolean().optional(),
-  "numbers": zod.enum(['client', 'off', 'on']).optional(),
+  "numbers": zod.enum(['client', 'off', 'on']).optional().describe('The client chooses, none, or what the coach ticks'),
+  "showMacros": zod.boolean().optional(),
   "showCalories": zod.boolean().optional(),
+  "showFiber": zod.boolean().optional(),
   "checkIns": zod.boolean().optional(),
   "checkInHour": zod.int().optional(),
   "goal": zod.string().nullish(),
@@ -5893,8 +6135,10 @@ export const SetCoachCompanionResponse = zod.object({
   "workouts": zod.boolean(),
   "coachId": zod.string().nullable(),
   "weight": zod.boolean(),
-  "numbers": zod.enum(['client', 'off', 'on']),
+  "numbers": zod.enum(['client', 'off', 'on']).describe('The client chooses, none, or what the coach ticks'),
+  "showMacros": zod.boolean(),
   "showCalories": zod.boolean(),
+  "showFiber": zod.boolean(),
   "checkIns": zod.boolean(),
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),
@@ -6060,8 +6304,10 @@ export const GetCoachJournalResponse = zod.object({
   "workouts": zod.boolean(),
   "coachId": zod.string().nullable(),
   "weight": zod.boolean(),
-  "numbers": zod.enum(['client', 'off', 'on']),
+  "numbers": zod.enum(['client', 'off', 'on']).describe('The client chooses, none, or what the coach ticks'),
+  "showMacros": zod.boolean(),
   "showCalories": zod.boolean(),
+  "showFiber": zod.boolean(),
   "checkIns": zod.boolean(),
   "checkInHour": zod.int(),
   "goal": zod.string().nullable().describe('Only for the designated coach; null for others'),

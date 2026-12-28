@@ -15,8 +15,11 @@ export interface CompanionSettings {
   /** @nullable */
   coachId: string | null;
   weight: boolean;
+  /** The client chooses, none, or what the coach ticks */
   numbers: CompanionSettingsNumbers;
+  showMacros: boolean;
   showCalories: boolean;
+  showFiber: boolean;
   checkIns: boolean;
   checkInHour: number;
   /**

@@ -9,7 +9,8 @@ import { cached, remember, useLive } from '@/lib/live';
 import { newClientId } from '@/lib/outbox';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, ErrorNote, H2, P, Screen, Seg, Small } from '@/components/ui';
-import { EntryCard, Link, TextBox, useNumbersLine } from '@/components/journal/entry';
+import { EntryCard, Link, TextBox } from '@/components/journal/entry';
+import { DayNumbers } from '@/components/journal/numbers';
 import { MAX_PHOTOS, PhotoTiles, usePhotoDrafts } from '@/components/journal/photos';
 import { BalanceCard } from '@/components/journal/balance';
 import { AgeQuestion, GroupStart, GroupState, WeekCard, useReaders } from '@/components/journal/group';
@@ -17,7 +18,7 @@ import { Check, JournalStart, timeZone } from '@/components/journal/start';
 
 /**
  * Food journal (decision 0055), only for clients whose coach switched it on. Write a line or add a photo; it is saved
- * at once, and the Companion reads it a moment later. No calories, no targets, no streaks.
+ * at once, and the Companion reads it a moment later. No targets, no streaks; numbers only for who wants them (decision 0069).
  */
 export default function JournalTab() {
   const { me } = useAuth();
@@ -89,7 +90,6 @@ function Journal() {
   const scroll = useRef<ScrollViewInstance>(null);
   const landed = useRef<{ id: string; until: number } | null>(null);
   const follow = (id: string, y: number) => { if (landed.current?.id === id && Date.now() < landed.current.until) scroll.current?.scrollTo({ y: Math.max(0, y - 70), animated: true }); };
-  const line = useNumbersLine()(data?.day ?? null);
   const name = me?.user.name ?? '';
   // The strip stays on the last seven days while you look around in it, with the newest counts.
   const week = cached<AppJournal>(`journal:${today}`)?.days ?? data?.days ?? [];
@@ -123,6 +123,7 @@ function Journal() {
       {data?.state === 'on' ? (
         <>
           <Days days={days} date={date} today={today} onPick={go} />
+          <DayNumbers data={data} today={date === today} />
           {data.week && date === today ? <WeekCard key={data.week.id} w={data.week} coach={data.coachName} onAnswer={(a) => run(() => api.journalWeek({ date, id: data.week!.id, ...a }))} /> : null}
           {data.assistantOff ? <Card tone="teal"><P>{t('The assistant is switched off for now. You can keep writing, and everything is saved. If you want to talk about it, write to {coach}.', { coach: data.coachName })}</P></Card>
             : data.quiet ? <Card tone="teal"><P>{t('Keep writing whenever you like. {coach} reads it and answers you here; the automatic replies are resting for now.', { coach: data.coachName })}</P></Card> : null}
@@ -132,11 +133,10 @@ function Journal() {
           {data.balance && date === today ? <BalanceCard b={data.balance} coach={data.coachName} own={!!data.test} onOpen={() => router.push('/balance')} /> : null}
           {[...data.entries].filter((e) => e.kind === 'entry').reverse().map((e) => (
             <View key={e.id} onLayout={(l) => follow(e.id, l.nativeEvent.layout.y)}>
-              <EntryCard e={e} coach={data.coachName} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
+              <EntryCard e={e} coach={data.coachName} macrosIn={data.numbers.macrosIn} thinking={thinking.includes(e.id)} onChange={change} onRetry={() => void think(e.id)} />
             </View>
           ))}
           {!data.entries.length ? <Small style={{ textAlign: 'center' }}>{date === today ? t('Nothing written today yet. One line is enough.') : t('Nothing written on this day.')}</Small> : null}
-          {line ? <Card><H2>{t('The day so far')}</H2><P>{line}</P><Small>{t("An estimate from what you wrote, so it's a range.")}</Small></Card> : null}
           <Wrap key={`w${date}`} data={data} thinking={thinking} onSave={(w) => run(() => api.journalWrap({ clientId: newClientId(), date, ...w }))} />
           {data.weight.on ? <Weight key={`k${date}`} data={data} onSave={(value) => run(() => api.journalWeight({ date, value }))} /> : null}
           <View style={{ alignItems: 'center' }}><Link title={t('Food settings')} tone="mute" onPress={() => router.push('/journal-settings')} />

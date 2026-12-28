@@ -4,7 +4,7 @@
  * after a meal; today's tick and weigh-in only add color.
  */
 import { sql } from '@workspace/fitness-db';
-import { BALANCE_DAYS, BALANCE_NEEDS, GOAL_BANDS, addNutrition, balanceOf, balanceZone, bandFor, inBand, isLow, isMisuse, localClock, toKg, weightNow, type Balance, type GoalBand, type Nutrition } from '@workspace/fitness-core';
+import { BALANCE_DAYS, BALANCE_NEEDS, GOAL_BANDS, addNutrition, balanceOf, balanceZone, bandFor, inBand, isLow, isMisuse, localClock, numbersFor, toKg, weightNow, type Balance, type GoalBand, type Nutrition } from '@workspace/fitness-core';
 import type { AppBalance, CoachBalance } from '@workspace/api-zod';
 import type { Settings } from './companion';
 
@@ -40,6 +40,8 @@ const graph = (s: Settings, b: Balance, band: GoalBand | null) => ({ strength: b
   days: BALANCE_DAYS, goal: s.goalBand, band: band ? GOAL_BANDS[band] : null, colors: s.graphColors,
   zone: b.latest === null ? null : balanceZone(b.latest), place: b.latest === null || !band ? null : inBand(b.latest, band) });
 
+/** The numbers this person sees now. */
+export const numbersSeen = async (s: Settings) => numbersFor({ numbers: s.numbers, coach: s.coachNumbers, own: s.ownNumbers, hold: !!s.hold, lowWeight: await lowWeight(s) });
 const bandOf = async (s: Settings) => (s.goalBand ? bandFor(s.goalBand, s.goalBand === 'lose' && (await lowWeight(s))) : null);
 
 /** What the client's phone gets: positions on the graph, never calories. Null when they don't have the graph. */
