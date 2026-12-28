@@ -20,6 +20,17 @@ const TRACK: Record<string, string> = { full: 'Full equipment', dumbbell: 'Minim
 export const QUIET_DAYS = 4;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
+/**
+ * How someone came in (decision 0073), read from the link they joined with: the WhatsApp group's no-card link, a
+ * challenge's own link (the website's buttons use it), a member's invite, or another link the coach made. Null: added by hand.
+ */
+function sourceOf(r: Record<string, any>): CoachOverview['members'][number]['source'] {
+  if (r.offer_code) return { kind: 'group', label: 'WhatsApp group' };
+  if (r.via === 'member') return { kind: 'friend', label: `Invited by ${r.via_name as string}` };
+  if (r.via_site) return { kind: 'website', label: 'Website' };
+  return r.via ? { kind: 'link', label: `Link: ${(r.via_label as string | null) ?? 'no label'}` } : null;
+}
+
 export async function overview(user: User, today: string): Promise<CoachOverview> {
   const people = await getPeople(user);
   const all = people.programs.flatMap((p) => p.members.map((m) => ({ ...m, program: p })));
@@ -33,7 +44,8 @@ export async function overview(user: User, today: string): Promise<CoachOverview
     programIds.length ? sql`SELECT group_id, date::text AS date, status, warnings FROM program_days
       WHERE group_id IN ${sql(programIds)} AND date >= ${today} AND status IN ('proposed','approved') ORDER BY date` : none,
     inbox(user),
-    ids.length ? sql`SELECT id, intake, email, zip, sunday_park, phone, offer_code FROM athletes WHERE id IN ${sql(ids)}` : none,
+    ids.length ? sql`SELECT a.id, a.intake, a.email, a.zip, a.sunday_park, a.phone, a.offer_code, i.kind AS via, i.label AS via_label, i.challenge_id IS NOT NULL AND NOT i.no_card AS via_site, v.name AS via_name
+      FROM athletes a LEFT JOIN invites i ON i.code = a.invited_by LEFT JOIN athletes v ON v.id = i.inviter_id WHERE a.id IN ${sql(ids)}` : none,
     intake.questions(),
   ]);
   // A challenge's program has the workouts of the program it is built from, so it shows that one's track.
@@ -45,7 +57,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
   const emailOf = new Map(answers.map((r) => [r.id as string, (r.email as string | null) ?? null]));
   const parkOf = new Set(answers.filter((r) => r.sunday_park).map((r) => r.id as string));
   const phoneOf = new Map(answers.map((r) => [r.id as string, (r.phone as string | null) ?? null]));
-  const byGroupLink = new Set(answers.filter((r) => r.offer_code).map((r) => r.id as string));
+  const cameFrom = new Map(answers.map((r) => [r.id as string, sourceOf(r)]));
   const zipOf = new Map(answers.map((r) => [r.id as string, (r.zip as string | null) ?? null]));
   const lastOf = new Map(last.map((r) => [r.athlete_id as string, r.d as string]));
   const podOf = new Map(pods.map((r) => [r.athlete_id as string, r.name as string]));
@@ -56,7 +68,7 @@ export async function overview(user: User, today: string): Promise<CoachOverview
       id: m.id, name: m.name as string, sex: m.sex as string, units: m.units as string, isCoach: !!m.isCoach, hasPassword: !!m.hasPassword,
       programId: m.program.id, programName: m.program.name, track: TRACK[(m.track as string | null) ?? ''] ?? programTrack(m.program), programTrack: programTrack(m.program),
       pod: podOf.get(m.id) ?? null, lastTrained, daysSince: lastTrained ? daysBetween(lastTrained, today) : null, intake: intakeOf.get(m.id) ?? null, pausedUntil: paused.get(m.id) ?? null, email: emailOf.get(m.id) ?? null, membership: memberships.get(m.id)?.label ?? '',
-      zip: zipOf.get(m.id) ?? null, area: areaOf(zipOf.get(m.id)), sundayPark: parkOf.has(m.id), phone: phoneOf.get(m.id) ?? null, groupLink: byGroupLink.has(m.id),
+      zip: zipOf.get(m.id) ?? null, area: areaOf(zipOf.get(m.id)), sundayPark: parkOf.has(m.id), phone: phoneOf.get(m.id) ?? null, source: cameFrom.get(m.id) ?? null,
       billing: (() => { const b = memberships.get(m.id); return b ? { state: b.state, detail: b.detail, monthlyCents: b.monthlyCents, trialing: b.trialing, daysLeft: b.daysLeft } : { state: 'added' as const, detail: '', monthlyCents: 0, trialing: false, daysLeft: null }; })(),
     };
   });

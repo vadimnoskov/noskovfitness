@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Where members came from (decision 0073)
+
+- Members shows how each person came in: WhatsApp group, Website, invited by a member, or another link. New filters: Website and Friends.
+- The totals at the top of Members follow the chosen filter.
+- Nobody can sign up without a last name, also from an older version of the app.
+
 ### Last names (decision 0072)
 
 - Sign-up asks for a first and a last name. Whoever signed up with only a first name is asked once on Today, and anyone can change their name in Profile.
