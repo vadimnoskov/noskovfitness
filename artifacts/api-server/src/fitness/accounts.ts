@@ -16,7 +16,7 @@ export const SESSION_COOKIE = 'nf_sid';
 export const SESSION_DAYS = 90;
 
 export interface User { id: string; name: string; sex: 'male' | 'female'; units: 'lb' | 'kg'; isCoach: boolean; canLogForOthers: boolean; hasPassword: boolean; loadProfile: LoadProfile | null; photo: string | null; language: Language;
-  /** Archived by a coach (decision 0069): can only sign in, rejoin or delete the account. */
+  /** Archived by a coach (decision 0070): can only sign in, rejoin or delete the account. */
   archived?: boolean }
 /** The app's language for this person (decision 0038): Russian, or English for anything else. */
 export type Language = 'en' | 'ru';

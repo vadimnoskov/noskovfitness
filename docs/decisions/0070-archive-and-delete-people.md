@@ -1,4 +1,4 @@
-# 0069. Archive and delete people in the console
+# 0070. Archive and delete people in the console
 
 - Date: 2026-12-27
 - Status: Accepted

@@ -113,7 +113,7 @@ export async function membershipOf(athleteId: string, now = new Date()): Promise
   const required = env.BILLING_REQUIRED === '1';
   const base = { daysLeft: null, locked: false, canSubscribe: false, canManage: !!m?.stripe_customer_id && billingEnabled(), price, compNote: m?.comp_note ?? null, monthlyCents: 0, trialing: false };
   if (a?.is_coach || a?.family) return { ...base, state: 'family', label: a?.is_coach ? 'Coach' : 'Family', detail: 'No payment needed.' };
-  // Archived by a coach (decision 0069): closed until they pay again (or a coach brings them back), whatever else they had.
+  // Archived by a coach (decision 0070): closed until they pay again (or a coach brings them back), whatever else they had.
   if (a?.archived_at && !['trialing', 'active', 'past_due', 'unpaid'].includes(m?.status ?? '')) return { ...base, state: 'ended', label: 'Your membership has ended',
     detail: `Your workouts and results are saved. Subscribe to pick up where you left off: ${price.replace(/^Founding member, /, '')}.`, locked: true, canSubscribe: billingEnabled() };
   if (m?.comped && !a?.archived_at) return { ...base, state: 'comped', label: 'On the house', detail: m.comp_note ? `Comped by your coach: ${m.comp_note}` : 'Comped by your coach. No payment needed.' };
@@ -205,7 +205,7 @@ async function saveSubscription(sub: Stripe.Subscription) {
     ON CONFLICT (athlete_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id, stripe_subscription_id = EXCLUDED.stripe_subscription_id,
       status = EXCLUDED.status, plan = COALESCE(EXCLUDED.plan, memberships.plan), trial_end = EXCLUDED.trial_end, period_end = EXCLUDED.period_end,
       cancel_at_period_end = EXCLUDED.cancel_at_period_end, updated_at = now()`;
-  // Someone archived who pays again is back where they were (decision 0069).
+  // Someone archived who pays again is back where they were (decision 0070).
   if (status === 'active' || status === 'trialing') await restore(athleteId);
 }
 

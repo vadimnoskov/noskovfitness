@@ -1,5 +1,5 @@
 /**
- * Archive and delete people from the console (decision 0069). Head coaches only; never a coach or the family.
+ * Archive and delete people from the console (decision 0070). Head coaches only; never a coach or the family.
  *
  * Archiving takes someone out of their program, pod and challenges and remembers where they were, so every list, board
  * and count (which all read those tables) loses them at once. Their results stay. In the app they see "Your membership

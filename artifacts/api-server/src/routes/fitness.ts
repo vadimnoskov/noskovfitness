@@ -205,7 +205,7 @@ router.use('/fitness', async (req, res, next) => {
 const userOf = (res: { locals: Record<string, unknown> }) => res.locals.user as accounts.User | undefined;
 /** The language for a phone request: the signed-in person's setting, else the phone's Accept-Language (decision 0038). */
 const langOf = (req: any, res: { locals: Record<string, unknown> }): i18n.Lang => userOf(res)?.language ?? i18n.languageOf(req.get?.('accept-language'));
-// Someone archived (decision 0069) can see their membership, rejoin, change the language or delete the account, and nothing else.
+// Someone archived (decision 0070) can see their membership, rejoin, change the language or delete the account, and nothing else.
 const ARCHIVED_MAY = new Set(['/me', '/app/me', '/app/membership', '/app/membership/checkout', '/app/membership/portal', '/app/language', '/app/delete-account']);
 router.use('/fitness', (req, res, next) => {
   if (userOf(res)?.archived && !ARCHIVED_MAY.has(req.path)) { res.status(403).json({ error: 'Your membership has ended. Open the app to join again.' }); return; }

@@ -203,7 +203,7 @@ function useLeave() {
   return { act, run };
 }
 
-/** Archive (undoable) and delete (for good), at the bottom of someone's panel (decision 0069). */
+/** Archive (undoable) and delete (for good), at the bottom of someone's panel (decision 0070). */
 function LeaveCard({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
   const { act, run } = useLeave();
   const [sure, setSure] = useState(false);
