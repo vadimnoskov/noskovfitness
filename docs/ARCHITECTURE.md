@@ -64,6 +64,7 @@ Everything talks to one API server, the one we already have. Chalkboard stays th
 | `src/lib/api.ts` | Calls `/api/fitness/app/...` with the token; types come from `@workspace/api-zod`. |
 | `src/lib/auth.tsx`, `storage.ts` | Sign-in; the token is kept in the phone's secure storage (browser storage on the web build). |
 | `src/lib/outbox.ts` | Results are saved on the phone first with their own id, then sent; offline ones are sent later. |
+| `src/lib/activity.ts` | Records how the app is used (decision 0074): silent, sent in batches. What may be recorded is the list in `lib/fitness-core/src/members/activity.ts`. |
 | `src/lib/theme.tsx` | Brand colors and night colors (on by default in the evening). |
 
 ## Where data lives

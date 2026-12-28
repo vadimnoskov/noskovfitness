@@ -694,3 +694,28 @@ export const journalWeeks = pgTable('journal_weeks', {
 export const foodReference = pgTable('food_reference', {
   query: text('query').primaryKey(), found: jsonb('found').notNull(), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * App activity (decision 0074). A visit is one sitting with the app; a visitor is one browser or phone, known by a random
+ * id. Visits before sign-in have no athlete; signing in on the same browser gives them one. Nothing here comes from what
+ * people type (fitness-core members/activity.ts is the full list). Deleting an account deletes its rows.
+ */
+export const appVisits = pgTable('app_visits', {
+  id: text('id').primaryKey(), visitorId: text('visitor_id').notNull(),
+  athleteId: text('athlete_id').references(() => athletes.id, { onDelete: 'cascade' }),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  /** 'web', 'ios' or 'android' (the installed apps), and on the web whether it was opened from the Home Screen icon. */
+  platform: text('platform').notNull(), fromIcon: boolean('from_icon').notNull().default(false),
+  /** "iPhone", "Android", "Computer"; "Safari 26"; the app's language; minutes from UTC, to know the hour people train. */
+  device: text('device'), browser: text('browser'), language: text('language'), utcOffset: integer('utc_offset'),
+  /** The invite link the visit came through (invites.code), kept as text: the link may be gone later. */
+  invite: text('invite'),
+}, (t) => [index('app_visits_athlete_idx').on(t.athleteId, t.startedAt), index('app_visits_visitor_idx').on(t.visitorId), index('app_visits_started_idx').on(t.startedAt)]);
+export const appEvents = pgTable('app_events', {
+  /** Made in the app, so a repeated send is stored once. */
+  id: text('id').primaryKey(),
+  visitId: text('visit_id').notNull().references(() => appVisits.id, { onDelete: 'cascade' }),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+  name: text('name').notNull(), screen: text('screen').notNull().default(''), ms: integer('ms'),
+  detail: jsonb('detail').notNull().default({}),
+}, (t) => [index('app_events_visit_idx').on(t.visitId, t.at), index('app_events_name_idx').on(t.name, t.at)]);

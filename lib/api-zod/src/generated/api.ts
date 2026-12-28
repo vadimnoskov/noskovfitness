@@ -1116,6 +1116,65 @@ export const SetAppNameResponse = zod.object({
 
 
 /**
+ * @summary How the app is used (decision 0074): works signed in or out; what may be stored is a fixed list
+ */
+export const sendAppActivityBodyVisitorMin = 8;
+export const sendAppActivityBodyVisitorMax = 40;
+
+
+export const sendAppActivityBodyVisitorRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+export const sendAppActivityBodyVisitMin = 8;
+export const sendAppActivityBodyVisitMax = 40;
+
+
+export const sendAppActivityBodyVisitRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+export const sendAppActivityBodyDeviceMax = 20;
+
+export const sendAppActivityBodyBrowserMax = 30;
+
+export const sendAppActivityBodyLanguageMax = 5;
+
+export const sendAppActivityBodyUtcOffsetMin = -900;
+export const sendAppActivityBodyUtcOffsetMax = 900;
+
+export const sendAppActivityBodyInviteMax = 20;
+
+export const sendAppActivityBodyEventsItemIdMax = 40;
+
+export const sendAppActivityBodyEventsItemNameMax = 30;
+
+export const sendAppActivityBodyEventsItemScreenMax = 200;
+
+export const sendAppActivityBodyEventsMax = 60;
+
+
+
+export const SendAppActivityBody = zod.object({
+  "visitor": zod.string().min(sendAppActivityBodyVisitorMin).max(sendAppActivityBodyVisitorMax).regex(sendAppActivityBodyVisitorRegExp),
+  "visit": zod.string().min(sendAppActivityBodyVisitMin).max(sendAppActivityBodyVisitMax).regex(sendAppActivityBodyVisitRegExp),
+  "platform": zod.enum(['web', 'ios', 'android']),
+  "fromIcon": zod.boolean().optional(),
+  "device": zod.string().max(sendAppActivityBodyDeviceMax).optional(),
+  "browser": zod.string().max(sendAppActivityBodyBrowserMax).optional(),
+  "language": zod.string().max(sendAppActivityBodyLanguageMax).optional(),
+  "utcOffset": zod.int().min(sendAppActivityBodyUtcOffsetMin).max(sendAppActivityBodyUtcOffsetMax).optional(),
+  "invite": zod.string().max(sendAppActivityBodyInviteMax).optional(),
+  "events": zod.array(zod.object({
+  "id": zod.string().max(sendAppActivityBodyEventsItemIdMax),
+  "at": zod.number().describe('Milliseconds since 1970, by the phone\'s clock'),
+  "name": zod.string().max(sendAppActivityBodyEventsItemNameMax),
+  "screen": zod.string().max(sendAppActivityBodyEventsItemScreenMax),
+  "ms": zod.number().optional(),
+  "detail": zod.record(zod.string(), zod.unknown()).optional()
+})).max(sendAppActivityBodyEventsMax)
+})
+
+export const SendAppActivityResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * @summary Pods near your ZIP code that you could ask to join, and your open ask (decision 0037)
  */
 export const GetAppNearbyPodsResponse = zod.object({

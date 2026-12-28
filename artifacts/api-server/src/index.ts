@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { parkForGroupLink } from "./fitness/signin";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
+import { tidy as tidyActivity } from "./fitness/activity";
 import { rereadLostWords } from "./fitness/journal-ai";
 import { tick as journalTick } from "./fitness/journal-tick";
 import { tagsAreStale, refreshDerivedTags, rereadIntervalWorkouts, rereadRepeatedEfforts, rereadUnbrokenAndPace, rereadRoundsWithRest, rereadRestTimes, rereadLiftSets, ensureMinimalProgram, seedLibraryReview, loadMovementCatalog, oneNamePerMovement } from "@workspace/fitness-db";
@@ -51,6 +52,9 @@ app.listen(port, (err) => {
   // Reminders to add a card (decision 0048): also checked on requests, because an idle server is stopped.
   offerRemindersTick();
   setInterval(offerRemindersTick, 30 * 60 * 1000).unref();
+  // App activity (decision 0074): old details go.
+  void tidyActivity();
+  setInterval(tidyActivity, 24 * 3600 * 1000).unref();
   // Food journal (decision 0055): the evening email, alert emails that failed, entries to read again.
   rereadLostWords()
     .then((n) => { if (n) logger.info({ entries: n }, "Food entries to read again, with their words"); })

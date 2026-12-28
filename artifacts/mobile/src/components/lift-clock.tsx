@@ -24,7 +24,7 @@ const withRest = (sets: TimedSet[]): LiftSet[] => sets.map(({ at, ...s }, i) => 
  *  - A lift every minute or two: the clock runs by itself; a set nobody tapped counts as done with the weight shown.
  * Sets, weights and rests go to the log, where they can be changed. Everything is kept on the phone until it is saved.
  */
-export function LiftClock({ t, plan, screenOn, onFinish }: { t: LogTarget; plan: AppLiftPlan; screenOn: boolean; onFinish: (r: { loads: number[]; sets: LiftSet[] }) => void }) {
+export function LiftClock({ t, plan, screenOn, onStart, onFinish }: { t: LogTarget; plan: AppLiftPlan; screenOn: boolean; onStart: () => void; onFinish: (r: { loads: number[]; sets: LiftSet[] }) => void }) {
   const { c } = useTheme();
   const { t: tx, tp } = useI18n();
   const kg = t.units === 'kg';
@@ -116,7 +116,7 @@ export function LiftClock({ t, plan, screenOn, onFinish }: { t: LogTarget; plan:
     if (!missed) setBurst((b) => ({ n: b.n + 1, big: heavy && k >= total }));
   };
   const goHeavy = () => { unlockSound(); Keyboard.dismiss(); setD((x) => ({ ...x, warm: false, reps: cur?.reps ?? x.reps })); };
-  const startClock = () => { unlockSound(); Keyboard.dismiss(); beeped.current = 'start'; setD((x) => ({ ...x, warm: false, reps: cur?.reps ?? x.reps, clockStart: Date.now() + LEAD_SEC * 1000 })); };
+  const startClock = () => { onStart(); unlockSound(); Keyboard.dismiss(); beeped.current = 'start'; setD((x) => ({ ...x, warm: false, reps: cur?.reps ?? x.reps, clockStart: Date.now() + LEAD_SEC * 1000 })); };
   // Undo a mis-tap. On the clock only this window's set: the earlier ones are over.
   const canUndo = !!last && (!onClock || (doneThis && !complete) || (complete && window < total));
   const undo = () => setD((x) => {

@@ -1,9 +1,10 @@
 import { useI18n } from '@/lib/i18n';
 /** Small building blocks in the brand style: screen, card, headings, buttons, chips, inputs. */
 import { useContext, useState, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance, RefreshControl } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance, RefreshControl } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tapped } from '@/lib/activity';
 import { fonts, useTheme } from '@/lib/theme';
 
 /**
@@ -55,7 +56,7 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, style
   const bg = kind === 'primary' ? c.accent : kind === 'teal' ? c.tealBtn : c.sand;
   const fg = kind === 'primary' ? c.accentInk : kind === 'teal' ? '#FFFFFF' : c.ink;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy }} disabled={disabled || busy} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy }} disabled={disabled || busy} onPress={Platform.OS === 'web' ? onPress : () => { tapped(title); onPress(); }}
       style={({ pressed }) => ({ backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1, borderRadius: 14, minHeight: 52, paddingHorizontal: 18, ...style, alignItems: 'center', justifyContent: 'center' })}>
       {busy ? <ActivityIndicator color={fg} /> : <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: fg }}>{title}</Text>}
     </Pressable>

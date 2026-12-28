@@ -2,6 +2,7 @@
  * First and last name (decision 0072). Profile: change both. Today: people who signed up before we asked for a last name
  * are asked for it once; "Not now" closes the card on this phone, and Profile still has it.
  */
+import { cardAction, useCardShown } from '@/lib/activity';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -57,8 +58,10 @@ export function LastNameCard() {
   const { busy, error, save } = useSaveName();
   useEffect(() => { void AsyncStorage.getItem(KEY).then((v) => setAsked(!!v)).catch(() => undefined); }, []);
   const name = me?.user.name ?? '';
-  if (asked || !name || name.includes(' ') || me?.membership.state === 'family') return null;
-  const notNow = () => { setAsked(true); void AsyncStorage.setItem(KEY, '1').catch(() => undefined); };
+  const show = !asked && !!name && !name.includes(' ') && me?.membership.state !== 'family';
+  useCardShown('last name', show);
+  if (!show) return null;
+  const notNow = () => { cardAction('last name', 'not now'); setAsked(true); void AsyncStorage.setItem(KEY, '1').catch(() => undefined); };
   return (
     <Card>
       <H2>{t("What's your last name?")}</H2>
@@ -66,7 +69,7 @@ export function LastNameCard() {
       <Field label={t('Last name')} value={last} onChangeText={setLast} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" maxLength={29} />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button kind="teal" title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!last.trim()} onPress={() => void save(name, last)} />
+        <Button kind="teal" title={t('Save')} style={{ flex: 1 }} busy={busy} disabled={!last.trim()} onPress={() => { cardAction('last name', 'save'); void save(name, last); }} />
         <Button kind="quiet" title={t('Not now')} style={{ flex: 1 }} onPress={notNow} />
       </View>
     </Card>

@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### How the app is used (decision 0074)
+
+- The app records which screens, workouts, demos and cards people use, how far they get in sign-up, and what goes wrong. It starts on the join page, before someone signs up. Nothing people type, eat or weigh is recorded, and nothing goes to an analytics company.
+- Nothing looks different in the app. A dashboard comes later.
+
 ### Where members came from (decision 0073)
 
 - Members shows how each person came in: WhatsApp group, Website, invited by a member, or another link. New filters: Website and Friends.
