@@ -13,5 +13,7 @@ import type { JournalRange } from './journalRange';
 export interface JournalNumbers {
   kcal: JournalRange | null;
   protein: JournalRange | null;
+  carbs: JournalRange | null;
+  fat: JournalRange | null;
   fiber: JournalRange | null;
 }

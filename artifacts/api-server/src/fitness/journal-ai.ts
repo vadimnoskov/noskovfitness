@@ -15,10 +15,11 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@workspace/fitness-db';
-import { addAvoided, addNutrition, asksSomething, costOf, energyQuestion, foodNutrition, isMisuse, misuseMessage, numbersFor, QUESTION_ABOUT, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type MisuseKind, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
+import { addAvoided, addNutrition, asksSomething, costOf, energyQuestion, foodNutrition, isMisuse, misuseMessage, QUESTION_ABOUT, replyProblem, scanSafety, safetyMessage, shownName, weightTrend, type FoodSource, type MisuseKind, type Nutrition, type Per100, type SafetyKind } from '@workspace/fitness-core';
 import { logger } from '../lib/logger';
 import { getClient } from './ai-notes';
 import { photoMark, photosOf } from './journal-photos';
+import { numbersSeen } from './balance';
 import { aiSettings, limitReached, log, raise, settingsOf, stateOf, type Settings } from './companion';
 import { lookUp } from './food-data';
 import * as intake from './intake';
@@ -156,7 +157,7 @@ export async function contextFor(s: Settings, entry: { id: string; date: string 
     sql`SELECT name, foods FROM journal_foods WHERE athlete_id = ${s.athleteId} ORDER BY uses DESC, last_used DESC LIMIT 25`,
     intake.questions(), intake.answersOf(s.athleteId),
   ]);
-  const seen = numbersFor({ numbers: s.numbers, showCalories: s.showCalories, choice: s.numbersChoice, startedOn: s.startedOn, hold: !!s.hold }, entry.date);
+  const seen = await numbersSeen(s), grams = [seen.macros && 'protein, carbs or fat', seen.fiber && 'fiber'].filter(Boolean).join(' or ');
   const goals = answers ? intake.describe(questions, answers)?.goals.join(', ') : '';
   const lang: 'en' | 'ru' = a?.language === 'ru' ? 'ru' : 'en';
   const usualFoods = usual.map((u) => ({ name: u.name as string, foods: u.foods as Food[] })).filter((u) => u.foods.length);
@@ -168,7 +169,7 @@ export async function contextFor(s: Settings, entry: { id: string; date: string 
     usualFoods.length ? `Their usual foods:\n${usualFoods.map((u, i) => `${i + 1}. ${u.name} (${u.foods.map((f) => f.amount ? `${f.name}, ${f.amount}` : f.name).join('; ')})`).join('\n')}` : '',
     week.length ? `The last days:\n${week.map((w) => `- ${w.date}: ${w.meals}`).join('\n')}` : '',
     earlier.length ? `Earlier today:\n${earlier.map((e) => `- ${time(e.at as string, s.timeZone)} ${e.kind === 'wrap' ? 'evening wrap-up' : e.title ?? String(e.body).slice(0, 120)}`).join('\n')}` : 'Nothing else in the journal today yet.',
-    `Numbers for this client: ${seen.shown ? 'on (an answer to their question may mention grams of protein or fiber; never calories)' : 'off (mention no grams and no other nutrition numbers)'}.`,
+    `Numbers for this client: ${grams ? `on (an answer to their question may mention grams of ${grams}; never calories)` : 'off (mention no grams and no other nutrition numbers)'}.`,
     `Write title, foods, question and reply in ${lang === 'ru' ? 'Russian, with «ты» and without gendered past-tense verbs' : 'English'}.`,
   ].filter(Boolean).join('\n\n');
   return { text, lang, usualFoods, seen };
@@ -258,8 +259,8 @@ async function readAndKeep(entryId: string): Promise<void> {
   const fixed = r.safety ? safetyMessage(r.safety, lang, name) : misuse ? misuseMessage(misuse, lang, name) : null;
   if (fixed) { reply = fixed; question = null; }
   else {
-    const seen = numbersFor({ numbers: s.numbers, showCalories: s.showCalories, choice: s.numbersChoice, startedOn: s.startedOn, hold: false }, input.date);
-    const why = reply ? replyProblem(reply, { calories: seen.calories, numbers: seen.shown }) : null;
+    const seen = await numbersSeen({ ...s, hold: null });
+    const why = reply ? replyProblem(reply, { calories: seen.calories, numbers: seen.macros || seen.fiber }) : null;
     if (why) { reply = null; await log(id, 'companion', 'reply_held_back', { why }); }
     if (question && (input.answer !== null || e.answer === '' || replyProblem(question, { calories: false, numbers: true }))) question = null;
     if (question) {

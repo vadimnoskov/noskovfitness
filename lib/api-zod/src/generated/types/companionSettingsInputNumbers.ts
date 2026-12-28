@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * The client chooses, none, or what the coach ticks
+ */
 export type CompanionSettingsInputNumbers = typeof CompanionSettingsInputNumbers[keyof typeof CompanionSettingsInputNumbers];
 
 

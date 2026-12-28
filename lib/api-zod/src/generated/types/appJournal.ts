@@ -30,6 +30,7 @@ export interface AppJournal {
   usual: AppJournalUsualItem[];
   notes: AppJournalNote[];
   weight: AppJournalWeight;
+  /** What they see now. When canChoose, these are their own switches. */
   numbers: AppJournalNumbers;
   checkIns: AppJournalCheckIns;
   /** Saving works; the Companion answers again after the coach has looked */

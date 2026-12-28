@@ -16,8 +16,11 @@ export interface CompanionSettingsInput {
   workouts?: boolean;
   coachId?: string;
   weight?: boolean;
+  /** The client chooses, none, or what the coach ticks */
   numbers?: CompanionSettingsInputNumbers;
+  showMacros?: boolean;
   showCalories?: boolean;
+  showFiber?: boolean;
   checkIns?: boolean;
   checkInHour?: number;
   /** @nullable */

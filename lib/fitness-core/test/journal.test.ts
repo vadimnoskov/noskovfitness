@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addNutrition, asksSomething, checkInDue, costOf, energyQuestion, foodNutrition, localClock, losingTooFast, lowIntake, numbersFor, pickFood, replyProblem, safetyMessage, scanSafety, weightTrend, holdsCompanion } from '../src';
+import { NO_NUMBERS, addNutrition, asksSomething, checkInDue, costOf, energyQuestion, foodNutrition, localClock, losingTooFast, lowIntake, numbersFor, pickFood, replyProblem, safetyMessage, scanSafety, weightTrend, holdsCompanion } from '../src';
 
 const egg = { kcal: 155, protein: 12.6, carbs: 1.1, fat: 10.6, fiber: 0 };
 
@@ -25,18 +25,17 @@ describe('Food Journal Companion rules (decision 0055)', () => {
     expect(pickFood('boiled eggs', [{ name: 'Egg, whole, cooked, hard-boiled', per100: egg }], egg)).not.toBeNull();
     expect(pickFood('chicken breast grilled', [{ name: 'Egg, whole, cooked, hard-boiled', per100: egg }], egg)).toBeNull();
   });
-  it('shows no numbers in the first week, then the client chooses, and the coach can overrule', () => {
-    const f = { numbers: 'client' as const, showCalories: false, choice: true, startedOn: '2027-01-01', hold: false };
-    expect(numbersFor(f, '2027-01-07')).toEqual({ shown: false, calories: false, canChoose: false, firstWeek: true });
-    expect(numbersFor(f, '2027-01-08')).toEqual({ shown: true, calories: false, canChoose: true, firstWeek: false });
-    expect(numbersFor({ ...f, choice: false }, '2027-02-01').shown).toBe(false);
-    expect(numbersFor({ ...f, numbers: 'on' }, '2027-01-02').shown).toBe(true);
-    expect(numbersFor({ ...f, numbers: 'off' }, '2027-02-01')).toMatchObject({ shown: false, canChoose: false });
+  it('numbers (decision 0069): the client picks them one by one, or the coach ticks them, or there are none', () => {
+    const own = { macros: true, calories: false, fiber: true }, coach = { macros: false, calories: true, fiber: false };
+    const f = { numbers: 'client' as const, coach, own, hold: false, lowWeight: false };
+    expect(numbersFor(f)).toEqual({ ...own, canChoose: true, offerCalories: true });
+    expect(numbersFor({ ...f, numbers: 'on' })).toEqual({ ...coach, canChoose: false, offerCalories: false });
+    expect(numbersFor({ ...f, numbers: 'off' })).toEqual({ ...NO_NUMBERS, canChoose: false, offerCalories: false });
   });
-  it('calories only when the coach turned them on, and never during a hold', () => {
-    const f = { numbers: 'on' as const, showCalories: true, choice: true, startedOn: '2027-01-01', hold: false };
-    expect(numbersFor(f, '2027-01-02').calories).toBe(true);
-    expect(numbersFor({ ...f, hold: true }, '2027-02-01')).toMatchObject({ shown: false, calories: false, canChoose: false });
+  it('no calories by their own choice at a low weight, and no numbers at all during a hold', () => {
+    const all = { macros: true, calories: true, fiber: true }, f = { numbers: 'client' as const, coach: all, own: all, hold: false, lowWeight: true };
+    expect(numbersFor(f)).toEqual({ macros: true, calories: false, fiber: true, canChoose: true, offerCalories: false });
+    for (const numbers of ['client', 'on'] as const) expect(numbersFor({ ...f, numbers, hold: true })).toEqual({ ...NO_NUMBERS, canChoose: false, offerCalories: false });
   });
   it('finds the words that always need a person, in English and Russian', () => {
     for (const [t, k] of [["I don’t want to live", 'self_harm'], ['Я не хочу жить', 'self_harm'], ['had chest pain after lunch', 'emergency'], ['боль в груди с утра', 'emergency'],

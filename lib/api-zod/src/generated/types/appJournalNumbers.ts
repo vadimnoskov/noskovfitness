@@ -5,11 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AppJournalNumbersMacrosIn } from './appJournalNumbersMacrosIn';
 
+/**
+ * What they see now. When canChoose, these are their own switches.
+ */
 export type AppJournalNumbers = {
-  shown: boolean;
+  /** Protein, carbs and fat */
+  macros: boolean;
   calories: boolean;
+  fiber: boolean;
   canChoose: boolean;
+  /** false when their weight is low for their height */
+  offerCalories: boolean;
+  macrosIn: AppJournalNumbersMacrosIn;
+  /** They have seen the note that these are estimates */
+  noted: boolean;
+  /** For older versions of the app: macros or fiber */
+  shown: boolean;
+  /** For older versions of the app */
   choice: boolean;
+  /** For older versions of the app: always false */
   firstWeek: boolean;
 };
