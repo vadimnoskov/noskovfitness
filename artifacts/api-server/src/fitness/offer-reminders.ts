@@ -33,7 +33,7 @@ export async function sendDue(now = new Date()): Promise<number> {
   const today = nyDate(now);
   const people = await sql`SELECT a.id, a.name, a.email, a.language, a.offer_code, a.offer_at, c.trial_until::text AS until
     FROM athletes a JOIN invites i ON i.code = a.offer_code JOIN challenges c ON c.id = i.challenge_id LEFT JOIN memberships m ON m.athlete_id = a.id
-    WHERE a.email IS NOT NULL AND NOT a.is_coach AND c.trial_until > ${today} AND NOT coalesce(m.comped, false) AND m.stripe_subscription_id IS NULL
+    WHERE a.email IS NOT NULL AND a.archived_at IS NULL AND NOT a.is_coach AND c.trial_until > ${today} AND NOT coalesce(m.comped, false) AND m.stripe_subscription_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM group_members gm WHERE gm.athlete_id = a.id AND gm.group_id = ${GROUP_ID})
     ORDER BY a.id`;
   const price = PLANS[await currentPlan()].label.replace(/^Founding member, /, '');

@@ -8,25 +8,36 @@ import { sql } from '@workspace/fitness-db';
 import { InputError } from './logging';
 import { cancelNow } from './billing';
 import { removeMedia } from './media';
+import { GROUP_ID } from './data';
 import { logger } from '../lib/logger';
 import type { User } from './accounts';
 
 export async function deleteMyAccount(user: User, confirm: string): Promise<{ ok: true }> {
   if (confirm.trim().toUpperCase() !== 'DELETE') throw new InputError('Type DELETE to confirm.');
   if (user.isCoach) throw new InputError("A coach account can't be deleted from the app. Ask the other coach to remove it in the console.", 403);
-  const [a] = await sql`SELECT photo, email FROM athletes WHERE id = ${user.id}`;
+  await deleteAccount(user.id);
+  logger.info('account deleted by its owner');
+  return { ok: true };
+}
+
+/** Removes someone and everything of theirs, for good. Who may ask for it is checked by the caller (the person, or a head coach in Members). */
+export async function deleteAccount(id: string, billingFailed?: string): Promise<void> {
+  const [a] = await sql`SELECT name, photo, email FROM athletes WHERE id = ${id}`;
   if (!a) throw new InputError('Account not found.', 404);
   // Billing first: if Stripe can't be reached, nothing is deleted and they can try again.
-  await cancelNow(user.id);
-  const posts = await sql`SELECT photo FROM pod_posts WHERE athlete_id = ${user.id} AND photo IS NOT NULL`;
+  await cancelNow(id, billingFailed);
+  const posts = await sql`SELECT photo FROM pod_posts WHERE athlete_id = ${id} AND photo IS NOT NULL`;
   const keys = [a.photo as string | null, ...posts.map((p) => p.photo as string)].filter((k): k is string => !!k);
   await sql.begin(async (tx) => {
     // Results they entered for someone else stay with that person; only the "entered by" link goes.
-    await tx`UPDATE results SET entered_by = NULL WHERE entered_by = ${user.id} AND athlete_id <> ${user.id}`;
+    await tx`UPDATE results SET entered_by = NULL WHERE entered_by = ${id} AND athlete_id <> ${id}`;
     if (a.email) await tx`DELETE FROM login_codes WHERE email = ${a.email as string}`;
-    await tx`DELETE FROM athletes WHERE id = ${user.id}`;
+    // Their own program of one (made with them by "Add member") goes too, unless someone else is in it.
+    await tx`DELETE FROM groups g WHERE g.name = ${a.name as string} AND g.id <> ${GROUP_ID} AND g.track NOT IN ('minimal', 'challenge')
+      AND (EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.athlete_id = ${id}) OR EXISTS (SELECT 1 FROM athletes x WHERE x.id = ${id} AND x.archived_from->'groups' ? g.id))
+      AND NOT EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.athlete_id <> ${id})
+      AND NOT EXISTS (SELECT 1 FROM athletes x WHERE x.id <> ${id} AND x.archived_from->'groups' ? g.id)`;
+    await tx`DELETE FROM athletes WHERE id = ${id}`;
   });
   try { await removeMedia(keys); } catch (err) { logger.warn({ err: (err as Error).message, n: keys.length }, 'deleted account: photos not removed'); }
-  logger.info('account deleted by its owner');
-  return { ok: true };
 }

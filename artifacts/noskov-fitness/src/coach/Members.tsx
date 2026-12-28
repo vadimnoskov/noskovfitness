@@ -22,8 +22,9 @@ import { MembershipCard } from './Billing';
 import { FOOD, FoodChoice, STATE, useCompanion } from './CompanionCard';
 
 type Member = CoachOverview['members'][number];
-type People = { programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
-const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet'] as const;
+type Archived = { id: string; name: string; email: string | null; phone: string | null; archivedAt: string; lastTrained: string | null; results: number; paymentDue: boolean };
+type People = { archived?: Archived[]; programs: { id: string; name: string; track: string; members: { id: string; track: string | null }[] }[] };
+const FILTERS = ['Everyone', 'Paying', 'Free days', 'WhatsApp group', 'Needs attention', 'Minimal Equipment', 'Full equipment', 'No sign-in yet', 'Quiet', 'Archived'] as const;
 type Filter = (typeof FILTERS)[number];
 /** Can open the app: a password (first name + password) or an email for codes. */
 const canSignIn = (m: Member) => m.hasPassword || !!m.email;
@@ -37,6 +38,7 @@ const matches = (m: Member, f: Filter) => {
     case 'Free days': return m.billing.state === 'free' || m.billing.trialing;
     case 'WhatsApp group': return !!m.groupLink;
     case 'Needs attention': return attention(m);
+    case 'Archived': return false; // their own list, below
     case 'No sign-in yet': return !canSignIn(m);
     case 'Quiet': return !m.isCoach && (m.daysSince === null || m.daysSince >= 4);
     default: return m.track === f;
@@ -70,6 +72,8 @@ export default function Members() {
   const { d: food } = useCompanion();
   const sp = new URLSearchParams(useSearch());
   const [, navigate] = useLocation();
+  const people = useGetPeople({ query: { queryKey: getGetPeopleQueryKey() } });
+  const archived = (people.data as People | undefined)?.archived ?? [];
   const [filter, setFilter] = useState<Filter>('Everyone');
   const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -79,6 +83,7 @@ export default function Members() {
   const mrr = payingNow.reduce((n, m) => n + m.billing.monthlyCents, 0);
   const onFree = (d?.members ?? []).filter((m) => m.billing.state === 'free' || m.billing.trialing).length;
   const person = d?.members.find((m) => m.id === open);
+  const gone = person ? undefined : archived.find((a) => a.id === open);
   const trainedWeek = d ? d.members.filter((m) => m.daysSince !== null && m.daysSince < 7).length : 0;
   return (
     <div className="x" style={{ display: 'contents' }}>
@@ -91,8 +96,8 @@ export default function Members() {
             <div><b>{onFree}</b><span className="sub">in their free days</span></div>
             <div><b>{trainedWeek}</b><span className="sub">logged in the last 7 days</span></div>
           </div>
-          <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
-          <div className="card scroll">
+          <div className="tabs" role="group" aria-label="Show">{FILTERS.map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}{f === 'Archived' && archived.length ? ` (${archived.length})` : ''}</button>)}</div>
+          {filter === 'Archived' ? <ArchivedList list={archived} onOpen={(id) => navigate(`/members?m=${id}`)} /> : <div className="card scroll">
             <table className="t cards">
               <thead><tr><th>Name</th><th>Program</th><th>Track</th><th>Pod</th><th>ZIP</th><th>Last trained</th><th>Membership</th><th>Food</th><th>Sign-in</th></tr></thead>
               <tbody>
@@ -112,10 +117,11 @@ export default function Members() {
                 {!list.length ? <tr><td colSpan={9} className="note">No one here.</td></tr> : null}
               </tbody>
             </table>
-          </div>
+          </div>}
         </>
       )}
       {person ? <PersonPanel key={person.id} m={person} food={sp.get('food')} onClose={() => navigate('/members')} /> : null}
+      {gone ? <ArchivedPanel key={gone.id} a={gone} onClose={() => navigate('/members')} /> : null}
       {inviting ? <InvitesDrawer onClose={() => setInviting(false)} /> : null}
       {adding ? <AddMember onClose={() => setAdding(false)} onAdded={(id) => { setAdding(false); navigate(`/members?m=${id}`); }} /> : null}
     </div>
@@ -181,6 +187,95 @@ function PersonPanel({ m, food, onClose }: { m: Member; food: string | null; onC
         </div>
         <div className="note">Birth date, units, program and equipment are still on the old <Link href="/athletes">Athletes</Link> page.</div>
       </div>
+      {me?.user.isCoach && !m.isCoach && m.billing.state !== 'family' ? <LeaveCard id={m.id} name={m.name.split(' ')[0]!} onDone={onClose} /> : null}
+    </Drawer>
+  );
+}
+
+const day = (d: string) => new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** Everything that lists people, after someone was archived, brought back or deleted. */
+function useLeave() {
+  const qc = useQueryClient();
+  const act = usePeopleAction();
+  const run = (action: 'archiveAthlete' | 'restoreAthlete' | 'deleteAthlete', data: Record<string, string>, done: () => void) =>
+    act.mutate({ action, data }, { onSuccess: () => { done(); void qc.invalidateQueries(); } });
+  return { act, run };
+}
+
+/** Archive (undoable) and delete (for good), at the bottom of someone's panel (decision 0069). */
+function LeaveCard({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+  const { act, run } = useLeave();
+  const [sure, setSure] = useState(false);
+  return (
+    <>
+      <div className="card">
+        <h2>Archive</h2>
+        <div className="note">For someone who stopped paying. {name} leaves Members, the pod and challenge boards. Workouts and results are kept, and you can bring {name} back any time. In the app {name} sees that the membership has ended, with a button to subscribe again.</div>
+        <div className="row">
+          {sure ? <><button className="b sm" type="button" disabled={act.isPending} onClick={() => run('archiveAthlete', { athleteId: id }, onDone)}>Yes, archive {name}</button><button className="b g sm" type="button" onClick={() => setSure(false)}>Cancel</button></>
+            : <button className="b t sm" type="button" onClick={() => setSure(true)}>Archive {name}</button>}
+        </div>
+        {act.isError ? <div className="warnbox">{errText(act.error, 'Could not archive.')}</div> : null}
+      </div>
+      <DeleteCard id={id} name={name} onDone={onDone} />
+    </>
+  );
+}
+
+function DeleteCard({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+  const { act, run } = useLeave();
+  const [word, setWord] = useState('');
+  return (
+    <div className="card">
+      <h2>Delete for good</h2>
+      <div className="note">For test accounts, or someone who asks to be erased. The account, results, pod posts, messages and photos are gone and can't be brought back. A subscription in Stripe is cancelled at once, without a refund.</div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); run('deleteAthlete', { athleteId: id, confirm: word }, onDone); }}>
+        <input className="in" style={{ flex: 1 }} value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="characters" placeholder="Type DELETE" aria-label={`Type DELETE to delete ${name}`} />
+        <button className="b sm" type="submit" disabled={act.isPending || word.trim().toUpperCase() !== 'DELETE'}>Delete {name}</button>
+      </form>
+      {act.isError ? <div className="warnbox">{errText(act.error, 'Could not delete.')}</div> : null}
+    </div>
+  );
+}
+
+function ArchivedList({ list, onOpen }: { list: Archived[]; onOpen: (id: string) => void }) {
+  return (
+    <div className="card scroll">
+      <table className="t cards">
+        <thead><tr><th>Name</th><th>Archived</th><th>Last trained</th><th>Results</th><th>Email</th></tr></thead>
+        <tbody>
+          {list.map((a) => (
+            <tr key={a.id} className="click" tabIndex={0} onClick={() => onOpen(a.id)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(a.id); }}>
+              <td><b>{a.name}</b>{a.paymentDue ? <div className="note">Stripe is still trying their card</div> : null}</td>
+              <td data-l="Archived">{day(a.archivedAt)}</td>
+              <td data-l="Last trained">{a.lastTrained ? day(a.lastTrained) : <span className="note">never</span>}</td>
+              <td data-l="Results">{a.results}</td>
+              <td className="wide-only">{a.email ?? <span className="note">–</span>}</td>
+            </tr>
+          ))}
+          {!list.length ? <tr><td colSpan={5} className="note">No one is archived. Open someone in Members to archive them.</td></tr> : null}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ArchivedPanel({ a, onClose }: { a: Archived; onClose: () => void }) {
+  const { act, run } = useLeave();
+  const name = a.name.split(' ')[0]!;
+  return (
+    <Drawer title={a.name} onClose={onClose}>
+      <div className="sub">Archived {day(a.archivedAt)} · {a.results} {a.results === 1 ? 'result' : 'results'} saved{a.lastTrained ? ` · last trained ${day(a.lastTrained)}` : ''}</div>
+      {a.email || a.phone ? <div className="sub">{[a.email, a.phone ? showPhone(a.phone) : null].filter(Boolean).join(' · ')}</div> : null}
+      {a.paymentDue ? <div className="warnbox">Their last payment failed and Stripe may still try the card. If it goes through, {name} comes back by itself. To stop it, cancel the subscription in Stripe.</div> : null}
+      <div className="card">
+        <h2>Bring back</h2>
+        <div className="note">{name} returns to the program, pod and challenges from before. This also happens by itself when {name} subscribes again.</div>
+        <div className="row"><button className="b sm" type="button" disabled={act.isPending} onClick={() => run('restoreAthlete', { athleteId: a.id }, onClose)}>Bring {name} back</button></div>
+        {act.isError ? <div className="warnbox">{errText(act.error, 'Could not bring them back.')}</div> : null}
+      </div>
+      <DeleteCard id={a.id} name={name} onDone={onClose} />
     </Drawer>
   );
 }

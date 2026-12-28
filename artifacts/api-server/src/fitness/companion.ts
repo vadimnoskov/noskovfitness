@@ -65,7 +65,8 @@ export async function settingsOf(athleteId: string): Promise<Settings | null> {
   const [r] = await sql`SELECT ${COLS} FROM companion_settings WHERE athlete_id = ${athleteId}`;
   return r ? toSettings(r) : null;
 }
-export const allSettings = async () => (await sql`SELECT ${COLS} FROM companion_settings`).map(toSettings);
+/** Everyone's, without the archived: no emails, no cost, not in the coach's lists. */
+export const allSettings = async () => (await sql`SELECT ${COLS} FROM companion_settings WHERE athlete_id NOT IN (SELECT id FROM athletes WHERE archived_at IS NOT NULL)`).map(toSettings);
 
 const agreed = (s: Settings) => !!s.consentAt && s.consentCoachId === s.coachId && s.consentBackupId === s.backupId && (s.consentVersion ?? 0) >= TEST_CONSENT_VERSION;
 /** They started before we asked for the age: that one question, and then they go on where they were. */
@@ -338,7 +339,7 @@ Noskov Fitness`);
 /** Open alerts of the journals this person reads, for Needs you. */
 export async function openAlerts(user: User) {
   const rows = await sql`SELECT x.id, x.kind, x.created_at, a.id AS athlete_id, a.name FROM journal_alerts x JOIN companion_settings s ON s.athlete_id = x.athlete_id JOIN athletes a ON a.id = x.athlete_id
-    WHERE x.handled_at IS NULL AND ((s.coach_id = ${user.id} AND s.consent_coach_id = ${user.id}) OR (s.test AND s.backup_id = ${user.id} AND s.consent_backup_id = ${user.id})) ORDER BY x.created_at`;
+    WHERE x.handled_at IS NULL AND a.archived_at IS NULL AND ((s.coach_id = ${user.id} AND s.consent_coach_id = ${user.id}) OR (s.test AND s.backup_id = ${user.id} AND s.consent_backup_id = ${user.id})) ORDER BY x.created_at`;
   const rank = { urgent: 0, high: 1, watch: 2 };
   return rows.map((r) => ({ id: r.id as string, athlete: { id: r.athlete_id as string, name: r.name as string }, label: alertLabel(r.kind as string), level: alertLevel(r.kind as string), createdAt: new Date(r.created_at as string).toISOString() }))
     .sort((a, b) => rank[a.level] - rank[b.level]);
