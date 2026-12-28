@@ -73,6 +73,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0065](0065-food-assistant-adults-only.md) | Food Assistant is for adults: one age question when we don't know | 2026-12-25 |
 | [0066](0066-security-and-speed-check.md) | Security and speed check before the first iPhone build | 2026-12-25 |
 | [0067](0067-console-at-its-own-address.md) | The console at coach.noskovfitness.com | 2026-12-26 |
+| [0068](0068-console-on-a-phone.md) | The console on a phone | 2026-12-27 |
 
 ## Template
 

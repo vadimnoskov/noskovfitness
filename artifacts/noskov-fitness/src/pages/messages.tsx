@@ -18,7 +18,7 @@ export default function MessagesPage() {
     <div className="stack-form">
       <h1>Messages</h1>
       <p className="small">Questions members send from the Coach tab in the phone app. Your answer appears in their Coach tab.</p>
-      <div className="msgs">
+      <div className={who ? 'msgs one' : 'msgs'}>
         <section className="panel" aria-label="Conversations">
           {inbox.isLoading ? <p className="empty">Loading…</p> : null}
           {inbox.isError ? <p className="warn">{errOf(inbox.error)}</p> : null}
@@ -35,7 +35,7 @@ export default function MessagesPage() {
             ))}
           </ul>
         </section>
-        {who ? <Thread athleteId={who} /> : <section className="panel"><p className="empty">Choose a conversation.</p></section>}
+        {who ? <Thread athleteId={who} /> : <section className="panel none"><p className="empty">Choose a conversation.</p></section>}
       </div>
     </div>
   );
@@ -61,6 +61,7 @@ function Thread({ athleteId }: { athleteId: string }) {
       {t.isError ? <p className="warn">{errOf(t.error)}</p> : null}
       {t.data ? (
         <>
+          <Link href="/messages" className="msgback">← All conversations</Link>
           <h2>{t.data.athlete.name}</h2>
           <div className="thread">
             {t.data.messages.map((m) => (

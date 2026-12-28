@@ -2,7 +2,7 @@
  * The new coach console (/coach): a sidebar like the coach admin prototype, grouped by job (decision 0025).
  * It lives next to the old console, which stays at /today, /program… until Vadim retires it.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useGetCoachInbox, getGetCoachInboxQueryKey } from '@workspace/api-client-react';
 import { useMe, isCoaching } from '@/lib/session';
@@ -41,10 +41,26 @@ export function CoachShell({ children }: { children: ReactNode }) {
   const waiting = (inbox.data as { waiting?: number } | undefined)?.waiting ?? 0;
   const key = '/' + (path.split('/')[1] ?? '');
   useEffect(() => { document.title = `${TITLES[key] ?? 'Coach'} · Noskov Fitness coach`; }, [key]);
+  // On a phone the menu folds into a top bar; choosing a screen or Escape closes it.
+  const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => setMenu(false), [path]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); menuButton.current?.focus(); } };
+    document.addEventListener('keydown', close);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', close); document.body.style.overflow = ''; };
+  }, [menu]);
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return (
     <div className={`cx ${dark ? 'cx-night' : 'cx-day'}`}>
-      <nav className="side" aria-label="Coach console">
+      <header className="mbar">
+        <button ref={menuButton} type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="cx-menu" aria-label={menu ? 'Close menu' : 'Menu'}><span aria-hidden="true">{menu ? '✕' : '☰'}</span></button>
+        <Link href="/" className="brand">Noskov Fitness</Link>
+        {waiting ? <Link href="/messages" className="n" aria-label={`Messages: ${waiting} waiting`}>{waiting}</Link> : null}
+      </header>
+      <nav className={menu ? 'side open' : 'side'} id="cx-menu" aria-label="Coach console" onClick={(e) => { if ((e.target as Element).closest('a')) setMenu(false); }}>
         <Link href="/" className="brand">Noskov Fitness</Link>
         <div className="who">Coach · {me?.user.name ?? ''}</div>
         {NAV.map(([h, items]) => (
