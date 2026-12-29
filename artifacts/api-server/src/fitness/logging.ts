@@ -84,22 +84,42 @@ export async function versionFor(dayId: string, athleteId: string) {
     rx: { changes: [...trackChange, ...rx.changes], suggestions: rx.suggestions, predicted: rx.predicted, standard: !!d.rx_standard, teenMax, pace: ctx.pace, paceN: ctx.paceN, level: ctx.level } };
 }
 
-/** The planned workout(s) for a date, as this person's own version, plus what they already logged that day. */
-export async function getToday(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean }) {
+/**
+ * This person did the program day `d` on another date (decision 0078): there is a result for that day and its workout
+ * with another date, and none on the day itself. For them the workout belongs to the date they did it. If the coach put
+ * another workout on the day since, that one is still to do.
+ */
+export const doneElsewhere = (athlete: any) => sql`(
+  EXISTS (SELECT 1 FROM results mr WHERE mr.day_id = d.id AND mr.athlete_id = ${athlete} AND mr.workout_id = d.main_workout_id AND mr.date <> d.date)
+  AND NOT EXISTS (SELECT 1 FROM results mr WHERE mr.day_id = d.id AND mr.athlete_id = ${athlete} AND mr.workout_id = d.main_workout_id AND mr.date = d.date))`;
+
+/**
+ * The planned workout(s) for a date, as this person's own version, plus what they already logged that day.
+ * `moves` (the phone app, decision 0078): workouts from other days done on this date come first, and this date's
+ * workouts done on another date are left out.
+ */
+export async function getToday(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean; moves?: boolean }) {
   // Each person sees their own program's days (the family's, or their coach's program for them).
   const group = opts?.group ?? (await programOfAthlete(athleteId));
   if (!opts?.skipSync) await syncFollower(group, GROUP_ID, date, date);
-  const [days, results, checkInRows] = await Promise.all([
+  const [own, taken, results, checkInRows] = await Promise.all([
     sql`
-      SELECT d.id FROM program_days d
-      WHERE d.group_id = ${group} AND d.date = ${date} AND d.status IN ('proposed','approved','done') ORDER BY d.seq`,
+      SELECT d.id, d.date::text AS date FROM program_days d
+      WHERE d.group_id = ${group} AND d.date = ${date} AND d.status IN ('proposed','approved','done')
+        ${opts?.moves ? sql`AND NOT ${doneElsewhere(athleteId)}` : sql``} ORDER BY d.seq`,
+    opts?.moves ? sql`
+      SELECT d.id, d.date::text AS date FROM program_days d
+      JOIN results r ON r.day_id = d.id AND r.workout_id = d.main_workout_id
+      WHERE r.athlete_id = ${athleteId} AND r.date = ${date} AND d.date <> ${date} AND d.group_id = ${group}
+      GROUP BY d.id, d.date ORDER BY max(r.created_at) DESC` : Promise.resolve([]),
     myResults(athleteId, sql`r.date = ${date}`),
     sql`SELECT feeling FROM check_ins WHERE athlete_id = ${athleteId} AND date = ${date}`,
   ]);
   const [c] = checkInRows;
   const planned = [];
-  const light = days.length ? await lightDays(group, date, date) : new Map<string, true | 'mobility'>();
-  for (const d of days) {
+  const light = own.length ? await lightDays(group, date, date) : new Map<string, true | 'mobility'>();
+  for (const d of [...taken, ...own]) {
+    const moved = d.date !== date;
     const v = await versionFor(d.id, athleteId);
     const [history, weaknesses, vol] = await Promise.all([
       previousOn(v.standard.id, athleteId, date),
@@ -107,10 +127,10 @@ export async function getToday(date: string, athleteId: string, opts?: { group?:
       v.day.status === 'done' ? Promise.resolve(new Map<string, string[]>()) : volumeWarningsFor([{ id: athleteId, name: v.person.name }], [{ date, workout: v.version }], date, group),
     ]);
     planned.push({
-      dayId: d.id, status: v.day.status, workout: v.version, standard: v.standard, changes: v.changes, override: v.override, location: v.location, tags: v.day.tags,
+      dayId: d.id, moved, status: v.day.status, workout: v.version, standard: v.standard, changes: v.changes, override: v.override, location: v.location, tags: v.day.tags,
       totalReps: prescribedReps(v.version), previous: history.slice(0, 5), previousCount: history.length,
       best: bestOf(v.standard.scoreType, history) ?? null, coaching: coachingNotes(v.version, history, date),
-      warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: planned.length === 0 && light.get(date) }),
+      warmUp: resolveWarmUp(v.standard, v.day.tags, v.day.day_warm_up, v.day.workout_warm_up, { date, implementsAvailable: implementsOf(v.day.items), longPractice: !moved && planned.length === taken.length && light.get(date) }),
       rx: v.rx,
       // Personal weakness work (L2: in the warm-up, without pre-fatigue); not on done days.
       weaknessWork: weaknesses ? weaknessWork(weaknesses, v.version, date, skillFamiliesToday(v.standard, date)) ?? null : null,

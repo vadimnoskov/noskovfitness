@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Do any workout, any day (decision 0078)
+
+- "Let's go" is on every workout you can see, also the ones for the coming days.
+- A workout done on another day moves to the day you did it: it shows there on top, done, with its result and notes. That day's own workout stays below. The day it came from no longer shows it, and becomes a rest day if nothing is left. Only for you: nobody else's plan changes.
+- "Already done? Log your result" on a past day asks whether you did it that day or today.
+- During a challenge, Today shows the day's own workout. On days with nothing planned it offers the next challenge workout.
+
 ### Shorter Today screen
 
 - The orange box "Build up gradually: 50 deadlifts: none in the last 12 months" is gone from the phone app. Coaches still see it in the console.

@@ -33,6 +33,8 @@ export interface LogResultInput {
      * @maxLength 1000
      */
   podMessage?: string;
+  /** Phone app: date is the day the person did the workout, which can differ from the program day's date (decision 0078). Saved as sent. */
+  dateChosen?: boolean;
   /** Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs. */
   indoor?: boolean;
 }

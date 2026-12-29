@@ -40,4 +40,6 @@ const cache = new Map<string, unknown>();
 export const cached = <T,>(key: string): T | undefined => cache.get(key) as T | undefined;
 export const remember = <T,>(key: string, value: T): T => { cache.set(key, value); return value; };
 export const forget = (key: string) => { cache.delete(key); };
+/** Every key that starts like this, e.g. all of Today's days after a workout moved from one to another. */
+export const forgetLike = (start: string) => { for (const k of [...cache.keys()]) if (k.startsWith(start)) cache.delete(k); };
 export const forgetAll = () => cache.clear();

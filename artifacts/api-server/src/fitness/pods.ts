@@ -11,7 +11,7 @@ import type { AppPod, AppPodComment, AppPodPost, AppPodUnread, CoachPods, PodNot
 import { randomUUID } from 'node:crypto';
 import { GROUP_ID, programOfAthlete, coachesAthlete } from './data';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
-import { InputError } from './logging';
+import { InputError, doneElsewhere } from './logging';
 import { nearestTo, podPlaces, requestsFor } from './nearby-pods';
 import { cleanZip } from '@workspace/fitness-core';
 import { placeOf } from './zips';
@@ -111,11 +111,16 @@ export async function view(user: User, today: string): Promise<AppPod> {
   const planned = await sql`SELECT group_id, date::text AS date FROM program_days WHERE date BETWEEN ${days[0]!} AND ${days[6]!}
     AND status IN ('proposed','approved','done') AND group_id = ANY(${[...new Set(groupOf.values())]})`;
   const has = new Set(trained.map((r) => `${r.athlete_id}|${String(r.date).slice(0, 10)}`));
+  // A workout someone did on another day leaves its own day (decision 0078).
+  const moved = await sql`SELECT m.athlete_id, d.date::text AS date, bool_and(${doneElsewhere(sql`m.athlete_id`)}) AS away
+    FROM unnest(${ids}::text[]) AS m(athlete_id) JOIN program_days d ON d.date BETWEEN ${days[0]!} AND ${days[6]!} AND d.status IN ('proposed','approved','done')
+    JOIN group_members g ON g.athlete_id = m.athlete_id AND g.group_id = d.group_id GROUP BY 1, 2`;
+  const away = new Set(moved.filter((r) => r.away).map((r) => `${r.athlete_id}|${String(r.date).slice(0, 10)}`));
   const plan = new Set(planned.map((r) => `${r.group_id}|${String(r.date).slice(0, 10)}`));
   const week = members.map((m) => ({
     athleteId: m.id as string, name: m.name as string,
     trained: days.map((x) => has.has(`${m.id}|${x}`)),
-    rest: days.map((x) => !plan.has(`${groupOf.get(m.id as string) ?? GROUP_ID}|${x}`)),
+    rest: days.map((x) => away.has(`${m.id}|${x}`) || !plan.has(`${groupOf.get(m.id as string) ?? GROUP_ID}|${x}`)),
   }));
   return {
     pod: { id: pod!.id, name: pod!.name, kind: pod!.kind, members: members.map((m) => ({ id: m.id as string, name: m.name as string, photo: mediaUrl(m.photo as string | null) })) },

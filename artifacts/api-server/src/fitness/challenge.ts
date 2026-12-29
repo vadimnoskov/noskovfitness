@@ -120,7 +120,10 @@ export async function appChallenge(athleteId: string, date: string, lang: 'en' |
       sql`SELECT d.id, d.date::text AS date, d.origin, w.id AS wid, w.name, w.structure, w.movements, w.benchmark
         FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
         WHERE d.group_id = ${c.group_id} AND d.date BETWEEN ${thisWeek} AND ${end} AND d.status IN ('approved','proposed','done') ORDER BY d.date, d.seq`,
-      sql`SELECT day_id, workout_id FROM results WHERE athlete_id = ${athleteId} AND date BETWEEN ${thisWeek} AND ${end} ORDER BY date, created_at`,
+      // Results of this week, and this week's workouts done in another week. A result for one of this program's days in
+      // another week marks nothing here (decision 0078).
+      sql`SELECT r.day_id, r.workout_id FROM results r LEFT JOIN program_days d ON d.id = r.day_id AND d.group_id = ${c.group_id}
+        WHERE r.athlete_id = ${athleteId} AND (d.date BETWEEN ${thisWeek} AND ${end} OR (d.id IS NULL AND r.date BETWEEN ${thisWeek} AND ${end})) ORDER BY r.date, r.created_at`,
     ]);
     // Each logged result marks at most one day: its own day first, otherwise the earliest undone day with that workout.
     const done = new Set<string>();
