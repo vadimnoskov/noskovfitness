@@ -107,6 +107,7 @@ export async function deleteMovement(id: string, by: string): Promise<boolean> {
       OR EXISTS (SELECT 1 FROM movement_families f WHERE f.id <> ${id} AND f.facts->'home' @> jsonb_build_array(jsonb_build_object('to', jsonb_build_object('family', ${id}::text)))) AS yes`;
     if (used!.yes) return false;
     await tx`UPDATE demo_clips SET movement_key = NULL, updated_at = now() WHERE split_part(movement_key, '|', 1) = ${id}`;
+    await tx`UPDATE demo_clips SET also_keys = ARRAY(SELECT k FROM unnest(also_keys) k WHERE split_part(k, '|', 1) <> ${id}), updated_at = now() WHERE EXISTS (SELECT 1 FROM unnest(also_keys) k WHERE split_part(k, '|', 1) = ${id})`;
     await tx`DELETE FROM movements WHERE family = ${id}`;
     await tx`DELETE FROM movement_families WHERE id = ${id}`;
     await tx`INSERT INTO movement_changes (family_id, changed_by, before) VALUES (${id}, ${by}, ${tx.json(before as never)})`;

@@ -31,6 +31,10 @@ export async function oneNamePerMovement(): Promise<{ merged: number; workouts: 
       const key = keyOf(refOfKey(c.movement_key as string));
       if (key !== c.movement_key) { await tx`UPDATE demo_clips SET movement_key = ${key}, updated_at = now() WHERE slug = ${c.slug}`; clips++; }
     }
+    for (const c of await tx`SELECT slug, movement_key, also_keys FROM demo_clips WHERE array_to_string(also_keys, ' ') LIKE '%|count=%'`) {
+      const was = c.also_keys as string[], now = [...new Set(was.map((k) => keyOf(refOfKey(k))))].filter((k) => k !== c.movement_key);
+      if (now.join() !== was.join()) { await tx`UPDATE demo_clips SET also_keys = ${now}, updated_at = now() WHERE slug = ${c.slug}`; clips++; }
+    }
     return { merged, workouts: workouts.size, clips };
   });
 }

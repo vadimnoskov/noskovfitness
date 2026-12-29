@@ -370,6 +370,8 @@ export const demoClips = pgTable('demo_clips', {
   slug: text('slug').primaryKey(), title: text('title').notNull(),
   /** The movement it shows (keyOf), or null: kept in the library, never shown on a workout. */
   movementKey: text('movement_key'),
+  /** More movements the same clip shows (decision 0076): Dumbbell Power Snatch on the DB Snatch clip. */
+  alsoKeys: text('also_keys').array(),
   file: text('file').notNull(), hidden: boolean('hidden').notNull().default(false), builtIn: boolean('built_in').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

@@ -3,7 +3,7 @@
  * use it and its clip; adding, changing and removing movements. Everyone coaching sees it; the head coach changes it.
  */
 import {
-  FAMILIES, FAMILY_BY_ID, BUILT_IN_FAMILIES, HAND_EQUIPMENT, EXTRA_EQUIPMENT, MOVEMENT_PATTERNS, FIXED_NAME, setCatalog, movementFrom, movementModality, spellingPattern, normalize, resolve, nameOf, keyOf, refOfKey, canonical, withCap,
+  clipKeys, FAMILIES, FAMILY_BY_ID, BUILT_IN_FAMILIES, HAND_EQUIPMENT, EXTRA_EQUIPMENT, MOVEMENT_PATTERNS, FIXED_NAME, setCatalog, movementFrom, movementModality, spellingPattern, normalize, resolve, nameOf, keyOf, refOfKey, canonical, withCap,
   type Family, type MovementInput, type MovementRef, type Workout,
 } from '@workspace/fitness-core';
 import { sql, saveMovement, deleteMovement, oneNamePerMovement, refreshDerivedTags } from '@workspace/fitness-db';
@@ -52,7 +52,7 @@ export async function coachMovements(today: string) {
     const ref = refOfKey(key), f = FAMILY_BY_ID[ref.family];
     if (!f) return [];
     const clip = liveDemoFor(ref);
-    return [{ key, name: nameOf(ref), familyId: f.id, modality: movementModality({ movement: ref }), unit: f.unit, workouts: count.get(key) ?? 0, next: next.get(key) ?? null, clip: clip?.slug ?? null, ownClip: clip?.key === key }];
+    return [{ key, name: nameOf(ref), familyId: f.id, modality: movementModality({ movement: ref }), unit: f.unit, workouts: count.get(key) ?? 0, next: next.get(key) ?? null, clip: clip?.slug ?? null, ownClip: !!clip && clipKeys(clip).includes(key) }];
   }).sort((a, b) => a.name.localeCompare(b.name));
   return {
     movements, families: FAMILIES.map(editable).sort((a, b) => a.name.localeCompare(b.name)),

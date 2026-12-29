@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CoachDemosClipsItemShowsItem } from './coachDemosClipsItemShowsItem';
 
 export type CoachDemosClipsItem = {
   slug: string;
@@ -13,6 +14,8 @@ export type CoachDemosClipsItem = {
   key: string | null;
   /** @nullable */
   keyName: string | null;
+  /** Every movement it shows (decision 0076); key is the first of them. */
+  shows: CoachDemosClipsItemShowsItem[];
   hidden: boolean;
   builtIn: boolean;
   updatedAt: string;

@@ -4090,12 +4090,16 @@ components:
           type: array
           items:
             type: object
-            required: [slug, title, key, keyName, hidden, builtIn, updatedAt, video, poster]
+            required: [slug, title, key, keyName, shows, hidden, builtIn, updatedAt, video, poster]
             properties:
               slug: { type: string }
               title: { type: string }
               key: { type: string, nullable: true }
               keyName: { type: string, nullable: true }
+              shows:
+                type: array
+                description: "Every movement it shows (decision 0076); key is the first of them."
+                items: { type: object, required: [key, name], properties: { key: { type: string }, name: { type: string } } }
               hidden: { type: boolean }
               builtIn: { type: boolean }
               updatedAt: { type: string }
@@ -4246,10 +4250,11 @@ components:
       type: object
       required: [action]
       properties:
-        action: { type: string, enum: [add, replace, update, hide, show] }
+        action: { type: string, enum: [add, replace, update, link, unlink, hide, show] }
         slug: { type: string }
         title: { type: string }
         key: { type: string, nullable: true }
+        keys: { type: array, items: { type: string }, description: "update: every movement the clip shows" }
         uploadId: { type: string }
     CoachDemoActionResult:
       type: object

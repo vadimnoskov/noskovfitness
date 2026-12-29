@@ -15,7 +15,6 @@ describe("Olga's demo clips", () => {
     expect(clip('Burpees')).toBe('burpee');
   });
   it('uses a near clip only when the movement is the same', () => {
-    expect(clip('kettlebell deadlift')).toBe('db-deadlift');
     expect(clip('dumbbell thrusters')).toBe('thruster');
     expect(clip('single-arm dumbbell push press')).toBe('db-push-press');
     expect(clip('dumbbell goblet lunge')).toBe('goblet-lunge');
@@ -24,6 +23,21 @@ describe("Olga's demo clips", () => {
     expect(clip('ring dips')).toBeUndefined();
     expect(clip('bench dips')).toBe('dips');
     expect(clip('row 500 m')).toBeUndefined();
+  });
+  it('never shows a dumbbell clip on a kettlebell movement (decision 0076)', () => {
+    expect(clip('kettlebell snatch')).toBeUndefined();
+    expect(clip('kettlebell deadlift')).toBeUndefined();
+    expect(clip('russian kettlebell swings')).toBeUndefined();
+    expect(clip('dumbbell snatch')).toBe('db-snatch');
+  });
+  it('shows one clip on every movement linked to it (decision 0076)', () => {
+    const power = resolve('dumbbell power snatch').ref!, kb = resolve('kettlebell snatch').ref!;
+    expect(demoFor(power)).toBeUndefined();
+    const mine = demoIndex(DEMO_CLIPS.map((c) => (c.slug === 'db-snatch' ? { ...c, also: [keyOf(power)] } : c)));
+    expect(demoFor(power, mine)?.slug).toBe('db-snatch');
+    expect(demoFor(resolve('dumbbell snatch').ref!, mine)?.slug).toBe('db-snatch');
+    expect(demoFor(resolve('alternating dumbbell power snatch').ref!, mine)?.slug).toBe('db-snatch');
+    expect(demoFor(kb, mine)).toBeUndefined();
   });
   it('uses the coach\'s list when given one (decision 0028)', () => {
     const r = resolve('dumbbell thrusters').ref!;
