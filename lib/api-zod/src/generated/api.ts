@@ -2635,6 +2635,10 @@ export const GetCoachDemosResponse = zod.object({
   "title": zod.string(),
   "key": zod.string().nullable(),
   "keyName": zod.string().nullable(),
+  "shows": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string()
+})).describe('Every movement it shows (decision 0076); key is the first of them.'),
   "hidden": zod.boolean(),
   "builtIn": zod.boolean(),
   "updatedAt": zod.string(),
@@ -2670,10 +2674,11 @@ export const CoachDemoUploadLinkResponse = zod.object({
  * @summary Console: add or replace a clip from an upload, rename or re-link it, hide or show it
  */
 export const CoachDemoActionBody = zod.object({
-  "action": zod.enum(['add', 'replace', 'update', 'hide', 'show']),
+  "action": zod.enum(['add', 'replace', 'update', 'link', 'unlink', 'hide', 'show']),
   "slug": zod.string().optional(),
   "title": zod.string().optional(),
   "key": zod.string().nullish(),
+  "keys": zod.array(zod.string()).optional().describe('update: every movement the clip shows'),
   "uploadId": zod.string().optional()
 })
 

@@ -3,7 +3,7 @@
  * clip is on top; clips linked to nothing have their own filter. The head coach adds a movement, or changes its name,
  * spellings, type, equipment and what the planner needs to know about it.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetCoachMovements, getGetCoachMovementsQueryKey, useGetCoachDemos, getGetCoachDemosQueryKey, getGetMovementCatalogQueryKey, useCoachMovementSave, useCoachMovementDelete, useCoachDemoAction,
@@ -155,6 +155,17 @@ const blank = (): CoachMovementFamily => ({
 });
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
+/** A version's panel keeps the settings it shares with its base movement folded away, so its own clip isn't mixed up with them. */
+function SharedPart({ name, children }: { name: string | null; children: ReactNode }) {
+  if (!name) return <>{children}</>;
+  return (
+    <details className="card">
+      <summary><b>Settings for {name} and all its versions</b><div className="note">Shared: a change here changes every {name}, with a barbell, dumbbell or anything else.</div></summary>
+      <div className="mv-shared">{children}</div>
+    </details>
+  );
+}
+
 function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
   row: CoachMovement | null; d: CoachMovements; demos: CoachDemos; head: boolean; onClose: () => void; onSaved: (msg: string) => void; onClip: (e: ClipEdit) => void;
 }) {
@@ -174,7 +185,9 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
   const set = (p: Partial<CoachMovementFamily>) => { setAsk(null); setF((x) => ({ ...x, ...p })); };
   const version = row && row.key !== row.familyId ? row : null;
   const clip = row?.clip ? demos.clips.find((c) => c.slug === row.clip) : undefined;
-  const free = demos.clips.filter((c) => !c.key && !c.hidden);
+  const free = demos.clips.filter((c) => !c.shows.length && !c.hidden);
+  const taken = demos.clips.filter((c) => c.shows.length && !c.hidden && !(row && c.shows.some((s) => s.key === row.key)));
+  const picked = demos.clips.find((c) => c.slug === clipSlug);
   const uses = row ? d.movements.filter((m) => m.familyId === row.familyId) : [];
   const total = uses.reduce((a, m) => a + m.workouts, 0);
   const held = f.implements.includes('dumbbell') || f.implements.includes('kettlebell');
@@ -208,12 +221,16 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
         if (r.readsAs || r.workouts.length) { setAsk(r); return; }
       }
       const r = await saveIt.mutateAsync({ data: input }) as CoachMovementResult;
-      if (clipSlug) await clipAct.mutateAsync({ data: { action: 'update', slug: clipSlug, key: row ? row.key : r.id } });
+      if (clipSlug) await clipAct.mutateAsync({ data: { action: 'link', slug: clipSlug, key: row ? row.key : r.id } });
       await refresh();
-      onSaved(`${row ? 'Saved' : 'Added'} ${f.name.trim()}.${r.safe ? ` ${r.safe} workout${r.safe === 1 ? ' was' : 's were'} read again with it.` : ''}${r.unsafe ? ` ${r.unsafe} more mention${r.unsafe === 1 ? 's' : ''} it but need${r.unsafe === 1 ? 's' : ''} a look in Workouts.` : ''}`);
+      onSaved(`${row ? 'Saved' : 'Added'} ${version ? version.name : f.name.trim()}.${r.safe ? ` ${r.safe} workout${r.safe === 1 ? ' was' : 's were'} read again with it.` : ''}${r.unsafe ? ` ${r.unsafe} more mention${r.unsafe === 1 ? 's' : ''} it but need${r.unsafe === 1 ? 's' : ''} a look in Workouts.` : ''}`);
     } catch (e) { setErr(errText(e, "That didn't save.")); } finally { setBusy(false); }
   };
   const refresh = () => Promise.all([getGetCoachMovementsQueryKey({ date: localToday() }), getGetCoachDemosQueryKey({ date: localToday() }), getGetMovementCatalogQueryKey()].map((queryKey) => qc.invalidateQueries({ queryKey })));
+  const unlink = async () => {
+    setErr(null); setBusy(true);
+    try { await clipAct.mutateAsync({ data: { action: 'unlink', slug: clip!.slug, key: row!.key } }); await refresh(); onSaved(`"${clip!.title}" no longer shows ${row!.name}.`); } catch (e) { setErr(errText(e, "That didn't save.")); } finally { setBusy(false); }
+  };
   const remove = async () => {
     setErr(null); setBusy(true);
     try { await del.mutateAsync({ data: { id: f.id } }); await refresh(); onSaved(`Deleted ${f.name}.`); } catch (e) { setErr(errText(e, "That didn't delete.")); setConfirmDelete(false); } finally { setBusy(false); }
@@ -226,12 +243,39 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
     <label className="f">{label}<input className="in" type="number" min="0" step="0.1" placeholder={hint} value={f[k] ?? ''} onChange={(e) => set({ [k]: e.target.value === '' ? null : Number(e.target.value) })} /></label>
   );
   const LEVELS: [string, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+  const usedWith = row ? /\|implement=([^|]+)/.exec(row.key)?.[1] ?? start.implements[0]! : '';
+  const clipCard = (
+    <section className="card">
+      <h2>Demo clip{version ? ` for ${version.name}` : ''}</h2>
+      {clip ? (
+        <div className="row" style={{ flexWrap: 'nowrap' }}>
+          {clip.poster ? <img className="mv-thumb" src={clip.poster} alt="" /> : <span className="mv-thumb has">▶</span>}
+          <div style={{ flex: 1, minWidth: 0 }}><b>{clip.title}</b><div className="note">{row!.ownClip ? `Members see this one.${clip.shows.length > 1 ? ` It also shows ${clip.shows.filter((s) => s.key !== row!.key).map((s) => s.name).join(', ')}.` : ''}` : `Borrowed: it was made for ${clip.keyName}. Pick another clip below if it isn't right.`}</div></div>
+          {head ? <button className="b g sm" type="button" onClick={() => onClip({ mode: 'edit', clip })}>Open clip</button> : null}
+          {head && row!.ownClip ? <button className="b g sm" type="button" disabled={busy} onClick={unlink}>Take off</button> : null}
+        </div>
+      ) : <p className="note" style={{ margin: 0 }}>No clip yet.</p>}
+      {head ? (
+        <div className="row">
+          <select className="in" style={{ flex: 1, width: 'auto' }} aria-label="Pick a clip" value={clipSlug} onChange={(e) => setClipSlug(e.target.value)}>
+            <option value="">{clip ? 'Pick another clip…' : 'Pick a clip…'}</option>
+            <optgroup label="Clips with no movement">{free.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</optgroup>
+            <optgroup label="Clips of other movements">{taken.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</optgroup>
+          </select>
+          {row && demos.uploadsReady ? <button className="b g sm" type="button" onClick={() => onClip({ mode: 'add', key: row.key })}>Upload</button> : null}
+        </div>
+      ) : null}
+      {picked ? <span className="note">Linked when you save.{picked.shows.length ? ` "${picked.title}" keeps showing ${picked.shows.map((s) => s.name).join(', ')} too.` : ''}</span> : null}
+    </section>
+  );
 
   return (
     <Drawer title={row ? (version ? version.name : f.name) : 'Add a movement'} onClose={() => { if (!busy) onClose(); }}>
-      {version ? <div className="okbox">A version of <b>{start.name}</b>. The clip below is for this version; everything else is for {start.name} and all its versions.</div> : null}
+      {version ? <p className="sub" style={{ margin: 0 }}>A version of <b>{start.name}</b>, done with: <b>{equip(usedWith)}</b>.</p> : null}
+      {row ? clipCard : null}
+      <SharedPart name={version ? start.name : null}>
       <fieldset className="mv-form" disabled={!head || busy}>
-        <label className="f">Name members see<input className="in" value={f.name} maxLength={60} disabled={f.fixedName} placeholder="e.g. Bird Dog" onChange={(e) => set({ name: e.target.value })} />
+        <label className="f">{version ? 'Base name' : 'Name members see'}<input className="in" value={f.name} maxLength={60} disabled={f.fixedName} placeholder="e.g. Bird Dog" onChange={(e) => set({ name: e.target.value })} />
           {f.fixedName ? <span className="note">The app puts this name together itself, so it can't be changed here.</span> : null}</label>
         <div className="f mv-f"><span>Other spellings the workout reader understands</span>
           <div className="row" style={{ gap: 6 }}>
@@ -243,7 +287,7 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
         {seg('Type', f.modality, Object.entries(TYPES), (v) => set({ modality: v }))}
         {f.modality === 'W' && (!f.implements.length || f.implements[0] === 'bodyweight') ? <span className="note">Its usual equipment is none, so a workout without a weight counts it as gymnastics.</span> : null}
         {seg('Counted in', f.unit, UNITS, (v) => set({ unit: v }))}
-        <div className="f mv-f"><span>Equipment</span>
+        <div className="f mv-f"><span>{version ? `Everything any ${start.name} can be done with` : 'Equipment'}</span>
           <div className="tabs" role="group" aria-label="Equipment">{[...new Set([...d.options.equipment, ...f.implements])].map((k) => <button key={k} type="button" aria-pressed={f.implements.includes(k)} onClick={() => toggleEquip(k)}>{equip(k)}</button>)}</div>
           {!none ? <span className="note">Usual: <b>{equip(f.implements[0]!)}</b>. This is what the app assumes when a workout doesn't say.</span> : null}
         </div>
@@ -286,24 +330,9 @@ function MovementPanel({ row, d, demos, head, onClose, onSaved, onClip }: {
         <label className="f">Instructions<textarea className="in" rows={4} maxLength={2000} value={f.instructions ?? ''} placeholder="How to do it, in Olga's words" onChange={(e) => set({ instructions: e.target.value || null })} />
           <span className="note">Kept here for now; the phone app doesn't show them yet.</span></label>
       </fieldset>
+      </SharedPart>
 
-      <section className="card">
-        <h2>Demo clip</h2>
-        {clip ? (
-          <div className="row" style={{ flexWrap: 'nowrap' }}>
-            {clip.poster ? <img className="mv-thumb" src={clip.poster} alt="" /> : <span className="mv-thumb has">▶</span>}
-            <div style={{ flex: 1, minWidth: 0 }}><b>{clip.title}</b><div className="note">{row!.ownClip ? 'Members see this one.' : `The nearest clip: it was made for ${clip.keyName}.`}</div></div>
-            {head ? <button className="b g sm" type="button" onClick={() => onClip({ mode: 'edit', clip })}>Change</button> : null}
-          </div>
-        ) : <p className="note" style={{ margin: 0 }}>No clip yet.</p>}
-        {head ? (
-          <div className="row">
-            <select className="in" style={{ flex: 1, width: 'auto' }} aria-label="Pick a clip" value={clipSlug} onChange={(e) => setClipSlug(e.target.value)}><option value="">Pick a clip that has no movement…</option>{free.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select>
-            {row && demos.uploadsReady ? <button className="b g sm" type="button" onClick={() => onClip({ mode: 'add', key: row.key })}>Upload</button> : null}
-          </div>
-        ) : null}
-        {clipSlug ? <span className="note">Linked when you save.</span> : null}
-      </section>
+      {row ? null : clipCard}
       {row ? <p className="note" style={{ margin: 0 }}>{total ? `Used in ${total} workout${total === 1 ? '' : 's'}${uses.length > 1 ? `, in ${uses.filter((m) => m.workouts).length} version${uses.filter((m) => m.workouts).length === 1 ? '' : 's'}` : ''}.` : 'No workout uses it yet.'}</p> : null}
 
       {ask ? (

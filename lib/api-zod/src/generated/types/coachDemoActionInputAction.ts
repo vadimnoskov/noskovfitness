@@ -13,6 +13,8 @@ export const CoachDemoActionInputAction = {
   add: 'add',
   replace: 'replace',
   update: 'update',
+  link: 'link',
+  unlink: 'unlink',
   hide: 'hide',
   show: 'show',
 } as const;

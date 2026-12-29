@@ -3341,6 +3341,11 @@ export interface CoachPodActionResult {
   id?: string;
 }
 
+export type CoachDemosClipsItemShowsItem = {
+  key: string;
+  name: string;
+};
+
 export type CoachDemosClipsItem = {
   slug: string;
   title: string;
@@ -3348,6 +3353,8 @@ export type CoachDemosClipsItem = {
   key: string | null;
   /** @nullable */
   keyName: string | null;
+  /** Every movement it shows (decision 0076); key is the first of them. */
+  shows: CoachDemosClipsItemShowsItem[];
   hidden: boolean;
   builtIn: boolean;
   updatedAt: string;
@@ -3535,6 +3542,8 @@ export const CoachDemoActionInputAction = {
   add: 'add',
   replace: 'replace',
   update: 'update',
+  link: 'link',
+  unlink: 'unlink',
   hide: 'hide',
   show: 'show',
 } as const;
@@ -3545,6 +3554,8 @@ export interface CoachDemoActionInput {
   title?: string;
   /** @nullable */
   key?: string | null;
+  /** update: every movement the clip shows */
+  keys?: string[];
   uploadId?: string;
 }
 

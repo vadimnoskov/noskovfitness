@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### One clip, several movements (decision 0076)
+
+- Movements: any demo clip can be linked to a movement, also one that already shows another movement. So Dumbbell Power Snatch can use the DB Snatch clip.
+- Kettlebell movements no longer show a dumbbell clip unless the coach links one.
+- A version such as Dumbbell Snatch opens with its own equipment and clip; the settings shared by every Snatch are folded below.
+
 ### App use (decision 0075)
 
 - New console page, Data → App use: when each member last opened the app, from the Home Screen icon or only the browser, on which phone, and how often signing in went wrong. People who may need a hand are on top.

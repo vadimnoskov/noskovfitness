@@ -10,17 +10,21 @@
  * seeded from this one: new clips, replaced takes and changed movement links live there, not here.
  */
 import { keyOf, type MovementRef } from '../movements/resolver';
-import type { Implement } from '../movements/catalog';
+import { FAMILY_BY_ID, type Implement } from '../movements/catalog';
 
 export interface DemoClip {
   slug: string; title: string; drive?: string; key: string | null;
+  /** More movements it shows (decision 0076). */
+  also?: string[] | null;
   /** Where it is stored under MEDIA_BASE_URL, without .mp4/.jpg; default demos/<slug>. A replaced take gets a new name. */
   file?: string;
 }
 export const demoFile = (c: DemoClip) => c.file ?? `demos/${c.slug}`;
+/** Every movement a clip shows. */
+export const clipKeys = (c: Pick<DemoClip, 'key' | 'also'>): string[] => [...(c.key ? [c.key] : []), ...(c.also ?? [])];
 export type DemoIndex = Map<string, DemoClip>;
 /** Clips by the movement they show (clips with no movement are left out). */
-export const demoIndex = (clips: DemoClip[]): DemoIndex => new Map(clips.filter((c) => c.key).map((c) => [c.key!, c]));
+export const demoIndex = (clips: DemoClip[]): DemoIndex => new Map(clips.flatMap((c) => clipKeys(c).map((k) => [k, c] as const)));
 
 export const DEMO_CLIPS: DemoClip[] = [
   { slug: "air-squat", title: "Air Squat", drive: "1Z7ukpqwoAnIsEdTHZfAXPhe-i4Rbh1Br", key: "air-squat" },
@@ -121,12 +125,13 @@ const BUILT_IN = demoIndex(DEMO_CLIPS);
 
 /**
  * The clip that shows this movement, if Olga has one.
- * Order: exact; without count (single/double arm); then the nearest implement: a dumbbell clip for a kettlebell or
- * default-implement version, and the default-implement clip for a dumbbell version (Olga's "Thruster" for a DB thruster).
+ * Order: exact; without count (single/double arm); then the nearest implement: a dumbbell clip for a barbell version, and
+ * the default-implement clip for a dumbbell version (Olga's "Thruster" for a DB thruster). Kettlebell movements never
+ * borrow a dumbbell clip (decision 0076): they are different movements. The coach can link one by hand.
  * Position and variant are never dropped: a goblet lunge is not a front-rack lunge, an RDL is not a deadlift.
  */
 export function demoFor(ref: MovementRef, index: DemoIndex = BUILT_IN): DemoClip | undefined {
-  const near: (Implement | undefined)[] = ref.implement === 'dumbbell' ? [undefined] : ref.implement === 'kettlebell' || !ref.implement ? ['dumbbell'] : [];
+  const near: (Implement | undefined)[] = ref.implement === 'dumbbell' ? [undefined] : !ref.implement && FAMILY_BY_ID[ref.family]?.implements[0] !== 'kettlebell' ? ['dumbbell'] : [];
   const tries: MovementRef[] = [ref, { ...ref, count: undefined }];
   for (const implement of near) tries.push({ ...ref, implement }, { ...ref, implement, count: undefined });
   for (const t of tries) {
