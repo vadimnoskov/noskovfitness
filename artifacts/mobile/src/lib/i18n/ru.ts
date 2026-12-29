@@ -44,7 +44,6 @@ export const ru: Record<string, string> = {
   "Stimulus": "Стимул",
   "Aim to finish in about {min}–{max} min.": "Постарайся уложиться примерно в {min}–{max} мин.",
   "About {min}–{max} rounds.": "Примерно {min}–{max} раундов.",
-  "Build up gradually: {list}. Consider fewer reps or rounds today.": "Наращивай постепенно: {list}. Сегодня лучше меньше повторений или раундов.",
   "Plan for today": "План на сегодня",
   "coach notes": "заметки тренера",
   "Checkpoints: {list}.": "Контрольные точки: {list}.",

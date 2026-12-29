@@ -208,7 +208,9 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       changes: [...loadChanges, ...(p.rx.standard ? [] : p.rx.changes.map((c) => c.text))], suggestions: p.rx.standard ? [] : p.rx.suggestions,
       stimulus: stimulusAt(stimulusOf(p.stimulus), details.stimulus, summary.effort), warmUp,
       weaknessWork: p.weaknessWork ? { title: p.weaknessWork.title, lines: p.weaknessWork.lines, why: p.weaknessWork.why } : null,
-      tips: planAt(p.coaching, details.plan), volumeWarnings: p.volumeWarnings,
+      tips: planAt(p.coaching, details.plan),
+      // Members don't get the volume warning (Vadim, 2026-12-28); coaches still do. Kept empty for installed apps that expect the list.
+      volumeWarnings: [],
       previous: p.previous.map((x) => pastOf(x, p.standard)), previousCount: p.previousCount,
       best: p.best ? pastOf(p.best as Past, p.standard) : null,
       log: logFormOf(p.workout, sex),
