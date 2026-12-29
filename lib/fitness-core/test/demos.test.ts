@@ -19,12 +19,13 @@ describe("Olga's demo clips", () => {
     expect(clip('single-arm dumbbell push press')).toBe('db-push-press');
     expect(clip('dumbbell goblet lunge')).toBe('goblet-lunge');
     expect(clip('dumbbell front rack lunge')).not.toBe('goblet-lunge');
-    expect(clip('deadlift')).toBe('db-deadlift');
     expect(clip('ring dips')).toBeUndefined();
     expect(clip('bench dips')).toBe('dips');
     expect(clip('row 500 m')).toBeUndefined();
   });
-  it('never shows a dumbbell clip on a kettlebell movement (decision 0076)', () => {
+  it('never shows a dumbbell clip on a barbell or kettlebell movement (decisions 0076, 0077)', () => {
+    for (const m of ['deadlift', 'power clean', 'snatch', 'push press', 'front squat']) expect(clip(m)).toBeUndefined();
+    expect(clip('dumbbell deadlift')).toBe('db-deadlift');
     expect(clip('kettlebell snatch')).toBeUndefined();
     expect(clip('kettlebell deadlift')).toBeUndefined();
     expect(clip('russian kettlebell swings')).toBeUndefined();

@@ -9,7 +9,7 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 ### One clip, several movements (decision 0076)
 
 - Movements: any demo clip can be linked to a movement, also one that already shows another movement. So Dumbbell Power Snatch can use the DB Snatch clip.
-- Kettlebell movements no longer show a dumbbell clip unless the coach links one.
+- Barbell and kettlebell movements no longer show a dumbbell clip unless the coach links one (decision 0077 for the barbell).
 - A version such as Dumbbell Snatch opens with its own equipment and clip; the settings shared by every Snatch are folded below.
 
 ### App use (decision 0075)

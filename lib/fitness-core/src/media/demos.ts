@@ -125,13 +125,13 @@ const BUILT_IN = demoIndex(DEMO_CLIPS);
 
 /**
  * The clip that shows this movement, if Olga has one.
- * Order: exact; without count (single/double arm); then the nearest implement: a dumbbell clip for a barbell version, and
- * the default-implement clip for a dumbbell version (Olga's "Thruster" for a DB thruster). Kettlebell movements never
- * borrow a dumbbell clip (decision 0076): they are different movements. The coach can link one by hand.
+ * Order: exact; without count (single/double arm); then the usual version's clip for a dumbbell version
+ * (Olga's "Thruster" for a DB thruster), and a dumbbell clip for a movement whose usual version is bodyweight. Barbell and
+ * kettlebell movements never borrow a dumbbell clip (decisions 0076, 0077). The coach can link one by hand.
  * Position and variant are never dropped: a goblet lunge is not a front-rack lunge, an RDL is not a deadlift.
  */
 export function demoFor(ref: MovementRef, index: DemoIndex = BUILT_IN): DemoClip | undefined {
-  const near: (Implement | undefined)[] = ref.implement === 'dumbbell' ? [undefined] : !ref.implement && FAMILY_BY_ID[ref.family]?.implements[0] !== 'kettlebell' ? ['dumbbell'] : [];
+  const near: (Implement | undefined)[] = ref.implement === 'dumbbell' ? [undefined] : !ref.implement && !['barbell', 'kettlebell'].includes(FAMILY_BY_ID[ref.family]?.implements[0] ?? '') ? ['dumbbell'] : [];
   const tries: MovementRef[] = [ref, { ...ref, count: undefined }];
   for (const implement of near) tries.push({ ...ref, implement }, { ...ref, implement, count: undefined });
   for (const t of tries) {
