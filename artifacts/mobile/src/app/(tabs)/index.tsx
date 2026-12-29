@@ -331,7 +331,6 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
             </Text>
           </Box>
         ) : null}
-        {w.volumeWarnings.length ? <Box tone="accent"><Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: c.accentSoftInk }}>{t('Build up gradually: {list}. Consider fewer reps or rounds today.', { list: w.volumeWarnings.join('; ') })}</Text></Box> : null}
 
         {w.tips.length || s?.checkpoints.length || s?.scaleIf ? (
           <Inner title={t('Plan for today')} right={t('coach notes')} open={!!open.p} onToggle={() => toggle('p')}>
