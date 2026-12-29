@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
-import { useLive, cached, remember } from '@/lib/live';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useLive, cached, forgetLike, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { LastNameCard } from '@/components/name-card';
 import { InviteCard } from '@/components/invite-card';
@@ -15,7 +15,7 @@ import { trackOnce } from '@/lib/activity';
 import { api, dateWithYear, localDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flush, pending } from '@/lib/outbox';
-import { setLogTarget } from '@/lib/log-target';
+import { setLogTarget, takeSavedOn } from '@/lib/log-target';
 import { fonts, useTheme } from '@/lib/theme';
 import { Avatar, Button, Card, Chip, ErrorNote, Fold, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { DemoStrip } from '@/components/demos';
@@ -62,11 +62,16 @@ function Today() {
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [invitePrompt, dismissInvite] = useInvitePrompt();
-  // The challenge (decision 0039): on today, show the next challenge workout instead of the date's.
+  // After saving a result, open the day it was saved on: a workout done today shows on today (decision 0078).
+  useFocusEffect(useCallback(() => { const d = takeSavedOn(); if (d) setDate(d); }, []));
+  // The challenge (decision 0039): on a rest day during the challenge, today offers the next challenge workout. A day with
+  // its own workout keeps it, and stays a rest day once that workout was done on another day (decision 0078).
   const ch = data?.challenge ?? null;
   const live = !!ch && ch.status === 'on' && date === today && data?.date === date;
-  const [nextW, setNextW] = useState<AppPlanned | null>(null);
-  const nextKey = live && ch?.next ? `${ch.next.date}|${ch.next.dayId}` : '';
+  const [fetchedNext, setNextW] = useState<AppPlanned | null>(null);
+  const offerNext = live && !ch?.week.some((d) => d.date === today) && !data?.workouts.length && !data?.results.length;
+  const nextW = offerNext ? fetchedNext : null;
+  const nextKey = offerNext && ch?.next ? `${ch.next.date}|${ch.next.dayId}` : '';
   useEffect(() => {
     if (!nextKey || !ch?.next || !data) { setNextW(null); return; }
     const n = ch.next;
@@ -79,7 +84,7 @@ function Today() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      await flush();
+      if (await flush()) forgetLike('today:');
       setWaiting((await pending()).length);
       setData(remember(`today:${date}`, await api.today(date)));
     } catch (e) { setError((e as Error).message); setWaiting((await pending()).length); }
@@ -100,7 +105,7 @@ function Today() {
     if (!me) return null;
     const v = indoor && w.indoor ? w.indoor : null;
     return {
-      athleteId: me.user.id, date, workoutId: w.workoutId, dayId: w.dayId, title: v?.title ?? w.title, lines: v?.lines ?? w.lines, log: v?.log ?? w.log, units: me.user.units, female: me.user.sex === 'female', ...(w.previous[0] ? { last: w.previous[0] } : {}),
+      athleteId: me.user.id, date: today, workoutId: w.workoutId, dayId: w.dayId, title: v?.title ?? w.title, lines: v?.lines ?? w.lines, log: v?.log ?? w.log, units: me.user.units, female: me.user.sex === 'female', ...(w.previous[0] ? { last: w.previous[0] } : {}),
       countdownMin: v ? (v.log.scoreType === 'rounds-reps' ? w.summary.countdownMin : null) : w.summary.countdownMin, demos: v?.demos ?? w.demos, ...(v ? { indoor: true } : {}),
     };
   };
@@ -156,7 +161,7 @@ function Today() {
       {data && data.date === date ? (
         <>
           {data.workouts.length && date === today ? <KeepAwake /> : null}
-          {data.workouts.length === 0 && !loading && !(live && (nextW || ch?.weekDone)) ? (
+          {data.workouts.length === 0 && !loading && !nextW && !(offerNext && ch?.weekDone) ? (
             data.visibleThrough && date > data.visibleThrough ? (
               <Card>
                 <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{t('Not open yet')}</Text>
@@ -174,18 +179,19 @@ function Today() {
               </Card>
             )
           ) : null}
-          {live && nextW ? <Small style={{ fontFamily: fonts.bold, color: c.teal }}>{nextW.dayId && ch?.next?.slot === 'sunday' ? t("Next challenge workout: Sunday's") : t('Next challenge workout')}</Small> : null}
-          {(live && (nextW || ch?.weekDone) ? (nextW ? [nextW] : []) : data.workouts).map((w) => (
-            <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
-              done={data.results.filter((r) => r.workoutId === w.workoutId)}
+          {nextW ? <Small style={{ fontFamily: fonts.bold, color: c.teal }}>{nextW.dayId && ch?.next?.slot === 'sunday' ? t("Next challenge workout: Sunday's") : t('Next challenge workout')}</Small> : null}
+          {(nextW ? [nextW] : data.workouts).map((w) => {
+            const done = data.results.filter((r) => r.workoutId === w.workoutId && (r.dayId === w.dayId || !data.workouts.some((x) => x.dayId === r.dayId && x.workoutId === r.workoutId)));
+            return <Planned key={w.dayId} w={w} indoorFirst={!!me?.noRunning} when={date < today ? 'past' : date > today ? 'future' : 'today'}
+              done={done}
               onStart={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/session'); } }}
-              onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget(t); router.push('/log'); } }}
+              onLog={(indoor) => { const t = target(w, indoor); if (t) { setLogTarget({ ...t, ...(date < today ? { askDate: date } : {}) }); router.push('/log'); } }}
               onEdit={(r) => {
                 const t = r.edit ? target(w, r.edit.indoor) : null;
                 if (t && r.edit) { setLogTarget({ ...t, date: r.date, edit: { ...r.edit, resultId: r.id, rx: r.rx, completed: r.completed } }); router.push('/log'); }
               }}
-              onOpen={() => router.push(`/workout/${w.workoutId}`)} simpleStimulus={data.details?.stimulus === 'simple'} />
-          ))}
+              onOpen={() => router.push(`/workout/${w.workoutId}${done.length ? '' : `?day=${w.dayId}`}`)} simpleStimulus={data.details?.stimulus === 'simple'} />;
+          })}
 
           {data.results.filter((r) => !data.workouts.some((w) => w.workoutId === r.workoutId)).map((r) => (
             <Card key={r.id}><H2>{r.title}</H2><P>{r.score}{r.rx ? ' Rx' : ` ${t('scaled')}`}</P></Card>
@@ -349,7 +355,8 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
         {done.length ? (
           <Box tone="teal">
             {done.map((r) => (
-              <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View key={r.id} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, ...tealText }}>{t('Done: {score}', { score: r.score })}{r.rx ? ' Rx' : ` ${t('scaled')}`}</Text>
                 {r.edit ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={t('Edit this result')} onPress={() => onEdit(r)}
@@ -358,12 +365,14 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
                   </Pressable>
                 ) : null}
               </View>
+              {r.notes ? <Text selectable style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, ...tealText }}>{r.notes}</Text> : null}
+              </View>
             ))}
             <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>{t('Nice work.')}</Text>
           </Box>
-        ) : when === 'future' ? null : (
+        ) : (
           <>
-            <Button title={when === 'today' ? t("Let's go") : t('Do it now')} onPress={() => onStart(indoor)} />
+            <Button title={t("Let's go")} onPress={() => onStart(indoor)} />
             <Pressable accessibilityRole="button" onPress={() => onLog(indoor)} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.teal }}>{t('Already done? Log your result')}</Text>
             </Pressable>
