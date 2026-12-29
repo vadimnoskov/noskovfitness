@@ -64,6 +64,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Later / ideas
 
+- **Volume advice from results:** once members have enough logged workouts, suggest more or fewer reps and rounds from what they did before, in plain words. It replaces the "Build up gradually" box, taken off the phone app on 2026-12-28 (it showed for everyone without history). To decide then: how many results are enough. Already there: "Your version" adjusts reps and rounds to a person's own pace and conditioning level.
 - **Your balance:** the goal band from the questionnaire, moving to "stay" at the goal weight; a way for the client to change the health answers later (until then the coach sets the graph to "Only you" for a new pregnancy).
 - **Food:** after the January challenge, choose a price for Food Assistant, then let the purchase turn it on by itself (decision 0063); health answers people can change later; lock-screen reminders with the store app; a private store for photos before many clients.
 
