@@ -113,22 +113,26 @@ export function summaryOf(w: Workout, tags: WorkoutTags | undefined, warmUpMin: 
 }
 
 /**
- * The date a phone result is saved on (decision 0047). A missed weekday workout logged on Saturday or Sunday of the
- * same week (New York time) lands on the day it was done; an edit keeps the date it was saved with.
+ * The date a phone result is saved on. The app sends the day the workout was done (`dateChosen`, decision 0078); an edit
+ * keeps the date it was saved with. Older copies of the app send the planned day: a missed weekday workout logged on
+ * Saturday or Sunday of the same week (New York time) lands on the day it was done (decision 0047).
  */
-export async function loggedOn(userId: string, d: { athleteId: string; date: string; dayId?: string; resultId?: string }): Promise<string> {
+export async function loggedOn(userId: string, d: { athleteId: string; date: string; dayId?: string; resultId?: string; dateChosen?: boolean }): Promise<string> {
   if (d.resultId) {
     const [old] = await sql`SELECT date::text AS date FROM results WHERE id = ${d.resultId}`;
     return (old?.date as string | undefined) ?? d.date;
   }
-  if (d.athleteId !== userId || !d.dayId) return d.date;
+  if (d.dateChosen || d.athleteId !== userId || !d.dayId) return d.date;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const wd = new Date(`${today}T12:00:00Z`).getUTCDay();
   return (wd === 6 || wd === 0) && d.date < today && d.date >= mondayOf(today) ? today : d.date;
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-/** Monday to Sunday around a date: how many workouts are planned each day and whether the person logged one. */
+/**
+ * Monday to Sunday around a date: how many workouts are planned each day and whether the person logged one. A workout
+ * they did on another day counts there and not on its own day (decision 0078).
+ */
 export async function weekOf(date: string, athleteId: string, opts?: { group?: string; skipSync?: boolean; through?: string | null }): Promise<AppToday['week']> {
   const d = new Date(`${date}T12:00:00Z`);
   const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -136,10 +140,10 @@ export async function weekOf(date: string, athleteId: string, opts?: { group?: s
   const group = opts?.group ?? (await programOfAthlete(athleteId));
   if (!opts?.skipSync) await syncFollower(group, GROUP_ID, days[0]!, days[6]!);
   const [planned, done] = await Promise.all([
-    sql`SELECT date::text AS date, count(*)::int AS n FROM program_days
-      WHERE group_id = ${group} AND date BETWEEN ${days[0]!} AND ${days[6]!} AND status IN ('proposed','approved','done') GROUP BY date`,
-    sql`SELECT DISTINCT r.date::text AS date FROM results r WHERE r.athlete_id = ${athleteId} AND r.date BETWEEN ${days[0]!} AND ${days[6]!}
-      UNION SELECT DISTINCT d.date::text FROM results r JOIN program_days d ON d.id = r.day_id WHERE r.athlete_id = ${athleteId} AND d.date BETWEEN ${days[0]!} AND ${days[6]!}`,
+    sql`SELECT d.date::text AS date, count(*)::int AS n FROM program_days d
+      WHERE d.group_id = ${group} AND d.date BETWEEN ${days[0]!} AND ${days[6]!} AND d.status IN ('proposed','approved','done')
+        AND NOT ${logging.doneElsewhere(athleteId)} GROUP BY d.date`,
+    sql`SELECT DISTINCT r.date::text AS date FROM results r WHERE r.athlete_id = ${athleteId} AND r.date BETWEEN ${days[0]!} AND ${days[6]!}`,
   ]);
   const n = new Map(planned.map((r) => [String(r.date).slice(0, 10), Number(r.n)]));
   if (await challenge.hidesSunday(group, athleteId)) n.delete(days[6]!);
@@ -176,7 +180,7 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
   // The last day written in the plan (the family plan too, which home and challenge programs follow): later days
   // aren't rest, they aren't planned yet.
   const [t, [person], home, week, note, [through], details] = await Promise.all([
-    logging.getToday(date, athleteId, { group, skipSync: true }),
+    logging.getToday(date, athleteId, { group, skipSync: true, moves: true }),
     sql`SELECT sex FROM athletes WHERE id = ${athleteId}`,
     logging.onHomeTrack(athleteId),
     weekOf(date, athleteId, { group, skipSync: true, through: limit }),
@@ -190,8 +194,9 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
     const v = home ? toIndoor(w) : undefined;
     return v ? { title: v.workout.name ? workoutTitle(v.workout) : `${workoutTitle(w)} (indoor)`, lines: workoutLines(v.workout, { sex }), changes: v.changes, log: logFormOf(v.workout, sex), demos: demosOf(v.workout) } : null;
   };
-  // A challenge program's Sunday is the park workout: only park people see it (decision 0047).
-  const planned = tooEarly || challenge.isSunday(date) && await challenge.hidesSunday(group, athleteId) ? [] : t.planned;
+  // A challenge program's Sunday is the park workout: only park people see it (decision 0047). A workout from another day
+  // done on this date always shows.
+  const planned = tooEarly || challenge.isSunday(date) && await challenge.hidesSunday(group, athleteId) ? t.planned.filter((p) => p.moved) : t.planned;
   const workouts = planned.map((p): AppPlanned => {
     // The workout above already shows this person's weights. Only a weight chosen for them is worth a line; that home
     // has no heavier pair than the written weight says nothing to them.
@@ -219,11 +224,8 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
       indoor: indoorOf(p.workout),
     };
   });
-  // A workout made up on another day (a weekend, decision 0047) shows as done on its own day too.
-  const ids = planned.map((p) => p.dayId as string);
-  const madeUp = ids.length ? await logging.myResults(athleteId, sql`r.day_id = ANY(${ids}) AND r.date <> ${date}`) : [];
   const written = (through?.d as string | null) ?? null;
-  return { date: t.date, checkIn: t.checkIn, workouts, results: [...t.results, ...madeUp].map(resultOf), week, note, details, plannedThrough: limit && written && written > limit ? limit : written, visibleThrough: limit, challenge: await challenge.appChallenge(athleteId, date, lang, now) };
+  return { date: t.date, checkIn: t.checkIn, workouts, results: t.results.map(resultOf), week, note, details, plannedThrough: limit && written && written > limit ? limit : written, visibleThrough: limit, challenge: await challenge.appChallenge(athleteId, date, lang, now) };
 }
 
 export async function history(athleteId: string, opts: { q?: string; offset?: number; limit?: number }): Promise<AppHistory> {

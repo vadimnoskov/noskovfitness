@@ -12,7 +12,8 @@ import { useI18n } from '@/lib/i18n';
 
 /** One workout: as written, your results on it and your best, and logging it for today. */
 export default function WorkoutPage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `day`: opened from that day's workout on Today, not done yet; logging it here counts as doing that day's workout.
+  const { id, day } = useLocalSearchParams<{ id: string; day?: string }>();
   const { me } = useAuth();
   const router = useRouter();
   const { t } = useI18n();
@@ -35,7 +36,7 @@ export default function WorkoutPage() {
       {w.best ? <Card tone="teal"><H2>{t('Your best')}</H2><P>{w.best.score}{w.best.rx ? ' Rx' : ` ${t('scaled')}`} · {dateWithYear(w.best.date)}</P></Card> : null}
       <Button title={t('Log it for today')} onPress={() => {
         if (!me) return;
-        setLogTarget({ athleteId: me.user.id, date: localDate(), workoutId: w.id, title: w.title, lines: w.lines, log: w.log, units: me.user.units });
+        setLogTarget({ athleteId: me.user.id, date: localDate(), workoutId: w.id, ...(day ? { dayId: day } : {}), title: w.title, lines: w.lines, log: w.log, units: me.user.units });
         router.push('/log');
       }} />
       <LiftCompare results={w.results} units={me?.user.units ?? 'lb'} />

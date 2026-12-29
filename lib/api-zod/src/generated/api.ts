@@ -511,6 +511,7 @@ export const LogResultBody = zod.object({
   "clientId": zod.string().max(logResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
   "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
   "podMessage": zod.string().max(logResultBodyPodMessageMax).optional().describe('Words to go with the shared result.'),
+  "dateChosen": zod.boolean().optional().describe('Phone app: date is the day the person did the workout, which can differ from the program day\'s date (decision 0078). Saved as sent.'),
   "indoor": zod.boolean().optional().describe('Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs.')
 })
 
@@ -3365,6 +3366,7 @@ export const AppLogResultBody = zod.object({
   "clientId": zod.string().max(appLogResultBodyClientIdMax).optional().describe('Made by the phone for each new result; a repeat of the same clientId returns the first save (offline sync can retry safely)'),
   "shareToPod": zod.boolean().optional().describe('Phone app: also post this result in the person\'s pod (new results only).'),
   "podMessage": zod.string().max(appLogResultBodyPodMessageMax).optional().describe('Words to go with the shared result.'),
+  "dateChosen": zod.boolean().optional().describe('Phone app: date is the day the person did the workout, which can differ from the program day\'s date (decision 0078). Saved as sent.'),
   "indoor": zod.boolean().optional().describe('Done as the indoor (no running) version of a home-track workout. Saved as scaled and kept out of comparisons with real runs.')
 })
 

@@ -6,11 +6,12 @@ import { useScreenOn } from '@/lib/keep-awake';
 import type { AppChallengeLogged, LiftSet, LogResultInput } from '@workspace/api-zod';
 import { ChallengeLogged } from '@/components/challenge';
 import { track } from '@/lib/activity';
-import { logTarget } from '@/lib/log-target';
+import { logTarget, noteSavedOn } from '@/lib/log-target';
+import { forgetLike } from '@/lib/live';
 import { useAuth } from '@/lib/auth';
 import { newClientId, submit } from '@/lib/outbox';
 import { fonts, useTheme } from '@/lib/theme';
-import { Button, Card, ErrorNote, Field, H2, P, Screen, Small } from '@/components/ui';
+import { Button, Card, ErrorNote, Field, H2, P, Screen, Seg, Small } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { shareToWhatsApp } from '@/lib/whatsapp';
 import { SetRow } from '@/components/lift-clock';
@@ -25,7 +26,7 @@ export default function Log() {
   const t = logTarget();
   const router = useRouter();
   const { c } = useTheme();
-  const { t: tx, tp } = useI18n();
+  const { t: tx, tp, locale } = useI18n();
   // Filled in from the workout clock when the person comes from "Let's go", or from the saved result when editing.
   const pre = t?.prefill;
   const ed = t?.edit;
@@ -43,6 +44,8 @@ export default function Log() {
   const own = !!me && t?.athleteId === me.user.id;
   const [share, setShare] = useState(true);
   const [podMessage, setPodMessage] = useState('');
+  // "Already done?" on a past day: was that today, or on the day itself? No guess, the answer decides where it shows.
+  const [doneOn, setDoneOn] = useState<string | null>(t?.askDate ? null : t?.date ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ lines: string[]; queued: boolean; challenge?: AppChallengeLogged | null } | null>(null);
@@ -107,6 +110,7 @@ export default function Log() {
 
   const save = async () => {
     setError(null);
+    if (!doneOn) { setError(tx('Choose the day you did it.')); return; }
     const timeSec = (num(min) ?? 0) * 60 + (num(sec) ?? 0) || undefined;
     if (type === 'time' && !capped && cap && timeSec && timeSec > cap * 60) { setError(tx("That's over the {cap}:00 time cap. If you didn't finish, switch on \"Hit the time cap\" and enter your reps.", { cap })); return; }
     if (plan && read.bad.length) { setError(tx('Check your sets. This part isn\'t clear: {x}', { x: read.bad.join(', ') })); return; }
@@ -123,7 +127,7 @@ export default function Log() {
     try {
       const out = await submit({
         clientId, title: t.title, queuedAt: new Date().toISOString(),
-        athleteId: t.athleteId, date: t.date, workoutId: t.workoutId, ...(t.dayId ? { dayId: t.dayId } : {}),
+        athleteId: t.athleteId, date: doneOn, dateChosen: true, workoutId: t.workoutId, ...(t.dayId ? { dayId: t.dayId } : {}),
         asPrescribed: rx && !t.indoor, ...(t.indoor ? { indoor: true } : {}), completed: type !== 'time' || !capped, score, ...(scaled.length ? { loads: scaled } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(ed ? { resultId: ed.resultId, ...(ed.scaling && !t.indoor ? { scaling: ed.scaling } : {}) } : {}),
@@ -132,6 +136,8 @@ export default function Log() {
       if (own && !ed) void noteWorkoutLogged();
       if (plan) clearDraft(t);
       logged.current = true;
+      if (own && !ed) noteSavedOn(doneOn);
+      if (out !== 'queued') forgetLike('today:');
       track('log_saved', { workout: t.workoutId, offline: out === 'queued', edit: !!ed });
       setSaved(out === 'queued' ? { lines: [], queued: true } : { lines: out.comparison, queued: false, challenge: out.challenge ?? null });
     } catch (e) { setError((e as Error).message); }
@@ -194,6 +200,13 @@ export default function Log() {
         <H2>{t.title}</H2>
         {t.lines.map((l, i) => <Small key={i}>{l}</Small>)}
       </Card>
+      {t.askDate ? (
+        <Card>
+          <H2>{tx('When did you do it?')}</H2>
+          <Seg label={tx('When did you do it?')} value={doneOn} onChange={(d) => { setDoneOn(d); setError(null); }}
+            options={[{ value: t.askDate, label: new Date(`${t.askDate}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' }) }, { value: t.date, label: tx('Today') }]} />
+        </Card>
+      ) : null}
       <Card>
         {type === 'time' ? (
           <>
