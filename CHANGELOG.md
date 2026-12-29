@@ -6,6 +6,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Shorter Today screen
+
+- Gone from Today: "Coming up." under later workouts, the place ("Home: light dumbbells"), and the gift line on the challenge card. The gift is still on the sign-up page, and the card still says so when someone finishes all workouts.
+- "Your version" no longer explains weights as "standard Rx 25 lb; the heaviest pair here". It names a weight only when the coach set it or it comes from the person's own recent results, in plain words, and still lists changed reps and movements.
+
 ### One clip, several movements (decision 0076)
 
 - Movements: any demo clip can be linked to a movement, also one that already shows another movement. So Dumbbell Power Snatch can use the DB Snatch clip.

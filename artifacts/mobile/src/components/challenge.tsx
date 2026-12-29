@@ -47,8 +47,7 @@ export function ChallengeCard({ ch }: { ch: AppChallenge }) {
           </View>
         ))}
       </View>
-      {ch.finished ? <P style={{ fontFamily: fonts.bold }}>{t('All {goal} done! Olga has a gift for you.', { goal: ch.goal })}</P>
-        : ch.reward ? <Small>{t(ch.reward)}</Small> : <Small>{t('Finish all {goal} and get a gift from Olga.', { goal: ch.goal })}</Small>}
+      {ch.finished ? <P style={{ fontFamily: fonts.bold }}>{t('All {goal} done! Olga has a gift for you.', { goal: ch.goal })}</P> : null}
       {ch.status !== 'upcoming' ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/pod')}><Small style={{ color: c.teal, fontFamily: fonts.bold }}>{t('See everyone on the board')}</Small></Pressable>
       ) : null}

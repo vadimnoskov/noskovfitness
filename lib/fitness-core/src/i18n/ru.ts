@@ -250,7 +250,7 @@ const RULES: Rule[] = [
     (l, m, c) => `${l} → ${minutes(m!)}, сколько успеешь раундов домашнего набора (примерно ${c} в лёгком темпе)`],
   [/^(Run .+?) → (\d+) rounds for time of the indoor mix \(about (\S+) at an easy pace\)$/,
     (l, n, c) => `${l} → ${rounds(n!)} на время из домашнего набора (примерно ${c} в лёгком темпе)`],
-  [/^(.+) \(standard Rx (.+?)(?:; (.+))?\)$/, (x, rx, why) => `${x} (стандарт Rx ${rx}${why ? `; ${tr(why)}` : ''})`],
+  [/^(.+): (\S+ (?:lb|kg)), (set by your coach|based on your recent results)$/, (x, w, why) => `${tr(x!)}: ${w}, ${why === 'set by your coach' ? 'вес выбрал тренер' : 'по твоим последним результатам'}`],
   [/^your results: (.+)$/, (x) => `по твоим результатам: ${x}`],
 
   // Warm-up
