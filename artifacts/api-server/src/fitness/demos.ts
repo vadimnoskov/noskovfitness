@@ -21,7 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { DEMO_CLIPS, demoIndex, demoFor, demoFile, keyOf, nameOf, refOfKey, FAMILY_BY_ID, type DemoClip, type DemoIndex, type MovementRef } from '@workspace/fitness-core';
+import { DEMO_CLIPS, demoIndex, demoFor, demoFile, clipKeys, keyOf, nameOf, refOfKey, FAMILY_BY_ID, type DemoClip, type DemoIndex, type MovementRef } from '@workspace/fitness-core';
 import { sql } from '@workspace/fitness-db';
 import { InputError } from './logging';
 
@@ -44,13 +44,13 @@ export async function seedDemoClips(): Promise<number> {
   return added;
 }
 
-type Row = { slug: string; title: string; movement_key: string | null; file: string; hidden: boolean; built_in: boolean; updated_at: Date };
+type Row = { slug: string; title: string; movement_key: string | null; also_keys: string[] | null; file: string; hidden: boolean; built_in: boolean; updated_at: Date };
 const allRows = async () => (await sql`SELECT * FROM demo_clips ORDER BY lower(title)`) as unknown as Row[];
 
 export async function reloadDemos() {
   movementCache = null; // names may have changed
   const rows = await allRows();
-  index = demoIndex(rows.filter((r) => !r.hidden).map((r) => ({ slug: r.slug, title: r.title, key: r.movement_key, file: r.file })));
+  index = demoIndex(rows.filter((r) => !r.hidden).map((r) => ({ slug: r.slug, title: r.title, key: r.movement_key, also: r.also_keys, file: r.file })));
   loadedAt = Date.now();
 }
 /** The clip phones show for a movement; refreshes the copy in the background once a minute (several servers may run). */
@@ -151,7 +151,7 @@ const keyName = (key: string) => { try { return nameOf(refOfKey(key)); } catch {
 export async function coachDemos(today: string) {
   const rows = await allRows();
   const base = mediaBase();
-  const live = demoIndex(rows.filter((r) => !r.hidden).map((r) => ({ slug: r.slug, title: r.title, key: r.movement_key, file: r.file })));
+  const live = demoIndex(rows.filter((r) => !r.hidden).map((r) => ({ slug: r.slug, title: r.title, key: r.movement_key, also: r.also_keys, file: r.file })));
   // Movements in the next two weeks' plans (every program) that no clip shows.
   const planned = await sql`
     SELECT d.date::text AS date, w.movements FROM program_days d JOIN workouts w ON w.id IN (d.main_workout_id, d.practice_workout_id)
@@ -170,7 +170,7 @@ export async function coachDemos(today: string) {
   return {
     uploadsReady: uploadsReady(),
     clips: rows.map((r) => ({
-      slug: r.slug, title: r.title, key: r.movement_key, keyName: r.movement_key ? keyName(r.movement_key) : null, hidden: r.hidden, builtIn: r.built_in,
+      slug: r.slug, title: r.title, key: r.movement_key, keyName: r.movement_key ? keyName(r.movement_key) : null, shows: clipKeys({ key: r.movement_key, also: r.also_keys }).map((key) => ({ key, name: keyName(key) })), hidden: r.hidden, builtIn: r.built_in,
       updatedAt: r.updated_at.toISOString(), video: base ? `${base}/${r.file}.mp4` : null, poster: base ? `${base}/${r.file}.jpg` : null,
     })),
     gaps: [...gaps.values()].sort((a, b) => a.dates[0]!.localeCompare(b.dates[0]!)),
@@ -181,28 +181,37 @@ export async function coachDemos(today: string) {
 const slugify = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'clip';
 
 export type DemoAction =
-  | { action: 'add'; title: string; key?: string | null; uploadId: string }
+  | { action: 'add'; title: string; key?: string | null; keys?: string[]; uploadId: string }
   | { action: 'replace'; slug: string; uploadId: string }
-  | { action: 'update'; slug: string; title?: string; key?: string | null }
+  | { action: 'update'; slug: string; title?: string; key?: string | null; keys?: string[] }
+  | { action: 'link' | 'unlink'; slug: string; key: string }
   | { action: 'hide' | 'show'; slug: string };
 
 export async function coachDemoAction(a: DemoAction): Promise<{ ok: true; slug: string }> {
   const key = 'key' in a ? (a.key?.trim() || null) : undefined;
-  if (key && !FAMILY_BY_ID[refOfKey(key).family]) throw new InputError('Unknown movement.');
-  // One clip per movement: linking a clip takes the movement off the clip that showed it before.
-  const unlinkOthers = async (slug: string) => { if (key) await sql`UPDATE demo_clips SET movement_key = NULL, updated_at = now() WHERE movement_key = ${key} AND slug <> ${slug}`; };
+  const keys = 'keys' in a && a.keys ? [...new Set(a.keys.map((k) => k.trim()).filter(Boolean))] : key === undefined ? undefined : key ? [key] : [];
+  for (const k of keys ?? []) if (!FAMILY_BY_ID[refOfKey(k).family]) throw new InputError('Unknown movement.');
+  /** The movements a clip shows, first one first. One clip per movement: they come off the clips that showed them before. */
+  const show = (slug: string, list: string[]) => sql.begin(async (tx) => {
+    for (const o of await tx`SELECT slug, movement_key, also_keys FROM demo_clips WHERE slug <> ${slug} AND (movement_key = ANY(${list}) OR also_keys && ${list}::text[]) FOR UPDATE`) {
+      const [first, ...rest] = clipKeys({ key: o.movement_key as string | null, also: o.also_keys as string[] | null }).filter((k) => !list.includes(k));
+      await tx`UPDATE demo_clips SET movement_key = ${first ?? null}, also_keys = ${rest.length ? rest : null}, updated_at = now() WHERE slug = ${o.slug}`;
+    }
+    const [first, ...rest] = list;
+    await tx`UPDATE demo_clips SET movement_key = ${first ?? null}, also_keys = ${rest.length ? rest : null}, updated_at = now() WHERE slug = ${slug}`;
+  });
   if (a.action === 'add') {
     const title = a.title.trim();
     if (!title) throw new InputError('Give the clip a name.');
     let slug = slugify(title);
     for (let n = 2; (await sql`SELECT 1 FROM demo_clips WHERE slug = ${slug}`).length; n++) slug = `${slugify(title)}-${n}`;
     await processUpload(a.uploadId, `demos/${slug}`);
-    await sql`INSERT INTO demo_clips (slug, title, movement_key, file) VALUES (${slug}, ${title}, ${key ?? null}, ${`demos/${slug}`})`;
-    await unlinkOthers(slug);
+    await sql`INSERT INTO demo_clips (slug, title, movement_key, file) VALUES (${slug}, ${title}, ${null}, ${`demos/${slug}`})`;
+    await show(slug, keys ?? []);
     await reloadDemos();
     return { ok: true, slug };
   }
-  const [row] = await sql`SELECT slug FROM demo_clips WHERE slug = ${a.slug}`;
+  const [row] = await sql`SELECT slug, movement_key, also_keys FROM demo_clips WHERE slug = ${a.slug}`;
   if (!row) throw new InputError('Unknown clip.');
   if (a.action === 'replace') {
     // A new name for the new take: phones and browsers keep files for a year, so the old name would show the old take.
@@ -212,7 +221,11 @@ export async function coachDemoAction(a: DemoAction): Promise<{ ok: true; slug: 
   } else if (a.action === 'update') {
     if (a.title !== undefined && !a.title.trim()) throw new InputError('Give the clip a name.');
     if (a.title !== undefined) await sql`UPDATE demo_clips SET title = ${a.title.trim()}, updated_at = now() WHERE slug = ${a.slug}`;
-    if (key !== undefined) { await sql`UPDATE demo_clips SET movement_key = ${key}, updated_at = now() WHERE slug = ${a.slug}`; await unlinkOthers(a.slug); }
+    if (keys) await show(a.slug, keys);
+  } else if (a.action === 'link' || a.action === 'unlink') {
+    if (!key) throw new InputError('Choose the movement.');
+    const now = clipKeys({ key: row.movement_key as string | null, also: row.also_keys as string[] | null }).filter((k) => k !== key);
+    await show(a.slug, a.action === 'link' ? [...now, key] : now);
   } else {
     await sql`UPDATE demo_clips SET hidden = ${a.action === 'hide'}, updated_at = now() WHERE slug = ${a.slug}`;
   }

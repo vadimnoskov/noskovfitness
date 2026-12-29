@@ -185,6 +185,7 @@ export * from './coachDemoActionInputAction';
 export * from './coachDemoActionResult';
 export * from './coachDemos';
 export * from './coachDemosClipsItem';
+export * from './coachDemosClipsItemShowsItem';
 export * from './coachDemosGapsItem';
 export * from './coachDemosMovementsItem';
 export * from './coachDemoUploadInput';

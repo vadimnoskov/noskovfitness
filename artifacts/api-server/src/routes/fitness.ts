@@ -916,7 +916,7 @@ router.post('/fitness/coach-demos/upload-link', wrap(async (req, res) => {
 router.post('/fitness/coach-demos/action', wrap(async (req, res) => {
   const p = CoachDemoActionBody.safeParse(req.body);
   const d = p.success ? p.data : undefined;
-  if (!d || (d.title ?? '').length > 80 || (d.key ?? '').length > 200 || ((d.action === 'add' || d.action === 'replace') && !d.uploadId) || (d.action !== 'add' && !d.slug)) throw new logging.InputError('Check the clip form.');
+  if (!d || (d.title ?? '').length > 80 || (d.key ?? '').length > 200 || (d.keys ?? []).length > 40 || (d.keys ?? []).some((k) => k.length > 200) || ((d.action === 'add' || d.action === 'replace') && !d.uploadId) || (d.action !== 'add' && !d.slug)) throw new logging.InputError('Check the clip form.');
   headCoach(res);
   return CoachDemoActionResponse.parse(await demos.coachDemoAction(d as demos.DemoAction));
 }));

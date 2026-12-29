@@ -13,5 +13,7 @@ export interface CoachDemoActionInput {
   title?: string;
   /** @nullable */
   key?: string | null;
+  /** update: every movement the clip shows */
+  keys?: string[];
   uploadId?: string;
 }

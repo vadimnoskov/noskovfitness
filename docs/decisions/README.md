@@ -81,6 +81,7 @@ The readable hub for people is the [decisions and build plan doc](https://claude
 | [0073](0073-where-members-came-from.md) | Where members came from | 2026-12-27 |
 | [0074](0074-app-activity.md) | App activity | 2026-12-28 |
 | [0075](0075-app-use-page.md) | App use: who gets into the app | 2026-12-27 |
+| [0076](0076-clips-show-several-movements.md) | One clip can show several movements | 2026-12-28 |
 
 ## Template
 
