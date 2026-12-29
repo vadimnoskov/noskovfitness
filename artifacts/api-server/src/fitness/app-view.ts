@@ -193,9 +193,11 @@ export async function today(date: string, athleteId: string, lang: 'en' | 'ru' =
   // A challenge program's Sunday is the park workout: only park people see it (decision 0047).
   const planned = tooEarly || challenge.isSunday(date) && await challenge.hidesSunday(group, athleteId) ? [] : t.planned;
   const workouts = planned.map((p): AppPlanned => {
-    const loadChanges = p.changes.map((c) => {
-      const name = nameOf(p.workout.movements[c.index]!.movement);
-      return `${name} ${c.to} ${c.unit}${c.from !== undefined ? ` (standard Rx ${c.from} ${c.unit}${c.why ? `; ${c.why}` : ''})` : ''}`;
+    // The workout above already shows this person's weights. Only a weight chosen for them is worth a line; that home
+    // has no heavier pair than the written weight says nothing to them.
+    const loadChanges = p.changes.flatMap((c) => {
+      const why = c.why?.startsWith('coach') ? 'set by your coach' : c.why?.startsWith('what you used lately') ? 'based on your recent results' : null;
+      return why ? [`${nameOf(p.workout.movements[c.index]!.movement)}: ${c.to} ${c.unit}, ${why}`] : [];
     });
     // How much of the warm-up, stimulus and plan this person sees (decision 0045).
     const warmUp = warmUpAt(p.warmUp.text, p.warmUp.minutes, details.warmUp);

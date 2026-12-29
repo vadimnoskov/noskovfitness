@@ -302,7 +302,6 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
         <View style={{ gap: 4 }}>
           {lines.map((l, i) => <Text key={i} selectable style={{ fontFamily: i === 0 ? fonts.medium : fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{l}</Text>)}
         </View>
-        {w.location ? <Small>{w.location}</Small> : null}
         {w.indoor ? (
           <Pressable accessibilityRole="button" accessibilityState={{ selected: indoor }} onPress={() => setIndoor((x) => !x)}
             style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: indoor ? c.teal : c.line, backgroundColor: indoor ? c.tealSoft : 'transparent' }}>
@@ -363,9 +362,7 @@ function Planned({ w, done, when, onStart, onLog, onEdit, onOpen, indoorFirst, s
             ))}
             <Text style={{ fontFamily: fonts.body, fontSize: 14, ...tealText }}>{t('Nice work.')}</Text>
           </Box>
-        ) : when === 'future' ? (
-          <Small>{t('Coming up.')}</Small>
-        ) : (
+        ) : when === 'future' ? null : (
           <>
             <Button title={when === 'today' ? t("Let's go") : t('Do it now')} onPress={() => onStart(indoor)} />
             <Pressable accessibilityRole="button" onPress={() => onLog(indoor)} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
