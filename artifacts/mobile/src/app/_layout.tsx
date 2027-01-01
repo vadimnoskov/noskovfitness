@@ -44,7 +44,9 @@ function Gate() {
     const onLogin = segments[0] === 'login' || segments[0] === 'join';
     // The page after Stripe Checkout: open signed in or out, before the first-run questions.
     const welcome = segments[0] === 'welcome';
-    if (!me && !onLogin && !welcome) router.replace('/login');
+    // The steps for the app icon: also open signed out, because Instagram's "open in browser" lands there without a sign-in.
+    const steps = segments[0] === 'home-icon';
+    if (!me && !onLogin && !welcome && !steps) router.replace('/login');
     else if (me && onLogin) router.replace(me.needsIntake ? '/intake' : '/');
     else if (welcome) { /* stay */ }
     else if (me?.needsIntake && segments[0] !== 'intake') router.replace('/intake');

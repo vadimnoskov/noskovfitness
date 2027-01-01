@@ -1,4 +1,3 @@
-import { noteWorkoutLogged } from '@/lib/app-icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -133,7 +132,6 @@ export default function Log() {
         ...(ed ? { resultId: ed.resultId, ...(ed.scaling && !t.indoor ? { scaling: ed.scaling } : {}) } : {}),
         ...(own && share && !ed ? { shareToPod: true, ...(podMessage.trim() ? { podMessage: podMessage.trim().slice(0, 1000) } : {}) } : {}),
       });
-      if (own && !ed) void noteWorkoutLogged();
       if (plan) clearDraft(t);
       logged.current = true;
       if (own && !ed) noteSavedOn(doneOn);

@@ -3874,7 +3874,7 @@ components:
         device: { type: [string, "null"] }
         browser: { type: [string, "null"] }
         way: { type: [string, "null"], enum: [app, icon, browser, null], description: "The installed app, the Home Screen icon, or only the browser" }
-        iconOffer: { type: [string, "null"], enum: [open, not now, null], description: "Their last answer to the Home Screen icon offer" }
+        iconOffer: { type: [string, "null"], enum: [open, not now, done, null], description: "Their last answer to the Home Screen icon offer" }
         signedInAgain: { type: integer, description: "Sign-ins after the first, last two weeks" }
         failed: { type: integer, description: "Failed tries to sign in, last two weeks" }
         workouts: { type: integer }

@@ -1,7 +1,7 @@
 # 0049. App icon offered after the first workout, not at sign-up
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted; the offer after the first workout is replaced by the banner of decision 0079
 - Decided by: Vadim ("simply remove this 'You're in' screen … whenever they are done with their first workout, present them with the screen 'Nice work! Want an app icon on your phone's home screen?' … Build it just the way it looks in this mockup"), after Olga got stuck on "You're in" testing the group link.
 
 ## Decision

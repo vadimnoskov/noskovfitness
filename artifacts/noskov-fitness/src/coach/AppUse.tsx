@@ -41,7 +41,7 @@ export default function AppUse() {
                 <td><b>{m.name}</b><div className="note">{m.joinedAt ? `Joined ${shortDay(m.joinedAt)}` : null}{m.phone ? `${m.joinedAt ? ' · ' : ''}${showPhone(m.phone)}` : null}</div></td>
                 <td className={m.stuck ? undefined : 'wide-only'}>{m.stuck ? <span className="pill p-or">{m.stuck.text}</span> : <span className="note">–</span>}</td>
                 <td className="end">{m.lastOpened ? since(m.lastOpened) : <span className="note">Not seen yet</span>}</td>
-                <td data-l="From">{m.way ? <span className={m.way === 'browser' ? 'pill' : 'pill p-te'}>{WAY[m.way]}</span> : <span className="note">–</span>}{m.way === 'browser' && m.iconOffer ? <div className="note">{m.iconOffer === 'open' ? 'Looked at how to add the icon' : 'Said "Not now" to the icon'}</div> : null}</td>
+                <td data-l="From">{m.way ? <span className={m.way === 'browser' ? 'pill' : 'pill p-te'}>{WAY[m.way]}</span> : <span className="note">–</span>}{m.way === 'browser' && m.iconOffer ? <div className="note">{m.iconOffer === 'open' ? 'Looked at how to add the icon' : m.iconOffer === 'done' ? 'Says the icon is on their phone' : 'Said "Not now" to the icon'}</div> : null}</td>
                 <td data-l="Phone">{m.visits ? phoneOf(m) : <span className="note">–</span>}</td>
                 <td data-l="Signed in again">{m.signedInAgain}</td>
                 <td data-l="Failed tries">{m.failed}</td>
