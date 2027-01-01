@@ -1131,7 +1131,7 @@ export const GetCoachAppUseResponse = zod.object({
   "device": zod.string().nullable(),
   "browser": zod.string().nullable(),
   "way": zod.union([zod.literal('app'),zod.literal('icon'),zod.literal('browser'),zod.literal(null)]).nullable().describe('The installed app, the Home Screen icon, or only the browser'),
-  "iconOffer": zod.union([zod.literal('open'),zod.literal('not now'),zod.literal(null)]).nullable().describe('Their last answer to the Home Screen icon offer'),
+  "iconOffer": zod.union([zod.literal('open'),zod.literal('not now'),zod.literal('done'),zod.literal(null)]).nullable().describe('Their last answer to the Home Screen icon offer'),
   "signedInAgain": zod.int().describe('Sign-ins after the first, last two weeks'),
   "failed": zod.int().describe('Failed tries to sign in, last two weeks'),
   "workouts": zod.int(),

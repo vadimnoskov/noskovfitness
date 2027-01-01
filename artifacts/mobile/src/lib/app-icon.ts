@@ -1,15 +1,15 @@
 /**
- * "Want an app icon on your Home Screen?" (decision 0049). The web app offers it once, after the first workout someone
- * logs on a phone, and again a week after "Not now". Never in the app opened from the icon, on a computer, or in the
- * store builds.
+ * The app's icon on the phone's screen (decision 0079, before that 0049). In a phone's browser, Today has a banner with
+ * "Show me how" until someone says they've done it. Never in the app opened from the icon, on a computer, or in the store
+ * builds.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'nf.appIcon';
-const WEEK = 7 * 24 * 3600 * 1000;
-type State = { s: 'pending' } | { s: 'snoozed'; until: number } | { s: 'done' };
+/** Its own key: the offer before this one counted as answered when someone only looked at the steps. */
+const KEY = 'nf.iconBanner';
 
 const ua = () => (typeof navigator === 'undefined' ? '' : navigator.userAgent);
 /** iPhone or iPad (iPadOS says "Macintosh" but has touch), else Android, else neither. */
@@ -28,34 +28,43 @@ export function fromIcon(): boolean {
 /** Worth offering at all: the web app in a phone's browser. */
 export const canAddIcon = () => phoneKind() !== null && !fromIcon();
 
-const read = async (): Promise<State | null> => { try { return JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null') as State | null; } catch { return null; } };
-const write = (v: State) => AsyncStorage.setItem(KEY, JSON.stringify(v)).catch(() => undefined);
+/** They say the icon is there, or the phone told us it was added: no more banner in this browser. */
+export const iconDone = () => AsyncStorage.setItem(KEY, 'done').catch(() => undefined);
 
-/** A workout was just logged: the first one ever (on this phone) queues the offer. */
-export async function noteWorkoutLogged() {
-  if (!canAddIcon()) return;
-  if (!(await read())) await write({ s: 'pending' });
-}
-/** "Show me how" or the how-to screen opened: don't offer again. */
-export const iconOfferDone = () => write({ s: 'done' });
-
-export function useIconOffer(): { show: boolean; notNow: () => void; showMe: () => void } {
+/** The banner on Today: shown from the first visit until done. */
+export function useIconBanner(): { show: boolean; done: () => void } {
   const [show, setShow] = useState(false);
   const check = useCallback(() => {
-    if (!canAddIcon()) return;
-    void read().then((v) => setShow(!!v && (v.s === 'pending' || (v.s === 'snoozed' && Date.now() >= v.until))));
+    if (canAddIcon()) void AsyncStorage.getItem(KEY).then((v) => setShow(v !== 'done')).catch(() => setShow(true));
   }, []);
-  useEffect(check, [check]);
-  // Back on Today after logging: look again.
+  // Each time Today comes back into view: the icon may have been added on the steps screen.
+  useFocusEffect(check);
+  return { show, done: () => { setShow(false); void iconDone(); } };
+}
+
+/** Chrome and Samsung Internet on Android can add the icon themselves, after one tap. public/index.html keeps their offer. */
+type Install = { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+const held = () => (Platform.OS === 'web' && typeof window !== 'undefined' ? (window as unknown as { nfInstall?: Install | null }).nfInstall ?? null : null);
+export function useInstall(): { can: boolean; install: () => Promise<boolean> } {
+  const [can, setCan] = useState(() => !!held());
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const on = () => { if (document.visibilityState === 'visible') check(); };
-    window.addEventListener('focus', check); document.addEventListener('visibilitychange', on);
-    return () => { window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', on); };
-  }, [check]);
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const on = () => setCan(!!held());
+    window.addEventListener('nf-install', on);
+    return () => window.removeEventListener('nf-install', on);
+  }, []);
   return {
-    show,
-    notNow: () => { setShow(false); void write({ s: 'snoozed', until: Date.now() + WEEK }); },
-    showMe: () => { setShow(false); void iconOfferDone(); },
+    can,
+    install: async () => {
+      const e = held();
+      if (!e) return false;
+      // The browser lets each offer be used once.
+      (window as unknown as { nfInstall?: Install | null }).nfInstall = null;
+      setCan(false);
+      await e.prompt();
+      const ok = (await e.userChoice).outcome === 'accepted';
+      if (ok) await iconDone();
+      return ok;
+    },
   };
 }

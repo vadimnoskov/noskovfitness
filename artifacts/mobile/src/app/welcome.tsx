@@ -7,7 +7,7 @@ import { useI18n } from '@/lib/i18n';
 
 /**
  * Where Stripe Checkout comes back to (/app/welcome?i=CODE, decision 0039). Signed in: straight on into the app
- * (first-run questions, then Today); the app icon is offered after the first workout instead (decision 0049).
+ * (first-run questions, then Today); the app icon is a banner on Today (decision 0079).
  * Signed out (Checkout finished in another browser): "You're in" and Sign in.
  */
 export default function Welcome() {

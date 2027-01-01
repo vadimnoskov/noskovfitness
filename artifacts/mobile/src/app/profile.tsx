@@ -103,7 +103,7 @@ export default function Profile() {
               <Small>{t('Open your workouts with one tap from the Home Screen.')}</Small>
             </View>
           </View>
-          <Button kind="quiet" title={t('Show me how')} onPress={() => router.push('/home-icon')} />
+          <Button kind="quiet" title={t('Show me how')} onPress={() => router.push(`/home-icon?l=${lang}`)} />
         </Card>
       ) : null}
 
