@@ -43,7 +43,7 @@ export async function appUse(now = new Date()): Promise<CoachAppUse> {
       id: r.id as string, name: r.name as string, phone: (r.phone as string | null) ?? null, joinedAt: r.joined ? joinedAt.toISOString() : null, lastOpened: iso(lastOpened),
       visits: (r.visits as number | null) ?? 0, device: (r.device as string | null) ?? null, browser: (r.browser as string | null) ?? null,
       way: !r.visits ? null : r.app_visits ? 'app' as const : r.icon_visits ? 'icon' as const : 'browser' as const,
-      iconOffer: r.offer === 'open' ? 'open' as const : r.offer === 'not now' ? 'not now' as const : null,
+      iconOffer: r.offer === 'open' ? 'open' as const : r.offer === 'not now' ? 'not now' as const : r.offer === 'done' ? 'done' as const : null,
       signedInAgain, failed, workouts, stuck: gettingIn({ joinedAt, lastOpened, failed, signedInAgain, workouts }, since, now),
     };
   }).sort((a, b) => stuckOrder(a.stuck) - stuckOrder(b.stuck) || (b.lastOpened ?? '').localeCompare(a.lastOpened ?? '') || a.name.localeCompare(b.name));

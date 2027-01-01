@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Put the app on your phone's screen (decision 0079)
+
+- In a phone's browser, Today starts with a banner: "Put the app on your phone's screen", with "Show me how" and "I've already done it". It replaces the question after the first workout.
+- The steps are only for the phone and browser someone is using, one tap each. Opened inside Instagram, they first lead to Safari or Chrome. Many Android phones can add the app with one button.
+- Console, App use: shows who says the icon is on their phone.
+
 ### Do any workout, any day (decision 0078)
 
 - "Let's go" is on every workout you can see, also the ones for the coming days.

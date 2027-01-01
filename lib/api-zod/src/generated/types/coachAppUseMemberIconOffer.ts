@@ -16,4 +16,5 @@ export type CoachAppUseMemberIconOffer = typeof CoachAppUseMemberIconOffer[keyof
 export const CoachAppUseMemberIconOffer = {
   open: 'open',
   not_now: 'not now',
+  done: 'done',
 } as const;

@@ -5,7 +5,7 @@ import { useLive, cached, forgetLike, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { LastNameCard } from '@/components/name-card';
 import { InviteCard } from '@/components/invite-card';
-import { IconOfferSheet } from '@/components/icon-offer-sheet';
+import { IconBanner } from '@/components/icon-banner';
 import { KeepGoingCard } from '@/components/keep-going-card';
 import { FoodOfferCard } from '@/components/journal/group';
 import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
@@ -113,6 +113,7 @@ function Today() {
 
   return (
     <Screen busy={loading && !cached(`today:${date}`)} onRefresh={load}>
+      <IconBanner />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{longDate(date, locale)}</Small>
@@ -125,7 +126,6 @@ function Today() {
       </View>
 
       {invitePrompt && !me?.user.isCoach ? <InviteCard onDone={dismissInvite} /> : null}
-      <IconOfferSheet />
 
       {date === today ? <KeepGoingCard /> : null}
       {date === today ? <LastNameCard /> : null}
