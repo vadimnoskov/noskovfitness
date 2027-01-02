@@ -342,3 +342,11 @@
 
 /* A movement version's shared settings, folded (decision 0076) */
 .cx .mv-shared{margin-top:14px}
+/* Emails (decision 0081): writing on the left, what people see on the right. The email itself is always white, as in a mail program. */
+.cx .em-lang{flex:none}
+.cx .em-two{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.cx .em-write{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cx .em-write textarea{resize:vertical;min-height:320px;line-height:1.5}
+.cx .em-view{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;flex:1}
+.cx .em-view .em-subject{padding:12px 20px;border-bottom:1px solid #E7E1D8}
+.cx .em-view iframe{border:0;width:100%;min-height:480px;flex:1;background:#fff;color-scheme:light}

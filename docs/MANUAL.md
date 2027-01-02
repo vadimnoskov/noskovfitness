@@ -253,6 +253,8 @@ Opening someone with 1:1 coaching shows each day with every estimate, alerts, wh
 
 **App use** (console, Data): who opened the app and when, from the Home Screen icon or only the browser, and who may need a hand signing in. Head coaches only. It knows visits from the day recording began (decisions 0074 and 0075).
 
+**Emails** (console, Grow; decision 0081): emails to all members or one challenge, head coaches only. Open one, change it, Save, "Send me a test", then "Schedule for N people" and confirm. To change a scheduled one, take it off the schedule first. People who use the app in Russian get the Russian version if there is one. `{name}` becomes the first name; "Bold, links and buttons" under the email shows the other marks. "Stop emails" next to a name is for someone who asked by message. "Not sent in time" means the server was asleep for more than six hours after the time; choose a new one. Sending from Olga's own address needs the Replit Secrets `MARKETING_SMTP_HOST`, `MARKETING_SMTP_USER`, `MARKETING_SMTP_PASS` and `MARKETING_FROM`; without them the app's mailbox sends, to 200 people at most.
+
 **How far ahead people can look** (console Settings, and on Program): how many days after today each program shows in the app, moving one day every day. A challenge starts at 7 days; the others show this week and the next two. The server leaves later workouts out; the console always shows the whole plan (decision 0054).
 
 - **Schedule**: training days (default Mon, Tue, Thu, Fri, Sat), default location, the variety window (how many days back the planner looks).

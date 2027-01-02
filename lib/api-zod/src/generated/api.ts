@@ -1151,6 +1151,256 @@ export const GetCoachAppUseResponse = zod.object({
 
 
 /**
+ * @summary Console: emails written here, with their results (decision 0081); head coaches only
+ */
+export const getCoachEmailsResponseEmailsItemSeriesMax = 80;
+
+export const getCoachEmailsResponseEmailsItemSubjectMax = 200;
+
+export const getCoachEmailsResponseEmailsItemBodyMax = 20000;
+
+export const getCoachEmailsResponseEmailsItemSubjectRuMax = 200;
+
+export const getCoachEmailsResponseEmailsItemBodyRuMax = 20000;
+
+
+
+export const GetCoachEmailsResponse = zod.object({
+  "canSend": zod.boolean(),
+  "from": zod.string(),
+  "mailboxMax": zod.int().nullable().describe('The most people one email can go to through the ordinary mailbox; null = a sending service is set up'),
+  "unsubscribed": zod.int(),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "emails": zod.array(zod.object({
+  "id": zod.string(),
+  "series": zod.string().max(getCoachEmailsResponseEmailsItemSeriesMax).nullable(),
+  "subject": zod.string().max(getCoachEmailsResponseEmailsItemSubjectMax),
+  "body": zod.string().max(getCoachEmailsResponseEmailsItemBodyMax),
+  "subjectRu": zod.string().max(getCoachEmailsResponseEmailsItemSubjectRuMax),
+  "bodyRu": zod.string().max(getCoachEmailsResponseEmailsItemBodyRuMax),
+  "list": zod.enum(['members', 'challenge']),
+  "challengeId": zod.string().nullable(),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
+  "sentAt": zod.string().nullable(),
+  "people": zod.int().nullable().describe('Who would get it now; null once it has gone out'),
+  "results": zod.union([zod.object({
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "openedApp": zod.int().describe('Opened the app within three days'),
+  "trained": zod.int().describe('Logged a workout within three days')
+}),zod.null()])
+}))
+})
+
+
+/**
+ * @summary Console: one email and who gets it, or got it
+ */
+export const GetCoachEmailQueryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const getCoachEmailResponseEmailSeriesMax = 80;
+
+export const getCoachEmailResponseEmailSubjectMax = 200;
+
+export const getCoachEmailResponseEmailBodyMax = 20000;
+
+export const getCoachEmailResponseEmailSubjectRuMax = 200;
+
+export const getCoachEmailResponseEmailBodyRuMax = 20000;
+
+
+
+export const GetCoachEmailResponse = zod.object({
+  "email": zod.object({
+  "id": zod.string(),
+  "series": zod.string().max(getCoachEmailResponseEmailSeriesMax).nullable(),
+  "subject": zod.string().max(getCoachEmailResponseEmailSubjectMax),
+  "body": zod.string().max(getCoachEmailResponseEmailBodyMax),
+  "subjectRu": zod.string().max(getCoachEmailResponseEmailSubjectRuMax),
+  "bodyRu": zod.string().max(getCoachEmailResponseEmailBodyRuMax),
+  "list": zod.enum(['members', 'challenge']),
+  "challengeId": zod.string().nullable(),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
+  "sentAt": zod.string().nullable(),
+  "people": zod.int().nullable().describe('Who would get it now; null once it has gone out'),
+  "results": zod.union([zod.object({
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "openedApp": zod.int().describe('Opened the app within three days'),
+  "trained": zod.int().describe('Logged a workout within three days')
+}),zod.null()])
+}),
+  "people": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "lang": zod.enum(['en', 'ru']),
+  "status": zod.union([zod.literal('sending'),zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "problem": zod.string().nullable(),
+  "clicked": zod.boolean(),
+  "unsubscribed": zod.boolean(),
+  "openedApp": zod.boolean(),
+  "trained": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Console: make a draft or change one
+ */
+export const saveCoachEmailBodySeriesMax = 80;
+
+export const saveCoachEmailBodySubjectMax = 200;
+
+export const saveCoachEmailBodyBodyMax = 20000;
+
+export const saveCoachEmailBodySubjectRuMax = 200;
+
+export const saveCoachEmailBodyBodyRuMax = 20000;
+
+
+
+export const SaveCoachEmailBody = zod.object({
+  "id": zod.string().optional(),
+  "series": zod.string().max(saveCoachEmailBodySeriesMax).nullable(),
+  "subject": zod.string().max(saveCoachEmailBodySubjectMax),
+  "body": zod.string().max(saveCoachEmailBodyBodyMax),
+  "subjectRu": zod.string().max(saveCoachEmailBodySubjectRuMax),
+  "bodyRu": zod.string().max(saveCoachEmailBodyBodyRuMax),
+  "list": zod.enum(['members', 'challenge']),
+  "challengeId": zod.string().nullable(),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "sendAt": zod.string().nullable().describe('When it goes out, or is planned to')
+})
+
+export const saveCoachEmailResponseEmailSeriesMax = 80;
+
+export const saveCoachEmailResponseEmailSubjectMax = 200;
+
+export const saveCoachEmailResponseEmailBodyMax = 20000;
+
+export const saveCoachEmailResponseEmailSubjectRuMax = 200;
+
+export const saveCoachEmailResponseEmailBodyRuMax = 20000;
+
+
+
+export const SaveCoachEmailResponse = zod.object({
+  "email": zod.object({
+  "id": zod.string(),
+  "series": zod.string().max(saveCoachEmailResponseEmailSeriesMax).nullable(),
+  "subject": zod.string().max(saveCoachEmailResponseEmailSubjectMax),
+  "body": zod.string().max(saveCoachEmailResponseEmailBodyMax),
+  "subjectRu": zod.string().max(saveCoachEmailResponseEmailSubjectRuMax),
+  "bodyRu": zod.string().max(saveCoachEmailResponseEmailBodyRuMax),
+  "list": zod.enum(['members', 'challenge']),
+  "challengeId": zod.string().nullable(),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
+  "sentAt": zod.string().nullable(),
+  "people": zod.int().nullable().describe('Who would get it now; null once it has gone out'),
+  "results": zod.union([zod.object({
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "openedApp": zod.int().describe('Opened the app within three days'),
+  "trained": zod.int().describe('Logged a workout within three days')
+}),zod.null()])
+}),
+  "people": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "lang": zod.enum(['en', 'ru']),
+  "status": zod.union([zod.literal('sending'),zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "problem": zod.string().nullable(),
+  "clicked": zod.boolean(),
+  "unsubscribed": zod.boolean(),
+  "openedApp": zod.boolean(),
+  "trained": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Console: schedule an email, take it off the schedule, send yourself a test, or delete a draft
+ */
+export const CoachEmailActionBody = zod.object({
+  "id": zod.string(),
+  "action": zod.enum(['schedule', 'unschedule', 'test', 'delete', 'stop']),
+  "athleteId": zod.string().optional().describe('Who asked to stop getting these emails (stop)'),
+  "sendAt": zod.string().optional(),
+  "people": zod.int().optional().describe('The number of people the coach confirmed'),
+  "lang": zod.enum(['en', 'ru']).optional()
+})
+
+export const coachEmailActionResponseDetailOneEmailSeriesMax = 80;
+
+export const coachEmailActionResponseDetailOneEmailSubjectMax = 200;
+
+export const coachEmailActionResponseDetailOneEmailBodyMax = 20000;
+
+export const coachEmailActionResponseDetailOneEmailSubjectRuMax = 200;
+
+export const coachEmailActionResponseDetailOneEmailBodyRuMax = 20000;
+
+
+
+export const CoachEmailActionResponse = zod.object({
+  "message": zod.string(),
+  "detail": zod.union([zod.object({
+  "email": zod.object({
+  "id": zod.string(),
+  "series": zod.string().max(coachEmailActionResponseDetailOneEmailSeriesMax).nullable(),
+  "subject": zod.string().max(coachEmailActionResponseDetailOneEmailSubjectMax),
+  "body": zod.string().max(coachEmailActionResponseDetailOneEmailBodyMax),
+  "subjectRu": zod.string().max(coachEmailActionResponseDetailOneEmailSubjectRuMax),
+  "bodyRu": zod.string().max(coachEmailActionResponseDetailOneEmailBodyRuMax),
+  "list": zod.enum(['members', 'challenge']),
+  "challengeId": zod.string().nullable(),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
+  "sentAt": zod.string().nullable(),
+  "people": zod.int().nullable().describe('Who would get it now; null once it has gone out'),
+  "results": zod.union([zod.object({
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "openedApp": zod.int().describe('Opened the app within three days'),
+  "trained": zod.int().describe('Logged a workout within three days')
+}),zod.null()])
+}),
+  "people": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "lang": zod.enum(['en', 'ru']),
+  "status": zod.union([zod.literal('sending'),zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "problem": zod.string().nullable(),
+  "clicked": zod.boolean(),
+  "unsubscribed": zod.boolean(),
+  "openedApp": zod.boolean(),
+  "trained": zod.boolean()
+}))
+}),zod.null()])
+})
+
+
+/**
  * @summary How the app is used (decision 0074): works signed in or out; what may be stored is a fixed list
  */
 export const sendAppActivityBodyVisitorMin = 8;

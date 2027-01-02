@@ -35,6 +35,7 @@ import CoachBenchmarks from '@/coach/Benchmarks';
 import CoachSettings from '@/coach/Settings';
 import CoachChallenges from '@/coach/Challenges';
 import CoachAppUse from '@/coach/AppUse';
+import CoachEmails from '@/coach/Emails';
 import CoachFood from '@/coach/Food';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
@@ -165,6 +166,7 @@ function CoachRouter() {
           <Route path="/movements"><CoachMovements /></Route>
           <Route path="/challenges"><CoachChallenges /></Route>
           <Route path="/app-use"><CoachOnly><CoachAppUse /></CoachOnly></Route>
+          <Route path="/emails"><CoachOnly><CoachEmails /></CoachOnly></Route>
           <Route path="/food"><CoachFood /></Route>
           {/* Addresses from before decision 0063, also in emails already sent. */}
           <Route path="/journals"><ToFood /></Route>
