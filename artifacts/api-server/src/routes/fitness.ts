@@ -146,7 +146,7 @@ const publicWrap = (fn: (req: any) => Promise<unknown>) => async (req: any, res:
   if ((key && tooMany(key)) || tooMany(address, PER_ADDRESS)) { res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }); return; }
   try { res.json(await fn(req)); }
   catch (e) {
-    if (e instanceof logging.InputError) { if (key) fail(key); fail(address); res.status(e.status).json({ error: e.message }); return; }
+    if (e instanceof logging.InputError) { if (!(e instanceof signin.DetailsError)) { if (key) fail(key); fail(address); } res.status(e.status).json({ error: e.message }); return; }
     req.log?.error?.(e); res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 };

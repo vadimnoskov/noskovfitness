@@ -12,7 +12,7 @@ export async function appUse(now = new Date()): Promise<CoachAppUse> {
   const [[first], people, lost] = await Promise.all([
     sql`SELECT min(started_at) AS at FROM app_visits`,
     // Members only: no coaches, no family, nobody archived. One row each, with or without visits.
-    sql`SELECT a.id, a.name, a.phone, coalesce(a.joined_at, a_first.at) AS joined, v.*, coalesce(e.failed, 0)::int AS failed, coalesce(e.again, 0)::int AS again, e.offer, r.n::int AS workouts
+    sql`SELECT a.id, a.name, a.phone, coalesce(a.joined_at, a_first.at) AS joined, v.*, coalesce(e.failed, 0)::int AS failed, coalesce(e.open, 0)::int AS open, coalesce(e.again, 0)::int AS again, e.offer, r.n::int AS workouts
       FROM athletes a
       LEFT JOIN LATERAL (SELECT min(cm.joined_at) AS at FROM challenge_members cm WHERE cm.athlete_id = a.id) a_first ON true
       LEFT JOIN LATERAL (SELECT max(coalesce(l.at, v.started_at)) AS last_opened, count(*)::int AS visits, count(*) FILTER (WHERE v.from_icon)::int AS icon_visits, count(*) FILTER (WHERE v.platform <> 'web')::int AS app_visits,
@@ -20,6 +20,9 @@ export async function appUse(now = new Date()): Promise<CoachAppUse> {
         FROM app_visits v LEFT JOIN LATERAL (SELECT max(x.at) AS at FROM app_events x WHERE x.visit_id = v.id) l ON true WHERE v.athlete_id = a.id) v ON true
       LEFT JOIN LATERAL (SELECT
           count(*) FILTER (WHERE x.name = 'error' AND x.detail->>'path' IN ('/app/email-login', '/app/email-code', '/app/login') AND x.at > ${now}::timestamptz - ${RECENT}::interval) AS failed,
+          -- Still open: this browser hasn't shown a screen for signed-in people since.
+          count(*) FILTER (WHERE x.name = 'error' AND x.detail->>'path' IN ('/app/email-login', '/app/email-code', '/app/login') AND x.at > ${now}::timestamptz - ${RECENT}::interval
+            AND NOT EXISTS (SELECT 1 FROM app_visits y JOIN app_events z ON z.visit_id = y.id WHERE y.visitor_id = w.visitor_id AND y.athlete_id = a.id AND z.at > x.at AND z.screen NOT IN ('/login', '/join', '/home-icon', '/welcome'))) AS open,
           count(*) FILTER (WHERE x.name = 'form' AND x.detail->>'form' = 'signin' AND x.detail->>'step' = 'done' AND x.at > ${now}::timestamptz - ${RECENT}::interval) AS again,
           (array_agg(x.detail->>'action' ORDER BY x.at DESC) FILTER (WHERE x.name = 'card_action' AND x.detail->>'card' = 'app icon'))[1] AS offer
         FROM app_visits w JOIN app_events x ON x.visit_id = w.id WHERE w.athlete_id = a.id) e ON true
@@ -44,7 +47,8 @@ export async function appUse(now = new Date()): Promise<CoachAppUse> {
       visits: (r.visits as number | null) ?? 0, device: (r.device as string | null) ?? null, browser: (r.browser as string | null) ?? null,
       way: !r.visits ? null : r.app_visits ? 'app' as const : r.icon_visits ? 'icon' as const : 'browser' as const,
       iconOffer: r.offer === 'open' ? 'open' as const : r.offer === 'not now' ? 'not now' as const : r.offer === 'done' ? 'done' as const : null,
-      signedInAgain, failed, workouts, stuck: gettingIn({ joinedAt, lastOpened, failed, signedInAgain, workouts }, since, now),
+      signedInAgain, failed, workouts, // Once they're in, the failed tries stay in their column but no longer ask for a hand (decision 0084).
+      stuck: gettingIn({ joinedAt, lastOpened, failed: r.open as number, signedInAgain, workouts }, since, now),
     };
   }).sort((a, b) => stuckOrder(a.stuck) - stuckOrder(b.stuck) || (b.lastOpened ?? '').localeCompare(a.lastOpened ?? '') || a.name.localeCompare(b.name));
   return { since: iso(since), members, lost: lost.map((r) => ({ at: iso(r.at)!, device: (r.device as string | null) ?? null, browser: (r.browser as string | null) ?? null, icon: !!r.icon, signup: !!r.signup })) };
