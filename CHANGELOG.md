@@ -25,6 +25,11 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 - The January welcome series is there as eight drafts. Nothing goes out until a coach schedules it.
 - People can unsubscribe with one button. Sign-in codes and membership notices still reach them.
 
+### The challenge can end on a finale Sunday (decision 0080)
+
+- The January challenge can end on Sunday, January 31, the repeat of the first workout. That day counts as part of the last week (January 24 to 31), so it can make up a missed workout.
+- The count stops at the goal: nobody sees 13 of 12. Free access still ends on January 31 and billing still starts February 1.
+
 ### Put the app on your phone's screen (decision 0079)
 
 - In a phone's browser, Today starts with a banner: "Put the app on your phone's screen", with "Show me how" and "I've already done it". It replaces the question after the first workout.
