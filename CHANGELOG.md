@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Emails from the console (decision 0081)
+
+- Console, new group Grow, Emails: write an email in English and Russian, choose the list and the time, see it as people will, send yourself a test, then schedule it. Afterwards: who got it, clicked, opened the app and trained.
+- The January welcome series is there as eight drafts. Nothing goes out until a coach schedules it.
+- People can unsubscribe with one button. Sign-in codes and membership notices still reach them.
+
 ### Put the app on your phone's screen (decision 0079)
 
 - In a phone's browser, Today starts with a banner: "Put the app on your phone's screen", with "Show me how" and "I've already done it". It replaces the question after the first workout.
