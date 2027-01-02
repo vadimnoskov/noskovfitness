@@ -26,6 +26,8 @@ export interface AppMe {
      * @nullable
      */
   pausedUntil: string | null;
+  /** Has opened the app signed in from the icon on their phone, or from the store app, at least once. Until then Today asks for the icon (decision 0083). */
+  iconOpened?: boolean;
   membership: AppMembership;
   program: AppMeProgram;
   /** People this person may see and log for (themselves first) */

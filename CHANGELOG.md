@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Today asks for the icon first (decision 0083)
+
+- In a browser, Today has one big banner: "Put the app on your phone's screen". It stays until the person opens the app from the icon and signs in there.
+- "Invite a friend" and the Food Assistant card wait until then. The invite is still in Profile, and Food keeps its tab.
+- On a computer the banner shows too, and the steps page gives the address to open on the phone.
+
 ### People, Follow up and Results (decision 0082)
 
 - People: everyone we know, in the app or not, with search, notes and what happened. Bring in a list from GoHighLevel, gym software or a spreadsheet (CSV), see a summary first, and undo it if it was wrong.

@@ -598,6 +598,7 @@ export const GetAppMeResponse = zod.object({
   "needsIntake": zod.boolean().describe('Show the first-run questions (not answered or skipped yet).'),
   "noRunning": zod.boolean().describe('From the first-run answers: open the indoor version of runs.'),
   "pausedUntil": zod.string().nullable().describe('On a membership pause until this day.'),
+  "iconOpened": zod.boolean().optional().describe('Has opened the app signed in from the icon on their phone, or from the store app, at least once. Until then Today asks for the icon (decision 0083).'),
   "membership": zod.object({
   "state": zod.enum(['family', 'comped', 'subscribed', 'past_due', 'free', 'added', 'ended']),
   "label": zod.string(),

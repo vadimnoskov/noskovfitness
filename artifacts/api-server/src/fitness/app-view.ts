@@ -15,6 +15,7 @@ import * as accounts from './accounts';
 import { randomBytes } from 'node:crypto';
 import { jpegFrom, mediaUrl, photosEnabled, putJpeg } from './media';
 import * as intake from './intake';
+import { iconOpened } from './activity';
 import { noteFor } from './notes';
 import { currentPause } from './pause';
 import { membershipOf } from './billing';
@@ -283,9 +284,9 @@ export async function me(user: accounts.User): Promise<AppMe> {
   const people = (await accounts.listAthletes()).filter((a) => visible.has(a.id))
     .map((a) => ({ id: a.id, name: a.name, programId: programOf.get(a.id) ?? mine }));
   const logFor = [...people.filter((p) => p.id === user.id), ...people.filter((p) => p.id !== user.id)];
-  const [answers, features] = await Promise.all([intake.answersOf(user.id), featuresOf(user.id)]);
+  const [answers, features, opened] = await Promise.all([intake.answersOf(user.id), featuresOf(user.id), iconOpened(user.id)]);
   return {
-    features,
+    features, iconOpened: opened,
     user: appUser(user), photos: photosEnabled(), needsIntake: !user.archived && !answers && !user.isCoach && features.workouts, noRunning: intake.noRunning(answers),
     pausedUntil: (await currentPause(user.id, new Date().toISOString().slice(0, 10)))?.ends ?? null,
     membership: await membershipOf(user.id),
