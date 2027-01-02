@@ -3681,6 +3681,7 @@ components:
         needsIntake: { type: boolean, description: "Show the first-run questions (not answered or skipped yet)." }
         noRunning: { type: boolean, description: "From the first-run answers: open the indoor version of runs." }
         pausedUntil: { type: [string, "null"], description: "On a membership pause until this day." }
+        iconOpened: { type: boolean, description: "Has opened the app signed in from the icon on their phone, or from the store app, at least once. Until then Today asks for the icon (decision 0083)." }
         membership: { $ref: "#/components/schemas/AppMembership" }
         program:
           type: object

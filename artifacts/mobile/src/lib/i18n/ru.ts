@@ -458,7 +458,7 @@ export const ru: Record<string, string> = {
   "Round {n} of {total}": "Раунд {n} из {total}",
   "Put the app on your phone's screen": "Добавь приложение на экран телефона",
   "Opens with one tap. No link to look for.": "Открывается одним касанием, ссылку искать не нужно.",
-  "I've already done it": "Уже сделано",
+  "You're on a computer now. Do this on your phone: open this address there.": "Сейчас ты на компьютере. Сделай это на телефоне: открой там этот адрес.",
   "Add the app to your phone's screen": "Добавь приложение на экран телефона",
   "Tap **{x}**.": "Нажми **{x}**.",
   "Tap **{x}** or **{y}**.": "Нажми **{x}** или **{y}**.",

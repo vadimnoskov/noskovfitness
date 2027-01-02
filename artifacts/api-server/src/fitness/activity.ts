@@ -43,6 +43,15 @@ export async function save(user: User | undefined, b: ActivityInput): Promise<vo
   });
 }
 
+/**
+ * Has this person opened the app, signed in, from the icon on their phone (or as the store app)? Children's visits aren't
+ * recorded, so for them the answer is yes: nobody is asked forever for something we can't see.
+ */
+export async function iconOpened(id: string): Promise<boolean> {
+  const [r] = await sql`SELECT EXISTS (SELECT 1 FROM app_visits WHERE athlete_id = ${id} AND (from_icon OR platform <> 'web')) AS yes`;
+  return !!r?.yes || isMinor(id);
+}
+
 async function isMinor(id: string): Promise<boolean> {
   const [r] = await sql`SELECT coalesce(birth_date > current_date - interval '18 years', birth_year > extract(year FROM current_date) - 18, false) AS minor FROM athletes WHERE id = ${id}`;
   return !!r?.minor;

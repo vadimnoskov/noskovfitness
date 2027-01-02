@@ -1,7 +1,7 @@
 # 0079. A banner on Today to put the app on the phone's screen
 
 - Date: 2026-12-31
-- Status: Accepted (replaces the sheet after the first workout of decision 0049; sign-up still has no step for it)
+- Status: Accepted (replaces the sheet after the first workout of decision 0049; sign-up still has no step for it). Changed by 0083: the banner has no "I've already done it", and stays until the app is opened from the icon
 - Decided by: Vadim ("perhaps we do need to add a simple button-banner at the top that would lead to steps describing how to do it, and the button "I've already done it" … to get rid of that banner"), after a new member asked where to download the app.
 
 ## Decision
