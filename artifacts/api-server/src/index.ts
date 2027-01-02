@@ -3,6 +3,8 @@ import { logger } from "./lib/logger";
 import { seedDemoClips } from "./fitness/demos";
 import { parkForGroupLink } from "./fitness/signin";
 import { tick as offerRemindersTick } from "./fitness/offer-reminders";
+import { tick as emailsTick } from "./fitness/emails";
+import { addWelcomeSeries } from "./fitness/welcome-series";
 import { tidy as tidyActivity } from "./fitness/activity";
 import { rereadLostWords } from "./fitness/journal-ai";
 import { tick as journalTick } from "./fitness/journal-tick";
@@ -52,6 +54,12 @@ app.listen(port, (err) => {
   // Reminders to add a card (decision 0048): also checked on requests, because an idle server is stopped.
   offerRemindersTick();
   setInterval(offerRemindersTick, 30 * 60 * 1000).unref();
+  // Emails written in the console (decision 0081). The January welcome series is added once, as drafts.
+  addWelcomeSeries()
+    .then((n) => { if (n) logger.info({ emails: n }, "Added the January welcome emails as drafts"); })
+    .catch((e) => logger.error({ err: e }, "The January welcome emails could not be added"))
+    .finally(emailsTick);
+  setInterval(emailsTick, 5 * 60 * 1000).unref();
   // App activity (decision 0074): old details go.
   void tidyActivity();
   setInterval(tidyActivity, 24 * 3600 * 1000).unref();

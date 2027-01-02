@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:ai": "tsx ./src/scripts/ai-note-check.ts",
     "check:food": "tsx ./src/scripts/food-models-check.ts",
-    "check:journal": "pnpm run build && tsx ./src/scripts/journal-check.ts"
+    "check:journal": "pnpm run build && tsx ./src/scripts/journal-check.ts",
+    "check:emails": "pnpm run build && tsx ./src/scripts/emails-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

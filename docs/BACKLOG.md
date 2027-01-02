@@ -4,6 +4,12 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 
 ## Needs Vadim
 
+- **Emails (decision 0081)**, after the PR is published:
+  - Console → Emails: read the January welcome emails, send yourself a test, schedule the two for Monday, January 4, 9 AM.
+  - Open the Amazon Web Services account, then the sending setup (domain records, four Replit Secrets). Needed only for lists over 200.
+  - With the next part, add one line to the website privacy page: links in our emails tell us who clicked.
+  - Next to build: People with the list import and Amazon's bounce notices, then Follow up and Results.
+
 - **App activity (decision 0074)**, before January 3:
   - Merge the website's privacy page first, then publish the app.
   - Tell members in one line, for example in Olga's note for the week on Today (the privacy page promises to tell them).

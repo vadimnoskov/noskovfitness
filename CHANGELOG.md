@@ -6,6 +6,12 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Emails from the console (decision 0081)
+
+- Console, new group Grow, Emails: write an email in English and Russian, choose the list and the time, see it as people will, send yourself a test, then schedule it. Afterwards: who got it, clicked, opened the app and trained.
+- The January welcome series is there as eight drafts. Nothing goes out until a coach schedules it.
+- People can unsubscribe with one button. Sign-in codes and membership notices still reach them.
+
 ### The challenge can end on a finale Sunday (decision 0080)
 
 - The January challenge can end on Sunday, January 31, the repeat of the first workout. That day counts as part of the last week (January 24 to 31), so it can make up a missed workout.

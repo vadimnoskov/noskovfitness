@@ -40,6 +40,7 @@ import * as details from '../fitness/details';
 import * as ahead from '../fitness/ahead';
 import * as activity from '../fitness/activity';
 import { appUse } from '../fitness/app-use';
+import * as emails from '../fitness/emails';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 import * as i18n from '../fitness/i18n';
 import * as companion from '../fitness/companion';
@@ -47,6 +48,7 @@ import * as journal from '../fitness/journal';
 import * as journalCoach from '../fitness/journal-coach';
 import * as foodTest from '../fitness/food-test';
 import * as journalTick from '../fitness/journal-tick';
+import { GetCoachEmailsResponse, GetCoachEmailQueryParams, GetCoachEmailResponse, SaveCoachEmailBody, SaveCoachEmailResponse, CoachEmailActionBody, CoachEmailActionResponse } from '@workspace/api-zod';
 import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodChallengeBody, SetCoachFoodChallengeResponse, SetCoachFoodIdeaBody, SetCoachFoodPatternBody, SetCoachFoodPatternResponse, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
@@ -198,8 +200,20 @@ router.post('/fitness/logout', async (req, res) => {
   res.json({ ok: true, redirect: '/login' });
 });
 
+// Links in emails written in the console (decision 0081): people open them without signing in.
+router.get('/fitness/e/c/:id/:n', async (req, res) => {
+  try { res.redirect(302, await emails.click(req.params.id, req.params.n, req.method === 'GET')); }
+  catch (e) { req.log?.error?.(e); res.redirect(302, '/app/'); }
+});
+const stopPage = (confirmed: boolean) => async (req: any, res: any) => {
+  try { res.type('html').send(await emails.stopPage(req.params.id, confirmed)); }
+  catch (e) { req.log?.error?.(e); res.status(500).type('html').send('Something went wrong. Please try again, or reply to the email.'); }
+};
+router.get('/fitness/e/u/:id', stopPage(false));
+router.post('/fitness/e/u/:id', stopPage(true));
+
 // Reminders to add a card (decision 0048) go out while people use the app: Replit stops an idle server, so a timer alone could sleep.
-router.use('/fitness', (_req, _res, next) => { offerReminders.tick(); journalTick.tick(); next(); });
+router.use('/fitness', (_req, _res, next) => { offerReminders.tick(); journalTick.tick(); emails.tick(); next(); });
 
 // Every other /fitness route needs a signed-in person. Local development without APP_PASSWORD runs as the coach.
 router.use('/fitness', async (req, res, next) => {
@@ -878,6 +892,31 @@ router.get('/fitness/coach-overview', wrap(async (req, res) => {
 router.get('/fitness/coach-app-use', wrap(async (_req, res) => {
   if (!userOf(res)!.isCoach) throw new logging.InputError('For head coaches only.', 403);
   return GetCoachAppUseResponse.parse(await appUse());
+}));
+// Console: emails (decision 0081).
+const emailCoach = (res: any) => { const user = userOf(res)!; if (!user.isCoach) throw new logging.InputError('For head coaches only.', 403); return user; };
+router.get('/fitness/coach-emails', wrap(async (_req, res) => { emailCoach(res); return GetCoachEmailsResponse.parse(await emails.list()); }));
+router.get('/fitness/coach-emails/one', wrap(async (req, res) => {
+  emailCoach(res);
+  const p = GetCoachEmailQueryParams.safeParse(req.query);
+  if (!p.success || !UUID.test(p.data.id)) throw new logging.InputError('Choose an email.');
+  return GetCoachEmailResponse.parse(await emails.detail(p.data.id));
+}));
+router.post('/fitness/coach-emails/save', wrap(async (req, res) => {
+  const user = emailCoach(res), p = SaveCoachEmailBody.safeParse(req.body);
+  if (!p.success || (p.data.id && !UUID.test(p.data.id)) || (p.data.challengeId && !UUID.test(p.data.challengeId))) throw new logging.InputError('Check the email.');
+  return SaveCoachEmailResponse.parse(await emails.save(user, p.data));
+}));
+router.post('/fitness/coach-emails/action', wrap(async (req, res) => {
+  const user = emailCoach(res), p = CoachEmailActionBody.safeParse(req.body);
+  if (!p.success || !UUID.test(p.data.id)) throw new logging.InputError('Choose an email.');
+  const { id, action, sendAt, people, lang, athleteId } = p.data;
+  if (action === 'test') return CoachEmailActionResponse.parse({ message: `Sent to ${await emails.test(user, id, lang ?? 'en')}.`, detail: null });
+  if (action === 'delete') { await emails.remove(id); return CoachEmailActionResponse.parse({ message: 'Deleted.', detail: null }); }
+  if (action === 'stop') return CoachEmailActionResponse.parse({ message: `${await emails.stop(athleteId ?? '')} won't get these emails again.`, detail: await emails.detail(id) });
+  if (action === 'unschedule') return CoachEmailActionResponse.parse({ message: 'Off the schedule. Nothing goes out.', detail: await emails.unschedule(id) });
+  if (!sendAt || people === undefined) throw new logging.InputError('Choose a day and time.');
+  return CoachEmailActionResponse.parse({ message: 'Scheduled.', detail: await emails.schedule(id, sendAt, people) });
 }));
 // Console: pods (decision 0027).
 const coachOnly = async (res: any) => { const user = userOf(res)!; if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403); return user; };
