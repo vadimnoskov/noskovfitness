@@ -21,6 +21,7 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ isNew: boolean; devCode?: string } | null>(null);
+  const [again, setAgain] = useState(false);
   const [code, setCode] = useState('');
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -35,12 +36,13 @@ export function EmailSignIn({ invite }: { invite?: string }) {
   useEffect(() => { track('form', { form, step }); }, [form, step]);
 
   const send = async () => {
-    setBusy(true); setError(null);
-    try { setSent(await api.emailCode({ email: email.trim(), ...(invite ? { invite } : {}) })); setCode(''); }
+    const more = !!sent;
+    setBusy(true); setError(null); setAgain(false);
+    try { setSent(await api.emailCode({ email: email.trim(), ...(invite ? { invite } : {}) })); setCode(''); setAgain(more); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const check = async () => {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setAgain(false);
     try {
       const s = await api.emailLogin({ email: email.trim(), code, ...(invite ? { invite } : {}), ...(sent?.isNew ? { name: `${first.trim()} ${last.trim()}`, phone: phone.trim(), sex: sex ?? 'female' } : {}) });
       track('form', { form, step: s.checkoutUrl ? 'to card page' : 'done' });
@@ -98,11 +100,11 @@ export function EmailSignIn({ invite }: { invite?: string }) {
         </>
       ) : null}
       <Field label={t('Code')} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="go" onSubmitEditing={() => ready && void check()} />
-      {error ? <P style={{ color: c.danger }}>{error}</P> : null}
+      {error ? <P style={{ color: c.danger }}>{error}</P> : again ? <P style={{ color: c.teal }}>{t('We sent a new code. Check your email.')}</P> : null}
       <Button title={sent.isNew ? t('Create my account') : t('Sign in')} onPress={check} busy={busy} disabled={!ready} />
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <Pressable accessibilityRole="button" onPress={send} disabled={busy} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.teal }}>{t('Send a new code')}</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { setSent(null); setError(null); }} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.mute }}>{t('Use another email')}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { setSent(null); setError(null); setAgain(false); }} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.bold, color: c.mute }}>{t('Use another email')}</Text></Pressable>
       </View>
     </View>
   );

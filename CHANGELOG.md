@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### Easier sign-in with a code (decision 0084)
+
+- Every code we email works for its full 10 minutes, even after asking for another one.
+- A phone number or name to correct no longer uses up the five tries.
+- After "Send a new code" the screen says that a new code was sent.
+- Console, App use: "failed tries to sign in" stops asking for a hand once the person is in. The count stays in its column.
+
 ### Today asks for the icon first (decision 0083)
 
 - In a browser, Today has one big banner: "Put the app on your phone's screen". It stays until the person opens the app from the icon and signs in there.

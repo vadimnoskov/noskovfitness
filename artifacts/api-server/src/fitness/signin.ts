@@ -1,7 +1,8 @@
 /**
  * Sign-in with an email code, sign-up with an invite, and invite links (decision 0033).
  *
- * - Sign-in: email -> a 6-digit code by email (10 minutes, 5 tries) -> a session token, like the password sign-in.
+ * - Sign-in: email -> a 6-digit code by email (10 minutes, 5 tries) -> a session token, like the password sign-in. Asking
+ *   for another code keeps the earlier one working (decision 0084).
  * - Sign-up is by invite only until subscriptions exist: a member's own link puts the friend in the inviter's pod; a
  *   coach's link can name the program, the pod, the trial length and how many people may use it.
  * - Someone new gives a name and a mobile phone (decision 0048). The challenge's group link needs no card and works
@@ -83,17 +84,21 @@ export async function requestCode(input: { email: string; invite?: string }) {
 /** Step 2: check the code; sign in, or (new, with an invite) create the account. */
 export async function verifyCode(input: { email: string; code: string; invite?: string; name?: string; sex?: string; phone?: string; language?: 'en' | 'ru' }) {
   const email = clean(input.email);
-  const [row] = await sql`SELECT id, code_hash FROM login_codes WHERE email = ${email} AND expires_at > now() ORDER BY created_at DESC LIMIT 1`;
+  // Every code still in its 10 minutes works: emails come late or out of order, and people type the first one they see.
+  const rows = await sql`SELECT id, code_hash FROM login_codes WHERE email = ${email} AND expires_at > now() ORDER BY created_at DESC`;
+  const row = rows[0];
   if (!row) throw new InputError('That code has expired. Ask for a new one.');
+  let user = await athleteByEmail(email);
+  // A name or phone to correct says nothing about the code, so it's answered before a try is counted.
+  const details = user ? null : newDetails(input);
   // The try is counted before the code is compared, so guesses sent at the same moment can't get past the limit.
   const [counted] = await sql`UPDATE login_codes SET tries = tries + 1 WHERE id = ${row.id} AND tries < ${MAX_TRIES} RETURNING id`;
   if (!counted) throw new InputError('Too many tries. Ask for a new code.', 429);
-  const want = Buffer.from(row.code_hash as string, 'hex'), got = Buffer.from(hash(email, (input.code ?? '').replace(/\D/g, '')), 'hex');
-  if (!timingSafeEqual(want, got)) throw new InputError("That code didn't match. Check the latest email and try again.");
-  let user = await athleteByEmail(email);
+  const got = Buffer.from(hash(email, (input.code ?? '').replace(/\D/g, '')), 'hex');
+  if (!rows.filter((r) => timingSafeEqual(Buffer.from(r.code_hash as string, 'hex'), got)).length) throw new InputError("That code didn't match. Check the email and try again.");
   let created = false;
   if (!user) {
-    user = await join(email, input);
+    user = await join(email, input, details!);
     created = true;
   } else if (input.invite && !user.isCoach) {
     // Someone with an account opening a challenge link joins the challenge (the family program stays theirs).
@@ -136,15 +141,21 @@ export async function parkForGroupLink(): Promise<number> {
   });
 }
 
-/** A new member from an invite: on the invite's program (or Minimal Equipment), in the inviter's pod. */
-async function join(email: string, input: { invite?: string; name?: string; sex?: string; phone?: string; language?: 'en' | 'ru' }) {
-  const invite = await inviteOf(input.invite);
-  if (!usable(invite)) throw new InputError('That invite link has expired. Ask the person who sent it for a new one.');
+/** A new person's name and phone aren't right yet: not a wrong guess, so it doesn't count toward any limit. */
+export class DetailsError extends InputError {}
+function newDetails(input: { name?: string; phone?: string }): { name: string; phone: string } {
   const name = (input.name ?? '').trim().replace(/\s+/g, ' ');
   // First and last name are both required (decision 0072); an older app has one field, where both can be typed.
-  if (!/^\S*\p{L}\S* .*\p{L}/u.test(name) || name.length > 60) throw new InputError('Enter your first and last name.');
+  if (!/^\S*\p{L}\S* .*\p{L}/u.test(name) || name.length > 60) throw new DetailsError('Enter your first and last name.');
   const phone = cleanPhone(input.phone ?? '');
-  if (!phone) throw new InputError('Enter your mobile phone number, like 561-555-0123. Outside the US, start with + and the country code.');
+  if (!phone) throw new DetailsError('Enter your mobile phone number, like 561-555-0123. Outside the US, start with + and the country code.');
+  return { name, phone };
+}
+
+/** A new member from an invite: on the invite's program (or Minimal Equipment), in the inviter's pod. */
+async function join(email: string, input: { invite?: string; sex?: string; language?: 'en' | 'ru' }, { name, phone }: { name: string; phone: string }) {
+  const invite = await inviteOf(input.invite);
+  if (!usable(invite)) throw new InputError('That invite link has expired. Ask the person who sent it for a new one.');
   const sex = input.sex === 'male' ? 'male' : 'female';
   const i = invite!;
   const ch = await challengeOfInvite(i);

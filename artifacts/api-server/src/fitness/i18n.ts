@@ -54,7 +54,7 @@ const ERRORS: Record<string, string> = {
   'Enter your email.': 'Введи почту.',
   'Check the email address.': 'Проверь адрес почты.',
   'Enter the code from the email.': 'Введи код из письма.',
-  "That code didn't match. Check the latest email and try again.": 'Код не подошёл. Проверь последнее письмо и попробуй ещё раз.',
+  "That code didn't match. Check the email and try again.": 'Код не подошёл. Проверь письмо и попробуй ещё раз.',
   'That code has expired. Ask for a new one.': 'Срок кода истёк. Запроси новый.',
   'Too many codes. Wait a little and try again.': 'Слишком много кодов. Подожди немного и попробуй снова.',
   'Too many tries. Ask for a new code.': 'Слишком много попыток. Запроси новый код.',
