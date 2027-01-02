@@ -746,7 +746,7 @@ export const emails = pgTable('emails', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   startedAt: timestamp('started_at', { withTimezone: true }), sentAt: timestamp('sent_at', { withTimezone: true }),
 }, (t) => [index('emails_status_idx').on(t.status, t.sendAt),
-  check('emails_list_check', sql`${t.list} IN ('members','challenge','people','people_list')`), check('emails_who_check', sql`${t.who} IN ('all','in','out','card','nocard','trained','coached','asked','client')`), check('emails_status_check', sql`${t.status} IN ('draft','scheduled','sending','sent','missed')`)]);
+  check('emails_lists_check', sql`${t.list} IN ('members','challenge','people','people_list')`), check('emails_people_check', sql`${t.who} IN ('all','in','out','card','nocard','trained','coached','asked','client')`), check('emails_status_check', sql`${t.status} IN ('draft','scheduled','sending','sent','missed')`)]);
 
 /** One row per person per email, written before it goes out, so nobody can get the same one twice. Its id is in their links. */
 export const emailSends = pgTable('email_sends', {
