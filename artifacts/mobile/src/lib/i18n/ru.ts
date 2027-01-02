@@ -186,6 +186,7 @@ export const ru: Record<string, string> = {
   "Code": "Код",
   "Create my account": "Создать аккаунт",
   "Send a new code": "Прислать новый код",
+  "We sent a new code. Check your email.": "Мы отправили новый код. Проверь почту.",
   "Use another email": "Другой email",
   "This link is missing its invite code.": "В этой ссылке нет кода приглашения.",
   "{name} invited you": "{name} приглашает тебя",

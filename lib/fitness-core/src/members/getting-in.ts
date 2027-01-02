@@ -1,5 +1,5 @@
 /** Who gets into the app and who seems stuck (decision 0075), from recorded visits. Pure, so the rules are tested. */
-export interface GettingIn { joinedAt: Date; lastOpened: Date | null; failed: number; signedInAgain: number; workouts: number }
+export interface GettingIn { joinedAt: Date; lastOpened: Date | null; /** Failed tries since they last got in. */ failed: number; signedInAgain: number; workouts: number }
 export type Stuck = { kind: 'trouble' | 'gone' | 'quiet'; text: string };
 
 const DAY = 86400000;
