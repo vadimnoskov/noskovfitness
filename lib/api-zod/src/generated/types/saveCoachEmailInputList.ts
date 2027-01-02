@@ -12,4 +12,6 @@ export type SaveCoachEmailInputList = typeof SaveCoachEmailInputList[keyof typeo
 export const SaveCoachEmailInputList = {
   members: 'members',
   challenge: 'challenge',
+  people: 'people',
+  people_list: 'people_list',
 } as const;

@@ -17,8 +17,8 @@ export interface RenderedEmail { subject: string; html: string; text: string }
 /** Required in every marketing email (CAN-SPAM): a real postal address. */
 export const MAIL_ADDRESS = 'Noskov Fitness, 8903 Glades Rd, Ste A8 #2571, Boca Raton, FL 33434';
 const FOOTER = {
-  en: { why: 'You get this because you signed up with Noskov Fitness.', stop: 'Unsubscribe' },
-  ru: { why: 'Вы получили это письмо, потому что записались в Noskov Fitness.', stop: 'Отписаться' },
+  en: { why: 'You get this because you signed up with Noskov Fitness.', known: 'You get this because you trained with us or asked us about training.', stop: 'Unsubscribe' },
+  ru: { why: 'Вы получили это письмо, потому что записались в Noskov Fitness.', known: 'Вы получили это письмо, потому что тренировались с нами или интересовались тренировками.', stop: 'Отписаться' },
 };
 
 const LINK = /\[\[([^\[\]\n]+)\]\]\((https:\/\/[^\s()]+)\)|\[([^\[\]\n]+)\]\((https:\/\/[^\s()]+)\)/g;
@@ -26,7 +26,8 @@ const LINK = /\[\[([^\[\]\n]+)\]\]\((https:\/\/[^\s()]+)\)|\[([^\[\]\n]+)\]\((ht
 export const emailLinks = (body: string): string[] => [...body.matchAll(LINK)].map((m) => (m[2] ?? m[4])!);
 
 export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? '';
-const named = (s: string, name: string) => s.replace(/\{name\}/g, () => firstNameOf(name));
+/** Old lists have people without a name: "Hi {name}!" becomes "Hi!". */
+const named = (s: string, name: string) => { const n = firstNameOf(name); return n ? s.replace(/\{name\}/g, () => n) : s.replace(/,?[ \t]*\{name\}/g, ''); };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** What would go wrong if this were sent: shown in the console, and the server refuses to schedule it. */
@@ -41,7 +42,7 @@ export function emailProblems(subject: string, body: string): string[] {
   return out;
 }
 
-export function renderEmail(m: { subject: string; body: string; name: string; lang: EmailLang }, links: EmailLinks): RenderedEmail {
+export function renderEmail(m: { subject: string; body: string; name: string; lang: EmailLang; /** Not in the app: someone we know from before. */ known?: boolean }, links: EmailLinks): RenderedEmail {
   let n = 0;
   const at = (url: string) => { const i = n++; return links.link ? links.link(i, url) : url; };
   const html: string[] = [], text: string[] = [];
@@ -80,10 +81,10 @@ export function renderEmail(m: { subject: string; body: string; name: string; la
       }
     }
   }
-  const f = FOOTER[m.lang], subject = named(m.subject, m.name).replace(/\s+/g, ' ').trim();
+  const f = FOOTER[m.lang], why = m.known ? f.known : f.why, subject = named(m.subject, m.name).replace(/\s+/g, ' ').trim();
   return {
     subject,
-    html: `<!doctype html><html lang="${m.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head><body style="margin:0;background:#FFFFFF"><div style="max-width:560px;margin:0 auto;padding:24px 20px;font:17px/1.55 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1A1A1A">${html.join('')}<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #E7E1D8;font-size:13px;color:#5C5650">${esc(f.why)}<br>${esc(MAIL_ADDRESS)}<br><a href="${esc(links.unsubscribe)}" style="color:#5C5650">${f.stop}</a></p></div></body></html>`,
-    text: `${text.join('\n\n')}\n\n--\n${f.why}\n${MAIL_ADDRESS}\n${f.stop}: ${links.unsubscribe}\n`,
+    html: `<!doctype html><html lang="${m.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head><body style="margin:0;background:#FFFFFF"><div style="max-width:560px;margin:0 auto;padding:24px 20px;font:17px/1.55 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1A1A1A">${html.join('')}<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #E7E1D8;font-size:13px;color:#5C5650">${esc(why)}<br>${esc(MAIL_ADDRESS)}<br><a href="${esc(links.unsubscribe)}" style="color:#5C5650">${f.stop}</a></p></div></body></html>`,
+    text: `${text.join('\n\n')}\n\n--\n${why}\n${MAIL_ADDRESS}\n${f.stop}: ${links.unsubscribe}\n`,
   };
 }

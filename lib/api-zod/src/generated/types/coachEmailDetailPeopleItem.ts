@@ -20,4 +20,5 @@ export type CoachEmailDetailPeopleItem = {
   unsubscribed: boolean;
   openedApp: boolean;
   trained: boolean;
+  joined: boolean;
 };

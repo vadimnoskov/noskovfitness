@@ -2899,16 +2899,23 @@ export type CoachEmailsChallengesItem = {
   name: string;
 };
 
+export type CoachEmailsPeopleListsItem = {
+  id: string;
+  name: string;
+};
+
 export type CoachEmailList = typeof CoachEmailList[keyof typeof CoachEmailList];
 
 
 export const CoachEmailList = {
   members: 'members',
   challenge: 'challenge',
+  people: 'people',
+  people_list: 'people_list',
 } as const;
 
 /**
- * Everyone, people who have been in the app, who haven't, with a card on file, without
+ * Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them
  */
 export type CoachEmailWho = typeof CoachEmailWho[keyof typeof CoachEmailWho];
 
@@ -2919,6 +2926,10 @@ export const CoachEmailWho = {
   out: 'out',
   card: 'card',
   nocard: 'nocard',
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
 } as const;
 
 export type CoachEmailStatus = typeof CoachEmailStatus[keyof typeof CoachEmailStatus];
@@ -2941,6 +2952,8 @@ export type CoachEmailResults = {
   openedApp: number;
   /** Logged a workout within three days */
   trained: number;
+  /** Wasn't in the app, and joined within two weeks */
+  joined: number;
 } | null;
 
 export interface CoachEmail {
@@ -2961,8 +2974,13 @@ export interface CoachEmail {
   list: CoachEmailList;
   /** @nullable */
   challengeId: string | null;
-  /** Everyone, people who have been in the app, who haven't, with a card on file, without */
+  /** Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them */
   who: CoachEmailWho;
+  /**
+     * For people_list: which brought-in list
+     * @nullable
+     */
+  peopleListId: string | null;
   /**
      * When it goes out, or is planned to
      * @nullable
@@ -2989,6 +3007,7 @@ export interface CoachEmails {
   mailboxMax: number | null;
   unsubscribed: number;
   challenges: CoachEmailsChallengesItem[];
+  peopleLists: CoachEmailsPeopleListsItem[];
   emails: CoachEmail[];
 }
 
@@ -3024,6 +3043,7 @@ export type CoachEmailDetailPeopleItem = {
   unsubscribed: boolean;
   openedApp: boolean;
   trained: boolean;
+  joined: boolean;
 };
 
 export interface CoachEmailDetail {
@@ -3037,10 +3057,12 @@ export type SaveCoachEmailInputList = typeof SaveCoachEmailInputList[keyof typeo
 export const SaveCoachEmailInputList = {
   members: 'members',
   challenge: 'challenge',
+  people: 'people',
+  people_list: 'people_list',
 } as const;
 
 /**
- * Everyone, people who have been in the app, who haven't, with a card on file, without
+ * Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them
  */
 export type SaveCoachEmailInputWho = typeof SaveCoachEmailInputWho[keyof typeof SaveCoachEmailInputWho];
 
@@ -3051,6 +3073,10 @@ export const SaveCoachEmailInputWho = {
   out: 'out',
   card: 'card',
   nocard: 'nocard',
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
 } as const;
 
 export interface SaveCoachEmailInput {
@@ -3071,8 +3097,13 @@ export interface SaveCoachEmailInput {
   list: SaveCoachEmailInputList;
   /** @nullable */
   challengeId: string | null;
-  /** Everyone, people who have been in the app, who haven't, with a card on file, without */
+  /** Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them */
   who: SaveCoachEmailInputWho;
+  /**
+     * For people_list: which brought-in list
+     * @nullable
+     */
+  peopleListId: string | null;
   /**
      * When it goes out, or is planned to
      * @nullable
@@ -3113,6 +3144,341 @@ export interface CoachEmailActionInput {
 export interface CoachEmailDone {
   message: string;
   detail: CoachEmailDetail | null;
+}
+
+export type CoachPersonLang = typeof CoachPersonLang[keyof typeof CoachPersonLang];
+
+
+export const CoachPersonLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+export type CoachPersonStage = typeof CoachPersonStage[keyof typeof CoachPersonStage];
+
+
+export const CoachPersonStage = {
+  known: 'known',
+  signedup: 'signedup',
+  nocard: 'nocard',
+  trial: 'trial',
+  paying: 'paying',
+  free: 'free',
+  problem: 'problem',
+  left: 'left',
+  archived: 'archived',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CoachPersonKind = typeof CoachPersonKind[keyof typeof CoachPersonKind] | null;
+
+
+export const CoachPersonKind = {
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
+} as const;
+
+export type CoachPersonLast = {
+  what: string;
+  at: string;
+} | null;
+
+export interface CoachPerson {
+  key: string;
+  /** @nullable */
+  memberId: string | null;
+  name: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  phone: string | null;
+  lang: CoachPersonLang;
+  stage: CoachPersonStage;
+  /** @nullable */
+  kind: CoachPersonKind;
+  /**
+     * Why they get no emails from the console; null = they do
+     * @nullable
+     */
+  stopped: string | null;
+  last: CoachPersonLast;
+  /** @nullable */
+  from: string | null;
+}
+
+export type CoachPeopleListsItem = {
+  id: string;
+  name: string;
+  people: number;
+  at: string;
+};
+
+export type CoachPeopleChallengesItem = {
+  id: string;
+  name: string;
+};
+
+export interface CoachPeople {
+  people: CoachPerson[];
+  total: number;
+  pageSize: number;
+  lists: CoachPeopleListsItem[];
+  challenges: CoachPeopleChallengesItem[];
+}
+
+export type CoachPersonDetailHistoryItemKind = typeof CoachPersonDetailHistoryItemKind[keyof typeof CoachPersonDetailHistoryItemKind];
+
+
+export const CoachPersonDetailHistoryItemKind = {
+  done: 'done',
+  email: 'email',
+  list: 'list',
+  note: 'note',
+} as const;
+
+export type CoachPersonDetailHistoryItem = {
+  kind: CoachPersonDetailHistoryItemKind;
+  what: string;
+  at: string;
+  /** @nullable */
+  noteId: string | null;
+  /** @nullable */
+  by: string | null;
+};
+
+export interface CoachPersonDetail {
+  person: CoachPerson;
+  history: CoachPersonDetailHistoryItem[];
+}
+
+export type SaveCoachPersonInputLang = typeof SaveCoachPersonInputLang[keyof typeof SaveCoachPersonInputLang];
+
+
+export const SaveCoachPersonInputLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+export type SaveCoachPersonInputKind = typeof SaveCoachPersonInputKind[keyof typeof SaveCoachPersonInputKind];
+
+
+export const SaveCoachPersonInputKind = {
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
+} as const;
+
+export interface SaveCoachPersonInput {
+  key?: string;
+  /** @maxLength 80 */
+  name: string;
+  /** @maxLength 200 */
+  email: string;
+  /** @maxLength 40 */
+  phone: string;
+  lang: SaveCoachPersonInputLang;
+  kind: SaveCoachPersonInputKind;
+}
+
+export type CoachPersonActionInputAction = typeof CoachPersonActionInputAction[keyof typeof CoachPersonActionInputAction];
+
+
+export const CoachPersonActionInputAction = {
+  note: 'note',
+  removeNote: 'removeNote',
+  stop: 'stop',
+  remove: 'remove',
+  undoList: 'undoList',
+} as const;
+
+export interface CoachPersonActionInput {
+  action: CoachPersonActionInputAction;
+  /** @maxLength 120 */
+  key?: string;
+  /** @maxLength 2000 */
+  note?: string;
+  /** The note or the list */
+  id?: string;
+}
+
+export interface CoachPersonDone {
+  message: string;
+  detail: CoachPersonDetail | null;
+}
+
+/**
+ * no = these people must never get our emails
+ */
+export type ImportCoachPeopleInputKind = typeof ImportCoachPeopleInputKind[keyof typeof ImportCoachPeopleInputKind];
+
+
+export const ImportCoachPeopleInputKind = {
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
+  no: 'no',
+} as const;
+
+export type ImportCoachPeopleInputLang = typeof ImportCoachPeopleInputLang[keyof typeof ImportCoachPeopleInputLang];
+
+
+export const ImportCoachPeopleInputLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+export type ImportCoachPeopleInputPeopleItem = {
+  /** @maxLength 200 */
+  email: string;
+  /** @maxLength 80 */
+  name: string;
+  /** @maxLength 40 */
+  phone: string;
+};
+
+export interface ImportCoachPeopleInput {
+  /** @maxLength 80 */
+  name: string;
+  /** no = these people must never get our emails */
+  kind: ImportCoachPeopleInputKind;
+  lang: ImportCoachPeopleInputLang;
+  /** @maxItems 20000 */
+  people: ImportCoachPeopleInputPeopleItem[];
+  /**
+     * Addresses the file marks as unsubscribed
+     * @maxItems 20000
+     * @items.maxLength 200
+     */
+  no: string[];
+  save: boolean;
+}
+
+export interface CoachPeopleImport {
+  added: number;
+  filled: number;
+  inApp: number;
+  stopped: number;
+  /** Their mail domain does not exist */
+  dead: number;
+  no: number;
+  /** @nullable */
+  listId: string | null;
+}
+
+export type CoachFollowUpGroupsItemReason = typeof CoachFollowUpGroupsItemReason[keyof typeof CoachFollowUpGroupsItemReason];
+
+
+export const CoachFollowUpGroupsItemReason = {
+  planned: 'planned',
+  stuck: 'stuck',
+  started: 'started',
+  quiet: 'quiet',
+  interested: 'interested',
+  left: 'left',
+} as const;
+
+export type CoachFollowUpGroupsItemPeopleItemLang = typeof CoachFollowUpGroupsItemPeopleItemLang[keyof typeof CoachFollowUpGroupsItemPeopleItemLang];
+
+
+export const CoachFollowUpGroupsItemPeopleItemLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+export type CoachFollowUpGroupsItemPeopleItem = {
+  key: string;
+  name: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  phone: string | null;
+  lang: CoachFollowUpGroupsItemPeopleItemLang;
+  why: string;
+  stopped: boolean;
+};
+
+export type CoachFollowUpGroupsItem = {
+  reason: CoachFollowUpGroupsItemReason;
+  people: CoachFollowUpGroupsItemPeopleItem[];
+};
+
+export interface CoachFollowUp {
+  groups: CoachFollowUpGroupsItem[];
+}
+
+export type CoachFollowUpActionInputAction = typeof CoachFollowUpActionInputAction[keyof typeof CoachFollowUpActionInputAction];
+
+
+export const CoachFollowUpActionInputAction = {
+  done: 'done',
+  later: 'later',
+  plan: 'plan',
+  write: 'write',
+} as const;
+
+export type CoachFollowUpActionInputReason = typeof CoachFollowUpActionInputReason[keyof typeof CoachFollowUpActionInputReason];
+
+
+export const CoachFollowUpActionInputReason = {
+  planned: 'planned',
+  stuck: 'stuck',
+  started: 'started',
+  quiet: 'quiet',
+  interested: 'interested',
+  left: 'left',
+} as const;
+
+export interface CoachFollowUpActionInput {
+  /** @maxLength 120 */
+  key: string;
+  action: CoachFollowUpActionInputAction;
+  reason?: CoachFollowUpActionInputReason;
+  /** plan: the day, 2027-01-12 */
+  date?: string;
+  /** @maxLength 300 */
+  note?: string;
+  /** @maxLength 200 */
+  subject?: string;
+  /** @maxLength 5000 */
+  body?: string;
+}
+
+export type CoachGrowthEmailsItem = {
+  id: string;
+  subject: string;
+  at: string;
+  sent: number;
+  clicked: number;
+  joined: number;
+  paying: number;
+  /** It went to people who weren't in the app */
+  outside: boolean;
+};
+
+export interface CoachGrowthRow {
+  source: string;
+  joined: number;
+  /** Logged at least one workout */
+  trained: number;
+  /** Card on file, in the free time */
+  card: number;
+  paying: number;
+  left: number;
+  /** Were in People before they joined */
+  knewUs: number;
+}
+
+export interface CoachGrowth {
+  months: string[];
+  totals: CoachGrowthRow;
+  sources: CoachGrowthRow[];
+  emails: CoachGrowthEmailsItem[];
 }
 
 export type CoachAppUseLostItem = {
@@ -4784,6 +5150,35 @@ date: string;
 
 export type GetCoachEmailParams = {
 id: string;
+};
+
+export type GetCoachPeopleParams = {
+/**
+ * @maxLength 80
+ */
+find?: string;
+/**
+ * @maxLength 40
+ */
+list?: string;
+/**
+ * @minimum 0
+ */
+page?: number;
+};
+
+export type GetCoachPersonParams = {
+/**
+ * @maxLength 120
+ */
+key: string;
+};
+
+export type GetCoachGrowthParams = {
+/**
+ * 2027-01; left out = all time
+ */
+month?: string;
 };
 
 export type GetAppInviteInfoParams = {

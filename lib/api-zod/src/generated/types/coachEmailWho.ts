@@ -7,7 +7,7 @@
  */
 
 /**
- * Everyone, people who have been in the app, who haven't, with a card on file, without
+ * Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them
  */
 export type CoachEmailWho = typeof CoachEmailWho[keyof typeof CoachEmailWho];
 
@@ -18,4 +18,8 @@ export const CoachEmailWho = {
   out: 'out',
   card: 'card',
   nocard: 'nocard',
+  trained: 'trained',
+  coached: 'coached',
+  asked: 'asked',
+  client: 'client',
 } as const;

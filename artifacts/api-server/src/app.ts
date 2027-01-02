@@ -4,6 +4,7 @@ import compression from "compression";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { webhook } from "./fitness/billing";
+import { notice } from './fitness/ses-notices';
 import { InputError } from "./fitness/logging";
 import { logger } from "./lib/logger";
 
@@ -44,6 +45,13 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '
   try { res.json(await webhook(req.body as Buffer, req.headers['stripe-signature'] as string | undefined)); }
   catch (e) { const status = e instanceof InputError ? e.status : 500; req.log.error(e); res.status(status).json({ error: status === 500 ? 'Webhook failed.' : (e as Error).message }); }
 });
+// Amazon's notices about emails that didn't arrive are signed too, and come as plain text (decision 0082).
+app.post('/api/fitness/e/notices', express.text({ type: '*/*', limit: '512kb' }), async (req, res) => {
+  try { await notice(String(req.body)); res.json({ ok: true }); }
+  catch (e) { const status = e instanceof InputError ? e.status : 500; req.log.warn({ err: String(e) }, 'email notice refused'); res.status(status).json({ error: 'Not accepted.' }); }
+});
+// A list of people can be long.
+app.use('/api/fitness/coach-people/import', express.json({ limit: '6mb' }));
 // A journal entry can carry six photos.
 app.use(['/api/fitness/app/journal/entries', '/api/fitness/app/journal/entry'], express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '2mb' }));

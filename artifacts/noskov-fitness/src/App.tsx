@@ -35,6 +35,9 @@ import CoachBenchmarks from '@/coach/Benchmarks';
 import CoachSettings from '@/coach/Settings';
 import CoachChallenges from '@/coach/Challenges';
 import CoachAppUse from '@/coach/AppUse';
+import CoachFollowUp from '@/coach/FollowUp';
+import CoachGrowth from '@/coach/Results';
+import CoachKnown from '@/coach/People';
 import CoachEmails from '@/coach/Emails';
 import CoachFood from '@/coach/Food';
 
@@ -166,6 +169,9 @@ function CoachRouter() {
           <Route path="/movements"><CoachMovements /></Route>
           <Route path="/challenges"><CoachChallenges /></Route>
           <Route path="/app-use"><CoachOnly><CoachAppUse /></CoachOnly></Route>
+          <Route path="/people"><CoachOnly><CoachKnown /></CoachOnly></Route>
+          <Route path="/follow-up"><CoachOnly><CoachFollowUp /></CoachOnly></Route>
+          <Route path="/results"><CoachOnly><CoachGrowth /></CoachOnly></Route>
           <Route path="/emails"><CoachOnly><CoachEmails /></CoachOnly></Route>
           <Route path="/food"><CoachFood /></Route>
           {/* Addresses from before decision 0063, also in emails already sent. */}

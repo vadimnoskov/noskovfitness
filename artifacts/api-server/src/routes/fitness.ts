@@ -41,6 +41,8 @@ import * as ahead from '../fitness/ahead';
 import * as activity from '../fitness/activity';
 import { appUse } from '../fitness/app-use';
 import * as emails from '../fitness/emails';
+import * as known from '../fitness/contacts';
+import * as followUp from '../fitness/follow-up';
 import { libraryGz, getPublishedProfile } from '../fitness/library-data';
 import * as i18n from '../fitness/i18n';
 import * as companion from '../fitness/companion';
@@ -48,6 +50,7 @@ import * as journal from '../fitness/journal';
 import * as journalCoach from '../fitness/journal-coach';
 import * as foodTest from '../fitness/food-test';
 import * as journalTick from '../fitness/journal-tick';
+import { GetCoachFollowUpResponse, CoachFollowUpActionBody, CoachFollowUpActionResponse, GetCoachGrowthQueryParams, GetCoachGrowthResponse, GetCoachPeopleQueryParams, GetCoachPeopleResponse, GetCoachPersonQueryParams, GetCoachPersonResponse, SaveCoachPersonBody, SaveCoachPersonResponse, CoachPersonActionBody, CoachPersonActionResponse, ImportCoachPeopleBody, ImportCoachPeopleResponse } from '@workspace/api-zod';
 import { GetCoachEmailsResponse, GetCoachEmailQueryParams, GetCoachEmailResponse, SaveCoachEmailBody, SaveCoachEmailResponse, CoachEmailActionBody, CoachEmailActionResponse } from '@workspace/api-zod';
 import { StepAppFoodTestBody, StepAppFoodTestResponse, StartAppFoodTestBody, StartAppFoodTestResponse, AnswerAppWeekBody, AnswerAppWeekResponse, GetCoachFoodTestResponse, SetCoachFoodTestBody, SetCoachFoodTestResponse, SetCoachFoodChallengeBody, SetCoachFoodChallengeResponse, SetCoachFoodIdeaBody, SetCoachFoodPatternBody, SetCoachFoodPatternResponse, SetCoachFoodIdeaResponse, SetCoachFoodTesterBody, SetCoachFoodTesterResponse, GetAppJournalQueryParams, GetAppJournalResponse, StartAppJournalBody, StartAppJournalResponse, AddAppJournalEntryBody, AddAppJournalEntryResponse, ThinkAppJournalEntryBody, ThinkAppJournalEntryResponse, ChangeAppJournalEntryBody, ChangeAppJournalEntryResponse, WrapAppJournalDayBody, WrapAppJournalDayResponse, SetAppJournalWeightBody, SetAppJournalWeightResponse, SetAppJournalChoiceBody, SetAppJournalChoiceResponse, AnswerAppJournalNoteBody, AnswerAppJournalNoteResponse, GetAppJournalPhotoQueryParams, GetAppJournalPhotoResponse, EraseAppJournalBody, EraseAppJournalResponse, GetCoachCompanionQueryParams, GetCoachCompanionResponse, SetCoachCompanionBody, SetCoachCompanionResponse, SetCompanionModelBody, SetCompanionModelResponse, GetCoachJournalQueryParams, GetCoachJournalResponse, CoachJournalActionBody, CoachJournalActionResponse } from '@workspace/api-zod';
 
@@ -904,7 +907,7 @@ router.get('/fitness/coach-emails/one', wrap(async (req, res) => {
 }));
 router.post('/fitness/coach-emails/save', wrap(async (req, res) => {
   const user = emailCoach(res), p = SaveCoachEmailBody.safeParse(req.body);
-  if (!p.success || (p.data.id && !UUID.test(p.data.id)) || (p.data.challengeId && !UUID.test(p.data.challengeId))) throw new logging.InputError('Check the email.');
+  if (!p.success || (p.data.id && !UUID.test(p.data.id)) || [p.data.challengeId, p.data.peopleListId].some((x) => x && !UUID.test(x))) throw new logging.InputError('Check the email.');
   return SaveCoachEmailResponse.parse(await emails.save(user, p.data));
 }));
 router.post('/fitness/coach-emails/action', wrap(async (req, res) => {
@@ -917,6 +920,53 @@ router.post('/fitness/coach-emails/action', wrap(async (req, res) => {
   if (action === 'unschedule') return CoachEmailActionResponse.parse({ message: 'Off the schedule. Nothing goes out.', detail: await emails.unschedule(id) });
   if (!sendAt || people === undefined) throw new logging.InputError('Choose a day and time.');
   return CoachEmailActionResponse.parse({ message: 'Scheduled.', detail: await emails.schedule(id, sendAt, people) });
+}));
+// Console: everyone we know (decision 0082).
+router.get('/fitness/coach-people', wrap(async (req, res) => {
+  emailCoach(res);
+  const p = GetCoachPeopleQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Check the search.');
+  return GetCoachPeopleResponse.parse(await known.people(p.data));
+}));
+router.get('/fitness/coach-people/one', wrap(async (req, res) => {
+  emailCoach(res);
+  const p = GetCoachPersonQueryParams.safeParse(req.query);
+  if (!p.success) throw new logging.InputError('Choose a person.');
+  return GetCoachPersonResponse.parse(await known.person(p.data.key));
+}));
+router.post('/fitness/coach-people/save', wrap(async (req, res) => {
+  emailCoach(res);
+  const p = SaveCoachPersonBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the form.');
+  return SaveCoachPersonResponse.parse(await known.savePerson(p.data));
+}));
+router.post('/fitness/coach-people/action', wrap(async (req, res) => {
+  const user = emailCoach(res), p = CoachPersonActionBody.safeParse(req.body);
+  const d = p.success ? p.data : undefined;
+  if (!d || (d.action === 'undoList' ? !UUID.test(d.id ?? '') : !d.key) || (d.action === 'removeNote' && !UUID.test(d.id ?? ''))) throw new logging.InputError('Choose a person.');
+  const done = (message: string, detail: Awaited<ReturnType<typeof known.person>> | null = null) => CoachPersonActionResponse.parse({ message, detail });
+  if (d.action === 'undoList') return done(await known.undoList(d.id!));
+  if (d.action === 'remove') { await known.removePerson(d.key!); return done('Removed.'); }
+  if (d.action === 'stop') return done('They won\'t get these emails again.', await known.stopEmails(d.key!));
+  if (d.action === 'removeNote') return done('Note removed.', await known.removeNote(d.key!, d.id!));
+  return done('Note saved.', await known.addNote(user, d.key!, d.note ?? ''));
+}));
+router.post('/fitness/coach-people/import', wrap(async (req, res) => {
+  const user = emailCoach(res), p = ImportCoachPeopleBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('This list can\'t be read. A list can have 20,000 people at most.');
+  return ImportCoachPeopleResponse.parse(await known.importPeople(user, p.data));
+}));
+router.get('/fitness/coach-follow-up', wrap(async (_req, res) => { emailCoach(res); return GetCoachFollowUpResponse.parse(await followUp.followUp()); }));
+router.post('/fitness/coach-follow-up/action', wrap(async (req, res) => {
+  const user = emailCoach(res), p = CoachFollowUpActionBody.safeParse(req.body);
+  if (!p.success) throw new logging.InputError('Check the form.');
+  return CoachFollowUpActionResponse.parse(await followUp.followUpAction(user, p.data));
+}));
+router.get('/fitness/coach-results', wrap(async (req, res) => {
+  emailCoach(res);
+  const p = GetCoachGrowthQueryParams.safeParse(req.query);
+  if (!p.success || (p.data.month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(p.data.month))) throw new logging.InputError('Choose a month.');
+  return GetCoachGrowthResponse.parse(await followUp.growth(p.data.month));
 }));
 // Console: pods (decision 0027).
 const coachOnly = async (res: any) => { const user = userOf(res)!; if (!(await data.isCoaching(user))) throw new logging.InputError('For coaches only.', 403); return user; };

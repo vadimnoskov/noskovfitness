@@ -12,4 +12,6 @@ export type CoachEmailList = typeof CoachEmailList[keyof typeof CoachEmailList];
 export const CoachEmailList = {
   members: 'members',
   challenge: 'challenge',
+  people: 'people',
+  people_list: 'people_list',
 } as const;

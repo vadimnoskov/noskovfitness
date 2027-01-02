@@ -28,8 +28,13 @@ export interface CoachEmail {
   list: CoachEmailList;
   /** @nullable */
   challengeId: string | null;
-  /** Everyone, people who have been in the app, who haven't, with a card on file, without */
+  /** Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them */
   who: CoachEmailWho;
+  /**
+     * For people_list: which brought-in list
+     * @nullable
+     */
+  peopleListId: string | null;
   /**
      * When it goes out, or is planned to
      * @nullable
