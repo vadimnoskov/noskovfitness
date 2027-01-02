@@ -2894,6 +2894,227 @@ export interface CoachDraftInput {
   action: CoachDraftInputAction;
 }
 
+export type CoachEmailsChallengesItem = {
+  id: string;
+  name: string;
+};
+
+export type CoachEmailList = typeof CoachEmailList[keyof typeof CoachEmailList];
+
+
+export const CoachEmailList = {
+  members: 'members',
+  challenge: 'challenge',
+} as const;
+
+/**
+ * Everyone, people who have been in the app, who haven't, with a card on file, without
+ */
+export type CoachEmailWho = typeof CoachEmailWho[keyof typeof CoachEmailWho];
+
+
+export const CoachEmailWho = {
+  all: 'all',
+  in: 'in',
+  out: 'out',
+  card: 'card',
+  nocard: 'nocard',
+} as const;
+
+export type CoachEmailStatus = typeof CoachEmailStatus[keyof typeof CoachEmailStatus];
+
+
+export const CoachEmailStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  sending: 'sending',
+  sent: 'sent',
+  missed: 'missed',
+} as const;
+
+export type CoachEmailResults = {
+  sent: number;
+  failed: number;
+  clicked: number;
+  unsubscribed: number;
+  /** Opened the app within three days */
+  openedApp: number;
+  /** Logged a workout within three days */
+  trained: number;
+} | null;
+
+export interface CoachEmail {
+  id: string;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  series: string | null;
+  /** @maxLength 200 */
+  subject: string;
+  /** @maxLength 20000 */
+  body: string;
+  /** @maxLength 200 */
+  subjectRu: string;
+  /** @maxLength 20000 */
+  bodyRu: string;
+  list: CoachEmailList;
+  /** @nullable */
+  challengeId: string | null;
+  /** Everyone, people who have been in the app, who haven't, with a card on file, without */
+  who: CoachEmailWho;
+  /**
+     * When it goes out, or is planned to
+     * @nullable
+     */
+  sendAt: string | null;
+  status: CoachEmailStatus;
+  /** @nullable */
+  sentAt: string | null;
+  /**
+     * Who would get it now; null once it has gone out
+     * @nullable
+     */
+  people: number | null;
+  results: CoachEmailResults;
+}
+
+export interface CoachEmails {
+  canSend: boolean;
+  from: string;
+  /**
+     * The most people one email can go to through the ordinary mailbox; null = a sending service is set up
+     * @nullable
+     */
+  mailboxMax: number | null;
+  unsubscribed: number;
+  challenges: CoachEmailsChallengesItem[];
+  emails: CoachEmail[];
+}
+
+export type CoachEmailDetailPeopleItemLang = typeof CoachEmailDetailPeopleItemLang[keyof typeof CoachEmailDetailPeopleItemLang];
+
+
+export const CoachEmailDetailPeopleItemLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CoachEmailDetailPeopleItemStatus = typeof CoachEmailDetailPeopleItemStatus[keyof typeof CoachEmailDetailPeopleItemStatus] | null;
+
+
+export const CoachEmailDetailPeopleItemStatus = {
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export type CoachEmailDetailPeopleItem = {
+  id: string;
+  name: string;
+  lang: CoachEmailDetailPeopleItemLang;
+  /** @nullable */
+  status: CoachEmailDetailPeopleItemStatus;
+  /** @nullable */
+  problem: string | null;
+  clicked: boolean;
+  unsubscribed: boolean;
+  openedApp: boolean;
+  trained: boolean;
+};
+
+export interface CoachEmailDetail {
+  email: CoachEmail;
+  people: CoachEmailDetailPeopleItem[];
+}
+
+export type SaveCoachEmailInputList = typeof SaveCoachEmailInputList[keyof typeof SaveCoachEmailInputList];
+
+
+export const SaveCoachEmailInputList = {
+  members: 'members',
+  challenge: 'challenge',
+} as const;
+
+/**
+ * Everyone, people who have been in the app, who haven't, with a card on file, without
+ */
+export type SaveCoachEmailInputWho = typeof SaveCoachEmailInputWho[keyof typeof SaveCoachEmailInputWho];
+
+
+export const SaveCoachEmailInputWho = {
+  all: 'all',
+  in: 'in',
+  out: 'out',
+  card: 'card',
+  nocard: 'nocard',
+} as const;
+
+export interface SaveCoachEmailInput {
+  id?: string;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  series: string | null;
+  /** @maxLength 200 */
+  subject: string;
+  /** @maxLength 20000 */
+  body: string;
+  /** @maxLength 200 */
+  subjectRu: string;
+  /** @maxLength 20000 */
+  bodyRu: string;
+  list: SaveCoachEmailInputList;
+  /** @nullable */
+  challengeId: string | null;
+  /** Everyone, people who have been in the app, who haven't, with a card on file, without */
+  who: SaveCoachEmailInputWho;
+  /**
+     * When it goes out, or is planned to
+     * @nullable
+     */
+  sendAt: string | null;
+}
+
+export type CoachEmailActionInputAction = typeof CoachEmailActionInputAction[keyof typeof CoachEmailActionInputAction];
+
+
+export const CoachEmailActionInputAction = {
+  schedule: 'schedule',
+  unschedule: 'unschedule',
+  test: 'test',
+  delete: 'delete',
+  stop: 'stop',
+} as const;
+
+export type CoachEmailActionInputLang = typeof CoachEmailActionInputLang[keyof typeof CoachEmailActionInputLang];
+
+
+export const CoachEmailActionInputLang = {
+  en: 'en',
+  ru: 'ru',
+} as const;
+
+export interface CoachEmailActionInput {
+  id: string;
+  action: CoachEmailActionInputAction;
+  /** Who asked to stop getting these emails (stop) */
+  athleteId?: string;
+  sendAt?: string;
+  /** The number of people the coach confirmed */
+  people?: number;
+  lang?: CoachEmailActionInputLang;
+}
+
+export interface CoachEmailDone {
+  message: string;
+  detail: CoachEmailDetail | null;
+}
+
 export type CoachAppUseLostItem = {
   at: string;
   /** @nullable */
@@ -4559,6 +4780,10 @@ export type GetAppPauseParams = {
  * Today on the phone, YYYY-MM-DD
  */
 date: string;
+};
+
+export type GetCoachEmailParams = {
+id: string;
 };
 
 export type GetAppInviteInfoParams = {

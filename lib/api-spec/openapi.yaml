@@ -885,6 +885,62 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CoachAppUse" }
         "403": { description: Head coaches only }
+  /fitness/coach-emails:
+    get:
+      operationId: getCoachEmails
+      tags: [fitness]
+      summary: "Console: emails written here, with their results (decision 0081); head coaches only"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachEmails" }
+  /fitness/coach-emails/one:
+    get:
+      operationId: getCoachEmail
+      tags: [fitness]
+      summary: "Console: one email and who gets it, or got it"
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachEmailDetail" }
+  /fitness/coach-emails/save:
+    post:
+      operationId: saveCoachEmail
+      tags: [fitness]
+      summary: "Console: make a draft or change one"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveCoachEmailInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachEmailDetail" }
+  /fitness/coach-emails/action:
+    post:
+      operationId: coachEmailAction
+      tags: [fitness]
+      summary: "Console: schedule an email, take it off the schedule, send yourself a test, or delete a draft"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachEmailActionInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachEmailDone" }
   /fitness/app/activity:
     post:
       operationId: sendAppActivity
@@ -3843,6 +3899,100 @@ components:
       properties:
         athleteId: { type: string }
         action: { type: string, enum: [write, discard] }
+    CoachEmails:
+      type: object
+      required: [canSend, from, mailboxMax, unsubscribed, challenges, emails]
+      properties:
+        canSend: { type: boolean }
+        from: { type: string }
+        mailboxMax: { type: [integer, "null"], description: "The most people one email can go to through the ordinary mailbox; null = a sending service is set up" }
+        unsubscribed: { type: integer }
+        challenges:
+          type: array
+          items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }
+        emails: { type: array, items: { $ref: "#/components/schemas/CoachEmail" } }
+    CoachEmail:
+      type: object
+      required: [id, series, subject, body, subjectRu, bodyRu, list, challengeId, who, sendAt, status, sentAt, people, results]
+      properties:
+        id: { type: string }
+        series: { type: [string, "null"], maxLength: 80 }
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 20000 }
+        subjectRu: { type: string, maxLength: 200 }
+        bodyRu: { type: string, maxLength: 20000 }
+        list: { type: string, enum: [members, challenge] }
+        challengeId: { type: [string, "null"] }
+        who: { type: string, enum: [all, in, out, card, nocard], description: "Everyone, people who have been in the app, who haven't, with a card on file, without" }
+        sendAt: { type: [string, "null"], description: "When it goes out, or is planned to" }
+        status: { type: string, enum: [draft, scheduled, sending, sent, missed] }
+        sentAt: { type: [string, "null"] }
+        people: { type: [integer, "null"], description: "Who would get it now; null once it has gone out" }
+        results:
+          oneOf:
+            - type: object
+              required: [sent, failed, clicked, unsubscribed, openedApp, trained]
+              properties:
+                sent: { type: integer }
+                failed: { type: integer }
+                clicked: { type: integer }
+                unsubscribed: { type: integer }
+                openedApp: { type: integer, description: "Opened the app within three days" }
+                trained: { type: integer, description: "Logged a workout within three days" }
+            - type: "null"
+    CoachEmailDetail:
+      type: object
+      required: [email, people]
+      properties:
+        email: { $ref: "#/components/schemas/CoachEmail" }
+        people:
+          type: array
+          items:
+            type: object
+            required: [id, name, lang, status, problem, clicked, unsubscribed, openedApp, trained]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              lang: { type: string, enum: [en, ru] }
+              status: { type: [string, "null"], enum: [sending, sent, failed, null] }
+              problem: { type: [string, "null"] }
+              clicked: { type: boolean }
+              unsubscribed: { type: boolean }
+              openedApp: { type: boolean }
+              trained: { type: boolean }
+    SaveCoachEmailInput:
+      type: object
+      required: [series, subject, body, subjectRu, bodyRu, list, challengeId, who, sendAt]
+      properties:
+        id: { type: string }
+        series: { type: [string, "null"], maxLength: 80 }
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 20000 }
+        subjectRu: { type: string, maxLength: 200 }
+        bodyRu: { type: string, maxLength: 20000 }
+        list: { type: string, enum: [members, challenge] }
+        challengeId: { type: [string, "null"] }
+        who: { type: string, enum: [all, in, out, card, nocard], description: "Everyone, people who have been in the app, who haven't, with a card on file, without" }
+        sendAt: { type: [string, "null"], description: "When it goes out, or is planned to" }
+    CoachEmailActionInput:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [schedule, unschedule, test, delete, stop] }
+        athleteId: { type: string, description: "Who asked to stop getting these emails (stop)" }
+        sendAt: { type: string }
+        people: { type: integer, description: "The number of people the coach confirmed" }
+        lang: { type: string, enum: [en, ru] }
+    CoachEmailDone:
+      type: object
+      required: [message, detail]
+      properties:
+        message: { type: string }
+        detail:
+          oneOf:
+            - { $ref: "#/components/schemas/CoachEmailDetail" }
+            - type: "null"
     CoachAppUse:
       type: object
       required: [since, members, lost]
