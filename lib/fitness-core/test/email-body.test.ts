@@ -40,4 +40,9 @@ describe('emails written in the console', () => {
     expect(emailProblems('Hi', '[this](a.test)')[0]).toMatch(/not complete/);
     expect(emailProblems('Hi', 'Hi {first_name}')[0]).toMatch(/\{first_name\}/);
   });
+  it('greets someone without a name, and says how we know them', () => {
+    const m = renderEmail({ subject: 'Hello {name}', body: 'Hi {name}!', name: '', lang: 'en', known: true }, { unsubscribe: 'https://x.co/u' });
+    expect(m.text).toMatch(/^Hi!\n/); expect(m.text).toContain('trained with us');
+    expect(renderEmail({ subject: 'x', body: 'Привет, {name}!', name: '', lang: 'ru' }, { unsubscribe: 'https://x.co/u' }).text).toMatch(/^Привет!\n/);
+  });
 });

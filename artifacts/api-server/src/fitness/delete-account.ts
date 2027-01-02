@@ -32,6 +32,8 @@ export async function deleteAccount(id: string, billingFailed?: string): Promise
     // Results they entered for someone else stay with that person; only the "entered by" link goes.
     await tx`UPDATE results SET entered_by = NULL WHERE entered_by = ${id} AND athlete_id <> ${id}`;
     if (a.email) await tx`DELETE FROM login_codes WHERE email = ${a.email as string}`;
+    // What an old list said about them goes too (decision 0082), so they don't come back in People.
+    if (a.email) await tx`DELETE FROM contacts WHERE email = ${(a.email as string).toLowerCase()}`;
     // Their own program of one (made with them by "Add member") goes too, unless someone else is in it.
     await tx`DELETE FROM groups g WHERE g.name = ${a.name as string} AND g.id <> ${GROUP_ID} AND g.track NOT IN ('minimal', 'challenge')
       AND (EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.athlete_id = ${id}) OR EXISTS (SELECT 1 FROM athletes x WHERE x.id = ${id} AND x.archived_from->'groups' ? g.id))

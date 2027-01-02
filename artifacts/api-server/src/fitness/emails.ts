@@ -21,15 +21,29 @@ const LATE_HOURS = 6;
 const MAILBOX_MAX = 200;
 /** Opening the app or training counts for an email when it happens within three days of it. */
 const AFTER = '3 days';
+/** And joining, for someone who wasn't in the app, within two weeks. */
+const JOINED = '14 days';
 
 const appUrl = () => (process.env.PUBLIC_APP_URL || 'https://app.noskovfitness.com').replace(/\/+$/, '');
 
-type List = { list: string; challengeId: string | null; who: string };
+type List = { list: string; challengeId: string | null; peopleListId: string | null; who: string };
+const listOf = (r: Record<string, any>): List => ({ list: r.list, challengeId: r.challenge_id, peopleListId: r.people_list_id, who: r.who });
+/** Someone who isn't in the app has "c:" before their id. */
+const outside = (id: string) => (id.startsWith('c:') ? id.slice(2) : null);
 interface Reader { id: string; name: string; address: string; lang: EmailLang }
 
 /** Who is on a list right now. Never coaches, family, children, archived people, or anyone who unsubscribed. */
 async function readers(l: List): Promise<Reader[]> {
   if (l.list === 'challenge' && !l.challengeId) return [];
+  if (l.list === 'people' || l.list === 'people_list') {
+    if (l.list === 'people_list' && !l.peopleListId) return [];
+    const rows = await sql`SELECT c.id, c.name, c.email, c.language FROM contacts c
+      WHERE c.email IS NOT NULL AND NOT EXISTS (SELECT 1 FROM athletes a WHERE lower(a.email) = c.email) AND NOT EXISTS (SELECT 1 FROM email_stops s WHERE s.address = c.email)
+        AND ${['trained', 'coached', 'asked', 'client'].includes(l.who) ? sql`c.kind = ${l.who}` : sql`c.kind <> 'client'`}
+        AND ${l.list === 'people_list' ? sql`EXISTS (SELECT 1 FROM contact_list_people x WHERE x.contact_id = c.id AND x.list_id = ${l.peopleListId})` : sql`true`}
+      ORDER BY c.name, c.id`;
+    return rows.map((r) => ({ id: `c:${r.id as string}`, name: r.name as string, address: r.email as string, lang: r.language === 'ru' ? 'ru' as const : 'en' as const }));
+  }
   const rows = await sql`
     SELECT a.id, a.name, a.email, a.language,
       (EXISTS (SELECT 1 FROM results r WHERE r.athlete_id = a.id)
@@ -51,32 +65,35 @@ const COUNTS = sql`
   SELECT s.email_id, count(*) FILTER (WHERE s.status = 'sent')::int AS sent, count(*) FILTER (WHERE s.status = 'failed')::int AS failed,
     count(s.clicked_at)::int AS clicked, count(s.unsubscribed_at)::int AS unsubscribed,
     count(*) FILTER (WHERE s.status = 'sent' AND EXISTS (SELECT 1 FROM app_visits v WHERE v.athlete_id = s.athlete_id AND v.started_at BETWEEN s.at AND s.at + ${AFTER}::interval))::int AS opened_app,
-    count(*) FILTER (WHERE s.status = 'sent' AND EXISTS (SELECT 1 FROM results r WHERE r.athlete_id = s.athlete_id AND r.created_at BETWEEN s.at AND s.at + ${AFTER}::interval))::int AS trained
+    count(*) FILTER (WHERE s.status = 'sent' AND EXISTS (SELECT 1 FROM results r WHERE r.athlete_id = s.athlete_id AND r.created_at BETWEEN s.at AND s.at + ${AFTER}::interval))::int AS trained,
+    count(*) FILTER (WHERE s.contact_id IS NOT NULL AND EXISTS (SELECT 1 FROM athletes a WHERE lower(a.email) = lower(s.address) AND a.joined_at BETWEEN s.at AND s.at + ${JOINED}::interval))::int AS joined
   FROM email_sends s GROUP BY s.email_id`;
 
 const shape = (r: Record<string, any>, n: number | null): CoachEmail => ({
   id: r.id, series: r.series, subject: r.subject, body: r.body, subjectRu: r.subject_ru, bodyRu: r.body_ru,
-  list: r.list, challengeId: r.challenge_id, who: r.who, sendAt: iso(r.send_at), status: r.status, sentAt: iso(r.sent_at ?? r.started_at),
-  people: n, results: r.sent === null || r.sent === undefined ? null : { sent: r.sent, failed: r.failed, clicked: r.clicked, unsubscribed: r.unsubscribed, openedApp: r.opened_app, trained: r.trained },
+  ...listOf(r) as Pick<CoachEmail, 'list' | 'who' | 'challengeId' | 'peopleListId'>, sendAt: iso(r.send_at), status: r.status, sentAt: iso(r.sent_at ?? r.started_at),
+  people: n, results: r.sent === null || r.sent === undefined ? null : { sent: r.sent, failed: r.failed, clicked: r.clicked, unsubscribed: r.unsubscribed, openedApp: r.opened_app, trained: r.trained, joined: r.joined },
 });
 
 export async function list(): Promise<CoachEmails> {
-  const [rows, challenges, [stops]] = await Promise.all([
-    sql`SELECT e.*, c.sent, c.failed, c.clicked, c.unsubscribed, c.opened_app, c.trained FROM emails e LEFT JOIN (${COUNTS}) c ON c.email_id = e.id ORDER BY e.send_at NULLS LAST, e.created_at`,
+  const [rows, challenges, [stops], lists] = await Promise.all([
+    sql`SELECT e.*, c.sent, c.failed, c.clicked, c.unsubscribed, c.opened_app, c.trained, c.joined FROM emails e LEFT JOIN (${COUNTS}) c ON c.email_id = e.id ORDER BY e.send_at NULLS LAST, e.created_at`,
     sql`SELECT id, name FROM challenges ORDER BY starts DESC`,
     sql`SELECT count(*)::int AS n FROM email_stops`,
+    sql`SELECT id, name FROM contact_lists ORDER BY created_at DESC`,
   ]);
   const sizes = new Map<string, Promise<number>>();
-  const size = (l: List) => { const k = `${l.list}|${l.challengeId}|${l.who}`; if (!sizes.has(k)) sizes.set(k, readers(l).then((x) => x.length)); return sizes.get(k)!; };
+  const size = (l: List) => { const k = `${l.list}|${l.challengeId}|${l.peopleListId}|${l.who}`; if (!sizes.has(k)) sizes.set(k, readers(l).then((x) => x.length)); return sizes.get(k)!; };
   return {
     canSend: emailEnabled() || bulkReady(), from: senderName(), mailboxMax: mailboxOnly() ? MAILBOX_MAX : null, unsubscribed: (stops?.n as number | undefined) ?? 0,
     challenges: challenges.map((c) => ({ id: c.id as string, name: c.name as string })),
-    emails: await Promise.all(rows.map(async (r) => shape(r, ['draft', 'scheduled', 'missed'].includes(r.status) ? await size({ list: r.list, challengeId: r.challenge_id, who: r.who }) : null))),
+    peopleLists: lists.map((l) => ({ id: l.id as string, name: l.name as string })),
+    emails: await Promise.all(rows.map(async (r) => shape(r, ['draft', 'scheduled', 'missed'].includes(r.status) ? await size(listOf(r)) : null))),
   };
 }
 
 async function find(id: string) {
-  const [r] = await sql`SELECT e.*, c.sent, c.failed, c.clicked, c.unsubscribed, c.opened_app, c.trained FROM emails e LEFT JOIN (${COUNTS}) c ON c.email_id = e.id WHERE e.id = ${id}`;
+  const [r] = await sql`SELECT e.*, c.sent, c.failed, c.clicked, c.unsubscribed, c.opened_app, c.trained, c.joined FROM emails e LEFT JOIN (${COUNTS}) c ON c.email_id = e.id WHERE e.id = ${id}`;
   if (!r) throw new InputError("That email isn't here any more.", 404);
   return r;
 }
@@ -84,15 +101,16 @@ async function find(id: string) {
 export async function detail(id: string): Promise<CoachEmailDetail> {
   const r = await find(id);
   if (['draft', 'scheduled', 'missed'].includes(r.status as string)) {
-    const people = await readers({ list: r.list, challengeId: r.challenge_id, who: r.who });
-    return { email: shape(r, people.length), people: people.map((p) => ({ id: p.id, name: p.name, lang: p.lang, status: null, problem: null, clicked: false, unsubscribed: false, openedApp: false, trained: false })) };
+    const people = await readers(listOf(r));
+    return { email: shape(r, people.length), people: people.map((p) => ({ id: p.id, name: p.name, lang: p.lang, status: null, problem: null, clicked: false, unsubscribed: false, openedApp: false, trained: false, joined: false })) };
   }
-  const sent = await sql`SELECT a.id, a.name, s.language, s.status, s.problem, s.clicked_at, s.unsubscribed_at,
+  const sent = await sql`SELECT coalesce(a.id, 'c:' || s.contact_id) AS id, coalesce(a.name, k.name) AS name, s.language, s.status, s.problem, s.clicked_at, s.unsubscribed_at,
       EXISTS (SELECT 1 FROM app_visits v WHERE v.athlete_id = s.athlete_id AND v.started_at BETWEEN s.at AND s.at + ${AFTER}::interval) AS opened_app,
-      EXISTS (SELECT 1 FROM results x WHERE x.athlete_id = s.athlete_id AND x.created_at BETWEEN s.at AND s.at + ${AFTER}::interval) AS trained
-    FROM email_sends s JOIN athletes a ON a.id = s.athlete_id WHERE s.email_id = ${id} ORDER BY a.name, a.id`;
+      EXISTS (SELECT 1 FROM results x WHERE x.athlete_id = s.athlete_id AND x.created_at BETWEEN s.at AND s.at + ${AFTER}::interval) AS trained,
+      s.contact_id IS NOT NULL AND EXISTS (SELECT 1 FROM athletes j WHERE lower(j.email) = lower(s.address) AND j.joined_at BETWEEN s.at AND s.at + ${JOINED}::interval) AS joined
+    FROM email_sends s LEFT JOIN athletes a ON a.id = s.athlete_id LEFT JOIN contacts k ON k.id = s.contact_id WHERE s.email_id = ${id} ORDER BY 2, 1`;
   return { email: shape(r, null), people: sent.map((p) => ({ id: p.id as string, name: p.name as string, lang: p.language as EmailLang, status: p.status as 'sent', problem: (p.problem as string | null) ?? null,
-    clicked: !!p.clicked_at, unsubscribed: !!p.unsubscribed_at, openedApp: !!p.opened_app, trained: !!p.trained })) };
+    clicked: !!p.clicked_at, unsubscribed: !!p.unsubscribed_at, openedApp: !!p.opened_app, trained: !!p.trained, joined: !!p.joined })) };
 }
 
 /** Makes a new draft, or changes one. An email that is scheduled or sent can't be changed: take it off the schedule first. */
@@ -103,7 +121,10 @@ export async function save(user: User, d: SaveCoachEmailInput): Promise<CoachEma
     if (!d.challengeId) throw new InputError('Choose a challenge.');
     if (!(await sql`SELECT 1 FROM challenges WHERE id = ${d.challengeId}`).length) throw new InputError("That challenge isn't here any more.");
   }
-  const row = { series: d.series?.trim() || null, subject: d.subject.trim(), body: d.body, subject_ru: d.subjectRu.trim(), body_ru: d.bodyRu, list: d.list, challenge_id: d.list === 'challenge' ? d.challengeId : null, who: d.who, send_at: at };
+  if (d.list === 'people_list' && !(d.peopleListId && (await sql`SELECT 1 FROM contact_lists WHERE id = ${d.peopleListId}`).length)) throw new InputError('Choose a list.');
+  const known = d.list === 'people' || d.list === 'people_list';
+  if (d.who !== 'all' && known !== ['trained', 'coached', 'asked', 'client'].includes(d.who)) throw new InputError('Choose who on the list gets it.');
+  const row = { series: d.series?.trim() || null, subject: d.subject.trim(), body: d.body, subject_ru: d.subjectRu.trim(), body_ru: d.bodyRu, list: d.list, challenge_id: d.list === 'challenge' ? d.challengeId : null, people_list_id: d.list === 'people_list' ? d.peopleListId : null, who: d.who, send_at: at };
   const [r] = d.id
     ? await sql`UPDATE emails SET ${sql({ ...row, status: 'draft', updated_at: new Date() })} WHERE id = ${d.id} AND status IN ('draft', 'missed') RETURNING id`
     : await sql`INSERT INTO emails ${sql({ ...row, created_by: user.id })} RETURNING id`;
@@ -126,7 +147,7 @@ export async function schedule(id: string, sendAt: string, people: number, now =
   if (!emailEnabled() && !bulkReady() && process.env.NODE_ENV === 'production') throw new InputError('Email is not set up yet.');
   if (Number.isNaN(at.getTime())) throw new InputError('Choose a valid day and time.');
   if (at.getTime() < now.getTime() - 10 * 60 * 1000) throw new InputError('That time has passed. Choose a later one.');
-  const n = (await readers({ list: e.list, challengeId: e.challenge_id, who: e.who })).length;
+  const n = (await readers(listOf(e))).length;
   if (!n) throw new InputError('Nobody is on this list right now.');
   if (n !== people) throw new InputError(`The list has changed: it's ${n} ${n === 1 ? 'person' : 'people'} now. Check it and try again.`, 409);
   if (mailboxOnly() && n > MAILBOX_MAX) throw new InputError(`Olga's mailbox can send to ${MAILBOX_MAX} people at most. Bigger lists need the sending service.`);
@@ -148,8 +169,8 @@ export async function remove(id: string): Promise<void> {
 }
 
 /** Someone who answered "stop" instead of using the link. */
-export async function stop(athleteId: string): Promise<string> {
-  const [a] = await sql`SELECT name, email FROM athletes WHERE id = ${athleteId}`;
+export async function stop(personId: string): Promise<string> {
+  const c = outside(personId), [a] = c ? await sql`SELECT name, email FROM contacts WHERE id = ${c}` : await sql`SELECT name, email FROM athletes WHERE id = ${personId}`;
   if (!a?.email) throw new InputError('Choose a person.');
   await sql`INSERT INTO email_stops (address, reason) VALUES (${(a.email as string).toLowerCase()}, 'asked') ON CONFLICT (address) DO NOTHING`;
   return a.name as string;
@@ -190,20 +211,21 @@ async function sendOne(e: Record<string, any>, late: Date, now: Date): Promise<n
   // A server that stopped in the middle of one: we can't know if it went out, and twice is worse than not at all.
   await sql`UPDATE email_sends SET status = 'failed', tries = ${TRIES}, problem = 'Stopped halfway. Not sent again, so they can''t get it twice.' WHERE email_id = ${e.id} AND status = 'sending' AND at < ${new Date(now.getTime() - 15 * 60000)}`;
   let sent = 0;
-  if (new Date(e.started_at) >= late) for (const p of await readers({ list: e.list, challengeId: e.challenge_id, who: e.who })) {
+  if (new Date(e.started_at) >= late) for (const p of await readers(listOf(e))) {
     const v = versionFor(e, p.lang);
-    const [mine] = await sql`INSERT INTO email_sends (email_id, athlete_id, address, language) VALUES (${e.id}, ${p.id}, ${p.address}, ${v})
-      ON CONFLICT (email_id, athlete_id) DO UPDATE SET status = 'sending', tries = email_sends.tries + 1, at = now(), address = EXCLUDED.address, problem = NULL
+    const c = outside(p.id);
+    const [mine] = await sql`INSERT INTO email_sends (email_id, athlete_id, contact_id, address, language) VALUES (${e.id}, ${c ? null : p.id}, ${c}, ${p.address}, ${v})
+      ON CONFLICT (email_id, ${c ? sql`contact_id` : sql`athlete_id`}) DO UPDATE SET status = 'sending', tries = email_sends.tries + 1, at = now(), address = EXCLUDED.address, problem = NULL
       WHERE email_sends.status = 'failed' AND email_sends.tries < ${TRIES} RETURNING id`;
     if (!mine) continue;
     const at = `${appUrl()}/api/fitness/e`, stop = `${at}/u/${mine.id}`;
-    const m = renderEmail({ ...words(e, v), name: p.name, lang: v }, { link: (i) => `${at}/c/${mine.id}/${i}`, unsubscribe: stop });
+    const m = renderEmail({ ...words(e, v), name: p.name, lang: v, known: !!c }, { link: (i) => `${at}/c/${mine.id}/${i}`, unsubscribe: stop });
     try {
       await sendFromOlga({ to: p.address, subject: m.subject, text: m.text, html: m.html, unsubscribe: stop });
       await sql`UPDATE email_sends SET status = 'sent', at = now() WHERE id = ${mine.id}`; sent++;
     } catch (err) {
       await sql`UPDATE email_sends SET status = 'failed', problem = ${String((err as Error).message ?? err).slice(0, 300)} WHERE id = ${mine.id}`;
-      logger.warn({ err: String(err), athleteId: p.id, emailId: e.id }, 'email from the console not sent');
+      logger.warn({ err: String(err), personId: p.id, emailId: e.id }, 'email from the console not sent');
     }
   }
   // Failed ones are tried again at the next check; the email is done when nobody is left to try.

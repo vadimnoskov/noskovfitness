@@ -15,10 +15,10 @@ const NAV: [string | null, Item[]][] = [
   ['Coaching', [['/members', 'Members'], ['/pods', 'Pods'], ['/challenges', 'Challenges'], ['/messages', 'Messages'], ['/food', 'Food'], ['/log', 'Log results']]],
   ['Programming', [['/program', 'Program'], ['/calendar', 'Calendar'], ['/workouts', 'Workouts'], ['/movements', 'Movements'], ['/knowledge', 'Chalkboard', { old: true, coachOnly: true }]]],
   ['Data', [['/fitness', 'Fitness'], ['/benchmarks', 'Benchmarks'], ['/app-use', 'App use', { coachOnly: true }]]],
-  ['Grow', [['/emails', 'Emails', { coachOnly: true }]]],
+  ['Grow', [['/people', 'People', { coachOnly: true }], ['/follow-up', 'Follow up', { coachOnly: true }], ['/emails', 'Emails', { coachOnly: true }], ['/results', 'Results', { coachOnly: true }]]],
   ['Business', [['/settings', 'Settings'], ['/account', 'Account', { old: true }]]],
 ];
-const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/challenges': 'Challenges', '/messages': 'Messages', '/food': 'Food', '/app-use': 'App use', '/emails': 'Emails', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
+const TITLES: Record<string, string> = { '/': 'Needs you', '/members': 'Members', '/pods': 'Pods', '/challenges': 'Challenges', '/messages': 'Messages', '/food': 'Food', '/app-use': 'App use', '/emails': 'Emails', '/people': 'People', '/follow-up': 'Follow up', '/results': 'Results', '/log': 'Log results', '/today': 'Today', '/program': 'Program', '/calendar': 'Calendar',
   '/workouts': 'Workouts', '/movements': 'Movements', '/knowledge': 'Chalkboard', '/fitness': 'Fitness', '/analysis': 'Program mix', '/benchmarks': 'Benchmarks', '/settings': 'Settings', '/account': 'Account', '/history': 'History', '/athletes': 'Athletes' };
 
 type Night = 'auto' | 'day' | 'night';

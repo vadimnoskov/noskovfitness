@@ -1174,6 +1174,10 @@ export const GetCoachEmailsResponse = zod.object({
   "id": zod.string(),
   "name": zod.string()
 })),
+  "peopleLists": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
   "emails": zod.array(zod.object({
   "id": zod.string(),
   "series": zod.string().max(getCoachEmailsResponseEmailsItemSeriesMax).nullable(),
@@ -1181,9 +1185,10 @@ export const GetCoachEmailsResponse = zod.object({
   "body": zod.string().max(getCoachEmailsResponseEmailsItemBodyMax),
   "subjectRu": zod.string().max(getCoachEmailsResponseEmailsItemSubjectRuMax),
   "bodyRu": zod.string().max(getCoachEmailsResponseEmailsItemBodyRuMax),
-  "list": zod.enum(['members', 'challenge']),
+  "list": zod.enum(['members', 'challenge', 'people', 'people_list']),
   "challengeId": zod.string().nullable(),
-  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard', 'trained', 'coached', 'asked', 'client']).describe('Everyone; members who have been in the app, who haven\'t, with a card on file, without; people not in the app by how we know them'),
+  "peopleListId": zod.string().nullable().describe('For people_list: which brought-in list'),
   "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
   "sentAt": zod.string().nullable(),
@@ -1194,7 +1199,8 @@ export const GetCoachEmailsResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "openedApp": zod.int().describe('Opened the app within three days'),
-  "trained": zod.int().describe('Logged a workout within three days')
+  "trained": zod.int().describe('Logged a workout within three days'),
+  "joined": zod.int().describe('Wasn\'t in the app, and joined within two weeks')
 }),zod.null()])
 }))
 })
@@ -1227,9 +1233,10 @@ export const GetCoachEmailResponse = zod.object({
   "body": zod.string().max(getCoachEmailResponseEmailBodyMax),
   "subjectRu": zod.string().max(getCoachEmailResponseEmailSubjectRuMax),
   "bodyRu": zod.string().max(getCoachEmailResponseEmailBodyRuMax),
-  "list": zod.enum(['members', 'challenge']),
+  "list": zod.enum(['members', 'challenge', 'people', 'people_list']),
   "challengeId": zod.string().nullable(),
-  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard', 'trained', 'coached', 'asked', 'client']).describe('Everyone; members who have been in the app, who haven\'t, with a card on file, without; people not in the app by how we know them'),
+  "peopleListId": zod.string().nullable().describe('For people_list: which brought-in list'),
   "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
   "sentAt": zod.string().nullable(),
@@ -1240,7 +1247,8 @@ export const GetCoachEmailResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "openedApp": zod.int().describe('Opened the app within three days'),
-  "trained": zod.int().describe('Logged a workout within three days')
+  "trained": zod.int().describe('Logged a workout within three days'),
+  "joined": zod.int().describe('Wasn\'t in the app, and joined within two weeks')
 }),zod.null()])
 }),
   "people": zod.array(zod.object({
@@ -1252,7 +1260,8 @@ export const GetCoachEmailResponse = zod.object({
   "clicked": zod.boolean(),
   "unsubscribed": zod.boolean(),
   "openedApp": zod.boolean(),
-  "trained": zod.boolean()
+  "trained": zod.boolean(),
+  "joined": zod.boolean()
 }))
 })
 
@@ -1279,9 +1288,10 @@ export const SaveCoachEmailBody = zod.object({
   "body": zod.string().max(saveCoachEmailBodyBodyMax),
   "subjectRu": zod.string().max(saveCoachEmailBodySubjectRuMax),
   "bodyRu": zod.string().max(saveCoachEmailBodyBodyRuMax),
-  "list": zod.enum(['members', 'challenge']),
+  "list": zod.enum(['members', 'challenge', 'people', 'people_list']),
   "challengeId": zod.string().nullable(),
-  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard', 'trained', 'coached', 'asked', 'client']).describe('Everyone; members who have been in the app, who haven\'t, with a card on file, without; people not in the app by how we know them'),
+  "peopleListId": zod.string().nullable().describe('For people_list: which brought-in list'),
   "sendAt": zod.string().nullable().describe('When it goes out, or is planned to')
 })
 
@@ -1305,9 +1315,10 @@ export const SaveCoachEmailResponse = zod.object({
   "body": zod.string().max(saveCoachEmailResponseEmailBodyMax),
   "subjectRu": zod.string().max(saveCoachEmailResponseEmailSubjectRuMax),
   "bodyRu": zod.string().max(saveCoachEmailResponseEmailBodyRuMax),
-  "list": zod.enum(['members', 'challenge']),
+  "list": zod.enum(['members', 'challenge', 'people', 'people_list']),
   "challengeId": zod.string().nullable(),
-  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard', 'trained', 'coached', 'asked', 'client']).describe('Everyone; members who have been in the app, who haven\'t, with a card on file, without; people not in the app by how we know them'),
+  "peopleListId": zod.string().nullable().describe('For people_list: which brought-in list'),
   "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
   "sentAt": zod.string().nullable(),
@@ -1318,7 +1329,8 @@ export const SaveCoachEmailResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "openedApp": zod.int().describe('Opened the app within three days'),
-  "trained": zod.int().describe('Logged a workout within three days')
+  "trained": zod.int().describe('Logged a workout within three days'),
+  "joined": zod.int().describe('Wasn\'t in the app, and joined within two weeks')
 }),zod.null()])
 }),
   "people": zod.array(zod.object({
@@ -1330,7 +1342,8 @@ export const SaveCoachEmailResponse = zod.object({
   "clicked": zod.boolean(),
   "unsubscribed": zod.boolean(),
   "openedApp": zod.boolean(),
-  "trained": zod.boolean()
+  "trained": zod.boolean(),
+  "joined": zod.boolean()
 }))
 })
 
@@ -1369,9 +1382,10 @@ export const CoachEmailActionResponse = zod.object({
   "body": zod.string().max(coachEmailActionResponseDetailOneEmailBodyMax),
   "subjectRu": zod.string().max(coachEmailActionResponseDetailOneEmailSubjectRuMax),
   "bodyRu": zod.string().max(coachEmailActionResponseDetailOneEmailBodyRuMax),
-  "list": zod.enum(['members', 'challenge']),
+  "list": zod.enum(['members', 'challenge', 'people', 'people_list']),
   "challengeId": zod.string().nullable(),
-  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard']).describe('Everyone, people who have been in the app, who haven\'t, with a card on file, without'),
+  "who": zod.enum(['all', 'in', 'out', 'card', 'nocard', 'trained', 'coached', 'asked', 'client']).describe('Everyone; members who have been in the app, who haven\'t, with a card on file, without; people not in the app by how we know them'),
+  "peopleListId": zod.string().nullable().describe('For people_list: which brought-in list'),
   "sendAt": zod.string().nullable().describe('When it goes out, or is planned to'),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'missed']),
   "sentAt": zod.string().nullable(),
@@ -1382,7 +1396,8 @@ export const CoachEmailActionResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "openedApp": zod.int().describe('Opened the app within three days'),
-  "trained": zod.int().describe('Logged a workout within three days')
+  "trained": zod.int().describe('Logged a workout within three days'),
+  "joined": zod.int().describe('Wasn\'t in the app, and joined within two weeks')
 }),zod.null()])
 }),
   "people": zod.array(zod.object({
@@ -1394,9 +1409,331 @@ export const CoachEmailActionResponse = zod.object({
   "clicked": zod.boolean(),
   "unsubscribed": zod.boolean(),
   "openedApp": zod.boolean(),
-  "trained": zod.boolean()
+  "trained": zod.boolean(),
+  "joined": zod.boolean()
 }))
 }),zod.null()])
+})
+
+
+/**
+ * @summary Console: everyone we know, in the app or not (decision 0082); head coaches only
+ */
+export const getCoachPeopleQueryFindMax = 80;
+
+export const getCoachPeopleQueryListMax = 40;
+
+export const getCoachPeopleQueryPageMin = 0;
+
+
+
+export const GetCoachPeopleQueryParams = zod.object({
+  "find": zod.coerce.string().max(getCoachPeopleQueryFindMax).optional(),
+  "list": zod.coerce.string().max(getCoachPeopleQueryListMax).optional(),
+  "page": zod.coerce.number().int().min(getCoachPeopleQueryPageMin).optional()
+})
+
+export const GetCoachPeopleResponse = zod.object({
+  "people": zod.array(zod.object({
+  "key": zod.string(),
+  "memberId": zod.string().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "stage": zod.enum(['known', 'signedup', 'nocard', 'trial', 'paying', 'free', 'problem', 'left', 'archived']),
+  "kind": zod.union([zod.literal('trained'),zod.literal('coached'),zod.literal('asked'),zod.literal('client'),zod.literal(null)]).nullable(),
+  "stopped": zod.string().nullable().describe('Why they get no emails from the console; null = they do'),
+  "last": zod.union([zod.object({
+  "what": zod.string(),
+  "at": zod.string()
+}),zod.null()]),
+  "from": zod.string().nullable()
+})),
+  "total": zod.int(),
+  "pageSize": zod.int(),
+  "lists": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "people": zod.int(),
+  "at": zod.string()
+})),
+  "challenges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary Console: one person and their history
+ */
+export const getCoachPersonQueryKeyMax = 120;
+
+
+
+export const GetCoachPersonQueryParams = zod.object({
+  "key": zod.coerce.string().max(getCoachPersonQueryKeyMax)
+})
+
+export const GetCoachPersonResponse = zod.object({
+  "person": zod.object({
+  "key": zod.string(),
+  "memberId": zod.string().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "stage": zod.enum(['known', 'signedup', 'nocard', 'trial', 'paying', 'free', 'problem', 'left', 'archived']),
+  "kind": zod.union([zod.literal('trained'),zod.literal('coached'),zod.literal('asked'),zod.literal('client'),zod.literal(null)]).nullable(),
+  "stopped": zod.string().nullable().describe('Why they get no emails from the console; null = they do'),
+  "last": zod.union([zod.object({
+  "what": zod.string(),
+  "at": zod.string()
+}),zod.null()]),
+  "from": zod.string().nullable()
+}),
+  "history": zod.array(zod.object({
+  "kind": zod.enum(['done', 'email', 'list', 'note']),
+  "what": zod.string(),
+  "at": zod.string(),
+  "noteId": zod.string().nullable(),
+  "by": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Console: add someone by hand, or change someone who is not in the app
+ */
+export const saveCoachPersonBodyNameMax = 80;
+
+export const saveCoachPersonBodyEmailMax = 200;
+
+export const saveCoachPersonBodyPhoneMax = 40;
+
+
+
+export const SaveCoachPersonBody = zod.object({
+  "key": zod.string().optional(),
+  "name": zod.string().max(saveCoachPersonBodyNameMax),
+  "email": zod.string().max(saveCoachPersonBodyEmailMax),
+  "phone": zod.string().max(saveCoachPersonBodyPhoneMax),
+  "lang": zod.enum(['en', 'ru']),
+  "kind": zod.enum(['trained', 'coached', 'asked', 'client'])
+})
+
+export const SaveCoachPersonResponse = zod.object({
+  "person": zod.object({
+  "key": zod.string(),
+  "memberId": zod.string().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "stage": zod.enum(['known', 'signedup', 'nocard', 'trial', 'paying', 'free', 'problem', 'left', 'archived']),
+  "kind": zod.union([zod.literal('trained'),zod.literal('coached'),zod.literal('asked'),zod.literal('client'),zod.literal(null)]).nullable(),
+  "stopped": zod.string().nullable().describe('Why they get no emails from the console; null = they do'),
+  "last": zod.union([zod.object({
+  "what": zod.string(),
+  "at": zod.string()
+}),zod.null()]),
+  "from": zod.string().nullable()
+}),
+  "history": zod.array(zod.object({
+  "kind": zod.enum(['done', 'email', 'list', 'note']),
+  "what": zod.string(),
+  "at": zod.string(),
+  "noteId": zod.string().nullable(),
+  "by": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Console: a note, stop emails, forget someone, or undo a list
+ */
+export const coachPersonActionBodyKeyMax = 120;
+
+export const coachPersonActionBodyNoteMax = 2000;
+
+
+
+export const CoachPersonActionBody = zod.object({
+  "action": zod.enum(['note', 'removeNote', 'stop', 'remove', 'undoList']),
+  "key": zod.string().max(coachPersonActionBodyKeyMax).optional(),
+  "note": zod.string().max(coachPersonActionBodyNoteMax).optional(),
+  "id": zod.string().optional().describe('The note or the list')
+})
+
+export const CoachPersonActionResponse = zod.object({
+  "message": zod.string(),
+  "detail": zod.union([zod.object({
+  "person": zod.object({
+  "key": zod.string(),
+  "memberId": zod.string().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "stage": zod.enum(['known', 'signedup', 'nocard', 'trial', 'paying', 'free', 'problem', 'left', 'archived']),
+  "kind": zod.union([zod.literal('trained'),zod.literal('coached'),zod.literal('asked'),zod.literal('client'),zod.literal(null)]).nullable(),
+  "stopped": zod.string().nullable().describe('Why they get no emails from the console; null = they do'),
+  "last": zod.union([zod.object({
+  "what": zod.string(),
+  "at": zod.string()
+}),zod.null()]),
+  "from": zod.string().nullable()
+}),
+  "history": zod.array(zod.object({
+  "kind": zod.enum(['done', 'email', 'list', 'note']),
+  "what": zod.string(),
+  "at": zod.string(),
+  "noteId": zod.string().nullable(),
+  "by": zod.string().nullable()
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Console: bring in a list; without save it only says what would happen
+ */
+export const importCoachPeopleBodyNameMax = 80;
+
+export const importCoachPeopleBodyPeopleItemEmailMax = 200;
+
+export const importCoachPeopleBodyPeopleItemNameMax = 80;
+
+export const importCoachPeopleBodyPeopleItemPhoneMax = 40;
+
+export const importCoachPeopleBodyPeopleMax = 20000;
+
+export const importCoachPeopleBodyNoItemMax = 200;
+
+export const importCoachPeopleBodyNoMax = 20000;
+
+
+
+export const ImportCoachPeopleBody = zod.object({
+  "name": zod.string().max(importCoachPeopleBodyNameMax),
+  "kind": zod.enum(['trained', 'coached', 'asked', 'client', 'no']).describe('no = these people must never get our emails'),
+  "lang": zod.enum(['en', 'ru']),
+  "people": zod.array(zod.object({
+  "email": zod.string().max(importCoachPeopleBodyPeopleItemEmailMax),
+  "name": zod.string().max(importCoachPeopleBodyPeopleItemNameMax),
+  "phone": zod.string().max(importCoachPeopleBodyPeopleItemPhoneMax)
+})).max(importCoachPeopleBodyPeopleMax),
+  "no": zod.array(zod.string().max(importCoachPeopleBodyNoItemMax)).max(importCoachPeopleBodyNoMax).describe('Addresses the file marks as unsubscribed'),
+  "save": zod.boolean()
+})
+
+export const ImportCoachPeopleResponse = zod.object({
+  "added": zod.int(),
+  "filled": zod.int(),
+  "inApp": zod.int(),
+  "stopped": zod.int(),
+  "dead": zod.int().describe('Their mail domain does not exist'),
+  "no": zod.int(),
+  "listId": zod.string().nullable()
+})
+
+
+/**
+ * @summary Console: who to write to, and why (decision 0082); head coaches only
+ */
+export const GetCoachFollowUpResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "reason": zod.enum(['planned', 'stuck', 'started', 'quiet', 'interested', 'left']),
+  "people": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "why": zod.string(),
+  "stopped": zod.boolean()
+}))
+}))
+})
+
+
+/**
+ * @summary Console: done, later, a day to follow up, or a message to one person
+ */
+export const coachFollowUpActionBodyKeyMax = 120;
+
+export const coachFollowUpActionBodyNoteMax = 300;
+
+export const coachFollowUpActionBodySubjectMax = 200;
+
+export const coachFollowUpActionBodyBodyMax = 5000;
+
+
+
+export const CoachFollowUpActionBody = zod.object({
+  "key": zod.string().max(coachFollowUpActionBodyKeyMax),
+  "action": zod.enum(['done', 'later', 'plan', 'write']),
+  "reason": zod.enum(['planned', 'stuck', 'started', 'quiet', 'interested', 'left']).optional(),
+  "date": zod.string().optional().describe('plan: the day, 2027-01-12'),
+  "note": zod.string().max(coachFollowUpActionBodyNoteMax).optional(),
+  "subject": zod.string().max(coachFollowUpActionBodySubjectMax).optional(),
+  "body": zod.string().max(coachFollowUpActionBodyBodyMax).optional()
+})
+
+export const CoachFollowUpActionResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "reason": zod.enum(['planned', 'stuck', 'started', 'quiet', 'interested', 'left']),
+  "people": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "lang": zod.enum(['en', 'ru']),
+  "why": zod.string(),
+  "stopped": zod.boolean()
+}))
+}))
+})
+
+
+/**
+ * @summary Console: what brought people in, and who stayed (decision 0082); head coaches only
+ */
+export const GetCoachGrowthQueryParams = zod.object({
+  "month": zod.coerce.string().optional().describe('2027-01; left out = all time')
+})
+
+export const GetCoachGrowthResponse = zod.object({
+  "months": zod.array(zod.string()),
+  "totals": zod.object({
+  "source": zod.string(),
+  "joined": zod.int(),
+  "trained": zod.int().describe('Logged at least one workout'),
+  "card": zod.int().describe('Card on file, in the free time'),
+  "paying": zod.int(),
+  "left": zod.int(),
+  "knewUs": zod.int().describe('Were in People before they joined')
+}),
+  "sources": zod.array(zod.object({
+  "source": zod.string(),
+  "joined": zod.int(),
+  "trained": zod.int().describe('Logged at least one workout'),
+  "card": zod.int().describe('Card on file, in the free time'),
+  "paying": zod.int(),
+  "left": zod.int(),
+  "knewUs": zod.int().describe('Were in People before they joined')
+})),
+  "emails": zod.array(zod.object({
+  "id": zod.string(),
+  "subject": zod.string(),
+  "at": zod.string(),
+  "sent": zod.int(),
+  "clicked": zod.int(),
+  "joined": zod.int(),
+  "paying": zod.int(),
+  "outside": zod.boolean().describe('It went to people who weren\'t in the app')
+}))
 })
 
 

@@ -15,4 +15,6 @@ export type CoachEmailResults = {
   openedApp: number;
   /** Logged a workout within three days */
   trained: number;
+  /** Wasn't in the app, and joined within two weeks */
+  joined: number;
 } | null;
