@@ -350,3 +350,8 @@
 .cx .em-view{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;flex:1}
 .cx .em-view .em-subject{padding:12px 20px;border-bottom:1px solid #E7E1D8}
 .cx .em-view iframe{border:0;width:100%;min-height:480px;flex:1;background:#fff;color-scheme:light}
+/* People (decision 0082): a person's history, and the summary of a list. */
+.cx .ppl-h{display:flex;gap:14px;border-top:1px solid var(--line);padding:10px 0}.cx .ppl-h>.note{flex:none;width:86px}
+.cx .ppl-l{border-top:1px solid var(--line);padding:10px 0;flex-wrap:nowrap}
+/* Follow up (decision 0082) */
+.cx .fu-row{border-top:1px solid var(--line);padding:12px 0}.cx .fu-who{flex:1 1 260px;min-width:0}

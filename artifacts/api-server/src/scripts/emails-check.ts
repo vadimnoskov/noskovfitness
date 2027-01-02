@@ -8,11 +8,12 @@
  * It writes test people, so it refuses any database that isn't on this computer or that already has people in it.
  */
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer as tcpServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sql } from '@workspace/fitness-db';
+import { notice, signedText } from '../fitness/ses-notices';
 
 const url = new URL(process.env.DATABASE_URL!);
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('Use an empty test database on this computer.');
@@ -80,10 +81,10 @@ try {
   ok('a member sees nothing', (await call('anna', 'GET', '/coach-emails')).status === 403);
   ok('nor one email', (await call('anna', 'GET', `/coach-emails/one?id=${all.email.id}`)).status === 403);
   ok('nor sends', (await call('anna', 'POST', '/coach-emails/action', { id: all.email.id, action: 'schedule', sendAt: soon(), people: 3 })).status === 403);
-  ok('nor writes', (await call('anna', 'POST', '/coach-emails/save', { series: null, subject: 'x', body: 'y', subjectRu: '', bodyRu: '', list: 'members', challengeId: null, who: 'all', sendAt: null })).status === 403);
+  ok('nor writes', (await call('anna', 'POST', '/coach-emails/save', { series: null, subject: 'x', body: 'y', subjectRu: '', bodyRu: '', list: 'members', challengeId: null, peopleListId: null, who: 'all', sendAt: null })).status === 403);
 
   // ---------- writing and scheduling ----------
-  const draft = { series: null, subject: 'Hello {name}', body: 'Hi {name}!\n\n[[Open]](https://app.noskovfitness.com/app/)\n\n[Blog](https://noskovfitness.com/blog)', subjectRu: '', bodyRu: '', list: 'members', challengeId: null, who: 'all', sendAt: null };
+  const draft = { series: null, subject: 'Hello {name}', body: 'Hi {name}!\n\n[[Open]](https://app.noskovfitness.com/app/)\n\n[Blog](https://noskovfitness.com/blog)', subjectRu: '', bodyRu: '', list: 'members', challengeId: null, peopleListId: null, who: 'all', sendAt: null };
   const mine = (await call('olga', 'POST', '/coach-emails/save', draft)).body;
   ok('all members', names(mine) === 'anna ira lena member', mine);
   const id = mine.email.id as string;
@@ -116,7 +117,7 @@ try {
 
   // ---------- links ----------
   const sends = Object.fromEntries((await sql`SELECT athlete_id, id FROM email_sends`).map((r) => [r.athlete_id, r.id]));
-  const at = `http://127.0.0.1:${s.port}/api/fitness/e`, go = (p: string, method = 'GET', body?: URLSearchParams) => fetch(`${at}${p}`, { method, redirect: 'manual', body });
+  const go = (p: string, method = 'GET', body?: URLSearchParams) => fetch(`http://127.0.0.1:${s.port}/api/fitness/e${p}`, { method, redirect: 'manual', body });
   const click = await go(`/c/${sends.anna}/0`);
   ok('a link leads where it was written, without signing in', click.status === 302 && click.headers.get('location') === 'https://app.noskovfitness.com/app/', click.headers.get('location'));
   ok('a made-up place leads home', (await go(`/c/${sends.anna}/9`)).headers.get('location') === 'https://app.example.test/app/' && (await go('/c/nope/0')).headers.get('location') === 'https://app.example.test/app/');
@@ -133,6 +134,83 @@ try {
   await sql`UPDATE emails SET status = 'scheduled', send_at = now() - interval '7 hours' WHERE id = ${id}`;
   await s.stop(); s = await start();
   ok('seven hours late is not sent', await until(async () => (await open(id)).email.status === 'missed') && mails().length === 4);
+
+  // ---------- people who aren't in the app (decision 0082) ----------
+  ok('a member sees no people', (await call('anna', 'GET', '/coach-people')).status === 403 && (await call('anna', 'POST', '/coach-people/import', {})).status === 403);
+  const file = { name: 'Old gym list', kind: 'trained', lang: 'en', no: ['never@example.test'], save: false, people: [{ email: 'Nora@Example.test', name: 'NORA JONES', phone: '(561) 555-0100' }, { email: 'pete@example.test', name: '', phone: '' }, { email: 'anna@example.test', name: 'Anna', phone: '' }, { email: 'lena@example.test', name: 'Lena', phone: '' }, { email: 'never@example.test', name: 'Never', phone: '' }, { email: 'broken', name: 'x', phone: '' }] };
+  let r = await call('olga', 'POST', '/coach-people/import', file);
+  ok('the summary', r.body.added === 2 && r.body.inApp === 1 && r.body.stopped === 1 && r.body.no === 1 && r.body.listId === null, r);
+  ok('and nothing is saved yet', !(await sql`SELECT 1 FROM contacts`).length && !(await sql`SELECT 1 FROM email_stops WHERE address = 'never@example.test'`).length);
+  r = await call('olga', 'POST', '/coach-people/import', { ...file, save: true }); const listId = r.body.listId as string;
+  ok('saved', r.body.added === 2 && (await sql`SELECT 1 FROM contacts`).length === 2 && (await sql`SELECT 1 FROM email_stops WHERE address = 'never@example.test'`).length === 1, r);
+  r = await call('olga', 'POST', '/coach-people/import', { ...file, name: 'Second', kind: 'asked', save: true, people: [{ email: 'pete@example.test', name: 'Pete Lee', phone: '5615550111' }, { email: 'nora@example.test', name: 'Other', phone: '' }, { email: 'zed@example.test', name: 'Zed', phone: '' }, { email: 'never@example.test', name: 'Never', phone: '' }] }); const second = r.body.listId as string;
+  ok('a second list fills in what was empty, keeps the rest, and can not bring back who said no', r.body.filled === 2 && r.body.added === 1 && (await sql`SELECT 1 FROM contacts WHERE (email = 'pete@example.test' AND name = 'Pete Lee' AND kind = 'trained' AND phone = '+15615550111') OR (email = 'nora@example.test' AND name = 'Nora Jones')`).length === 2, r);
+  r = await call('olga', 'GET', '/coach-people?find=nora'); const nora = r.body.people?.[0];
+  ok('found by name', r.body.total === 1 && nora.stage === 'known' && nora.from === 'Old gym list, Second', r.body);
+  ok('found by phone', (await call('olga', 'GET', '/coach-people?find=555-0111')).body.people?.[0]?.name === 'Pete Lee');
+  ok('everyone: 6 adult members and 3 others, no coach or family', (await call('olga', 'GET', '/coach-people')).body.total === 9, (await call('olga', 'GET', '/coach-people')).body.people?.map((p: any) => `${p.name} ${p.stage}`));
+  ok('by challenge and by list', (await call('olga', 'GET', `/coach-people?list=${c!.id}`)).body.total === 5 && (await call('olga', 'GET', `/coach-people?list=${listId}`)).body.total === 2, (await call('olga', 'GET', `/coach-people?list=${c!.id}`)).body.people);
+  r = await call('olga', 'POST', '/coach-people/save', { name: 'Cleo', email: 'cleo@example.test', phone: '', lang: 'ru', kind: 'client' }); ok('added by hand', r.status === 200, r);
+  ok('not twice', (await call('olga', 'POST', '/coach-people/save', { name: 'C', email: 'CLEO@example.test', phone: '', lang: 'ru', kind: 'client' })).status === 400);
+  ok('a member is not added again', (await call('olga', 'POST', '/coach-people/save', { name: 'C', email: 'anna@example.test', phone: '', lang: 'en', kind: 'asked' })).status === 400);
+  const wide = (await call('olga', 'POST', '/coach-emails/save', { ...draft, list: 'people' })).body;
+  ok("everyone not in the app, without Olga's client", wide.people?.map((p: any) => p.name).join() === 'Nora Jones,Pete Lee,Zed', wide);
+  const lst = (await call('olga', 'POST', '/coach-emails/save', { ...draft, list: 'people_list', peopleListId: listId })).body, lid = lst.email.id;
+  ok('one list', lst.people.length === 2);
+  ok('a member filter makes no sense there', (await call('olga', 'POST', '/coach-emails/save', { ...draft, list: 'people', who: 'card' })).status === 400);
+  await act(lid, 'schedule', { sendAt: new Date(Date.now() + 864e5).toISOString(), people: 2 });
+  ok('a list with a scheduled email is not undone', (await call('olga', 'POST', '/coach-people/action', { action: 'undoList', id: listId })).status === 400);
+  await act(lid, 'unschedule');
+  const before = mails().length;
+  ok('sent to them', (await act(lid, 'schedule', { sendAt: soon(), people: 2 })).status === 200 && await until(async () => (await open(lid)).email.status === 'sent') && mails().length === before + 2 && /trained with us/.test(mails().at(-1)!.text), await open(lid));
+  await sql`UPDATE emails SET status = 'sending' WHERE id = ${lid}`; await s.stop(); s = await start();
+  ok('and nobody twice', await until(async () => (await open(lid)).email.status === 'sent') && mails().length === before + 2);
+  await add('nora'); await sql`UPDATE athletes SET joined_at = now() + interval '1 second' WHERE id = 'nora'`;
+  ok('someone who then joins is counted', (await open(lid)).email.results.joined === 1, (await open(lid)).email.results);
+  r = await call('olga', 'GET', '/coach-people/one?key=a:nora');
+  ok('and is one person, with the history from before', r.body.person?.from === 'Old gym list, Second' && r.body.history.some((h: any) => /^Got/.test(h.what)) && (await call('olga', 'GET', '/coach-people?find=nora')).body.total === 1, r.body);
+  const pete = (await call('olga', 'GET', '/coach-people?find=pete')).body.people[0].key, zed = (await call('olga', 'GET', '/coach-people?find=zed')).body.people[0].key;
+  r = await call('olga', 'POST', '/coach-people/action', { action: 'note', key: pete, note: 'Knee surgery in 2024' }); const note = r.body.detail?.history.find((h: any) => h.kind === 'note');
+  ok('a note', note?.by === 'Olga Test', r.body); ok('removed', !(await call('olga', 'POST', '/coach-people/action', { action: 'removeNote', key: pete, id: note.noteId })).body.detail.history.some((h: any) => h.kind === 'note'));
+  ok('forgotten, and not brought back', (await call('olga', 'POST', '/coach-people/action', { action: 'remove', key: zed })).status === 200 && (await call('olga', 'POST', '/coach-people/import', { ...file, people: [{ email: 'zed@example.test', name: 'Zed', phone: '' }] })).body.stopped === 1);
+  ok('a member is not removed here', (await call('olga', 'POST', '/coach-people/action', { action: 'remove', key: 'a:anna' })).status === 400);
+  ok('undone: who already got an email stays', (await call('olga', 'POST', '/coach-people/action', { action: 'undoList', id: second })).status === 200 && (await call('olga', 'POST', '/coach-people/action', { action: 'undoList', id: listId })).status === 200 && (await sql`SELECT 1 FROM contacts WHERE email = 'pete@example.test'`).length === 1);
+  const orphan = (await call('olga', 'POST', '/coach-emails/save', { ...draft, list: 'people_list', peopleListId: listId })).status; ok('an undone list is nobody', orphan === 400);
+
+  // ---------- follow up and results ----------
+  const fu = async () => Object.fromEntries((await call('olga', 'GET', '/coach-follow-up')).body.groups.map((g: any) => [g.reason, g.people.map((p: any) => p.key).sort().join(' ')])) as Record<string, string>;
+  const on = (key: string, action: string, more: object = {}) => call('olga', 'POST', '/coach-follow-up/action', { key, action, ...more });
+  ok('members see none of it', (await call('anna', 'GET', '/coach-follow-up')).status === 403 && (await call('anna', 'GET', '/coach-results')).status === 403 && (await call('anna', 'POST', '/coach-follow-up/action', { key: 'a:lena', action: 'done', reason: 'stuck' })).status === 403);
+  await sql`INSERT INTO results (athlete_id, date, performed, as_prescribed, score, source, created_at) VALUES ('lena', current_date - 7, '{}', true, '{}', 'app', now() - interval '7 days'), ('anna', current_date, '{}', true, '{}', 'app', now())`;
+  await sql`UPDATE email_sends SET clicked_at = now() WHERE contact_id = ${pete.slice(2)}`;
+  let f = await fu();
+  ok('who to write to, each in one place', f.quiet === 'a:lena' && f.interested === pete && f.left === 'a:ira' && f.stuck === 'a:member a:nomail' && !f.started && !JSON.stringify(f).match(/gone|olga|son|kid|anna/), f);
+  await on('a:lena', 'done', { reason: 'quiet' }); await on(pete, 'later', { reason: 'interested' }); f = await fu(); ok('done and later put them away', !f.quiet && !f.interested, f);
+  await sql`UPDATE follow_ups SET until = now() - interval '1 minute' WHERE contact_id = ${pete.slice(2)}`; ok('later comes back', (await fu()).interested === pete);
+  await on('a:anna', 'plan', { date: '2099-01-01', note: 'Ask about her knee' }); ok('a planned day waits', !(await fu()).planned);
+  await on('a:anna', 'plan', { date: '2020-01-01', note: 'Ask about her knee' }); ok('and then shows', (await fu()).planned === 'a:anna'); ok('a wrong day is refused', (await on('a:anna', 'plan', { date: '2027-13-45' })).status === 400);
+  await on('a:anna', 'done', { reason: 'planned' }); ok('done with it', !(await fu()).planned);
+  const was = mails().length; r = await on(pete, 'write', { reason: 'interested', subject: 'Any questions?', body: 'Hi Pete!\n\nOlga' });
+  await until(async () => mails().length === was + 1);
+  ok('a message to one person', r.status === 200 && mails().length === was + 1 && mails().at(-1)!.to === 'pete@example.test' && !(await fu()).interested && (await call('olga', 'GET', `/coach-people/one?key=${pete}`)).body.history.some((h: any) => /^We wrote/.test(h.what)), [r, mails().at(-1)]);
+  ok('not to someone who said no', (await on('a:member', 'write', { reason: 'stuck', subject: 'x', body: 'y' })).status === 400);
+  r = await call('olga', 'GET', '/coach-results');
+  ok('results: everyone who signed up', r.body.totals?.joined === 7 && r.body.totals.trained === 2 && r.body.totals.card === 1 && r.body.totals.left === 2 && r.body.totals.knewUs === 1, r.body.totals);
+  const went2 = r.body.emails.find((e: any) => e.id === lid); ok('and the email that brought one', went2?.joined === 1 && went2.outside && went2.sent === 2, r.body.emails);
+  ok('by month', (await call('olga', 'GET', '/coach-results?month=2001-01')).body.totals.joined === 0 && (await call('olga', 'GET', '/coach-results?month=x')).status === 400);
+
+  // ---------- Amazon's notices ----------
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), pem = publicKey.export({ type: 'spki', format: 'pem' }) as string;
+  process.env.MARKETING_NOTICES_TOPIC = 'arn:aws:sns:us-east-1:1:ours';
+  const sign = (m: object, more: object = {}) => { const n: any = { Type: 'Notification', MessageId: '1', TopicArn: 'arn:aws:sns:us-east-1:1:ours', Timestamp: 't', SignatureVersion: '2', SigningCertURL: 'https://sns.us-east-1.amazonaws.com/x.pem', Message: JSON.stringify(m), ...more }; n.Signature = createSign('RSA-SHA256').update(signedText(n)).sign(privateKey, 'base64'); return n; };
+  const bounce = sign({ notificationType: 'Bounce', bounce: { bounceType: 'Permanent', bouncedRecipients: [{ emailAddress: 'Pete@Example.test' }] } }), key = async () => pem;
+  const refused = async (n: object, k = key) => notice(JSON.stringify(n), k).then(() => false, () => true);
+  ok('a changed notice is refused', await refused({ ...bounce, Message: '{}' }) && await refused(sign({}, { TopicArn: 'arn:other' })));
+  ok('a certificate from elsewhere is refused', await notice(JSON.stringify({ ...bounce, SigningCertURL: 'https://evil.test/x.pem' })).then(() => false, () => true));
+  ok('the server refuses strangers', (await go('/notices', 'POST', new URLSearchParams({ a: 'b' }))).status >= 400);
+  await notice(JSON.stringify(bounce), key); await notice(JSON.stringify(sign({ notificationType: 'Bounce', bounce: { bounceType: 'Transient', bouncedRecipients: [{ emailAddress: 'full@example.test' }] } })), key);
+  ok('a dead address is never written to again; a full mailbox is', (await sql`SELECT 1 FROM email_stops WHERE address = 'pete@example.test' AND reason = 'bounced'`).length === 1 && !(await sql`SELECT 1 FROM email_stops WHERE address = 'full@example.test'`).length);
+  ok('and shows as not sent', (await open(lid)).email.results.failed === 1, (await open(lid)).email.results);
 
   // ---------- a mail server that refuses ----------
   await s.stop();

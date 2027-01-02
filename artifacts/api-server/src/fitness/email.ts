@@ -50,7 +50,7 @@ export async function sendFromOlga(m: { to: string; subject: string; text: strin
     // Gmail and Yahoo show their own Unsubscribe button with these two.
     headers: m.unsubscribe ? { 'List-Unsubscribe': `<${m.unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined };
   if (bulkReady()) {
-    bulk ??= nodemailer.createTransport({ host: env.MARKETING_SMTP_HOST!, port: 465, secure: true, auth: { user: env.MARKETING_SMTP_USER!, pass: env.MARKETING_SMTP_PASS! } });
+    bulk ??= nodemailer.createTransport({ pool: true, maxConnections: 1, host: env.MARKETING_SMTP_HOST!, port: 465, secure: true, auth: { user: env.MARKETING_SMTP_USER!, pass: env.MARKETING_SMTP_PASS! } });
     await bulk.sendMail(mail);
     return;
   }

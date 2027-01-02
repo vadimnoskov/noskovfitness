@@ -7,6 +7,7 @@
  */
 import type { CoachEmail } from './coachEmail';
 import type { CoachEmailsChallengesItem } from './coachEmailsChallengesItem';
+import type { CoachEmailsPeopleListsItem } from './coachEmailsPeopleListsItem';
 
 export interface CoachEmails {
   canSend: boolean;
@@ -18,5 +19,6 @@ export interface CoachEmails {
   mailboxMax: number | null;
   unsubscribed: number;
   challenges: CoachEmailsChallengesItem[];
+  peopleLists: CoachEmailsPeopleListsItem[];
   emails: CoachEmail[];
 }

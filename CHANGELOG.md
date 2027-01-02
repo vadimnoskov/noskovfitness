@@ -6,6 +6,13 @@ The engine and web app history before December 14, 2026 is in [docs/MANUAL.md §
 
 ## Unreleased
 
+### People, Follow up and Results (decision 0082)
+
+- People: everyone we know, in the app or not, with search, notes and what happened. Bring in a list from GoHighLevel, gym software or a spreadsheet (CSV), see a summary first, and undo it if it was wrong.
+- Follow up: who to write to today and why, with a draft in their language. They leave the list by themselves once they get in, train or join.
+- Results: where people came from, how many trained, added a card, pay or left, and what each email brought.
+- Emails can now go to people who aren't in the app. Dead addresses and spam complaints are taken out by themselves once Amazon is connected.
+
 ### Emails from the console (decision 0081)
 
 - Console, new group Grow, Emails: write an email in English and Russian, choose the list and the time, see it as people will, send yourself a test, then schedule it. Afterwards: who got it, clicked, opened the app and trained.

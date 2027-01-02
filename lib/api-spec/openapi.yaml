@@ -941,6 +941,122 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CoachEmailDone" }
+  /fitness/coach-people:
+    get:
+      operationId: getCoachPeople
+      tags: [fitness]
+      summary: "Console: everyone we know, in the app or not (decision 0082); head coaches only"
+      parameters:
+        - { name: find, in: query, required: false, schema: { type: string, maxLength: 80 } }
+        - { name: list, in: query, required: false, schema: { type: string, maxLength: 40 } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPeople" }
+  /fitness/coach-people/one:
+    get:
+      operationId: getCoachPerson
+      tags: [fitness]
+      summary: "Console: one person and their history"
+      parameters:
+        - { name: key, in: query, required: true, schema: { type: string, maxLength: 120 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPersonDetail" }
+  /fitness/coach-people/save:
+    post:
+      operationId: saveCoachPerson
+      tags: [fitness]
+      summary: "Console: add someone by hand, or change someone who is not in the app"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveCoachPersonInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPersonDetail" }
+  /fitness/coach-people/action:
+    post:
+      operationId: coachPersonAction
+      tags: [fitness]
+      summary: "Console: a note, stop emails, forget someone, or undo a list"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachPersonActionInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPersonDone" }
+  /fitness/coach-people/import:
+    post:
+      operationId: importCoachPeople
+      tags: [fitness]
+      summary: "Console: bring in a list; without save it only says what would happen"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportCoachPeopleInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachPeopleImport" }
+  /fitness/coach-follow-up:
+    get:
+      operationId: getCoachFollowUp
+      tags: [fitness]
+      summary: "Console: who to write to, and why (decision 0082); head coaches only"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachFollowUp" }
+  /fitness/coach-follow-up/action:
+    post:
+      operationId: coachFollowUpAction
+      tags: [fitness]
+      summary: "Console: done, later, a day to follow up, or a message to one person"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CoachFollowUpActionInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachFollowUp" }
+  /fitness/coach-results:
+    get:
+      operationId: getCoachGrowth
+      tags: [fitness]
+      summary: "Console: what brought people in, and who stayed (decision 0082); head coaches only"
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, description: "2027-01; left out = all time" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachGrowth" }
   /fitness/app/activity:
     post:
       operationId: sendAppActivity
@@ -3901,7 +4017,7 @@ components:
         action: { type: string, enum: [write, discard] }
     CoachEmails:
       type: object
-      required: [canSend, from, mailboxMax, unsubscribed, challenges, emails]
+      required: [canSend, from, mailboxMax, unsubscribed, challenges, peopleLists, emails]
       properties:
         canSend: { type: boolean }
         from: { type: string }
@@ -3910,10 +4026,11 @@ components:
         challenges:
           type: array
           items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }
+        peopleLists: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
         emails: { type: array, items: { $ref: "#/components/schemas/CoachEmail" } }
     CoachEmail:
       type: object
-      required: [id, series, subject, body, subjectRu, bodyRu, list, challengeId, who, sendAt, status, sentAt, people, results]
+      required: [id, series, subject, body, subjectRu, bodyRu, list, challengeId, peopleListId, who, sendAt, status, sentAt, people, results]
       properties:
         id: { type: string }
         series: { type: [string, "null"], maxLength: 80 }
@@ -3921,9 +4038,10 @@ components:
         body: { type: string, maxLength: 20000 }
         subjectRu: { type: string, maxLength: 200 }
         bodyRu: { type: string, maxLength: 20000 }
-        list: { type: string, enum: [members, challenge] }
+        list: { type: string, enum: [members, challenge, people, people_list] }
         challengeId: { type: [string, "null"] }
-        who: { type: string, enum: [all, in, out, card, nocard], description: "Everyone, people who have been in the app, who haven't, with a card on file, without" }
+        who: { type: string, enum: [all, in, out, card, nocard, trained, coached, asked, client], description: "Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them" }
+        peopleListId: { type: [string, "null"], description: "For people_list: which brought-in list" }
         sendAt: { type: [string, "null"], description: "When it goes out, or is planned to" }
         status: { type: string, enum: [draft, scheduled, sending, sent, missed] }
         sentAt: { type: [string, "null"] }
@@ -3931,7 +4049,7 @@ components:
         results:
           oneOf:
             - type: object
-              required: [sent, failed, clicked, unsubscribed, openedApp, trained]
+              required: [sent, failed, clicked, unsubscribed, openedApp, trained, joined]
               properties:
                 sent: { type: integer }
                 failed: { type: integer }
@@ -3939,6 +4057,7 @@ components:
                 unsubscribed: { type: integer }
                 openedApp: { type: integer, description: "Opened the app within three days" }
                 trained: { type: integer, description: "Logged a workout within three days" }
+                joined: { type: integer, description: "Wasn't in the app, and joined within two weeks" }
             - type: "null"
     CoachEmailDetail:
       type: object
@@ -3949,7 +4068,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, lang, status, problem, clicked, unsubscribed, openedApp, trained]
+            required: [id, name, lang, status, problem, clicked, unsubscribed, openedApp, trained, joined]
             properties:
               id: { type: string }
               name: { type: string }
@@ -3960,9 +4079,10 @@ components:
               unsubscribed: { type: boolean }
               openedApp: { type: boolean }
               trained: { type: boolean }
+              joined: { type: boolean }
     SaveCoachEmailInput:
       type: object
-      required: [series, subject, body, subjectRu, bodyRu, list, challengeId, who, sendAt]
+      required: [series, subject, body, subjectRu, bodyRu, list, challengeId, peopleListId, who, sendAt]
       properties:
         id: { type: string }
         series: { type: [string, "null"], maxLength: 80 }
@@ -3970,9 +4090,10 @@ components:
         body: { type: string, maxLength: 20000 }
         subjectRu: { type: string, maxLength: 200 }
         bodyRu: { type: string, maxLength: 20000 }
-        list: { type: string, enum: [members, challenge] }
+        list: { type: string, enum: [members, challenge, people, people_list] }
         challengeId: { type: [string, "null"] }
-        who: { type: string, enum: [all, in, out, card, nocard], description: "Everyone, people who have been in the app, who haven't, with a card on file, without" }
+        who: { type: string, enum: [all, in, out, card, nocard, trained, coached, asked, client], description: "Everyone; members who have been in the app, who haven't, with a card on file, without; people not in the app by how we know them" }
+        peopleListId: { type: [string, "null"], description: "For people_list: which brought-in list" }
         sendAt: { type: [string, "null"], description: "When it goes out, or is planned to" }
     CoachEmailActionInput:
       type: object
@@ -3993,6 +4114,138 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/CoachEmailDetail" }
             - type: "null"
+    CoachPerson:
+      type: object
+      required: [key, memberId, name, email, phone, lang, stage, kind, stopped, last, from]
+      properties:
+        key: { type: string }
+        memberId: { type: [string, "null"] }
+        name: { type: string }
+        email: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        lang: { type: string, enum: [en, ru] }
+        stage: { type: string, enum: [known, signedup, nocard, trial, paying, free, problem, left, archived] }
+        kind: { type: [string, "null"], enum: [trained, coached, asked, client, null] }
+        stopped: { type: [string, "null"], description: "Why they get no emails from the console; null = they do" }
+        last:
+          oneOf:
+            - { type: object, required: [what, at], properties: { what: { type: string }, at: { type: string } } }
+            - type: "null"
+        from: { type: [string, "null"] }
+    CoachPeople:
+      type: object
+      required: [people, total, pageSize, lists, challenges]
+      properties:
+        people: { type: array, items: { $ref: "#/components/schemas/CoachPerson" } }
+        total: { type: integer }
+        pageSize: { type: integer }
+        lists: { type: array, items: { type: object, required: [id, name, people, at], properties: { id: { type: string }, name: { type: string }, people: { type: integer }, at: { type: string } } } }
+        challenges: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }
+    CoachPersonDetail:
+      type: object
+      required: [person, history]
+      properties:
+        person: { $ref: "#/components/schemas/CoachPerson" }
+        history:
+          type: array
+          items: { type: object, required: [kind, what, at, noteId, by], properties: { kind: { type: string, enum: [done, email, list, note] }, what: { type: string }, at: { type: string }, noteId: { type: [string, "null"] }, by: { type: [string, "null"] } } }
+    SaveCoachPersonInput:
+      type: object
+      required: [name, email, phone, lang, kind]
+      properties:
+        key: { type: string }
+        name: { type: string, maxLength: 80 }
+        email: { type: string, maxLength: 200 }
+        phone: { type: string, maxLength: 40 }
+        lang: { type: string, enum: [en, ru] }
+        kind: { type: string, enum: [trained, coached, asked, client] }
+    CoachPersonActionInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [note, removeNote, stop, remove, undoList] }
+        key: { type: string, maxLength: 120 }
+        note: { type: string, maxLength: 2000 }
+        id: { type: string, description: "The note or the list" }
+    CoachPersonDone:
+      type: object
+      required: [message, detail]
+      properties:
+        message: { type: string }
+        detail:
+          oneOf:
+            - { $ref: "#/components/schemas/CoachPersonDetail" }
+            - type: "null"
+    ImportCoachPeopleInput:
+      type: object
+      required: [name, kind, lang, people, "no", save]
+      properties:
+        name: { type: string, maxLength: 80 }
+        kind: { type: string, enum: [trained, coached, asked, client, "no"], description: "no = these people must never get our emails" }
+        lang: { type: string, enum: [en, ru] }
+        people:
+          type: array
+          maxItems: 20000
+          items: { type: object, required: [email, name, phone], properties: { email: { type: string, maxLength: 200 }, name: { type: string, maxLength: 80 }, phone: { type: string, maxLength: 40 } } }
+        "no": { type: array, maxItems: 20000, items: { type: string, maxLength: 200 }, description: "Addresses the file marks as unsubscribed" }
+        save: { type: boolean }
+    CoachPeopleImport:
+      type: object
+      required: [added, filled, inApp, stopped, dead, "no", listId]
+      properties:
+        added: { type: integer }
+        filled: { type: integer }
+        inApp: { type: integer }
+        stopped: { type: integer }
+        dead: { type: integer, description: "Their mail domain does not exist" }
+        "no": { type: integer }
+        listId: { type: [string, "null"] }
+    CoachFollowUp:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required: [reason, people]
+            properties:
+              reason: { type: string, enum: [planned, stuck, started, quiet, interested, left] }
+              people:
+                type: array
+                items: { type: object, required: [key, name, email, phone, lang, why, stopped], properties: { key: { type: string }, name: { type: string }, email: { type: [string, "null"] }, phone: { type: [string, "null"] }, lang: { type: string, enum: [en, ru] }, why: { type: string }, stopped: { type: boolean } } }
+    CoachFollowUpActionInput:
+      type: object
+      required: [key, action]
+      properties:
+        key: { type: string, maxLength: 120 }
+        action: { type: string, enum: [done, later, plan, write] }
+        reason: { type: string, enum: [planned, stuck, started, quiet, interested, left] }
+        date: { type: string, description: "plan: the day, 2027-01-12" }
+        note: { type: string, maxLength: 300 }
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 5000 }
+    CoachGrowth:
+      type: object
+      required: [months, totals, sources, emails]
+      properties:
+        months: { type: array, items: { type: string } }
+        totals: { $ref: "#/components/schemas/CoachGrowthRow" }
+        sources: { type: array, items: { $ref: "#/components/schemas/CoachGrowthRow" } }
+        emails:
+          type: array
+          items: { type: object, required: [id, subject, at, sent, clicked, joined, paying, outside], properties: { id: { type: string }, subject: { type: string }, at: { type: string }, sent: { type: integer }, clicked: { type: integer }, joined: { type: integer }, paying: { type: integer }, outside: { type: boolean, description: "It went to people who weren't in the app" } } }
+    CoachGrowthRow:
+      type: object
+      required: [source, joined, trained, card, paying, left, knewUs]
+      properties:
+        source: { type: string }
+        joined: { type: integer }
+        trained: { type: integer, description: "Logged at least one workout" }
+        card: { type: integer, description: "Card on file, in the free time" }
+        paying: { type: integer }
+        left: { type: integer }
+        knewUs: { type: integer, description: "Were in People before they joined" }
     CoachAppUse:
       type: object
       required: [since, members, lost]

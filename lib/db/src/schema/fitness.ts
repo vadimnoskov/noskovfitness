@@ -733,9 +733,11 @@ export const emails = pgTable('emails', {
   subject: text('subject').notNull().default(''), body: text('body').notNull().default(''),
   /** For people who use the app in Russian; empty = they get the English one. */
   subjectRu: text('subject_ru').notNull().default(''), bodyRu: text('body_ru').notNull().default(''),
-  /** The list: 'members' (everyone in the app) or 'challenge', and which of them. A deleted challenge leaves nobody, never everybody. */
+  /** The list: 'members' (everyone in the app), 'challenge' and which, 'people' (everyone we know who isn't in the app) or 'people_list' and which. A deleted challenge leaves nobody, never everybody. */
   list: text('list').notNull().default('challenge'),
   challengeId: uuid('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
+  /** For the list 'people_list' (decision 0082): which brought-in list. Undone = nobody. */
+  peopleListId: uuid('people_list_id').references(() => contactLists.id, { onDelete: 'set null' }),
   who: text('who').notNull().default('all'),
   sendAt: timestamp('send_at', { withTimezone: true }),
   /** draft → scheduled → sending → sent. Missed = the server wasn't awake in time; nothing went out. */
@@ -744,22 +746,65 @@ export const emails = pgTable('emails', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   startedAt: timestamp('started_at', { withTimezone: true }), sentAt: timestamp('sent_at', { withTimezone: true }),
 }, (t) => [index('emails_status_idx').on(t.status, t.sendAt),
-  check('emails_list_check', sql`${t.list} IN ('members','challenge')`), check('emails_who_check', sql`${t.who} IN ('all','in','out','card','nocard')`), check('emails_status_check', sql`${t.status} IN ('draft','scheduled','sending','sent','missed')`)]);
+  check('emails_lists_check', sql`${t.list} IN ('members','challenge','people','people_list')`), check('emails_people_check', sql`${t.who} IN ('all','in','out','card','nocard','trained','coached','asked','client')`), check('emails_status_check', sql`${t.status} IN ('draft','scheduled','sending','sent','missed')`)]);
 
 /** One row per person per email, written before it goes out, so nobody can get the same one twice. Its id is in their links. */
 export const emailSends = pgTable('email_sends', {
   id: uuid('id').primaryKey().defaultRandom(),
   emailId: uuid('email_id').notNull().references(() => emails.id, { onDelete: 'cascade' }),
-  athleteId: text('athlete_id').notNull().references(() => athletes.id, { onDelete: 'cascade' }),
+  /** One of the two: a member, or someone who isn't in the app. */
+  athleteId: text('athlete_id').references(() => athletes.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'cascade' }),
   address: text('address').notNull(), language: text('language').notNull(),
   /** sending → sent or failed (tried three times at most). */
   status: text('status').notNull().default('sending'), tries: integer('tries').notNull().default(1), problem: text('problem'),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(), clickedAt: timestamp('clicked_at', { withTimezone: true }),
   unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
-}, (t) => [unique('email_sends_once').on(t.emailId, t.athleteId), index('email_sends_athlete_idx').on(t.athleteId)]);
+}, (t) => [unique('email_sends_once').on(t.emailId, t.athleteId), unique('email_sends_once_contact').on(t.emailId, t.contactId), index('email_sends_address_idx').on(t.address), index('email_sends_athlete_idx').on(t.athleteId)]);
 
 /** Addresses we never write to again with these emails. Kept when an account is deleted, so a new one stays left out. */
 export const emailStops = pgTable('email_stops', {
   address: text('address').primaryKey(), reason: text('reason').notNull().default('unsubscribed'),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** A list someone brought in (decision 0082), so it can be written to, or undone. */
+export const contactLists = pgTable('contact_lists', {
+  id: uuid('id').primaryKey().defaultRandom(), name: text('name').notNull(), kind: text('kind').notNull(),
+  addedBy: text('added_by'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+/**
+ * People we know who may not be in the app: from old lists, or added by hand. The same email is the same person, so once
+ * they join, the member is who the console shows and this row only says where we knew them from.
+ */
+export const contacts = pgTable('contacts', {
+  id: uuid('id').primaryKey().defaultRandom(), name: text('name').notNull().default(''),
+  /** Lowercase. Null = we only have a phone number. */
+  email: text('email'), phone: text('phone'), language: text('language').notNull().default('en'),
+  /** How we know them: trained with us, coached online before, asked about it, or Olga's client now (left out of emails to everyone). */
+  kind: text('kind').notNull(),
+  firstListId: uuid('first_list_id').references(() => contactLists.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [unique('contacts_email_key').on(t.email), check('contacts_kind_check', sql`${t.kind} IN ('trained','coached','asked','client')`)]);
+export const contactListPeople = pgTable('contact_list_people', {
+  listId: uuid('list_id').notNull().references(() => contactLists.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').notNull().references(() => contacts.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.listId, t.contactId] }), index('contact_list_people_contact_idx').on(t.contactId)]);
+/** What a coach wrote down about someone in People. */
+export const peopleNotes = pgTable('people_notes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').references(() => athletes.id, { onDelete: 'cascade' }), contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'cascade' }),
+  /** 'note', or 'sent' for a message a coach wrote to them from Follow up. */
+  kind: text('kind').notNull().default('note'),
+  body: text('body').notNull(), writtenBy: text('written_by'), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('people_notes_athlete_idx').on(t.athleteId), index('people_notes_contact_idx').on(t.contactId)]);
+/**
+ * Follow up (decision 0082): who to write to works itself out; this only keeps what a coach decided about it. For a reason
+ * the app found ('stuck', 'quiet', …) it hides them until then; 'planned' is a day the coach chose, and shows them from then.
+ */
+export const followUps = pgTable('follow_ups', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  athleteId: text('athlete_id').references(() => athletes.id, { onDelete: 'cascade' }), contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'cascade' }),
+  reason: text('reason').notNull(), until: timestamp('until', { withTimezone: true }).notNull(), note: text('note'),
+  setBy: text('set_by'), at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [unique('follow_ups_athlete').on(t.athleteId, t.reason), unique('follow_ups_contact').on(t.contactId, t.reason)]);
