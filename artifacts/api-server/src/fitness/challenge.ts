@@ -19,6 +19,23 @@ const COLS = sql`id, name, starts::text AS starts, ends::text AS ends, week_star
 const DAY = 86400000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / DAY);
 const todayIso = () => new Date().toISOString().slice(0, 10);
+/**
+ * The weeks that count (decision 0080). A short last week, with fewer days than the weekly goal (the January
+ * challenge's finale on Sunday, January 31), joins the week before it: that day can make up a missed workout, the
+ * phone keeps four rows of dots, and the count never passes the goal.
+ */
+function countWeeks(c: Row): string[] {
+  const all = challengeWeeks(c);
+  return all.length > 1 && daysBetween(all[all.length - 1]!, c.ends) + 1 < c.per_week ? all.slice(0, -1) : all;
+}
+/** The counting week (index into countWeeks) holding a date inside the challenge, or -1. */
+function weekIndex(c: Row, weeks: string[], date: string): number {
+  if (date < c.starts || date > c.ends || !weeks.length) return -1;
+  const i = weeks.indexOf(challengeWeekStart(date, c.week_start));
+  return i < 0 ? weeks.length - 1 : i; // not found = the short last week, folded into the one before
+}
+/** The last day of a counting week: the folded last week runs to the challenge's last day. */
+const weekEnd = (c: Row, weeks: string[], i: number) => { const e = addDaysIso(weeks[i]!, 6); return i === weeks.length - 1 && c.ends > e ? c.ends : e; };
 const statusOf = (c: Row, date: string) => (date < c.starts ? 'upcoming' : date > c.ends ? 'over' : 'on') as 'upcoming' | 'on' | 'over';
 
 export async function challengeById(id: string): Promise<Row | undefined> {
@@ -71,16 +88,17 @@ export async function enroll(athleteId: string, challengeId: string, tx: typeof 
 /** Days with a logged result per person per challenge week (week index from 0), from the challenge's first day to its last. */
 async function weekCounts(c: Row, athleteIds: string[]): Promise<Map<string, number[]>> {
   const first = challengeWeekStart(c.starts, c.week_start);
-  const n = challengeWeeks(c).length;
+  const n = countWeeks(c).length;
   const out = new Map(athleteIds.map((id) => [id, Array.from({ length: n }, () => 0)]));
   if (!athleteIds.length) return out;
   // A day with a logged result is one workout (a test and its part B the same day count once).
   const rows = await sql`SELECT athlete_id, ((date - ${first}::date) / 7)::int AS w, count(DISTINCT date)::int AS n FROM results
     WHERE athlete_id = ANY(${athleteIds}) AND date BETWEEN ${c.starts} AND ${c.ends} GROUP BY 1, 2`;
-  for (const r of rows) { const a = out.get(r.athlete_id as string); if (a && (r.w as number) < n) a[r.w as number] = r.n as number; }
+  // A day in the short last week (decision 0080) adds to the week before it.
+  for (const r of rows) { const a = out.get(r.athlete_id as string); if (a && n) a[Math.min(r.w as number, n - 1)]! += r.n as number; }
   return out;
 }
-const counted = (c: Row, weeks: number[]) => weeks.reduce((s, n) => s + Math.min(n, c.per_week), 0);
+const counted = (c: Row, weeks: number[]) => Math.min(c.goal, weeks.reduce((s, n) => s + Math.min(n, c.per_week), 0));
 
 const titleOf = (r: Record<string, any>) => workoutTitle({ name: r.name ?? undefined, structure: r.structure, movements: r.movements, benchmark: r.benchmark ?? undefined } as Workout);
 
@@ -107,15 +125,15 @@ export const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDa
 export async function appChallenge(athleteId: string, date: string, lang: 'en' | 'ru' = 'en', now = personToday(undefined)) {
   const c = await challengeOf(athleteId, date);
   if (!c) return null;
-  const weeksAll = challengeWeeks(c);
+  const weeksAll = countWeeks(c);
   const counts = (await weekCounts(c, [athleteId])).get(athleteId)!;
   const status = statusOf(c, date);
-  const thisWeek = status === 'on' ? challengeWeekStart(date, c.week_start) : null;
-  const wi = thisWeek ? weeksAll.indexOf(thisWeek) : -1;
+  const wi = status === 'on' ? weekIndex(c, weeksAll, date) : -1;
+  const thisWeek = wi >= 0 ? weeksAll[wi]! : null;
   let week: { dayId: string; workoutId: string; title: string; slot: 'sunday' | 'home'; date: string; done: boolean }[] = [];
   if (thisWeek && c.group_id) {
-    await syncChallengeProgram(c.group_id, thisWeek, addDaysIso(thisWeek, 6));
-    const end = addDaysIso(thisWeek, 6);
+    const end = weekEnd(c, weeksAll, wi);
+    await syncChallengeProgram(c.group_id, thisWeek, end);
     const [days, logged] = await Promise.all([
       sql`SELECT d.id, d.date::text AS date, d.origin, w.id AS wid, w.name, w.structure, w.movements, w.benchmark
         FROM program_days d JOIN workouts w ON w.id = d.main_workout_id
@@ -164,7 +182,7 @@ export async function afterLog(athleteId: string, resultDate: string) {
   const c = await challengeOf(athleteId, resultDate);
   if (!c || resultDate < c.starts || resultDate > c.ends) return c ? { count: counted(c, (await weekCounts(c, [athleteId])).get(athleteId)!), goal: c.goal, weekDone: false, counted: false } : null;
   const counts = (await weekCounts(c, [athleteId])).get(athleteId)!;
-  const wi = challengeWeeks(c).indexOf(challengeWeekStart(resultDate, c.week_start));
+  const wi = weekIndex(c, countWeeks(c), resultDate);
   const n = counts[wi] ?? 0;
   // Counted when it is the day's first result and the week wasn't full yet.
   const [same] = await sql`SELECT count(*)::int AS n FROM results WHERE athlete_id = ${athleteId} AND date = ${resultDate}`;
@@ -237,7 +255,7 @@ export async function list() {
 export async function detail(id: string, base: string) {
   const c = await challengeById(id);
   if (!c) throw new InputError('Challenge not found.', 404);
-  const weeks = challengeWeeks(c);
+  const weeks = countWeeks(c);
   const [inv, group, people, pod, program, source, picks] = await Promise.all([
     sql`SELECT code, uses FROM invites WHERE challenge_id = ${id} AND kind = 'coach' AND NOT no_card AND NOT disabled ORDER BY created_at LIMIT 1`,
     groupLink(id, base),
@@ -251,12 +269,12 @@ export async function detail(id: string, base: string) {
   const counts = await weekCounts(c, people.map((p) => p.id as string));
   const pickBy = new Map(picks.map((p) => [p.w as string, { sundayFrom: p.f as string | null }]));
   const weekRows = [];
-  for (const w of weeks) {
+  for (const [wi, w] of weeks.entries()) {
     const days = c.source_group_id ? await sourceWeek(c.source_group_id, GROUP_ID, w) : [];
     const chosen = weekPicks(days, pickBy.get(w));
     const titles = new Map((days.length ? await sql`SELECT id, name, structure, movements, benchmark FROM workouts WHERE id = ANY(${days.map((d) => d.workoutId)})` : []).map((r) => [r.id as string, titleOf(r)]));
     weekRows.push({
-      start: w, end: addDaysIso(w, 6),
+      start: w, end: weekEnd(c, weeks, wi),
       options: byDate(days).map((g) => ({ date: g.date, seq: 1, title: g.days.map((d) => titles.get(d.workoutId) ?? 'Workout').join(' + '), status: g.days[0]!.status,
         slot: (chosen.find((p) => p.date.date === g.date)?.slot ?? null) as 'sunday' | 'home' | null })),
       picked: pickBy.has(w),
@@ -338,7 +356,7 @@ export async function setPhoto(id: string, photo: string | null): Promise<{ ok: 
 export async function setSunday(id: string, weekStart: string, from: string | null, seq = 1) {
   const c = await challengeById(id);
   if (!c) throw new InputError('Challenge not found.', 404);
-  if (!challengeWeeks(c).includes(weekStart)) throw new InputError('Choose a challenge week.');
+  if (!countWeeks(c).includes(weekStart)) throw new InputError('Choose a challenge week.');
   if (from === null) await sql`DELETE FROM challenge_weeks WHERE challenge_id = ${id} AND week_start = ${weekStart}`;
   else await sql`INSERT INTO challenge_weeks (challenge_id, week_start, sunday_from, sunday_seq) VALUES (${id}, ${weekStart}, ${from}, ${seq})
     ON CONFLICT (challenge_id, week_start) DO UPDATE SET sunday_from = EXCLUDED.sunday_from, sunday_seq = EXCLUDED.sunday_seq`;

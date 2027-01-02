@@ -42,6 +42,7 @@ What's left, in plain words. Updated in every PR. Decisions live in [decisions/]
 - **Owner emails:** add Replit Secret `NOTIFY_EMAIL` = vadim@noskovfitness.com and republish (sign-ups, cards on file, cancellations).
 - **Challenge program (decision 0047)**, after PR publish: mark park people in Members → "Sunday park" (or they turn it on in Profile); write each Sunday's park workout with "+ Add" on a Sunday of the challenge program (Program, choose the challenge); for testing make a separate "Test challenge" (New challenge) and add test people; remove test people from the January challenge before Olga shares the link.
 
+- **Challenge finale on January 31 (decision 0080)**, after this PR is published: Console → Challenges → January challenge → Edit → Last day: January 31 → Save. Keep "Billing starts on" at February 1. Write the January 31 park workout (repeat of January 3) with "+ Add" on that Sunday of the challenge program.
 - **January challenge setup** (after the challenge PR is published):
   - Console → Challenges → New challenge (the defaults are the January settings).
   - Plan the family's weeks through Jan 30, so the "Sunday + 2" weeks fill in.
