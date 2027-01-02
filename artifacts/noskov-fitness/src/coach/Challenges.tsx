@@ -249,13 +249,13 @@ function ChallengeForm({ current, onClose, onSaved }: { current: CoachChallenge 
         <label className="f">Name<input className="in" value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
         <div className="row">
           <label className="f">First day (a Sunday)<input className="in" type="date" value={f.starts} onChange={(e) => set('starts', e.target.value)} /></label>
-          <label className="f">Last day (a Saturday)<input className="in" type="date" value={f.ends} onChange={(e) => set('ends', e.target.value)} /></label>
+          <label className="f">Last day (a Saturday, or a finale Sunday)<input className="in" type="date" value={f.ends} onChange={(e) => set('ends', e.target.value)} /></label>
         </div>
         <div className="row">
           <label className="f">Workouts a week<input className="in" type="number" min={1} max={7} value={f.perWeek} onChange={(e) => { const n = Number(e.target.value); setF((x) => ({ ...x, perWeek: n, goal: n * weeks })); }} /></label>
           <label className="f">Goal<input className="in" type="number" min={1} max={200} value={f.goal} onChange={(e) => set('goal', Number(e.target.value))} /></label>
         </div>
-        <p className="note">Weeks run Sunday to Saturday. {weeks} week{weeks === 1 ? '' : 's'}. What counts: workouts the member logs (any days).</p>
+        <p className="note">Weeks run Sunday to Saturday. {weeks} week{weeks === 1 ? '' : 's'}. What counts: workouts the member logs (any days). A finale Sunday after the last Saturday counts as part of the last week, so it can make up a missed workout; the total never passes the goal.</p>
         <label className="f">Reward (English)<input className="in" value={f.reward ?? ''} onChange={(e) => set('reward', e.target.value)} /></label>
         <label className="f">Reward (Russian)<input className="in" value={f.rewardRu ?? ''} onChange={(e) => set('rewardRu', e.target.value)} /></label>
         <label className="f">Billing starts on (free until the day before; card at sign-up)<input className="in" type="date" value={f.trialUntil ?? ''} onChange={(e) => set('trialUntil', e.target.value || null)} /></label>
