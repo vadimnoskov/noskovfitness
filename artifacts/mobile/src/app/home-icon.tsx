@@ -82,6 +82,12 @@ export default function AppIcon() {
           </Pressable>
         </View>
         {inApp ? <Text style={{ fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{t("You're inside {app} now. The app can't be added from here.", { app: inAppName(ua) ?? t('another app') })}</Text> : null}
+        {!phone ? (
+          <View style={{ gap: 4, marginBottom: 4 }}>
+            <Text style={{ fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: c.ink }}>{t("You're on a computer now. Do this on your phone: open this address there.")}</Text>
+            <Text selectable style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: c.ink }}>{link().replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</Text>
+          </View>
+        ) : null}
         {oneTap ? (
           <View style={{ gap: 8, marginBottom: 4 }}>
             <Button title={t('Add it now')} onPress={() => void install().then(setAdded).catch(() => undefined)} />

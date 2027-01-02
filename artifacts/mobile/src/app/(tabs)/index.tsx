@@ -5,7 +5,7 @@ import { useLive, cached, forgetLike, remember } from '@/lib/live';
 import { useInvitePrompt } from '@/lib/invite-prompt';
 import { LastNameCard } from '@/components/name-card';
 import { InviteCard } from '@/components/invite-card';
-import { IconBanner } from '@/components/icon-banner';
+import { IconBanner, useIconBanner } from '@/components/icon-banner';
 import { KeepGoingCard } from '@/components/keep-going-card';
 import { FoodOfferCard } from '@/components/journal/group';
 import { ChallengeCard, WeekDoneCard } from '@/components/challenge';
@@ -62,6 +62,8 @@ function Today() {
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [invitePrompt, dismissInvite] = useInvitePrompt();
+  // One ask at a time: the invite and Food cards wait until the app was opened from the icon (decision 0083).
+  const askIcon = useIconBanner();
   // After saving a result, open the day it was saved on: a workout done today shows on today (decision 0078).
   useFocusEffect(useCallback(() => { const d = takeSavedOn(); if (d) setDate(d); }, []));
   // The challenge (decision 0039): on a rest day during the challenge, today offers the next challenge workout. A day with
@@ -113,7 +115,7 @@ function Today() {
 
   return (
     <Screen busy={loading && !cached(`today:${date}`)} onRefresh={load}>
-      <IconBanner />
+      {askIcon ? <IconBanner /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Small style={{ fontSize: 14 }}>{longDate(date, locale)}</Small>
@@ -125,11 +127,11 @@ function Today() {
         </Pressable>
       </View>
 
-      {invitePrompt && !me?.user.isCoach ? <InviteCard onDone={dismissInvite} /> : null}
+      {invitePrompt && !askIcon && !me?.user.isCoach ? <InviteCard onDone={dismissInvite} /> : null}
 
       {date === today ? <KeepGoingCard /> : null}
       {date === today ? <LastNameCard /> : null}
-      {date === today && me?.features.foodOffer === 'card' ? <FoodOfferCard /> : null}
+      {date === today && !askIcon && me?.features.foodOffer === 'card' ? <FoodOfferCard /> : null}
 
       {me?.pausedUntil && date === today ? (
         <Card tone="teal">
